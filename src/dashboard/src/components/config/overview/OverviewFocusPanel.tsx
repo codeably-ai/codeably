@@ -6,22 +6,21 @@ import { useT } from "@/hooks/useT";
 import { OverviewCardBody } from "./OverviewCard";
 import { useElementWidth } from "./useElementWidth";
 import {
-  NEIGHBOUR_H, NEIGHBOUR_W, STACK_OVER, focusImpact, focusLayout, focusNeighbours, kindCount, kindTitle, stackColumn,
+  NEIGHBOUR_H, STACK_OVER, focusImpact, focusLayout, focusNeighbours, kindCount, kindTitle, stackColumn,
   type FocusGraph, type FocusObject, type PlacedEntry,
 } from "./overviewFocusView";
 
 // 2026-12-06-322b: one object in the middle with all its rows; who uses it on the left, wired into its head; what it
-// uses on the right, wired from the row that names it. More than three of one kind stack into one card that opens. A
-// neighbour's click puts it in the middle; the trail of the last six walks back; the impact line counts what a change
-// to it reaches. After a neighbour or trail click the keyboard focus moves to the card in the middle; an opened stack
-// stacks again from its column's head.
+// uses on the right, wired from the row that names it. More than three of one kind stack into one card that opens, and
+// stack again from their column's head. A neighbour's click puts it in the middle and moves the keyboard focus there;
+// the impact line counts what a change to it reaches. 2026-12-06-de1f: no trail (Back walks the ?focus history); the
+// canvas is as wide as the panel, its columns narrowing and, too narrow for three, stacking.
 
 const NONE: ReadonlySet<string> = new Set();
 
-export function OverviewFocusPanel({ graph, focused, trail, onFocus }: {
+export function OverviewFocusPanel({ graph, focused, onFocus }: {
   graph: FocusGraph;
   focused: FocusObject;
-  trail: readonly string[];
   onFocus: (id: string) => void;
 }) {
   const t = useT();
@@ -33,7 +32,7 @@ export function OverviewFocusPanel({ graph, focused, trail, onFocus }: {
   const stackAgain = (side: "in" | "out") =>
     setOpened({ focus: focused.id, keys: new Set([...open].filter((key) => !key.startsWith(`${side}:`))) });
 
-  // A click on a neighbour or a trail step moves the keyboard focus to the new centre card once it is drawn.
+  // A click on a neighbour moves the keyboard focus to the new centre card once it is drawn.
   const centre = useRef<HTMLDivElement>(null);
   const follow = useRef(false);
   const walk = (id: string) => {
@@ -57,7 +56,7 @@ export function OverviewFocusPanel({ graph, focused, trail, onFocus }: {
     : t("config.overview.focus.impactNone", { name: focused.name });
 
   const neighbour = (p: PlacedEntry) => {
-    const style = { left: p.x, top: p.y, width: NEIGHBOUR_W, height: NEIGHBOUR_H };
+    const style = { left: p.x, top: p.y, width: p.w, height: NEIGHBOUR_H };
     if (p.entry.type === "stack") {
       const { kind, key, members } = p.entry;
       const problems = members.filter((m) => m.object.tone === "bad" || m.object.tone === "warn").length;
@@ -105,33 +104,16 @@ export function OverviewFocusPanel({ graph, focused, trail, onFocus }: {
 
   return (
     <section className="co-focus" aria-label={t("config.overview.focus.label")} data-testid="co-focus">
-      <nav className="co-trail" aria-label={t("config.overview.focus.trail")} data-testid="co-trail">
-        {trail.map((id, i) => {
-          const o = graph.byId.get(id);
-          if (!o) return null;
-          const last = i === trail.length - 1;
-          return (
-            <span key={id} className="co-trail-step">
-              <button
-                type="button"
-                className={last ? "current" : undefined}
-                aria-current={last ? "true" : undefined}
-                onClick={() => walk(id)}
-                data-testid={`co-trail-${id}`}
-              >
-                {o.name}
-              </button>
-              {!last && <span className="co-trail-sep" aria-hidden="true">›</span>}
-            </span>
-          );
-        })}
-      </nav>
       <p className="co-impact" data-testid="co-impact">{impactText}</p>
 
-      <div className="co-focus-scroll" ref={setBox}>
-        <div className="co-focus-canvas" style={{ width: layout.width, height: layout.height }}>
-          {(["in", "out"] as const).map((side) => (
-            <div key={side} className="co-col-h" style={{ left: side === "in" ? 0 : layout.rightX, width: NEIGHBOUR_W }}>
+      <div className="co-focus-fit" ref={setBox}>
+        <div
+          className={`co-focus-canvas${layout.stacked ? " stacked" : ""}`}
+          style={{ width: layout.width, height: layout.height }}
+          data-testid="co-focus-canvas"
+        >
+          {layout.heads.map(({ side, x, y, w }) => (
+            <div key={side} className="co-col-h" style={{ left: x, top: y, width: w }} data-testid={`co-col-h-${side}`}>
               <span>
                 {side === "in"
                   ? t("config.overview.focus.usedBy", { count: usedBy.length })

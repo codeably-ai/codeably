@@ -19,7 +19,6 @@ export type FocusKind = (typeof FOCUS_KINDS)[number];
 /** More than this many neighbours of one kind stack into one card; this many alike projects stack in the list. */
 export const STACK_OVER = 3;
 export const ALIKE_FROM = 3;
-export const TRAIL_MAX = 6;
 
 export interface FocusObject {
   id: string;
@@ -362,15 +361,6 @@ export function objectList(graph: FocusGraph, filter: ListFilter, open: Readonly
   });
 }
 
-/** The trail after focusing `id`: back to it when it is on the trail, else appended; the last six. The same trail when
- *  `id` is already its end. */
-export function walkTrail(trail: readonly string[], id: string, max = TRAIL_MAX): readonly string[] {
-  if (trail[trail.length - 1] === id) return trail;
-  const at = trail.indexOf(id);
-  const next = at >= 0 ? trail.slice(0, at + 1) : [...trail, id];
-  return next.length > max ? next.slice(next.length - max) : next;
-}
-
 /** What the view opens on: the object of the first needs-a-look item, else the first project, else the first object. */
 export function defaultFocus(graph: FocusGraph, alerts: OverviewAlert[]): string | null {
   const alert = alerts.find((a) => graph.byId.has(a.focus));
@@ -379,19 +369,31 @@ export function defaultFocus(graph: FocusGraph, alerts: OverviewAlert[]): string
 }
 
 // --- where the focus view draws it ---
+// 2026-12-06-de1f: the canvas is exactly as wide as the panel (up to FOCUS_MAX_W): the columns narrow first, the centre
+// card next, and below what three columns need the panel stacks them — used by, the card, uses — so the card is never cut.
 
 export const FOCUS_TOP = 26;
-export const NEIGHBOUR_W = 250;
-export const NEIGHBOUR_H = 66;
+export const NEIGHBOUR_MAX_W = 250;
+export const NEIGHBOUR_MIN_W = 160;
+/** A neighbour card's three lines (kind 14 px, name 20 px, sub 16 px), their gaps, its padding and borders. */
+export const NEIGHBOUR_H = 78;
 const NEIGHBOUR_GAP = 12;
-export const CENTRE_W = 320;
-export const FOCUS_MIN_W = 820;
+export const CENTRE_MAX_W = 320;
+export const CENTRE_MIN_W = 240;
+/** Room between a column and the centre card for the wires and their labels. */
+const GUTTER = 64;
+const STACKED_MAX_W = 380;
+const COLUMN_HEAD = 26;
 export const FOCUS_MAX_W = 1100;
+const UNMEASURED_W = 1000;
+/** Below this the three columns do not fit and the panel stacks them. */
+export const COLUMNS_MIN_W = 2 * NEIGHBOUR_MIN_W + CENTRE_MIN_W + 2 * GUTTER;
 
 export interface PlacedEntry {
   entry: ColumnEntry;
   x: number;
   y: number;
+  w: number;
   tone: OverviewTone;
 }
 
@@ -407,10 +409,12 @@ export interface FocusWire {
 export interface FocusLayout {
   width: number;
   height: number;
+  /** The columns did not fit: used by, the card and uses are stacked, without wires. */
+  stacked: boolean;
   centre: { x: number; y: number; w: number; h: number };
+  heads: { side: "in" | "out"; x: number; y: number; w: number }[];
   left: PlacedEntry[];
   right: PlacedEntry[];
-  rightX: number;
   wires: FocusWire[];
 }
 
@@ -422,31 +426,55 @@ export function entryTone(entry: ColumnEntry): OverviewTone {
 const entryKey = (entry: ColumnEntry) => (entry.type === "one" ? entry.neighbour.object.id : entry.key);
 
 /** The focused card in the middle, used-by on the left wired into its head, uses on the right wired from the row that
- *  names each — the label on the wire is that row's field. `width` is the container's, kept between the bounds. */
+ *  names each — the label on the wire is that row's field. `width` is the panel's; 0 while unmeasured. */
 export function focusLayout(focused: FocusObject, left: ColumnEntry[], right: ColumnEntry[], width: number): FocusLayout {
-  const w = Math.min(FOCUS_MAX_W, Math.max(FOCUS_MIN_W, width || 1000));
-  const cx = Math.round((w - CENTRE_W) / 2);
-  const rightX = w - NEIGHBOUR_W;
+  const w = Math.min(FOCUS_MAX_W, width > 0 ? width : UNMEASURED_W);
   const ch = cardHeight(focused);
+  const step = NEIGHBOUR_H + NEIGHBOUR_GAP;
+
+  if (w < COLUMNS_MIN_W) {
+    const cw = Math.min(w, STACKED_MAX_W);
+    let y = 0;
+    const column = (entries: ColumnEntry[]) => entries.map((entry) => {
+      const placed = { entry, x: 0, y, w: cw, tone: entryTone(entry) };
+      y += step;
+      return placed;
+    });
+    const inHead = { side: "in" as const, x: 0, y, w: cw };
+    y += COLUMN_HEAD;
+    const l = column(left);
+    const centre = { x: 0, y, w: cw, h: ch };
+    y += ch + NEIGHBOUR_GAP + 8;
+    const outHead = { side: "out" as const, x: 0, y, w: cw };
+    y += COLUMN_HEAD;
+    const r = column(right);
+    return { width: w, height: y + 10, stacked: true, centre, heads: [inHead, outHead], left: l, right: r, wires: [] };
+  }
+
+  const spare = w - 2 * GUTTER;
+  const cw = Math.max(CENTRE_MIN_W, Math.min(CENTRE_MAX_W, spare - 2 * NEIGHBOUR_MAX_W));
+  const nw = Math.min(NEIGHBOUR_MAX_W, Math.floor((spare - cw) / 2));
+  const cx = Math.round((w - cw) / 2);
+  const rightX = w - nw;
   const place = (entries: ColumnEntry[], x: number) =>
-    entries.map((entry, i) => ({ entry, x, y: FOCUS_TOP + i * (NEIGHBOUR_H + NEIGHBOUR_GAP), tone: entryTone(entry) }));
+    entries.map((entry, i) => ({ entry, x, y: FOCUS_TOP + i * step, w: nw, tone: entryTone(entry) }));
   const l = place(left, 0);
   const r = place(right, rightX);
   const head = FOCUS_TOP + HEAD / 2;
   const rowY = (row: number | null) => (row === null ? head : FOCUS_TOP + HEAD + BODY_PAD + row * ROW + ROW / 2);
-  const leftLane = (NEIGHBOUR_W + cx) / 2;
-  const rightLane = (cx + CENTRE_W + rightX) / 2;
+  const leftLane = (nw + cx) / 2;
+  const rightLane = (cx + cw + rightX) / 2;
   const wires: FocusWire[] = [
     ...l.map((p) => {
       const y1 = p.y + NEIGHBOUR_H / 2;
-      return { key: `in:${entryKey(p.entry)}`, d: orthogonalPath(NEIGHBOUR_W, y1, cx, head, leftLane), x2: cx, y2: head, tone: p.tone, label: null };
+      return { key: `in:${entryKey(p.entry)}`, d: orthogonalPath(nw, y1, cx, head, leftLane), x2: cx, y2: head, tone: p.tone, label: null };
     }),
     ...r.map((p) => {
       const first = p.entry.type === "one" ? p.entry.neighbour : p.entry.members[0];
       const y2 = p.y + NEIGHBOUR_H / 2;
       const fields = p.entry.type === "one" ? first.fields : [...new Set(p.entry.members.flatMap((m) => m.fields))];
       return {
-        key: `out:${entryKey(p.entry)}`, d: orthogonalPath(cx + CENTRE_W, rowY(first.fromRow), rightX, y2, rightLane), x2: rightX, y2, tone: p.tone,
+        key: `out:${entryKey(p.entry)}`, d: orthogonalPath(cx + cw, rowY(first.fromRow), rightX, y2, rightLane), x2: rightX, y2, tone: p.tone,
         label: { x: rightLane, y: y2 - 12, text: fields.join(", ") },
       };
     }),
@@ -455,7 +483,9 @@ export function focusLayout(focused: FocusObject, left: ColumnEntry[], right: Co
   return {
     width: w,
     height: Math.max(FOCUS_TOP + ch, bottom(l), bottom(r)) + 10,
-    centre: { x: cx, y: FOCUS_TOP, w: CENTRE_W, h: ch },
-    left: l, right: r, rightX, wires,
+    stacked: false,
+    centre: { x: cx, y: FOCUS_TOP, w: cw, h: ch },
+    heads: [{ side: "in", x: 0, y: 0, w: nw }, { side: "out", x: rightX, y: 0, w: nw }],
+    left: l, right: r, wires,
   };
 }

@@ -5,7 +5,7 @@ import { overviewModel, secretIdOf } from "../overviewModel";
 import { overviewAttention } from "../overviewAttention";
 import {
   defaultFocus, focusGraph, focusImpact, focusLayout, focusNeighbours, glanceTiles, objectList, projectSignature, stackColumn,
-  walkTrail, type FocusGraph,
+  COLUMNS_MIN_W, type FocusGraph,
 } from "../overviewFocusView";
 import { settledWidth } from "../useElementWidth";
 import { catalog, poc, pocs, project, view } from "./overviewFixtures";
@@ -143,7 +143,7 @@ describe("overviewFocusView", () => {
 
   it("FocusGraph_AMachineIdentitySecret_IsUsedByItsProject", () => {
     const graph = graphOf({
-      catalog: catalog({ projects: [project({ id: "alpha", repos: [], machine: { github: { auth: "BOT_KEY" } } } as Parameters<typeof project>[0])] }),
+      catalog: catalog({ projects: [project({ id: "alpha", repos: [], machine: { github: { auth: "BOT_KEY" } } } as unknown as Parameters<typeof project>[0])] }),
       view: view({ secrets: [{ name: "bot_key", set: true, setAt: null }] }),
     });
     expect(graph.byId.get("secret:bot_key")).toMatchObject({ name: "BOT_KEY", tone: "ok" });
@@ -201,14 +201,6 @@ describe("overviewFocusView", () => {
       .toEqual([["poc-setup", 2], ["poc", 2]]);
   });
 
-  it("WalkTrail_WalksBack_AndKeepsTheLastSix", () => {
-    expect(walkTrail(["a", "b", "c"], "b")).toEqual(["a", "b"]);
-    expect(walkTrail(["a", "b"], "c")).toEqual(["a", "b", "c"]);
-    expect(walkTrail(["a", "b", "c", "d", "e", "f"], "g")).toEqual(["b", "c", "d", "e", "f", "g"]);
-    const same = ["a", "b"];
-    expect(walkTrail(same, "b")).toBe(same);
-  });
-
   it("DefaultFocus_TheFirstAlertsObject_ElseTheFirstProject", () => {
     const failing = view({ discovery: [{ connection: "gh", reposFound: null, discoveredAt: null, lastAttemptAt: null, lastError: "401" }] });
     const alerts = overviewAttention(t, { catalog: catalog(), pocs: pocs(), view: failing });
@@ -225,6 +217,31 @@ describe("overviewFocusView", () => {
     const startY = (d: string) => Number(d.split(" ")[0].split(",")[1]);
     expect(startY(layout.wires[1].d) - startY(layout.wires[0].d)).toBe(26);
     expect(layout.centre.x).toBe(340);
+    expect(layout.stacked).toBe(false);
+  });
+
+  it("FocusLayout_ANarrowPanel_NarrowsTheColumns_ThenStacks_NeverCutsTheCentreCard", () => {
+    const graph = graphOf({ catalog: crowded() });
+    const focused = graph.byId.get("agent:alpha-agent")!;
+    const { usedBy, uses } = focusNeighbours(graph, focused.id);
+    const at = (width: number) => focusLayout(focused, stackColumn(usedBy, "in", new Set()), stackColumn(uses, "out", new Set()), width);
+    for (const width of [1400, 1000, 760, COLUMNS_MIN_W, COLUMNS_MIN_W - 1, 480, 320]) {
+      const layout = at(width);
+      expect(layout.width).toBeLessThanOrEqual(width);
+      expect(layout.centre.x).toBeGreaterThanOrEqual(0);
+      expect(layout.centre.x + layout.centre.w).toBeLessThanOrEqual(layout.width);
+      for (const p of [...layout.left, ...layout.right]) {
+        expect(p.x + p.w).toBeLessThanOrEqual(layout.width);
+        if (!layout.stacked) expect(p.x + p.w <= layout.centre.x || p.x >= layout.centre.x + layout.centre.w).toBe(true);
+      }
+    }
+    expect(at(760).stacked).toBe(false);
+    expect(at(760).left[0].w).toBeLessThan(250);
+    const stacked = at(480);
+    expect(stacked.stacked).toBe(true);
+    expect(stacked.wires).toEqual([]);
+    expect(stacked.left[stacked.left.length - 1].y).toBeLessThan(stacked.centre.y);
+    expect(stacked.right[0].y).toBeGreaterThan(stacked.centre.y + stacked.centre.h);
   });
 
   it("SettledWidth_IgnoresChangesUnderTheSlack", () => {

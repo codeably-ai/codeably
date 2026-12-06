@@ -1663,6 +1663,10 @@ export const configMessages = {
   "config.nav.overview": { en: "Overview", de: "Übersicht" },
   "config.overview.title": { en: "Overview", de: "Übersicht" },
   "config.overview.sub": {
+    en: "What runs on what, at a glance. Pick an object from the list, a tile or what needs a look: it sits in the middle, who uses it on the left, what it uses on the right.",
+    de: "Was worauf läuft, auf einen Blick. Wähle ein Objekt aus der Liste, einer Kachel oder dem, was einen Blick braucht: Es steht in der Mitte, wer es nutzt links, was es nutzt rechts.",
+  },
+  "config.overview.subMap": {
     en: "What runs on what. Projects on the left and PoCs on the right draw on the agents, trackers and connections in the middle. Point at a card to see what it uses and who uses it; click to keep it lit.",
     de: "Was worauf läuft. Projekte links und PoCs rechts nutzen die Agenten, Tracker und Verbindungen in der Mitte. Zeig auf eine Karte, um zu sehen, was sie nutzt und wer sie nutzt; ein Klick hält sie hervorgehoben.",
   },
@@ -1833,13 +1837,12 @@ export const configMessages = {
     de: { one: "{count} gleich · {names}", other: "{count} gleich · {names}" },
   },
   "config.overview.focus.label": { en: "Focus", de: "Fokus" },
-  "config.overview.focus.trail": { en: "Trail", de: "Verlauf" },
   "config.overview.focus.usedBy": { en: "Used by · {count}", de: "Genutzt von · {count}" },
   "config.overview.focus.uses": { en: "Uses · {count}", de: "Nutzt · {count}" },
   "config.overview.focus.edit": { en: "Edit", de: "Bearbeiten" },
   "config.overview.focus.hint": {
-    en: "Click any card to put it in the middle. The trail above walks back.",
-    de: "Ein Klick auf eine Karte rückt sie in die Mitte. Der Verlauf oben führt zurück.",
+    en: "Click any card to put it in the middle. Back returns to the one before.",
+    de: "Ein Klick auf eine Karte rückt sie in die Mitte. Zurück führt zur vorigen.",
   },
   "config.overview.focus.empty": { en: "Nothing is configured yet.", de: "Noch ist nichts eingerichtet." },
   "config.overview.focus.impact": { en: "A change to {name} reaches {list}.", de: "Eine Änderung an {name} erreicht {list}." },

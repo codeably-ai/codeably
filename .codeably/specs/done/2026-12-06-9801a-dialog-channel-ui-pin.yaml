@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-9801a
+goal: "A design turn knows whether an agent started it over the talk endpoint, and golden pins prove the dashboard turns' prompts and tool descriptions stay byte-identical."
+
+applies_to: "default (TurnPoster, SpecDialogEndpoints, SpecDialogRouter, SpecDialogTurnSeeds, McpRouteInvoker, PipelineHarness golden pin)"
+
+requires: []
+
+upgrade_impact: >
+  No migration, permission or config key. MCP calls to /api/spec-dialog/messages carry a channel marker; the
+  dashboard's turns are unchanged and pinned.
+
+facts:
+  - claim: "Dashboard and MCP messages reach the same route as the same user; nothing on the way records MCP. TurnPoster carries Id, MayStartRuns and Name only, and the platform is used for delivery and never seeded."
+    evidence: "src/backend/AgentSmith.Server/Mcp/McpRouteInvoker.cs:14-22; src/backend/AgentSmith.Server/Models/TurnPoster.cs:11; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogTurnSeeds.cs:107"
+  - claim: "A PAT is no MCP marker: every route accepts PAT or JWT, and an MCP client may hold an OAuth JWT."
+    evidence: "src/backend/AgentSmith.Server/Security/BearerSchemes.cs:12-23"
+  - claim: "No golden file pins a rendered master prompt or the dialog tool descriptions; only size ceilings and phrase checks exist."
+    evidence: "tests/AgentSmith.PipelineHarness/Presets/SpecDialogPromptSizeTests.cs:19-59; tests/AgentSmith.Tests/Skills/DesignPartnerFrameSizeTests.cs:35-43"
+
+scope:
+  in: >
+    Golden pins FIRST, on main as it stands, for two fixtures: an unbound first turn (upload, nameable) and a
+    ticket-bound turn. Each pins system prompt, user prompt and every tool name, description and serialized parameter
+    schema, rendered through BuildRealCatalogHarness with a FakeTimeProvider, fixed transcript timestamps, a fixed job
+    id, and no machine path in the text; regenerated only by an env switch, like mcp-tool-pins. Then the surface:
+    TurnPoster gains Surface (person | agent). Only the talk endpoint's requests are agent: McpRouteInvoker sends a
+    per-process nonce held by a singleton for that catalog, the ingest compares it; the operator MCP endpoint and
+    every chat platform stay person, as today. A queued message runs under the gate-holding turn's poster, so a turn's
+    surface is its starter's.
+  out: >
+    Any change in what a turn sees (2026-12-06-9801b); the talk endpoint itself (2026-12-06-9801c); a truthful surface
+    for Slack/Teams, which see the dashboard text today and keep it.
+
+steps:
+  - id: pin
+    action: "DesignTurnGoldenPinTests, both fixtures, committed golden files; green on unchanged main."
+  - id: surface
+    action: "Nonce singleton; McpRouteInvoker sends it for the work-it-out catalog; ingest compares; Dispatch -> Router -> TurnPoster.Surface -> ContextKeys seed."
+  - id: tests
+    action: "Nonce -> agent; no or wrong nonce -> person; golden pins stay green."
+
+tests:
+  - "DesignTurnGoldenPinTests: both fixtures equal their golden files"
+  - "SpecDialogSurfaceSeedTests: the nonce seeds agent; a request without it, or with a wrong one, seeds person"
+
+definition_of_done:
+  - "The golden files exist and are green before the surface code lands, and stay green after"
+  - "A turn reads its surface from the pipeline context"
+  - "Affected test classes green; spec gate green"

@@ -105,6 +105,7 @@ internal static class SpecDialogTurnSeeds
         if (project is not null) seeds[ContextKeys.SpecDialogTranscriptWindow] = project.Agent.DialogTranscript; // cd4cl
         if (thread is not null) seeds[ContextKeys.SpecDialogThread] = thread; // the thread this turn continues
         if (poster?.MayStartRuns == true) seeds[ContextKeys.MayStartRuns] = true; // 2026-11-10-fcd7b: holds runs.control
+        seeds[ContextKeys.TurnSurface] = poster?.Surface ?? TurnSurface.Person; // 2026-12-06-9801a: its starter's surface
         if (workClones is not null) seeds[ContextKeys.WorkClones] = workClones; // 2026-11-10-4778
         if (messages is not null) seeds[ContextKeys.SpecDialogOperatorMessages] = messages; // 2026-11-12-a1fa
         return seeds;

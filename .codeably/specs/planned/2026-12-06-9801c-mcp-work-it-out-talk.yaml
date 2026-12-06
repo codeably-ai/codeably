@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-9801c
+goal: "A third MCP endpoint offers Work it out as one tool, talk: a message in, codeably's reply as plain text out, a draft decided explicitly, and instructions saying what codeably can do."
+
+applies_to: "default (McpCatalogKey, McpHostExtensions, new TalkTool, MCP instructions, mcp-tool-pins, route-permission-baseline)"
+
+requires: [2026-12-06-9801b]
+
+upgrade_impact: >
+  New route /api/mcp/work-it-out (dialog.write). New config key dialogue.mcp_talk_wait_seconds. Both go into
+  docs/host-it/upgrading.md under Unreleased.
+
+facts:
+  - claim: "An MCP endpoint is a MapMcp with a catalog key, a permission and keyed tool definitions; the session picks the catalog from endpoint metadata."
+    evidence: "src/backend/AgentSmith.Server/Extensions/McpHostExtensions.cs:15-44; src/backend/AgentSmith.Server/Mcp/McpSessionSetup.cs:12-22"
+  - claim: "Polling a conversation over MCP costs about 20 KB per read after two turns: the whole project list and the proposal twice."
+    evidence: "observed: 2026-12-06, read_conversation view of rovo-exp-2026-12-06-a1"
+  - claim: "A design turn took 1.5 to 4.7 minutes in the experiment; the ingress cuts a request at 300 s and MCP clients commonly cut a tool call near 60 s, so a turn cannot be awaited inside one call."
+    evidence: "runs 2026-12-06T18-46-33-73cf and 2026-12-06T18-41-24-37ed; deploy/k8s/9-ingress.yaml:11; src/backend/AgentSmith.Server/Extensions/McpHostExtensions.cs:23"
+  - claim: "codeably's MCP server sends no instructions text at initialize."
+    evidence: "src/backend/AgentSmith.Server/Extensions/McpHostExtensions.cs:15-31"
+
+scope:
+  in: >
+    /api/mcp/work-it-out (dialog.write) with one tool talk(message?, project?, conversation?, decide?): the first call
+    needs a project and opens the conversation over the route work_it_out uses, marked agent (9801a); later calls
+    continue it; a message sent while a turn runs is queued like any mid-turn message. talk waits for the turn up to
+    dialogue.mcp_talk_wait_seconds (default 40; reason: answer within a common client's tool timeout; the 'still
+    running' message names the value and the key) and answers the reply text, the conversation id and, when a draft
+    is offered, its id; past the wait it answers that the turn still runs and to call talk with the id alone. decide
+    {proposal_id, approve | reject} is the counterpart's explicit decision over the existing route, the caller as
+    decider. Instructions at initialize: what codeably is and what it can do for the caller. The two existing
+    endpoints are unchanged.
+  out: >
+    Routing a tracker ticket to a project the caller did not name: its own spec once a Jira-tracked project exists to
+    measure it on. Push or callbacks.
+
+steps:
+  - id: endpoint
+    action: "McpCatalogKey.WorkItOut, AddWorkItOutTools, MapMcp + manifest, route baseline, pins."
+  - id: talk
+    action: "TalkTool over the spec-dialog route and the conversation read; wait under the config key; reply text, id, offered draft id; decide over the proposal route."
+  - id: instructions
+    action: "Server instructions for this endpoint; docs/connect-your-stuff/mcp.md section; upgrading.md lines."
+
+tests:
+  - "McpWorkItOutEndpointTests: tools/list is talk alone; needs dialog.write; instructions present"
+  - "TalkToolTests: opens with a project, continues with an id, answers 'still running' naming the key past the wait, answers only reply text and the offered draft id, decide approves through the proposal route"
+
+definition_of_done:
+  - "An MCP client holds a whole design dialog through talk alone, filing included"
+  - "Affected test classes green; spec gate green"

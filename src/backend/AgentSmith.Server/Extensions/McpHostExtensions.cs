@@ -26,7 +26,8 @@ internal static class McpHostExtensions
             .AddSingleton<McpServerAddress>().AddSingleton<McpRouteInvoker>().AddSingleton<McpJsonCompactor>()
             .AddSingleton<McpArrayPager>().AddSingleton<McpResultRenderer>().AddSingleton<McpToolCaller>()
             .AddSingleton<McpRouteShadow>().AddSingleton<McpSessionSetup>().AddSingleton<McpResourceMetadata>()
-            .AddSingleton<McpResourceChallenge>().AddSingleton<McpBindingText>().AddSingleton<McpToolHash>().AddSingleton<McpManifest>();
+            .AddSingleton<McpResourceChallenge>().AddSingleton<McpBindingText>().AddSingleton<McpToolHash>().AddSingleton<McpManifest>()
+            .AddSingleton<AgentSurfaceNonce>(); // 2026-12-06-9801a: one per process, read by the spec-dialog ingest
         return services.AddOperatorTools().AddAdminTools();
     }
 

@@ -1,5 +1,7 @@
 using System.Net;
+using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Server.Mcp;
+using AgentSmith.Server.Security;
 using AgentSmith.Server.Mcp.Tools;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -35,10 +37,10 @@ public sealed class McpServerAddressTests
     {
         var recorder = new RecordingHandler();
         var invoker = new McpRouteInvoker(new OneClient(recorder), new McpServerAddress(Listening("http://10.1.2.3:7001")),
-            new McpRequestBuilder());
+            new McpRequestBuilder(), new AgentSurfaceNonce());
         var call = new McpCallResolver().Resolve(new ReadRunTool().Tool, Args(new { aspect = "overview", run_id = "r1" })).Call!;
 
-        var answer = await invoker.SendAsync(call, "Bearer abc", CancellationToken.None);
+        var answer = await invoker.SendAsync(call, "Bearer abc", TurnSurface.Person, CancellationToken.None);
 
         recorder.Seen!.RequestUri!.ToString().Should().Be("http://10.1.2.3:7001/api/runs/r1");
         recorder.Seen.Headers.Authorization!.ToString().Should().Be("Bearer abc");
@@ -50,12 +52,30 @@ public sealed class McpServerAddressTests
     {
         var recorder = new RecordingHandler();
         var invoker = new McpRouteInvoker(new OneClient(recorder), new McpServerAddress(Listening("http://127.0.0.1:1")),
-            new McpRequestBuilder());
+            new McpRequestBuilder(), new AgentSurfaceNonce());
         var call = new McpCallResolver().Resolve(new FindTool().Tool, Args(new { kind = "project" })).Call!;
 
-        await invoker.SendAsync(call, "", CancellationToken.None);
+        await invoker.SendAsync(call, "", TurnSurface.Person, CancellationToken.None);
 
         recorder.Seen!.Headers.Authorization.Should().BeNull();
+    }
+
+    // 2026-12-06-9801a: the surface nonce travels only when the caller speaks for an agent.
+    [Theory]
+    [InlineData(TurnSurface.Agent, true)]
+    [InlineData(TurnSurface.Person, false)]
+    public async Task McpRouteInvoker_TheSurface_DecidesWhetherTheNonceIsSent(TurnSurface surface, bool sent)
+    {
+        var recorder = new RecordingHandler();
+        var nonce = new AgentSurfaceNonce();
+        var invoker = new McpRouteInvoker(new OneClient(recorder), new McpServerAddress(Listening("http://127.0.0.1:1")),
+            new McpRequestBuilder(), nonce);
+        var call = new McpCallResolver().Resolve(new FindTool().Tool, Args(new { kind = "project" })).Call!;
+
+        await invoker.SendAsync(call, "Bearer abc", surface, CancellationToken.None);
+
+        recorder.Seen!.Headers.TryGetValues(AgentSurfaceNonce.Header, out var values).Should().Be(sent);
+        if (sent) values.Should().Equal(nonce.Value);
     }
 
     private static IServer Listening(params string[] addresses)

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-9801a
+
+decisions:
+  - category: Tooling
+    chose: "Golden pins of the first model call (every message with its role, every tool's name, description and indented parameter schema) for an unbound first turn on an upload and a ticket-bound turn, written by the pins on unchanged main and committed before any production change"
+    over: "Hashes of the rendered text; size ceilings and phrase checks only"
+    reason: "decider: claude. The operator: Work it out works well and must not be compromised. A hash says that something changed, a golden file says what; the diff is the review. Regenerated only with CODEABLY_WRITE_DESIGN_TURN_PINS=1, as mcp-tool-pins is with CODEABLY_WRITE_MCP_PINS."
+  - category: Tooling
+    chose: "Determinism by fixing the inputs: a frozen TimeProvider, transcript timestamps at the same instant, the opened session row given a fixed session id, the embedded catalog; the test asserts the text carries no machine path (base directory, temp, checkout, home, catalog root)"
+    over: "Scrubbing variable parts out of the rendered text; the FakeTimeProvider package"
+    reason: "decider: claude. A scrub would hide a change in exactly the part it scrubs. The harness has no FakeTimeProvider package and the private feed makes adding one a restore risk; a TimeProvider overriding GetUtcNow is the same thing here. The golden files are -text in .gitattributes so their bytes survive a checkout."
+  - category: Architecture
+    chose: "TurnSurface (Person | Agent) in AgentSmith.Contracts.Dialogue; TurnPoster.Surface defaulting to Person; seeded on every design turn under ContextKeys.TurnSurface"
+    over: "A bool IsAgent; seeding the key only for an agent"
+    reason: "decider: claude. 9801b binds prompt tokens from it in the Application layer, which reads Contracts, and a reader that always finds the key needs no default of its own. Nothing reads it yet, so the golden pins stay unchanged."
+  - category: Security
+    chose: "A per-process random 32-byte nonce held by the AgentSurfaceNonce singleton; McpRouteInvoker.SendAsync takes the surface explicitly and adds X-Codeably-Surface-Nonce only for Agent; the ingest compares in constant time, match is Agent, anything else Person"
+    over: "Marking MCP by credential type; a configured shared secret; a header with a fixed value"
+    reason: "decider: claude. A PAT or a JWT reaches every route, so a credential is no marker. The invoker calls this same process's loopback address, so a per-process secret needs no config and no sharing between replicas, and a caller outside the process cannot know it. The operator and admin catalogs pass Person; the talk endpoint (9801c) will pass Agent."
+  - category: Architecture
+    chose: "A turn's surface is its starter's: a message queued while a turn runs is read by that turn under the gate-holding turn's poster; a queued message left over starts the next turn as the poster of the oldest message waiting, with that poster's own surface"
+    over: "Re-deciding the surface per queued message inside a running turn"
+    reason: "decider: claude. The seeds are built once when the turn starts and the queue already carries each message's TurnPoster (SpecDialogQueuedTurns), so the surface travels with it without a second path."

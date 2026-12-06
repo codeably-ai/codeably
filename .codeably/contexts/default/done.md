@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-06-9801a: DESIGN TURN GOLDEN PINS + TURN SURFACE (DesignTurnGoldenPinTests, TurnPoster, AgentSurfaceNonce, SpecDialogTurnSeeds). The unbound and ticket-bound dashboard turns' prompts and tools are pinned byte for byte; a turn seeds ContextKeys.TurnSurface, Agent only for this process's MCP nonce. -> .codeably/specs/done/2026-12-06-9801a-dialog-channel-ui-pin.yaml
 - 2026-12-06-de1f: overview fit — the shared settings section nav folds to an icon rail like the app sidebar; the overview's object list keeps 280 px, the focus canvas fits its panel (shrinks, then stacks), no trail, cards sized to their lines -> .codeably/specs/done/2026-12-06-de1f-config-overview-fit.yaml
 - 2026-12-06-322b: settings overview focus view — glance tiles, needs-a-look strip, object list with alike stacks, one-hop focus (used by / uses, stacks, trail, impact line, secrets focusable); map as second view, folded and fit to width -> .codeably/specs/done/2026-12-06-322b-config-overview-focus.yaml
 - 2026-12-06-11a8: MCP READ PAGES (AdminHealthTools, ReadStateTool, RunListComposer, McpArgument default, FindTool). read_state health pages its system events under dialogue.admin_read_limit by type and before; find kind=run honours limit and leaves out system runs unless include_system. -> .codeably/specs/done/2026-12-06-11a8-mcp-read-pages.yaml

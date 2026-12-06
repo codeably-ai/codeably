@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Contracts.Events;
 using AgentSmith.Server.Services.SpecDialog;
 
@@ -48,7 +49,10 @@ internal static class SpecDialogEndpoints
 
         await EmitChatAsync(ctx, body.DialogId, actioned: true, skipReason: null);
         var mayWriteSecrets = ctx.RequestServices.GetRequiredService<Security.DialogMessageScope>().MayWriteSecrets(ctx.User);
-        Dispatch(ctx, body, owner, admission.MayStartRuns, mayWriteSecrets, Security.DisplayName.Of(ctx.User));
+        // 2026-12-06-9801a: only the MCP talk endpoint presents this process's nonce; anything else is a person.
+        var surface = ctx.RequestServices.GetRequiredService<Security.AgentSurfaceNonce>()
+            .SurfaceOf(ctx.Request.Headers[Security.AgentSurfaceNonce.Header].ToString());
+        Dispatch(ctx, body, owner, admission.MayStartRuns, mayWriteSecrets, Security.DisplayName.Of(ctx.User), surface);
         return Results.Accepted();
     }
 
@@ -60,7 +64,8 @@ internal static class SpecDialogEndpoints
     /// sandbox coordinator, and a synchronous Dispose throws after the reply is written.</para>
     /// </summary>
     private static void Dispatch(
-        HttpContext ctx, SpecDialogMessageRequest body, string owner, bool mayStartRuns, bool mayWriteSecrets, string? author)
+        HttpContext ctx, SpecDialogMessageRequest body, string owner, bool mayStartRuns, bool mayWriteSecrets, string? author,
+        TurnSurface surface)
     {
         var (dialogId, text) = (body.DialogId, body.Text.Trim());
         var scopeFactory = ctx.RequestServices.GetRequiredService<IServiceScopeFactory>();
@@ -76,7 +81,7 @@ internal static class SpecDialogEndpoints
                 scope.ServiceProvider.GetRequiredService<DialogDeciderGrants>().Hold(mayWriteSecrets);
                 await scope.ServiceProvider.GetRequiredService<DashboardDialogDispatcher>()
                     .DispatchAsync(dialogId, text, owner, mayStartRuns, body.Project, CancellationToken.None,
-                        body.TicketId, author, body.ProposalId);
+                        body.TicketId, author, body.ProposalId, surface);
             }
             catch (Exception ex)
             {

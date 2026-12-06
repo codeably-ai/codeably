@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Dialogue;
 using Microsoft.Extensions.Logging;
 
 namespace AgentSmith.Server.Services.SpecDialog;
@@ -41,10 +42,11 @@ public sealed class DashboardDialogDispatcher(
     /// binding can never be given one.</param><param name="author">The poster's display name, kept on the turn.</param>
     /// <param name="proposalId">2026-11-10-ccd9: the card the message was sent from — the id of the proposal the
     /// page showed — so an approve or reject decides exactly that card.</param>
+    /// <param name="surface">2026-12-06-9801a: Agent only for a message the MCP talk endpoint sent.</param>
     public async Task DispatchAsync(
         string dialogId, string text, string userId, bool mayStartRuns,
         string? project, CancellationToken cancellationToken, string? ticketId = null, string? author = null,
-        string? proposalId = null)
+        string? proposalId = null, TurnSurface surface = TurnSurface.Person)
     {
         try
         {
@@ -52,7 +54,8 @@ public sealed class DashboardDialogDispatcher(
             // The dialog id is both channel and thread: a browser page holds exactly one
             // conversation and has no channel above it to group them by.
             if (await router.TryRouteAsync(
-                    text, userId, dialogId, dialogId, Platform, mayStartRuns, cancellationToken, author, proposalId))
+                    text, userId, dialogId, dialogId, Platform, mayStartRuns, cancellationToken, author, proposalId,
+                    surface: surface))
                 return;
             await TellAsync(dialogId, NoOpenDialog, cancellationToken);
         }

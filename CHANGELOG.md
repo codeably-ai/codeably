@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.258.0](https://github.com/codeably-ai/codeably/compare/v0.257.1...v0.258.0) (2026-12-06)
+
+
+### Features
+
+* **dashboard:** settings overview opens on a glance and a focus view (2026-12-06-322b) ([#1110](https://github.com/codeably-ai/codeably/issues/1110)) ([941baf0](https://github.com/codeably-ai/codeably/commit/941baf01f9f70a1a9ae4af242d5a34fbda0538b1))
+
 ## [0.257.1](https://github.com/codeably-ai/codeably/compare/v0.257.0...v0.257.1) (2026-12-06)
 
 

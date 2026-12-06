@@ -23,7 +23,7 @@ internal sealed class PocPrefixFindings(IPocProjects pocProjects, IStartupFindin
         if (config.Pocs.Enabled)
             foreach (var project in config.Projects.Keys.Where(k => k.StartsWith(IPocProjects.Prefix, StringComparison.OrdinalIgnoreCase)))
                 if (!await pocProjects.IsAsync(project, ct)) named.Add(project);
-        findings.Clear(Subsystem);
+        using var republish = findings.Republish(Subsystem); // 2026-12-06-610a
         foreach (var project in named)
             findings.Record(new StartupFinding(Subsystem, StartupFindingSeverity.Advisory,
                 $"Project '{project}' starts with 'poc-' but holds no PoC; it stays an ordinary project and runs every preset. "

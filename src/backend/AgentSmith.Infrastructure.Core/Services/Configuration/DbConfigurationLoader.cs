@@ -60,6 +60,9 @@ public sealed class DbConfigurationLoader(
 
     private AgentSmithConfig Assemble()
     {
+        // 2026-12-06-610a: the retired-key findings below belong to the materializer's republish of the
+        // configuration findings, so the load is one change, not a clear and a record each time.
+        using var republish = _findings.Republish(StartupSubsystems.Configuration);
         var rows = docStore.LoadAll();
         var raw = assembler.Assemble(rows);
         ApplyBootstrap(raw);

@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-610a
+
+decisions:
+  - category: Architecture
+    chose: "IStartupFindings.Republish(subsystem): a scope that clears, holds back Changed for that subsystem, and raises once at the last close if the subsystem's findings differ"
+    over: "A debounce on FindingsChangedNudge; comparing snapshots in the nudge; collecting each caller's findings into a list for one atomic replace"
+    reason: "decider: claude. The change signal measured single operations while every republish is a clear plus records, so each configuration load was a change. A debounce is a new time limit and still sends per window; a snapshot in the nudge races the burst it reads; an atomic replace would need the materializer's collaborators, which record into the store themselves, to hand their findings back. The scope replaces the Clear-then-Record pattern at all five callers, so there is one way to republish."
+  - category: Architecture
+    chose: "The DB loader's assembly opens its own Configuration scope around the materializer's"
+    over: "Recording the stored-document retired-key findings inside the materializer"
+    reason: "decider: claude. Those findings are recorded after the materializer's clear; inside one outer scope the load is measured whole. Nested scopes count depth and measure from the first open, so the inner clear changes nothing."
+  - category: Architecture
+    chose: "useFindings keeps one read in flight and folds nudges during it into one more read"
+    over: "Aborting the read in flight on each nudge (b4ac)"
+    reason: "decider: claude. Abort-on-nudge turned a nudge storm into a storm of cancelled requests; with one queued read a burst costs at most two reads, and a defect on the server side can no longer multiply into the browser."

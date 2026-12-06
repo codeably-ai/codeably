@@ -14,6 +14,14 @@ public interface IStartupFindings
 
     void Clear(string subsystem);
 
+    /// <summary>
+    /// 2026-12-06-610a: clears <paramref name="subsystem"/> to publish its current picture, recorded before the scope is
+    /// disposed. While any scope of the subsystem is open, its records and clears raise no <see cref="Changed"/>; when the
+    /// last one closes, Changed is raised once, and only if the subsystem's findings differ from those before the first
+    /// opened. A clear followed by recording the same findings again is no change an operator could see.
+    /// </summary>
+    IDisposable Republish(string subsystem);
+
     IReadOnlyList<StartupFinding> All { get; }
 
     /// <summary>

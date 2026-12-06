@@ -95,4 +95,29 @@ describe("useFindings", () => {
     await wait(30_000);
     expect(result.current?.degraded).toBe(false);
   });
+
+  it("NudgesDuringARead_FoldIntoOneMoreReadAndAbortNone", async () => {
+    // 2026-12-06-610a: a storm of nudges was a storm of cancelled reads.
+    let release: (value: StartupFindings) => void = () => {};
+    fetchFindings.mockReset()
+      .mockImplementationOnce(() => new Promise<StartupFindings>((resolve) => { release = resolve; }))
+      .mockResolvedValue(clean);
+    const { hub, client } = fakeHub();
+    const { result } = renderHook(() => useFindings(true, client));
+    await wait(0);
+
+    act(() => {
+      for (let i = 0; i < 50; i++) hub.findingsChanged.emit(undefined);
+    });
+    await wait(0);
+    expect(fetchFindings).toHaveBeenCalledTimes(1);
+
+    act(() => release(degraded));
+    await wait(0);
+
+    expect(fetchFindings).toHaveBeenCalledTimes(2);
+    const signal = fetchFindings.mock.calls[0][0] as AbortSignal;
+    expect(signal.aborted).toBe(false);
+    expect(result.current?.degraded).toBe(false);
+  });
 });

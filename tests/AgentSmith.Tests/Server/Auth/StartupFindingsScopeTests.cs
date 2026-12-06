@@ -108,6 +108,8 @@ public sealed class StartupFindingsScopeTests
 
         public void Clear(string subsystem) => throw new NotSupportedException();
 
+        public IDisposable Republish(string subsystem) => throw new NotSupportedException();
+
         public event Action? Changed { add { } remove { } }
     }
 

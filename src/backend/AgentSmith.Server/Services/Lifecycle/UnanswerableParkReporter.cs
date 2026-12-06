@@ -33,8 +33,8 @@ public sealed class UnanswerableParkReporter(
     public async Task<int> ReportAsync(CancellationToken cancellationToken)
     {
         var unanswerable = await UnanswerableAsync(cancellationToken);
-        findings.Clear(Subsystem);
-        foreach (var run in unanswerable) Record(run);
+        using (findings.Republish(Subsystem)) // 2026-12-06-610a
+            foreach (var run in unanswerable) Record(run);
         return unanswerable.Count;
     }
 

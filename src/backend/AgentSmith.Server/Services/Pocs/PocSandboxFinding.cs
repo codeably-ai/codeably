@@ -17,7 +17,7 @@ internal sealed class PocSandboxFinding(SandboxContainerRuntime runtime, IStartu
     public void Report(AgentSmithConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
-        findings.Clear(Subsystem);
+        using var republish = findings.Republish(Subsystem); // 2026-12-06-610a
         if (!config.Pocs.Enabled || runtime.SpawnsContainers) return;
         findings.Record(new StartupFinding(Subsystem, StartupFindingSeverity.Advisory,
             "PoCs are enabled, but this server runs sandboxes in process, which runs no image: every PoC upload's dependency "

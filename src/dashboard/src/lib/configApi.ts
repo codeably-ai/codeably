@@ -1101,6 +1101,8 @@ export interface DialogueSetting {
   mockMaxChars: number;
   mockVersionsPerSpec: number;
   mockVersionsPerConversation: number;
+  /** 2026-12-06-9801c: how long the MCP talk tool waits for a turn before it answers that the turn still runs. */
+  mcpTalkWaitSeconds?: number;
   /** 2026-11-17-0207a/b/c: the series run's master budget, status cadence and question default. */
   seriesMasterBudgetUsd: number;
   /** 2026-11-25-9992g: at or below this much left the series asks to raise the budget or stop. */

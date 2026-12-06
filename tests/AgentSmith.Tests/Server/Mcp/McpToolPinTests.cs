@@ -73,13 +73,14 @@ public sealed class McpToolPinTests
     }
 
     private const string Header =
-        "# 2026-11-29-c7c2g: the MCP tools of both servers. A row per tool (endpoint, tool, sha256), then a row per\n"
+        "# 2026-11-29-c7c2g: the MCP tools of every server. A row per tool (endpoint, tool, sha256), then a row per\n"
         + "# binding (endpoint, tool, value, method, route, arguments). Regenerate with CODEABLY_WRITE_MCP_PINS=1.\n";
 
     private static IReadOnlyList<string> Changed(Func<McpTool, McpTool> change) =>
     [
         .. McpToolPins.Rows(McpResourceMetadata.EndpointPath, OperatorCatalog.Composed().Tools.Select(change)),
         .. McpToolPins.Rows(McpAdminHostExtensions.EndpointPath, AdminCatalog.Composed().Tools.Select(change)),
+        .. McpToolPins.Rows(McpWorkItOutHostExtensions.EndpointPath, WorkItOutCatalog.Composed().Tools.Select(change)),
     ];
 
     private static (IReadOnlyList<string> Gone, IReadOnlyList<string> Added) Diff(IReadOnlyList<string> rows)

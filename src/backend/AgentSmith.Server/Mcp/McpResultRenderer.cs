@@ -28,6 +28,9 @@ internal sealed class McpResultRenderer(McpJsonCompactor compactor, McpArrayPage
 
     public CallToolResult Refusal(string reason) => Text(reason, isError: true);
 
+    /// <summary>2026-12-06-9801c: a tool's own plain-text answer (talk).</summary>
+    public CallToolResult Plain(string text) => Text(text);
+
     private static bool IsJson(McpRouteAnswer answer) =>
         answer.MediaType?.EndsWith("json", StringComparison.OrdinalIgnoreCase) == true;
 

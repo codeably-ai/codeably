@@ -77,6 +77,14 @@ public sealed class RouteProjectScopeGuardTests
             .Should().Equal(["/hub/jobs", "/hub/jobs/negotiate"],
                 "2026-10-15-4a4dc: only the hub's filter scopes every invocation behind an any-project admission");
 
+    [Fact]
+    public void RouteProjectScopeGuard_TheToolCallsKind_IsDeclaredOnTheWorkItOutEndpointAlone() =>
+        Table(MapAsTheHostDoes)
+            .Where(fact => fact.Scope?.Kind == ProjectSourceKind.ToolCalls)
+            .Select(fact => $"{fact.Method} {fact.Pattern}").Order(StringComparer.Ordinal)
+            .Should().Equal(["GET /api/mcp/work-it-out/manifest", "POST /api/mcp/work-it-out/"],
+                "2026-12-06-9801c: only talk's routes check each tool call behind an any-project admission");
+
     // 2026-11-30-9f35a: secrets.* became project-scopable for a project's own secrets; these twelve installation secret
     // routes name no project and stay global by design — a project hold never opens them.
     private static readonly string[] InstallationSecretRoutes =

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-9801c
+
+decisions:
+  - category: Architecture
+    chose: "talk is a constant definition (TalkTool, its two bindings POST /api/spec-dialog/messages and GET /api/spec-dialog/{dialogId}) plus a keyed IMcpToolHandler (TalkCaller) the catalog hands the call to; McpToolCaller asks the catalog for a handler before it resolves a binding"
+    over: "A second call handler for the work-it-out endpoint in McpSessionSetup; one binding per call shape behind a selector"
+    reason: "decider: claude. The definition stays a catalog constant (McpToolSourceTests) and its bindings drive visibility, the hash and the pin rows like every other tool, so the endpoint reuses the lister, the manifest and the pins unchanged. A send-wait-read cannot be one route, so the handler is the one place that composes routes, and it still reaches them only through McpRouteInvoker with the caller's credential."
+  - category: Security
+    chose: "A new scope kind ProjectFrom.ToolCalls on /api/mcp/work-it-out and its manifest alone: dialog.write held in any one project admits the endpoint, and each tool call is checked by the conversation route it reaches; a guard test pins the kind to these two routes, as the Hub kind is pinned to /hub/jobs"
+    over: "Needs(dialog.write) with no scope (refuses every project-bound operator); AcrossProjects (its rule wants a handler that filters rows by CallerProjectScope, which an MCP endpoint has none of); identity.read like /api/mcp (the spec names dialog.write)"
+    reason: "decider: claude. The talk caller is a project-bound operator as often as not, and the endpoint itself reads no project's data: every byte comes from a route that runs its own project check. The kind says exactly that and nothing else, so no other route can borrow it unnoticed."
+  - category: Architecture
+    chose: "talk reads the conversation view route before it sends (the projects a new conversation may open on, whether the id is open, the transcript length), sends, then polls the view once a second until the turn has answered: a question it is blocked on other than the one the message answers, or no turn computing and an assistant turn after the message (with no message, after the caller's last one), which is also the reply; once the message is accepted, a failed read answers 'no reply yet' rather than an error"
+    over: "Subscribing to the hub's pushes; reading the stored session directly"
+    reason: "decider: claude. The view route is the one the page reads after every message and carries the reply, the awaiting draft's id (an approval question's id) and its open questions, so talk sees what the dashboard sees and the MCP route-only rule holds. A decision and its filing land as assistant (notice/filing) turns, so one rule covers a message and a decide. An unknown project or a closed conversation is refused before anything is sent, because a refusal the dispatcher only pushes to the page would leave talk waiting. Review fixes: the route answers 202 before its dispatch stores the message or takes the pending question, so the old question is not an answer; whether a turn computes is known only to the replica running it, so a collect call needs codeably to have spoken; an error after an accepted message would make the caller send it twice. Left as it is: a refusal the dispatcher only pushes to the page (no open dialog, a failed turn, a full queue) is not in the transcript, so talk answers 'no reply yet' after the wait."
+  - category: Configuration
+    chose: "dialogue.mcp_talk_wait_seconds, default 40, read per call from the store-following DialogueGlobalConfig, shown in the Dialogue settings with a help text naming the value, the reason and the key; past it talk answers 'still running', naming the value and the key, and to call talk with the id alone"
+    over: "A hard-coded wait; waiting for the whole turn (1.5 to 4.7 minutes measured, past the 300 s ingress cut and the ~60 s common client timeout)"
+    reason: "decider: claude. Rule 4: a new limit lives in config and its message names value, reason and key. 40 s leaves a common MCP client's 60 s tool-call timeout room for the read and the transport. The poll interval (1 s) bounds nothing and is marked so."
+  - category: Architecture
+    chose: "Built before 9801b lands: talk only sends the agent surface (McpRouteInvoker with TurnSurface.Agent, 9801a); 9801b's change is what a turn does with it, in the design-turn text this spec does not touch"
+    over: "Waiting for 9801b to merge"
+    reason: "decider: claude. The two specs share no file: 9801a delivered the surface and its nonce, this spec marks its messages with it, and 9801b reads it. The spec's requires: edge stays as written."

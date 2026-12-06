@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-6e96b
+
+decisions:
+  - category: UX
+    chose: "Cards per object with fact rows, three columns (projects, shared resources, PoCs), orthogonal wires, collapsible cards and groups"
+    over: "A chain graph or an ER table diagram"
+    reason: "decider: operator (2026-12-06, mock v5: 'um einiges besser', asked for expand/collapse)."
+  - category: UX
+    chose: "PoC expiry warning at the target's first reminder day"
+    over: "A fixed seven days"
+    reason: "ReminderDays already says when a PoC deserves attention."
+  - category: Scope
+    chose: "No warning for an agent without a run limit"
+    over: "Flagging it"
+    reason: "No limit is the default, so it would flag every agent."
+  - category: Architecture
+    chose: "Extend orthogonalPath with a lane and direction"
+    over: "A second path generator"
+    reason: "One orthogonal wire style across series and overview."

@@ -18,7 +18,10 @@ vi.mock("@/components/system/InstallationIdentityView", () => ({
 vi.mock("@/components/system/ConnectionsView", () => ({
   ConnectionsView: () => <div data-testid="connections-view" />,
 }));
-vi.mock("@/components/config/ConfigStudio", () => ({ ConfigStudio: () => <div data-testid="studio" /> }));
+vi.mock("@/components/config/ConfigStudio", () => ({
+  ConfigStudio: ({ section }: { section: string }) => <div data-testid="studio" data-section={section} />,
+}));
+vi.mock("@/components/config/overview/ConfigOverview", () => ({ ConfigOverview: () => <div data-testid="overview" /> }));
 vi.mock("@/components/config/SettingsStudio", () => ({
   SettingsStudio: ({ settingKey }: { settingKey: string }) => <div data-testid={`settings-${settingKey}`} />,
 }));
@@ -70,6 +73,17 @@ describe("Configuration route", () => {
     renderConfig(["connections"]);
     expect(await screen.findByTestId("studio")).toBeInTheDocument();
     expect(screen.queryByTestId("connections-view")).toBeNull();
+  });
+
+  // 2026-12-06-6e96b: the settings open on the overview; a catalog keeps its own path.
+  it("Route_ABareConfig_AndConfigOverview_RenderTheOverview", async () => {
+    renderConfig([]);
+    expect(await screen.findByTestId("overview")).toBeInTheDocument();
+    expect(screen.queryByTestId("studio")).toBeNull();
+    renderConfig(["overview"]);
+    expect(await screen.findAllByTestId("overview")).toHaveLength(2);
+    renderConfig(["agents"]);
+    expect(await screen.findByTestId("studio")).toHaveAttribute("data-section", "agents");
   });
 
   it("Route_TheOldInstallationAndConnectionPaths_LandOnTheirNewHomes", () => {

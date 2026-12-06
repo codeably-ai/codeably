@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-6e96b
+goal: "Settings open on an Overview: one card per configured object with its steering facts, projects left, PoCs right, shared resources in the middle, square wires, collapsible cards and groups."
+
+applies_to: "dashboard (config studio)"
+
+requires: [2026-12-06-6e96a]
+
+upgrade_impact: "/config opens the Overview instead of Agents; catalog pages keep their URLs."
+
+facts:
+  - claim: "/config without a slug renders the agents catalog, and the nav marks Agents active on /config."
+    evidence: "src/dashboard/src/app/config/[[...slug]]/page.tsx:40-45; src/dashboard/src/components/config/ConfigSectionNav.tsx:44"
+  - claim: "The config layout's ConfigCatalogContext holds every catalog; fetchSetting reads the pocs settings; secretUsers and resolveRepoRef resolve secret and repo references."
+    evidence: "src/dashboard/src/components/config/useConfigCatalog.ts:33-42; src/dashboard/src/components/config/EntityCard.tsx:260; src/dashboard/src/components/config/integrity.ts:37"
+  - claim: "orthogonalPath draws the series' rounded orthogonal edges, bending just before the target."
+    evidence: "src/dashboard/src/components/series/page/seriesOrderLayout.ts:84-95"
+  - claim: "places.ts names /config 'Agents' and already has a place 'Overview' for /overview."
+    evidence: "src/dashboard/src/components/shell/places.ts:53,66,101,116"
+
+scope:
+  in: >
+    /config and /config/overview render ConfigOverview: catalog + pocs setting + GET /api/config/overview. Nav gains
+    Overview first; places.ts names the page "Settings overview" (en) / "Einstellungsübersicht" (de) for /config and
+    /config/overview. Three columns: Projects; Agents, Trackers, Connections, Repos; PoCs (settings card, target cards,
+    instance nodes hanging from their target). Card = kind line, tone pill, name, fact rows, tone on the bottom edge,
+    Open link to its catalog page. Secrets are the Key row of the card using them (state mark only with the secrets
+    section); MCP servers, design sources and unused secrets in a footer line. Relations by name from the catalog
+    (project agent/tracker/repos/design sources, PoC settings agent/tracker, target source/gitops repo); a relation is
+    drawn solid when a stored reference matches it, dashed otherwise. Wires use orthogonalPath, extended with a lane x
+    and right-to-left direction: one lane per target per gutter. Hover or focus lights a card's relations and dims the
+    rest; click pins. Each card collapses to its head and each group to its header, wires then end there; collapse all
+    and expand all; kept in localStorage. Needs-attention strip from the facts: connection discovery error, failed or
+    scan-blocked PoC, PoC days left at or below its target's first reminder day, unused secret, unset secret. A section
+    the server returned null is not shown at all.
+  out: >
+    Editing on the overview. Free placement and zoom. A no-run-limit warning (null is the default, it would flag every agent).
+
+decisions:
+  - "Computed layout, not free placement: structure was the ask."
+  - "Attention rules are a pure dashboard function over the facts; the expiry threshold is the target's reminder day, not a constant."
+
+steps:
+  - id: api
+    action: "lib/configOverviewApi.ts: types of 6e96a and fetchConfigOverview."
+  - id: model
+    action: "components/config/overview/overviewModel.ts (cards and relations from catalog, pocs setting, overview view), overviewLayout.ts (columns, heights, collapsed anchors, lanes; orthogonalPath with lane), overviewAttention.ts."
+  - id: view
+    action: "ConfigOverview.tsx, OverviewCard.tsx, OverviewWires.tsx, OverviewPocNode.tsx, useOverviewCollapse.ts, styles/config-overview.css; route default and /config/overview; nav entry; places.ts; en/de keys."
+  - id: tests
+    action: "vitest for model, layout, attention, the page, and the updated page.test.tsx, ConfigSectionNav.test.tsx and places tests."
+
+tests:
+  - "overviewLayout.test.ts: paths only H/V/Q; two wires to one target share a lane; collapsed card anchors at its head; collapsed group at its header."
+  - "overviewModel.test.ts: relations from catalog, solid when a stored reference matches, conn/repo targets the connection row."
+  - "overviewAttention.test.ts: each rule fires on its fact only."
+  - "ConfigOverview.test.tsx: cards per kind, hover dims unrelated, collapse and collapse-all, null sections hidden."
+  - "page.test.tsx and ConfigSectionNav.test.tsx: /config renders the overview and marks Overview active."
+
+done:
+  - "Settings open on the Overview with cards, wires, collapse and the attention strip; the gate is green."

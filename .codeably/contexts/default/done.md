@@ -3,6 +3,7 @@
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 Search it for the area you touch; never read it front to back. Merged with merge=union (.gitattributes):
 add or replace your own line, never reorder the others.
+- 2026-12-06-6e96b: settings overview page — /config opens one card per object (projects, shared agents/trackers/connections/repos, PoCs) with steering facts, orthogonal wires, collapsible cards and groups, attention strip -> .codeably/specs/done/2026-12-06-6e96b-config-overview-page.yaml
 - 2026-12-06-6e96a: config overview read — GET /api/config/overview (config.read): stored references, connection discovery, and per grant project activity, agent runs in use, webhooks, PoC rows with latest scan, secret states -> .codeably/specs/done/2026-12-06-6e96a-config-overview-read.yaml
 - 2026-12-04-ffcb: wide theme logo in the dashboard sidebar — a logo 2:1 or wider fills the brand row without the product name beside it; collapsed or narrow, the name's initial tile -> .codeably/specs/done/2026-12-04-ffcb-theme-wide-logo.yaml
 - 2026-12-03-2ab4d: theme from screenshots (installation run + Appearance) — POST /api/config/theme/read (config.write, 1-4 images) starts preset theme-read on the admin agent; one vision call, theme check, one retry, ThemeDraftReadEvent; the From screenshots tab follows the run and applies the draft to the form -> .codeably/specs/done/2026-12-03-2ab4d-theme-from-screenshots.yaml

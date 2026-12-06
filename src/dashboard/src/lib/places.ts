@@ -61,9 +61,10 @@ const FIXED_PLACES: Record<string, string> = {
   "/system/config": "Config file reads",
   "/system/catalog": "Skill catalog & vocabulary",
   "/system/attention": "Needs attention", // 2026-11-23-31dci
-  // The configuration subtree. A bare /config serves the first catalog kind, so it is
-  // that kind's place — the header names what is on screen, not the area it belongs to.
-  "/config": ENTITY_LABEL[ENTITY_KINDS[0]],
+  // The configuration subtree. 2026-12-06-6e96b: a bare /config serves the settings overview, so it is that place —
+  // named apart from the Insight "Overview" at /overview.
+  "/config": "Settings overview",
+  "/config/overview": "Settings overview",
   "/config/access": "Permissions",
   "/config/changes": "Changes",
   "/config/installation": "Installation",
@@ -113,7 +114,8 @@ export const PLACE_KEYS: Readonly<Record<string, TextKey>> = {
   "/config/installation": "shell.place.installation",
   "/config/connection-check": "shell.place.connectionCheck",
   "/config/appearance": "shell.place.appearance",
-  "/config": ENTITY_LABEL_KEY[ENTITY_KINDS[0]],
+  "/config": "shell.place.settingsOverview",
+  "/config/overview": "shell.place.settingsOverview",
   "/config/settings": settingsNavLabel(SETTINGS_NAV[0]),
   ...Object.fromEntries(ENTITY_KINDS.map((kind) => [`/config/${kind}`, ENTITY_LABEL_KEY[kind]])),
   ...Object.fromEntries(SETTING_GROUPS.map((group) => [`/config/settings/${group.id}`, group.label])),

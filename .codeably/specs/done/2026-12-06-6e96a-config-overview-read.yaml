@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-6e96a
+goal: "GET /api/config/overview returns what the dashboard's catalog lacks for the overview: the stored references and the runtime facts, each section only with its grant."
+
+applies_to: "default (AgentSmith.Server config reads)"
+
+requires: []
+
+upgrade_impact: "None. A new read-only route under config.read; sections beyond it need their own grant."
+
+facts:
+  - claim: "Stored references are ConfigRef rows (FromType/FromId to ToType/ToId); ConfigEdgeWriter.Referencing reads them but is internal to Persistence."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/ConfigRef.cs:10-21; src/backend/AgentSmith.Infrastructure.Persistence/Services/ConfigEdgeWriter.cs:12-38"
+  - claim: "TicketListReader.AllAsync returns every ticket summary of a project scope; TicketCounts derives needs-you, running and open pull requests from summaries."
+    evidence: "src/backend/AgentSmith.Server/Services/Tickets/TicketListReader.cs:44; src/backend/AgentSmith.Server/Services/Tickets/TicketCounts.cs:22-40"
+  - claim: "Model run slots are rows keyed by deployment (ModelRunSlotKey.For(AgentConfig) over the loaded config); the admin queue reader queries the table, the limit is ConfiguredAgents.LimitFor."
+    evidence: "src/backend/AgentSmith.Server/Services/Admin/Read/AdminQueueReader.cs:27-28; src/backend/AgentSmith.Contracts/Models/Configuration/ModelRunSlotKey.cs:21-31"
+  - claim: "IConnectionRepoSnapshotStore.TryGetDiscoveryAsync reads a connection's discovery state without starting discovery."
+    evidence: "src/backend/AgentSmith.Contracts/Services/IConnectionRepoSnapshotStore.cs:21"
+  - claim: "PocListReader decides which PoCs a caller sees and gives shown state, rollout and lifetime; a PoC's scan verdict lives on its revision and no bulk read returns it."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/PocListReader.cs:20-60; src/backend/AgentSmith.Infrastructure.Persistence/Entities/PocRevision.cs:47-70"
+  - claim: "SecretValuesReader computes each secret's stored state; ConnectionDiagnosticsService builds webhook statuses behind diagnostics.read."
+    evidence: "src/backend/AgentSmith.Server/Services/Admin/Secrets/SecretValuesReader.cs:17-30; src/backend/AgentSmith.Server/Services/Diagnostics/ConnectionDiagnosticsService.cs:94-103"
+
+scope:
+  in: >
+    GET /api/config/overview, Needs(config.read), answering ConfigOverviewView:
+    references (config.read) — the stored ConfigRef rows {fromType, fromId, toType, toId}, read through a new public
+    IConfigReferenceReader; the file-backed store answers none.
+    discovery (config.read) — per connection {connection, reposFound, discoveredAt, lastAttemptAt, lastError}.
+    activity (runs.read, the caller's project scope) — per project {project, needsYou, running, openPullRequests,
+    openTickets}; open = every bucket but done, closed, failed and pr-closed. One AllAsync per request.
+    runsInUse (runs.read held everywhere) — per agent of the loaded config {agent, inUse, limit}, counted per deployment
+    key, so agents sharing a deployment show the same count.
+    webhooks (diagnostics.read) — {platform, secretConfigured, lastReceivedAt} from the existing builder.
+    pocs (pocs gate on and pocs.read) — PocListReader's rows for the caller, each with {id, name, target, project,
+    state, rollout, daysLeft, expired, scanBlocked, scanBlocks}; scans from a new PocRepository.LatestScansAsync
+    (latest revision: blocked = BlockedStage set; blocks = verdict blocks minus overruled ids).
+    secrets (secrets.read held everywhere) — SecretValuesReader's states {name, set, setAt}.
+    A section the caller may not read is null.
+  out: >
+    Config facts and relations by name (the dashboard derives them from the catalog it already loads, with its
+    existing helpers). Month cost per project (no grouped query exists; one per project is a trap). Live connection
+    probes. Argo token expiry (not stored).
+
+decisions:
+  - "Server sends only what the client lacks; config facts come from the catalog the config layout already loads."
+  - "Each runtime section carries its grant; route config.read alone widens nothing."
+  - "ConfigEdgeBuilder (GET /api/config snapshot, admin assistant) is untouched: it reads the loaded file config, this reads stored rows."
+
+steps:
+  - id: port
+    action: "IConfigReferenceReader in Contracts; Persistence implementation over ConfigRef; file-backed store returns empty; DI."
+  - id: scans
+    action: "PocRepository.LatestScansAsync(pocIds) — one query over the latest revisions."
+  - id: sections
+    action: "One reader per section under AgentSmith.Server/Services/Config/Overview/, ConfigOverviewReader composing them by grant; view records under Models/ConfigOverview/."
+  - id: route
+    action: "ConfigOverviewEndpoints GET /api/config/overview .Needs(config.read); route-permission baseline row."
+  - id: tests
+    action: "Section reader tests, grant masking test, LatestScansAsync test, route baseline."
+
+tests:
+  - "ConfigOverviewReaderTests: without runs.read, diagnostics.read, pocs.read, secrets.read the matching sections are null; project-bound runs.read gives activity but no runsInUse."
+  - "ProjectActivityReaderTests: counts per project and the open definition."
+  - "AgentRunsInUseReaderTests: two agents on one deployment share the count."
+  - "PocScanReadTests: blocked stage and overruled ids."
+  - "RoutePermissionGuardTests baseline carries GET /api/config/overview config.read."
+
+done:
+  - "GET /api/config/overview answers; each section null without its grant; the gate is green."

@@ -169,8 +169,8 @@ public sealed class ConnectionDiagnosticsServiceTests
             sandboxBackend.Object,
             infra.Object,
             chat.Object,
-            new FakeTracker(lastSeen ?? new Dictionary<string, DateTimeOffset>()),
-            new WebhookSecretResolver(_ => webhookSecretEnv),
+            new WebhookStatusReader(config, new FakeTracker(lastSeen ?? new Dictionary<string, DateTimeOffset>()),
+                new WebhookSecretResolver(_ => webhookSecretEnv)),
             NullLogger<ConnectionDiagnosticsService>.Instance);
     }
 

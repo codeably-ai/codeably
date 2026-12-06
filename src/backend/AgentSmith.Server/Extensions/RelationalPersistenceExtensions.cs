@@ -78,7 +78,7 @@ internal static class RelationalPersistenceExtensions
         services.AddSingleton<IConfigDocumentStore, EfConfigDocumentStore>();
         services.RemoveAll<IConfigStore>();
         services.AddSingleton<ConfigChangeReverter>();
-        services.AddSingleton<IConfigStore, DbConfigStore>();
+        services.AddSingleton<IConfigStore, DbConfigStore>().RemoveAll<IConfigReferenceReader>().AddSingleton<IConfigReferenceReader, DbConfigReferenceReader>(); // 6e96a
         services.AddScoped<ActiveRunRepository>().AddScoped<ActiveRunLivenessRepository>();
         services.AddScoped<RunArtifactRepository>();
         // p0315a: volatile Redis must never be the only holder of a design transcript; 8e51c: nor

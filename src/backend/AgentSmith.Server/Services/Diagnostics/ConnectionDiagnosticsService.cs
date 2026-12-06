@@ -21,8 +21,7 @@ internal sealed class ConnectionDiagnosticsService(
     IPreflightSandboxProbe sandboxBackend,
     IInfraConnectivityProbe infraProbe,
     IChatConnectivityProbe chatProbe,
-    IWebhookDeliveryTracker webhookTracker,
-    IWebhookSecretResolver secretResolver,
+    IWebhookStatusReader webhooks,
     ILogger<ConnectionDiagnosticsService> logger) : IConnectionDiagnosticsService
 {
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(30);
@@ -32,8 +31,7 @@ internal sealed class ConnectionDiagnosticsService(
         var connections = EnumerateTargets()
             .Select(t => new ConnectionDescriptor(t.Name, t.Type, t.Kind, t.Category))
             .ToList();
-        var webhooks = await BuildWebhookStatusesAsync(cancellationToken);
-        return new ConnectionDiagnosticsSnapshot(connections, webhooks);
+        return new ConnectionDiagnosticsSnapshot(connections, await webhooks.ReadAsync(cancellationToken));
     }
 
     public async Task<ConnectionStatus?> ProbeAsync(string name, CancellationToken cancellationToken)
@@ -89,17 +87,6 @@ internal sealed class ConnectionDiagnosticsService(
             return new ConnectionStatus(
                 target.Name, target.Type, target.Kind, target.Category, false, 0, ex.Message);
         }
-    }
-
-    private async Task<IReadOnlyList<WebhookStatus>> BuildWebhookStatusesAsync(CancellationToken cancellationToken)
-    {
-        var lastSeen = await webhookTracker.GetLastSeenAsync(cancellationToken);
-        return secretResolver.ResolveAll(config)
-            .Select(source => new WebhookStatus(
-                source.Platform,
-                source.IsConfigured,
-                lastSeen.TryGetValue(source.Platform, out var timestamp) ? timestamp : null))
-            .ToList();
     }
 
     private sealed record ProbeTarget(

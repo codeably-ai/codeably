@@ -1,4 +1,5 @@
 using AgentSmith.Application.Prompts;
+using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Contracts.Models;
 using AgentSmith.Contracts.Sandbox;
 using AgentSmith.Contracts.Services;
@@ -64,11 +65,12 @@ internal static class DesignTurnGoldenFixture
         return Said(state, "what does this ticket need?");
     }
 
-    public static async Task TurnAsync(RealCompositionHarness harness, ConversationState state)
+    public static async Task TurnAsync(
+        RealCompositionHarness harness, ConversationState state, TurnSurface surface = TurnSurface.Person)
     {
         await using var scope = harness.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<ISpecDialogTurnRunner>()
-            .RunTurnAsync(state, new TurnPoster("U1", false), CancellationToken.None);
+            .RunTurnAsync(state, new TurnPoster("U1", false, Surface: surface), CancellationToken.None);
     }
 
     // The session id is a random mint; the pins need it fixed, so the opened row is given the fixture's own.

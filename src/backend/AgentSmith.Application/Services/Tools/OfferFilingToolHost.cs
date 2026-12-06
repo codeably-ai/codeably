@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.SpecDialog.Writes;
+using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Contracts.Models;
 using Microsoft.Extensions.AI;
 
@@ -11,16 +12,32 @@ namespace AgentSmith.Application.Services.Tools;
 /// lands on the reply slot bound to that draft and the draft is published again, so the composer shows File with the
 /// master's line. A later write replaces the draft and so withdraws the offer; a later call replaces it.
 /// 2026-11-17-5701a: a ticket list is offered once every ticket carries a spec.
+/// 2026-12-06-9801b: on a turn an agent started, the description and the answer tell the master its counterpart decides
+/// the offered draft; the offer itself is the same one, so filing keeps its one path.
 /// </summary>
-public sealed class OfferFilingToolHost(SpecDialogReplySlot slot) : IToolHost
+public sealed class OfferFilingToolHost(SpecDialogReplySlot slot, TurnSurface surface = TurnSurface.Person) : IToolHost
 {
     public const string Name = "offer_filing";
+
+    internal const string AgentDescription =
+        "Offers the draft as it stands now for filing. Your counterpart, the agent acting for the operator, then decides "
+        + "it explicitly, with its own rights: filing files exactly this draft — its open questions decided on your "
+        + "proposals. Your line is the one sentence of what filing does, in the language you answer in; say in your "
+        + "reply too that the draft is offered. The offer belongs to this draft: a change to the draft after it "
+        + "withdraws the offer, and calling again offers the draft as it is then.";
+
+    internal const string PersonOffered = "Offered. The operator sees File with your line under this reply.";
+
+    internal const string AgentOffered =
+        "Offered. Your counterpart decides it once this turn ends; say in your reply that the draft is offered and what filing does.";
 
     public IEnumerable<AIFunction> GetTools(SkillExecutionPhase? stage, string? investigatorMode)
     {
         _ = stage;
         _ = investigatorMode;
-        return [AIFunctionFactory.Create(OfferFiling, name: Name)];
+        return [surface == TurnSurface.Agent
+            ? AIFunctionFactory.Create(OfferFiling, name: Name, description: AgentDescription)
+            : AIFunctionFactory.Create(OfferFiling, name: Name)];
     }
 
     /// <summary>Whether a rendered master prompt describes the tool, which makes File wait for its offer.</summary>
@@ -41,7 +58,7 @@ public sealed class OfferFilingToolHost(SpecDialogReplySlot slot) : IToolHost
         if (string.IsNullOrWhiteSpace(line)) return "Not offered: the line is empty. Say in one sentence what filing does.";
         slot.Offer = new FilingOffer(line.Trim(), draft);
         slot.Proposal.Seed(draft, changed: true); // the offer rides a proposal, so an unchanged draft is published again
-        return "Offered. The operator sees File with your line under this reply.";
+        return surface == TurnSurface.Agent ? AgentOffered : PersonOffered;
     }
 
     private static string? SpecLess(ProposalDraft draft)

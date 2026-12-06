@@ -22,5 +22,9 @@ public static class MasterPromptTokens
         "ProgressLedgerSection",  // p0341
         "MemoryIndexSection",     // p0380
         "PrDiffSection",          // p0312c
+        SurfacePromptTokens.Role,        // 2026-12-06-9801b: the design partner's surface paragraphs
+        SurfacePromptTokens.FilingOffer,
+        SurfacePromptTokens.Questions,
+        SurfacePromptTokens.Reply,
     ];
 }

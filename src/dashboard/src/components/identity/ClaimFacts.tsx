@@ -12,15 +12,18 @@ import { useT } from "@/hooks/useT";
 export function ClaimFacts({ identity }: { identity: CallerIdentity }) {
   const t = useT();
   const projects = Object.entries(identity.projectPermissions ?? {}).filter(([, granted]) => granted.length > 0);
+  // 2026-12-06-c48b: three cards in the page's own frame — who, what arrived, what it became.
   return (
-    <div className="space-y-6" data-testid="identity-facts">
-      <section>
+    <div className="idn-stack" data-testid="identity-facts">
+      <section className="idn-card">
         <Heading>{t("identity.signedInAs")}</Heading>
-        <Fact label={t("identity.subject")} value={identity.subject ?? t("identity.noSubject")} />
-        <Fact label={t("identity.issuer")} value={identity.issuer ?? t("identity.noIssuer")} />
+        <dl className="idn-facts">
+          <Fact label={t("identity.subject")} value={identity.subject ?? t("identity.noSubject")} />
+          <Fact label={t("identity.issuer")} value={identity.issuer ?? t("identity.noIssuer")} />
+        </dl>
       </section>
 
-      <section>
+      <section className="idn-card">
         <Heading>{t("identity.whatArrived")}</Heading>
         <Values
           testId="identity-role-claim"
@@ -34,19 +37,18 @@ export function ClaimFacts({ identity }: { identity: CallerIdentity }) {
         />
       </section>
 
-      <section>
+      <section className="idn-card">
         <Heading>{t("identity.resolvedTo")}</Heading>
         <Values testId="identity-roles" label={t("identity.roles")} values={identity.roles} />
         <Values testId="identity-permissions" label={t("identity.permissions")} values={identity.permissions} />
         {projects.length > 0 && <PerProject projects={projects} />}
+        {identity.roles.length === 0 && projects.length === 0 && <NoRolesYet />}
       </section>
 
-      {identity.roles.length === 0 && projects.length === 0 && <NoRolesYet />}
-
       {identity.findings.length > 0 && (
-        <section data-testid="identity-findings">
+        <section className="idn-card idn-noticed" data-testid="identity-findings">
           <Heading>{t("identity.noticed")}</Heading>
-          <ul className="mt-1 space-y-1 text-sm text-amber-900">
+          <ul className="idn-findings">
             {identity.findings.map((finding) => (
               <li key={finding}>{finding}</li>
             ))}
@@ -61,13 +63,15 @@ export function ClaimFacts({ identity }: { identity: CallerIdentity }) {
 function PerProject({ projects }: { projects: [string, string[]][] }) {
   const t = useT();
   return (
-    <div className="mt-2 text-sm" data-testid="identity-project-permissions">
-      <span className="text-[var(--color-ink-mid)]">{t("identity.perProject")}</span>
-      <ul className="mt-1 space-y-0.5">
+    <div className="idn-row" data-testid="identity-project-permissions">
+      <span className="idn-label">{t("identity.perProject")}</span>
+      <ul className="idn-projects">
         {projects.map(([project, granted]) => (
-          <li key={project} className="text-xs" data-testid={`identity-project-${project}`}>
-            <span className="font-semibold">{project}</span>{" "}
-            <span className="font-mono">{granted.join(", ")}</span>
+          <li key={project} data-testid={`identity-project-${project}`}>
+            <span className="idn-project">{project}</span>
+            <span className="idn-chips">
+              {granted.map((g) => <span key={g} className="idn-chip">{g}</span>)}
+            </span>
           </li>
         ))}
       </ul>
@@ -80,22 +84,22 @@ function PerProject({ projects }: { projects: [string, string[]][] }) {
 function NoRolesYet() {
   const t = useT();
   return (
-    <p data-testid="identity-no-roles" className="text-sm text-[var(--color-ink-mid)]">
+    <p data-testid="identity-no-roles" className="idn-note">
       {t("identity.noRoles")}
     </p>
   );
 }
 
 function Heading({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-xs font-semibold uppercase tracking-wide">{children}</h2>;
+  return <h2 className="idn-head">{children}</h2>;
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <p className="mt-1 text-sm">
-      <span className="text-[var(--color-ink-mid)]">{label}</span>{" "}
-      <span className="font-mono">{value}</span>
-    </p>
+    <div className="idn-fact">
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
   );
 }
 
@@ -110,14 +114,14 @@ function Values({
 }) {
   const t = useT();
   return (
-    <div className="mt-2 text-sm" data-testid={testId}>
-      <span className="text-[var(--color-ink-mid)]">{label}</span>
+    <div className="idn-row" data-testid={testId}>
+      <span className="idn-label">{label}</span>
       {values.length === 0 ? (
-        <span className="ml-2 italic text-[var(--color-ink-mid)]">{t("identity.nothingArrived")}</span>
+        <span className="idn-empty">{t("identity.nothingArrived")}</span>
       ) : (
-        <ul className="mt-1 space-y-0.5">
+        <ul className="idn-chips">
           {values.map((value) => (
-            <li key={value} className="font-mono text-xs">
+            <li key={value} className="idn-chip">
               {value}
             </li>
           ))}

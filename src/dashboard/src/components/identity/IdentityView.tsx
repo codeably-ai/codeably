@@ -12,6 +12,7 @@ import { ClaimFacts } from "./ClaimFacts";
 import { ScopeRemark } from "./ScopeRemark";
 import { TokenRefused } from "./TokenRefused";
 import { useT } from "@/hooks/useT";
+import "@/styles/identity.css";
 
 // 2026-08-25-4530: the surface p0503d built its endpoint for. The case it exists
 // for is a caller with NO roles — the first login of an installation that has
@@ -38,7 +39,7 @@ export function IdentityView({ children }: { children?: ReactNode } = {}) {
   const requirements = useAuthRequirements();
 
   return (
-    <div className="mock-shell mock-runs" data-testid="identity-view">
+    <div className="mock-shell mock-runs mock-identity" data-testid="identity-view">
       <main className="main">
         <PageHead
           title={t("identity.title")}

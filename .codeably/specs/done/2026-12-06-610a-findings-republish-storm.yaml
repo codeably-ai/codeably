@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-610a
+goal: "A subsystem that republishes its findings raises Changed once, and only when its findings differ, so FindingsChanged stops flooding the dashboard with findings reads."
+
+applies_to: "default (StartupFindings republish scope, its Clear-then-Record callers) and dashboard (useFindings single flight)"
+
+requires: [2026-12-02-b4ac]
+
+upgrade_impact: >
+  None. No migration, permission, config key or default changes.
+
+facts:
+  - claim: "Every configuration load clears the configuration findings and records them again, and the stored-document retired-key findings are recorded after the materializer, so each load changes the store at least twice even when nothing changed."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/RawConfigMaterializer.cs:49; src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/DbConfigurationLoader.cs:66-68"
+  - claim: "Since b4ac each such change raises Changed, and FindingsChangedNudge sends FindingsChanged to every overview reader for it."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/StartupFindings.cs:34,52; src/backend/AgentSmith.Server/Services/Events/FindingsChangedNudge.cs:42-58"
+  - claim: "The configuration is loaded on many request and worker paths, so with a dashboard open the nudge never stops; useFindings aborts the read in flight on each nudge."
+    evidence: "src/backend/AgentSmith.Application/Services/Sandbox/LoaderSandboxSettingsReader.cs:20; src/backend/AgentSmith.Application/Services/Specs/LoaderSeriesSettingsReader.cs:19; src/dashboard/src/lib/useFindings.ts:33-35"
+  - claim: "Seen live on 0.254.0: the identity page issues hundreds of cancelled GET /api/config/findings requests a second."
+    evidence: "operator report 2026-12-06 (devtools network capture)"
+  - claim: "PocPrefixFindings, PocSandboxFinding and UnanswerableParkReporter republish the same way, by Clear and then Record."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/PocPrefixFindings.cs:26; src/backend/AgentSmith.Server/Services/Pocs/PocSandboxFinding.cs:20; src/backend/AgentSmith.Server/Services/Lifecycle/UnanswerableParkReporter.cs:36"
+
+scope:
+  in: >
+    IStartupFindings.Republish(subsystem) clears the subsystem and returns a scope; while any scope of that
+    subsystem is open its records and clears raise nothing, and when the last one closes Changed is raised once if
+    the subsystem's findings differ from those before the first one opened. The four Clear-then-Record callers and
+    DbConfigurationLoader's assembly republish through it, so this replaces the Clear-then-Record pattern rather than
+    adding a second one. useFindings keeps one read in flight: a nudge during a read asks for one more read after it,
+    and no read is aborted except on unmount.
+  out: >
+    A time window or debounce on the nudge, a SignalR backplane, and findings shared across replicas.
+
+steps:
+  - id: tests-first
+    action: "Failing tests: a republish that ends where it began raises nothing; one that ends differently raises once; nested and overlapping scopes raise once at the last close; a DbConfigurationLoader load with an unchanged retired-key finding raises nothing; useFindings reads once more after a nudge during a read and aborts none."
+  - id: server
+    action: "Republish on IStartupFindings and StartupFindings; migrate RawConfigMaterializer, DbConfigurationLoader.Assemble, PocPrefixFindings, PocSandboxFinding, UnanswerableParkReporter."
+  - id: dashboard
+    action: "useFindings single flight with one queued read."
+
+tests:
+  - "StartupFindingsChangeTests: republish unchanged raises nothing, changed raises once, nested scopes raise once"
+  - "DbConfigurationLoader republish test: two loads of the same stored documents raise Changed at most once"
+  - "useFindings.test.tsx: a nudge during a read queues exactly one more read and aborts nothing"
+
+definition_of_done:
+  - "Two configuration loads of an unchanged store raise no Changed after the first"
+  - "A dashboard tab issues at most one findings read at a time"
+  - "Backend build, the touched test classes and the dashboard tests are green"

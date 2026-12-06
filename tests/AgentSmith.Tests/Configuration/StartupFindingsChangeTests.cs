@@ -52,6 +52,74 @@ public sealed class StartupFindingsChangeTests
         _changes.Should().Be(2, "the second clear removed nothing");
     }
 
+    [Fact]
+    public void Republish_TheSameFindingsAgain_RaisesNothing()
+    {
+        using (_sut.Republish(StartupSubsystems.Configuration)) _sut.Record(Config("a"));
+        _changes = 0;
+
+        using (_sut.Republish(StartupSubsystems.Configuration)) _sut.Record(Config("a"));
+
+        _changes.Should().Be(0, "2026-12-06-610a: a clear and the same record again is no change the operator sees");
+        _sut.All.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Republish_DifferentFindings_RaisesOnceAtTheClose()
+    {
+        using (_sut.Republish(StartupSubsystems.Configuration)) _sut.Record(Config("a"));
+        _changes = 0;
+
+        using (_sut.Republish(StartupSubsystems.Configuration))
+        {
+            _sut.Record(Config("b"));
+            _sut.Record(Config("c", "other"));
+            _changes.Should().Be(0, "nothing is said while the picture is being republished");
+        }
+
+        _changes.Should().Be(1);
+    }
+
+    [Fact]
+    public void Republish_NestedScopes_MeasureFromTheFirstOpenToTheLastClose()
+    {
+        using (_sut.Republish(StartupSubsystems.Configuration)) _sut.Record(Config("a"));
+        _changes = 0;
+
+        var outer = _sut.Republish(StartupSubsystems.Configuration);
+        using (_sut.Republish(StartupSubsystems.Configuration)) { }
+        _sut.Record(Config("a"));
+        outer.Dispose();
+        outer.Dispose();
+
+        _changes.Should().Be(0, "the inner scope closed without the finding, but the outer one ended where it began");
+    }
+
+    [Fact]
+    public void Republish_LeavesOtherSubsystemsAlone()
+    {
+        using var republish = _sut.Republish(StartupSubsystems.Configuration);
+
+        _sut.Record(Auth("cannot reach it"));
+
+        _changes.Should().Be(1, "only the republished subsystem waits for its close");
+    }
+
+    [Fact]
+    public void Republish_EmptiedSubsystem_RaisesOnce()
+    {
+        using (_sut.Republish(StartupSubsystems.Configuration)) _sut.Record(Config("a"));
+        _changes = 0;
+
+        using (_sut.Republish(StartupSubsystems.Configuration)) { }
+
+        _changes.Should().Be(1);
+        _sut.All.Should().BeEmpty();
+    }
+
+    private static StartupFinding Config(string reason, string field = "agents") =>
+        new(StartupSubsystems.Configuration, StartupFindingSeverity.Advisory, reason, Field: field);
+
     private static StartupFinding Auth(string reason) =>
         new(StartupSubsystems.Auth, StartupFindingSeverity.Blocking, reason, Field: "authority");
 }

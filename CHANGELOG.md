@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.258.1](https://github.com/codeably-ai/codeably/compare/v0.258.0...v0.258.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **dashboard:** overview gets its room — section nav folds, list stays narrow, no trail (2026-12-06-de1f) ([#1112](https://github.com/codeably-ai/codeably/issues/1112)) ([0c13583](https://github.com/codeably-ai/codeably/commit/0c135831a723861cd6598d03b7f00e70014a9dc9))
+
+## [0.258.0](https://github.com/codeably-ai/codeably/compare/v0.257.1...v0.258.0) (2026-12-06)
+
+
+### Features
+
+* **dashboard:** settings overview opens on a glance and a focus view (2026-12-06-322b) ([#1110](https://github.com/codeably-ai/codeably/issues/1110)) ([941baf0](https://github.com/codeably-ai/codeably/commit/941baf01f9f70a1a9ae4af242d5a34fbda0538b1))
+
 ## [0.257.1](https://github.com/codeably-ai/codeably/compare/v0.257.0...v0.257.1) (2026-12-06)
 
 

@@ -42,8 +42,8 @@ describe("overviewAttention", () => {
   });
 
   it("OverviewAttention_AnUnusedSecret_AndAnUnsetSecret", () => {
-    expect(ids({ catalog: catalog({ secrets: [...catalog().secrets, { id: "orphan-key" }] }), pocs: pocs(), view: view() }))
-      .toEqual(["secret-unused:orphan-key"]);
+    const unused = overviewAttention(t, { catalog: catalog({ secrets: [...catalog().secrets, { id: "orphan-key" }] }), pocs: pocs(), view: view() });
+    expect(unused.map((a) => [a.id, a.focus])).toEqual([["secret-unused:orphan-key", "secret:orphan-key"]]);
     expect(ids({
       catalog: catalog(), pocs: pocs(),
       view: view({ secrets: [{ name: "agent-key", set: false, setAt: null }, { name: "conn-key", set: true, setAt: null }] }),

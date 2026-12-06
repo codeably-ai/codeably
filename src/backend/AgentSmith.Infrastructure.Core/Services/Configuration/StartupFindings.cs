@@ -13,12 +13,18 @@ namespace AgentSmith.Infrastructure.Core.Services.Configuration;
 /// 2026-12-02-b4ac: <see cref="Changed"/> is raised outside the lock, and only when the list an
 /// operator reads is different afterwards.
 /// </para>
+/// <para>
+/// 2026-12-06-610a: a subsystem republishing its picture (<see cref="Republish"/>) clears and records again on
+/// every configuration load. Measured op by op, each load was a change and FindingsChanged never stopped; a
+/// republish is now measured whole, from the first scope's open to the last one's close.
+/// </para>
 /// </summary>
 public sealed class StartupFindings : IStartupFindings
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<string, StartupFinding> _byIdentity = [];
     private readonly List<string> _order = [];
+    private readonly Dictionary<string, OpenRepublish> _open = new(StringComparer.OrdinalIgnoreCase);
 
     public event Action? Changed;
 
@@ -30,26 +36,74 @@ public sealed class StartupFindings : IStartupFindings
             changed = !_byIdentity.TryGetValue(finding.Identity, out var held) || held != finding;
             if (!_byIdentity.ContainsKey(finding.Identity)) _order.Add(finding.Identity);
             _byIdentity[finding.Identity] = finding;
+            if (_open.ContainsKey(finding.Subsystem)) changed = false;
         }
         if (changed) Changed?.Invoke();
     }
 
     public void Clear(string subsystem)
     {
-        List<string> stale;
+        bool changed;
+        lock (_gate) changed = Remove(subsystem) && !_open.ContainsKey(subsystem);
+        if (changed) Changed?.Invoke();
+    }
+
+    public IDisposable Republish(string subsystem)
+    {
         lock (_gate)
         {
-            stale = _byIdentity.Values
-                .Where(f => string.Equals(f.Subsystem, subsystem, StringComparison.OrdinalIgnoreCase))
-                .Select(f => f.Identity)
-                .ToList();
-            foreach (var identity in stale)
-            {
-                _byIdentity.Remove(identity);
-                _order.Remove(identity);
-            }
+            if (_open.TryGetValue(subsystem, out var open)) open.Depth++;
+            else _open[subsystem] = new OpenRepublish(Of(subsystem));
+            Remove(subsystem);
         }
-        if (stale.Count > 0) Changed?.Invoke();
+        return new Scope(this, subsystem);
+    }
+
+    private void Close(string subsystem)
+    {
+        bool changed;
+        lock (_gate)
+        {
+            var open = _open[subsystem];
+            if (--open.Depth > 0) return;
+            _open.Remove(subsystem);
+            changed = !open.Before.SetEquals(Of(subsystem));
+        }
+        if (changed) Changed?.Invoke();
+    }
+
+    // Under _gate.
+    private bool Remove(string subsystem)
+    {
+        var stale = _byIdentity.Values.Where(f => Is(f, subsystem)).Select(f => f.Identity).ToList();
+        foreach (var identity in stale)
+        {
+            _byIdentity.Remove(identity);
+            _order.Remove(identity);
+        }
+        return stale.Count > 0;
+    }
+
+    // Under _gate.
+    private HashSet<StartupFinding> Of(string subsystem) => [.. _byIdentity.Values.Where(f => Is(f, subsystem))];
+
+    private static bool Is(StartupFinding finding, string subsystem) =>
+        string.Equals(finding.Subsystem, subsystem, StringComparison.OrdinalIgnoreCase);
+
+    private sealed class OpenRepublish(HashSet<StartupFinding> before)
+    {
+        public HashSet<StartupFinding> Before { get; } = before;
+        public int Depth { get; set; } = 1;
+    }
+
+    private sealed class Scope(StartupFindings owner, string subsystem) : IDisposable
+    {
+        private int _closed;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _closed, 1) == 0) owner.Close(subsystem);
+        }
     }
 
     public IReadOnlyList<StartupFinding> All

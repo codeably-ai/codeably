@@ -1,6 +1,8 @@
 # Done
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
+
+- 2026-12-06-610a: FINDINGS REPUBLISH STORM (StartupFindings.Republish, its five Clear-then-Record callers, useFindings). A republish raises Changed once, only on a real difference, so config loads stop flooding FindingsChanged; the dashboard keeps one findings read in flight. -> .codeably/specs/done/2026-12-06-610a-findings-republish-storm.yaml
 Search it for the area you touch; never read it front to back. Merged with merge=union (.gitattributes):
 add or replace your own line, never reorder the others.
 - 2026-12-04-ffcb: wide theme logo in the dashboard sidebar — a logo 2:1 or wider fills the brand row without the product name beside it; collapsed or narrow, the name's initial tile -> .codeably/specs/done/2026-12-04-ffcb-theme-wide-logo.yaml

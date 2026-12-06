@@ -21,6 +21,8 @@ export const FINDINGS_POLL_INTERVAL_MS = 30_000;
  * so does a hub that connects again after a drop, which is what a restarted server looks like.
  * The timed read stays: findings live per server and the hub reaches one server's clients, and a
  * caller outside the overview audience hears no nudge at all.
+ *
+ * 2026-12-06-610a: one read in flight at a time; nudges during it fold into one more read.
  */
 export function useFindings(live = false, client?: JobsHubClient): StartupFindings | null {
   const [findings, setFindings] = useState<StartupFindings | null>(null);
@@ -29,8 +31,14 @@ export function useFindings(live = false, client?: JobsHubClient): StartupFindin
   useEffect(() => {
     let cancelled = false;
     let inFlight: AbortController | null = null;
+    let again = false;
+    // 2026-12-06-610a: one read at a time. A nudge during a read asks for one more read after it, rather than
+    // aborting it: a burst of nudges is at most two reads, and no read is cut off except on unmount.
     const load = async () => {
-      inFlight?.abort();
+      if (inFlight) {
+        again = true;
+        return;
+      }
       const controller = new AbortController();
       inFlight = controller;
       try {
@@ -38,6 +46,12 @@ export function useFindings(live = false, client?: JobsHubClient): StartupFindin
         if (!cancelled) setFindings(next);
       } catch {
         if (!cancelled && !controller.signal.aborted) setFindings(null);
+      } finally {
+        inFlight = null;
+      }
+      if (again && !cancelled) {
+        again = false;
+        void load();
       }
     };
     void load();

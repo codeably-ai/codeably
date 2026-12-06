@@ -95,7 +95,7 @@ public sealed class PocProjectPresetGuardTests : IDisposable
         var count = await new PocPrefixFindings(new DbPocProjects(Scopes()), findings.Object).ReportAsync(config, CancellationToken.None);
 
         count.Should().Be(named);
-        findings.Verify(f => f.Clear("pocs"), Times.Once);
+        findings.Verify(f => f.Republish("pocs"), Times.Once);
         findings.Verify(f => f.Record(It.Is<StartupFinding>(x => x.Project == "poc-demo" && x.Field == "pocs")), Times.Exactly(named));
     }
 

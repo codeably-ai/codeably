@@ -45,8 +45,8 @@ public sealed class RawConfigMaterializer(
     public AgentSmithConfig Materialize(RawAgentSmithConfig raw)
     {
         // p0391a: every load republishes the configuration findings, so a fault an
-        // operator has fixed stops being reported without a restart.
-        _findings.Clear(StartupSubsystems.Configuration);
+        // operator has fixed stops being reported without a restart. 2026-12-06-610a: as one change.
+        using var republish = _findings.Republish(StartupSubsystems.Configuration);
         _unmaterializable.Clear();
         // 2026-10-29-6bd3a: first, so a webhook secret moved onto a tracker is resolved with the rest.
         foreach (var note in _legacyTriggers.Apply(raw)) _findings.Record(note);

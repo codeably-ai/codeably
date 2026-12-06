@@ -67,9 +67,32 @@ public sealed class RetiredPipelineStorageConfigTests : IDisposable
         findings.All.Should().NotContain(f => f.IsBlocking);
     }
 
-    private static RawConfigMaterializer Materializer() => new(
+    [Fact]
+    public void StoredRetiredKey_LoadedAgain_RaisesNoChange()
+    {
+        var docs = new Mock<IConfigDocumentStore>();
+        docs.Setup(d => d.LoadAll()).Returns(
+        [
+            new ConfigDocRow("pipeline_storage", "default", """{"RedisTtlHours":4}""", 1),
+            new ConfigDocRow("agent", "claude", """{"Type":"anthropic","Model":"sonnet"}""", 1),
+        ]);
+        var findings = new StartupFindings();
+        var loader = new DbConfigurationLoader(docs.Object, new ConfigDocumentAssembler(), Materializer(findings),
+            Bootstrap(), findings: findings, retiredKeys: _detector);
+        loader.LoadConfig("ignored");
+        var changes = 0;
+        findings.Changed += () => changes++;
+
+        loader.LoadConfig("ignored");
+        loader.LoadConfig("ignored");
+
+        changes.Should().Be(0, "2026-12-06-610a: an unchanged store is no change, however often it is loaded");
+        findings.All.Should().ContainSingle(f => f.Field == "pipeline_storage");
+    }
+
+    private static RawConfigMaterializer Materializer(IStartupFindings? findings = null) => new(
         new ProjectConfigNormalizer(), new EffectiveTriggerBuilder(), new DeploymentDefaultsApplier(),
-        new ConfigCatalogResolver(), new AgentSmithPaths());
+        new ConfigCatalogResolver(), new AgentSmithPaths(), findings);
 
     private BootstrapConfigReader Bootstrap()
     {

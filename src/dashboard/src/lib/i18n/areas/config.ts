@@ -1552,6 +1552,12 @@ export const configMessages = {
     en: "the most characters one admin assistant tool result carries",
     de: "höchstens so viele Zeichen trägt ein Tool-Ergebnis des Admin-Assistenten",
   },
+  // 2026-12-06-9801c: names the value, the reason and the key.
+  "config.dialogue.mcpTalkWait.label": { en: "Talk waits for a turn (seconds)", de: "Talk wartet auf einen Zug (Sekunden)" },
+  "config.dialogue.mcpTalkWait.help": {
+    en: "40 by default. How long the MCP talk tool waits for a Work it out turn before it answers that the turn still runs, so the calling agent gets an answer within its client's tool-call timeout, commonly 60 seconds. The agent then calls talk again for the reply. Key: dialogue.mcp_talk_wait_seconds",
+    de: "Standard 40. So lange wartet das MCP-Werkzeug talk auf einen Zug von Work it out, bevor es antwortet, dass der Zug noch läuft, damit der aufrufende Agent innerhalb des Tool-Timeouts seines Clients eine Antwort bekommt, meist 60 Sekunden. Der Agent ruft talk dann erneut für die Antwort auf. Schlüssel: dialogue.mcp_talk_wait_seconds",
+  },
   "config.dialogue.mockSize.label": { en: "Mock size (characters)", de: "Mock-Größe (Zeichen)" },
   "config.dialogue.mockSize.help": {
     en: "the longest HTML mock a design conversation keeps",

@@ -1,0 +1,57 @@
+using System.Text.Json;
+using AgentSmith.Contracts.Dialogue;
+using AgentSmith.Contracts.Models;
+using AgentSmith.Server.Mcp.Talk;
+using AgentSmith.Server.Models;
+using FluentAssertions;
+
+namespace AgentSmith.Tests.Server.Mcp.Talk;
+
+/// <summary>
+/// 2026-12-06-9801c: talk reads the view route's JSON as the route writes it (web defaults, camelCase) — so a renamed
+/// field of <see cref="SpecDialogView"/> fails here rather than leaving talk waiting on a reply it cannot see.
+/// </summary>
+public sealed class TalkViewReaderTests
+{
+    private static readonly DateTimeOffset At = new(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void TalkViewReader_TheRoutesOwnJson_ReadsTranscriptDraftAndProjects()
+    {
+        var view = new TalkViewReader().Read(JsonSerializer.Serialize(Offered(), new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+
+        view.Open.Should().BeTrue();
+        view.Transcript.Should().Equal(new TalkTurn(false, "Add a dark mode"), new TalkTurn(true, "Here is a spec."));
+        view.Computing.Should().BeFalse();
+        view.Asked.Should().BeNull("an approval card is the draft, not a question the turn is blocked on");
+        view.ProposalId.Should().Be("p-7");
+        view.OpenQuestions.Should().Equal("Which tracker?");
+        view.Projects.Should().Equal("alpha");
+    }
+
+    [Fact]
+    public void TalkViewReader_AQuestionTheTurnIsBlockedOn_IsAsked()
+    {
+        var blocked = Offered() with { Question = Question("q1", QuestionType.FreeText, "Which theme?") };
+
+        var view = new TalkViewReader().Read(JsonSerializer.Serialize(blocked, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+
+        (view.Asked, view.ProposalId).Should().Be(("Which theme?", null));
+    }
+
+    private static SpecDialogView Offered()
+    {
+        var proposal = new SpecDialogProposalPush("d-1", "spec", null, null, null, [], At)
+        {
+            ProposalId = "p-7", Questions = [new OpenQuestion("Which tracker?", "Jira", [])],
+        };
+        var session = new SpecDialogSessionView("s1", new SpecDialogProjectView("alpha", [], []),
+            [new SpecDialogTurnView("user", "Add a dark mode", At, null), new SpecDialogTurnView("assistant", "Here is a spec.", At, null)],
+            At, [], Proposal: proposal);
+        return new SpecDialogView("d-1", session, [new SpecDialogProjectView("alpha", [], [])],
+            Question("p-7", QuestionType.Approval, "Approve?"), SpecDialogTurnLivenessView.Idle);
+    }
+
+    private static SpecDialogChannelQuestion Question(string id, QuestionType type, string text) =>
+        new("d-1", id, type.ToString().ToLowerInvariant(), text, [], At, null);
+}

@@ -95,6 +95,8 @@ The keys `pocs.targets[].argo.namespace`, `destination_server`, `repo_url`, `ins
 
 **Skills v5.52.0 needs this release.** The server now ships skills v5.52.0, whose design partner leaves four paragraphs to the server, which fills them in for the dashboard or for an agent that started the turn (2026-12-06-9801b). A `skills.version` override of v5.52.0 or later needs a server from this release on; an older server would show the model the placeholders as text.
 
+**Work it out for another agent over MCP.** A third MCP endpoint, `/api/mcp/work-it-out` (2026-12-06-9801c), offers one tool, `talk`, so another agent can hold a Work it out conversation in plain language. It needs `dialog.write` in at least one project; each call is checked by the conversation route it reaches, like the dashboard's. New key `dialogue.mcp_talk_wait_seconds` (40): how long `talk` waits for a turn before it answers that the turn still runs, kept below the 60-second tool-call timeout common in MCP clients. It is in the Dialogue settings. No migration; the endpoint is under `/api`, which the ingress already routes. See [Connect an agent over MCP](../connect-your-stuff/mcp.md#work-it-out-for-another-agent).
+
 ## 0.236.1
 
 - **Migrations:** none.

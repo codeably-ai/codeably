@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-06-9801c: MCP WORK IT OUT TALK (McpWorkItOutHostExtensions, TalkTool, TalkCaller, ProjectFrom.ToolCalls). /api/mcp/work-it-out offers talk alone: a message in as the agent surface, the reply as plain text out, a draft decided explicitly; waits dialogue.mcp_talk_wait_seconds (40); instructions at initialize. -> .codeably/specs/done/2026-12-06-9801c-mcp-work-it-out-talk.yaml
 - 2026-12-06-9801b: DIALOG SURFACE TOKENS (SurfacePromptTokens, OfferFilingToolHost, MergedDialogTools, skills v5.52.0). design-partner 3.9.0's surface paragraphs are tokens; an agent's design turn hears it talks to an agent with no surface that decides the offered draft; dashboard turns stay byte-identical (golden pins). -> .codeably/specs/done/2026-12-06-9801b-dialog-mcp-surface.yaml
 - 2026-12-06-9801a: DESIGN TURN GOLDEN PINS + TURN SURFACE (DesignTurnGoldenPinTests, TurnPoster, AgentSurfaceNonce, SpecDialogTurnSeeds). The unbound and ticket-bound dashboard turns' prompts and tools are pinned byte for byte; a turn seeds ContextKeys.TurnSurface, Agent only for this process's MCP nonce. -> .codeably/specs/done/2026-12-06-9801a-dialog-channel-ui-pin.yaml
 - 2026-12-06-de1f: overview fit — the shared settings section nav folds to an icon rail like the app sidebar; the overview's object list keeps 280 px, the focus canvas fits its panel (shrinks, then stacks), no trail, cards sized to their lines -> .codeably/specs/done/2026-12-06-de1f-config-overview-fit.yaml

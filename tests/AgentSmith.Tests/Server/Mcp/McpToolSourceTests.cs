@@ -19,7 +19,7 @@ public sealed class McpToolSourceTests
     [Fact]
     public void McpToolDescriptions_AreCatalogConstants()
     {
-        Definitions.Should().HaveCount(OperatorCatalog.Composed().Tools.Count + AdminCatalog.Composed().Tools.Count,
+        Definitions.Should().HaveCount(Composed().Count(),
             "every tool definition is registered in one catalog");
         Definitions.Where(t => t.GetConstructors().Any(c => c.GetParameters().Length > 0))
             .Select(t => t.Name)
@@ -29,7 +29,7 @@ public sealed class McpToolSourceTests
             .Where(f => !f.IsLiteral && !f.IsInitOnly).Select(f => $"{f.DeclaringType!.Name}.{f.Name}")
             .Should().BeEmpty("a writable field could be set at runtime and change what a client is offered");
 
-        var composed = OperatorCatalog.Composed().Tools.Concat(AdminCatalog.Composed().Tools).ToDictionary(t => t.Name);
+        var composed = Composed().ToDictionary(t => t.Name);
         foreach (var tool in Definitions.Select(t => ((IMcpToolDefinition)Activator.CreateInstance(t)!).Tool))
             composed[tool.Name].Should().BeEquivalentTo(tool, $"{tool.Name} is the same text wherever it is built");
     }
@@ -39,7 +39,11 @@ public sealed class McpToolSourceTests
     {
         var schema = new McpToolSchema();
 
-        foreach (var tool in OperatorCatalog.Composed().Tools.Concat(AdminCatalog.Composed().Tools))
+        foreach (var tool in Composed())
             schema.Describe(tool).Description.Should().Be(tool.Description);
     }
+
+    // 2026-12-06-9801c: the work-it-out catalog's talk is a constant too; its caller is a handler, not a definition.
+    private static IEnumerable<McpTool> Composed() =>
+        OperatorCatalog.Composed().Tools.Concat(AdminCatalog.Composed().Tools).Concat(WorkItOutCatalog.Composed().Tools);
 }

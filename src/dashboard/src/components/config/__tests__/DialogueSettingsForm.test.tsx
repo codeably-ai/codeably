@@ -35,6 +35,17 @@ describe("Dialogue settings", () => {
     expect(screen.getByTestId("setting-dialogue-questiondefault-enabled").getAttribute("data-selected")).toBe("false");
   });
 
+  it("offers the MCP talk wait, reading an absent value as 40 (2026-12-06-9801c)", () => {
+    const onChange = vi.fn();
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={onChange} capabilities={null} />);
+
+    const field = screen.getByTestId("setting-dialogue-mcp-talk-wait") as HTMLInputElement;
+    expect(field.value).toBe("40");
+    fireEvent.change(field, { target: { value: "25" } });
+    expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ mcpTalkWaitSeconds: 25 });
+    expect(screen.getByText(/40 by default\..*tool-call timeout.*Key: dialogue\.mcp_talk_wait_seconds/)).toBeTruthy();
+  });
+
   it("names value, reason and key in both help texts", () => {
     render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={vi.fn()} capabilities={null} />);
 

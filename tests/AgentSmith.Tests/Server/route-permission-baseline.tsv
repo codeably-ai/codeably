@@ -73,6 +73,7 @@ GET	/api/identity/tokens	identity.read	-
 GET	/api/mcp/admin/manifest	admin.assistant	-
 GET	/api/mcp/manifest	identity.read	-
 GET	/api/mcp/oauth-protected-resource	anonymous	-
+GET	/api/mcp/work-it-out/manifest	dialog.write	tool-calls
 GET	/api/openapi.json	anonymous	-
 GET	/api/pocs	pocs.read	-
 GET	/api/pocs/address-check	pocs.write	-
@@ -179,6 +180,7 @@ POST	/api/diagnostics/connections/{name}/probe	diagnostics.probe	-
 POST	/api/identity/tokens	identity.read	-
 POST	/api/mcp/	identity.read	-
 POST	/api/mcp/admin/	admin.assistant	-
+POST	/api/mcp/work-it-out/	dialog.write	tool-calls
 POST	/api/pocs/targets/{name}/install	pocs.admin	-
 POST	/api/pocs/uploads	pocs.write	-
 POST	/api/pocs/uploads/{uploadId}/import	pocs.write	-

@@ -11,7 +11,7 @@ namespace AgentSmith.Tests.Server.Mcp;
 /// 2026-11-29-c7c2b: the project-scope authority (alpha bound to one group, admin to another) with a public dashboard
 /// address configured and a master key, so a case can list and call tools as a bearer or a personal access token.
 /// </summary>
-public sealed class McpAuthorityFixture : ProjectScopeAuthorityFixture
+public class McpAuthorityFixture : ProjectScopeAuthorityFixture
 {
     public const string DashboardUrl = "https://dashboard.example.test";
 

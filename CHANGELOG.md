@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.256.0](https://github.com/codeably-ai/codeably/compare/v0.255.0...v0.256.0) (2026-12-06)
+
+
+### Features
+
+* **theme:** a variant's ground sits on the side its name says; a light screenshot read lands in the -light keys (2026-12-04-d25c) ([477faa5](https://github.com/codeably-ai/codeably/commit/477faa562b50a5696b31c7d10d25f19be9bd6652))
+* **theme:** light screenshots land in the light variant (2026-12-04-d25c) ([7ad0c79](https://github.com/codeably-ai/codeably/commit/7ad0c79047c1a517221b1b34ed3839932dd7f3a1))
+
+
+### Bug Fixes
+
+* **findings:** a republish is one change, so config loads stop flooding FindingsChanged (2026-12-06-610a) ([606c188](https://github.com/codeably-ai/codeably/commit/606c18861a1064ab64f35200a56af1e877efe490))
+* **findings:** a republish is one change, so config loads stop flooding FindingsChanged (2026-12-06-610a) ([89ab543](https://github.com/codeably-ai/codeably/commit/89ab543c80e8cb1ac370fcbd464485f6f8f584d2))
+* **identity:** the identity page in cards, and a token form whose fields are visible (2026-12-06-c48b) ([7445688](https://github.com/codeably-ai/codeably/commit/74456884e20738516ad065b6fe3d47376206fa34))
+* **identity:** the identity page in cards, and a token form whose fields are visible (2026-12-06-c48b) ([2248e13](https://github.com/codeably-ai/codeably/commit/2248e137caef756659fcde03d10dc79de0087e13))
+
 ## [0.255.0](https://github.com/codeably-ai/codeably/compare/v0.254.0...v0.255.0) (2026-12-04)
 
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.257.1](https://github.com/codeably-ai/codeably/compare/v0.257.0...v0.257.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **mcp:** health pages its system events, and find run honours limit and leaves out system runs (2026-12-06-11a8) ([8bf8fbc](https://github.com/codeably-ai/codeably/commit/8bf8fbcd73da0692a79ac45d3b38201cd22238fa))
+* **mcp:** health pages its system events, and find run honours limit and leaves out system runs (2026-12-06-11a8) ([210ffdf](https://github.com/codeably-ai/codeably/commit/210ffdf035c79d553d56bfe106d98e09850e2130))
+
 ## [0.257.0](https://github.com/codeably-ai/codeably/compare/v0.256.0...v0.257.0) (2026-12-06)
 
 

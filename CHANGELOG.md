@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.257.0](https://github.com/codeably-ai/codeably/compare/v0.256.0...v0.257.0) (2026-12-06)
+
+
+### Features
+
+* **config:** overview read — stored references and runtime facts per grant (2026-12-06-6e96a) ([ab92e8d](https://github.com/codeably-ai/codeably/commit/ab92e8df5581aa44a06c9b97c9eb0f8ef250b0b0))
+* **dashboard:** settings open on an overview of every configured object (2026-12-06-6e96b) ([89e5925](https://github.com/codeably-ai/codeably/commit/89e592594564746112297507de84e637d7c9628d))
+* settings overview — cards for every configured object (2026-12-06-6e96a..b) ([db3373f](https://github.com/codeably-ai/codeably/commit/db3373f55d0e152fadd80c9f99ea88090a3550fa))
+
 ## [0.256.0](https://github.com/codeably-ai/codeably/compare/v0.255.0...v0.256.0) (2026-12-06)
 
 

@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-322b
+
+decisions:
+  - category: UX
+    chose: "Glance tiles + needs-a-look + object list + one-hop focus view as the overview's default; the map as a second view"
+    over: "Zoom and filters on the full map"
+    reason: "decider: operator (2026-12-06, mock 'glance + focus': 'das ist richtig gut'). At 15 projects the map was a column of near-identical cards and a bundle of wires; zoom makes it smaller, not clearer."
+  - category: UX
+    chose: "Stack three or more alike objects (same wiring in the list, same kind in a focus column)"
+    over: "One card per object everywhere"
+    reason: "Twelve projects on the same agent and tracker repeat one statement."
+  - category: Code
+    chose: "The focus view's component is OverviewFocusPanel.tsx beside the pure overviewFocusView.ts"
+    over: "OverviewFocusView.tsx"
+    reason: "On a case-insensitive file system './OverviewFocusView' resolved to overviewFocusView.ts (tsc TS1149); two names that differ only in casing break the macOS build."
+  - category: Data
+    chose: "A secret alert focuses the secret (secret:{name}); on the map, where a secret has no card, its chip is disabled"
+    over: "Keeping focus null for secret alerts"
+    reason: "Secrets are objects of the focus view now; a needs-a-look item about one should put it in the middle."
+  - category: Data
+    chose: "Secrets are objects (and have a tile) only when the server returned the secrets section"
+    over: "Secrets from the catalog whatever the facts say"
+    reason: "A section the server returned null leaves no trace (6e96b); without it a secret's state cannot be told."
+  - category: UX
+    chose: "The map remembers the cards a person opened, under a new storage key; every other card is folded"
+    over: "Keeping the folded-cards list and seeding it with every card"
+    reason: "Folded by default means a new card arrives folded; the old key held folded cards and would read inverted."
+  - category: Data
+    chose: "A secret's object id is its folded name (secret:{lowercase}); it shows the catalog's spelling; its users are secretUses, the structured source secretUsers words"
+    over: "An id in the catalog's spelling; users read from the cards' Key rows alone"
+    reason: "The server folds secret names ignoring case, so an alert naming AGENT-KEY or Orphan-Key must reach the same object; Key rows miss MCP servers, design sources, machine identities, registries and PoC targets."
+  - category: UX
+    chose: "PoC settings and targets are their own kind, 'PoC setup', without a tile; the PoCs tile counts instances (targets without the pocs section) and filters the list to both"
+    over: "Counting settings, targets and instances as PoCs"
+    reason: "The map's PoCs group counts instances; a tile that counted the setup too said a different number for the same word."

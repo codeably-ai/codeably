@@ -27,7 +27,7 @@ internal sealed class FindTool : IMcpToolDefinition
             McpBinding.Get("ticket", "/api/tickets", McpArgument.Query("project"), McpArgument.Query("bucket"),
                 McpArgument.Query("cursor"), McpArgument.Query("limit")),
             McpBinding.Get("run", "/api/runs", McpArgument.Query("before"), McpArgument.Query("limit"),
-                McpArgument.Query("include_system", "includeSystem")),
+                McpArgument.Query("include_system", "includeSystem", "false")), // 2026-12-06-11a8: work runs unless asked
             McpBinding.Get("conversation", "/api/spec-dialog/conversations", McpArgument.Query("limit")),
             McpBinding.GetPaged("pull_request", "/api/pull-requests"),
             McpBinding.Get("deployment", "/api/deployments", McpArgument.Query("days")),

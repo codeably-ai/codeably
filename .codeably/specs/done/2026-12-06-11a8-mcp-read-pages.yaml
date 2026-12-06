@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-11a8
+goal: "The admin health read and the run list answer an MCP caller a bounded page: health pages its system events, find kind=run honours limit and leaves out system runs unless asked."
+
+applies_to: "default (AdminHealthTools, AdminReadEndpoints, ReadStateTool, RunQueryEndpoints, RunListComposer, McpArgument default, FindTool)"
+
+requires: [2026-11-29-c7c2e]
+
+upgrade_impact: >
+  No migration, permission or config key. Behaviour: GET /api/admin/health pages its events under
+  dialogue.admin_read_limit; find kind=run sends includeSystem=false unless include_system is true; GET /api/runs
+  honours limit and includeSystem on its first page. The dashboard sends neither and is unchanged.
+
+facts:
+  - claim: "read_state health answered 2.2 MB from the live installation: 10,000 recentSystemEvents, 94% poll-cycle and ticket-scan events, because the health value carries the replica's whole system-event ring."
+    evidence: "src/backend/AgentSmith.Server/Services/Admin/Read/AdminHealthTools.cs:20-26; operator MCP session 2026-12-06"
+  - claim: "The 5000-character ceiling the c7c2e record names bounds tools/list, not a tool's result; the other admin reads bound a page by dialogue.admin_read_limit through AdminReadSettings.Rows."
+    evidence: "tests/AgentSmith.Tests/Server/Mcp/McpAdminEndpointTests.cs:68-74; src/backend/AgentSmith.Server/Services/Admin/Read/AdminReadSettings.cs:13-17; src/backend/AgentSmith.Server/Services/Admin/Read/AdminEventTools.cs:27"
+  - claim: "GET /api/runs without a cursor ignores limit and includeSystem and returns a 50-run work window plus a 50-run system window; find kind=run sent includeSystem only when given, so an agent got 100 runs, half of them branch-cleanup."
+    evidence: "src/backend/AgentSmith.Server/Extensions/RunQueryEndpoints.cs:77-88; src/backend/AgentSmith.Server/Services/Events/RunListComposer.cs:52-62; src/backend/AgentSmith.Server/Mcp/Tools/FindTool.cs:29"
+
+scope:
+  in: >
+    AdminHealthTools.Page: newest first, filtered by event type, before an instant, at most AdminReadSettings.Rows;
+    the answer adds systemEventsHeld and nextBefore. /api/admin/health and read_state health take type, before, limit.
+    BuildOverviewAsync takes includeSystem and limit; the route passes them. McpArgument.Query takes a default sent when
+    the caller passes none; find kind=run defaults include_system to false. Pins regenerated.
+  out: >
+    A result-size ceiling on every MCP tool (the admin reads are bounded by their limit, per c7c2d), the poller's
+    repeated ZeroMatch skips (a configuration matter of the installation), and findings paging.
+
+steps:
+  - id: tests-first
+    action: "AdminHealthPageTests; health endpoint with type/before/limit; ProjectScopeListTests limit and includeSystem on the first page; McpRequestBuilderTests find run default."
+  - id: fix
+    action: "Health page, route and binding; overview includeSystem and limit; McpArgument default; FindTool; pins; docs and upgrading."
+
+tests:
+  - "AdminHealthPageTests: newest first under the rows, before continues older, type narrows"
+  - "ProjectScopeListTests.RunList_Overview_HonoursLimitAndLeavesOutSystemRunsWhenAsked"
+  - "McpRequestBuilderTests.Build_FindRun_LeavesOutSystemRunsUnlessAsked"
+
+definition_of_done:
+  - "read_state health answers at most dialogue.admin_read_limit events and names the next page"
+  - "find kind=run limit=5 answers five work runs"
+  - "Affected test classes green; spec gate green"

@@ -28,7 +28,7 @@ internal sealed partial class McpRequestBuilder
     private static string? ValueOf(McpArgument argument, IReadOnlyDictionary<string, JsonElement> given)
     {
         if (argument.IsFixed) return argument.FixedValue;
-        if (!given.TryGetValue(argument.Name!, out var value)) return null;
+        if (!given.TryGetValue(argument.Name!, out var value)) return argument.Default;
         if (argument.IsFlag) return value.ValueKind == JsonValueKind.True ? argument.FixedValue : null;
         return value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText();
     }

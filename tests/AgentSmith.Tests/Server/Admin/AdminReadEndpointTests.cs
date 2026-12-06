@@ -77,6 +77,11 @@ public sealed class AdminReadEndpointTests(AdminReadFixture fixture) : IClassFix
         run.GetProperty("id").GetString().Should().Be("r-read");
         list.EnumerateArray().Select(r => r.GetProperty("id").GetString()).Should().Contain("r-read");
         health.GetProperty("replica").GetString().Should().NotBeNullOrEmpty();
+        // 2026-12-06-11a8: the events are a page, and the answer says how many the replica holds.
+        var paged = JsonDocument.Parse(await ReadAsync(AssistantsOnly,
+            "/api/admin/health?type=TicketSkipped&before=2026-12-06T00:00:00Z&limit=1")).RootElement;
+        paged.GetProperty("recentSystemEvents").GetArrayLength().Should().BeLessThanOrEqualTo(1);
+        paged.TryGetProperty("systemEventsHeld", out _).Should().BeTrue();
     }
 
     [Fact]

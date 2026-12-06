@@ -90,7 +90,7 @@ public sealed class AdminReadToolsUnitTests : IDisposable
 
         (await config.ReadSecrets()).Should().Contain("\"present\":true").And.Contain("\"source\":\"stored\"")
             .And.Contain("\"source\":\"missing\"").And.Contain("\"storedBy\":\"ada\"").And.NotContain("value-of-gh");
-        new AdminHealthTools(findings.Object).ReadHealth().Should().Contain("replica");
+        new AdminHealthTools(findings.Object, _settings).ReadHealth().Should().Contain("replica");
     }
 
     private static AdminReadSettings Settings(int limit, int chars)

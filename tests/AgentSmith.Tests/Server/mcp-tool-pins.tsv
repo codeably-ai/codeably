@@ -2,11 +2,11 @@
 # binding (endpoint, tool, value, method, route, arguments). Regenerate with CODEABLY_WRITE_MCP_PINS=1.
 /api/mcp	needs_me	482cc1f30cf96f834c6956c53a131f334f58cfe0037daf76eb3053ba6905fdb4
 /api/mcp	needs_me	-	GET	/api/tickets	query:bucket=needs_you project>query:project cursor>query:cursor limit>query:limit include_admin_holds?query:holds=admin
-/api/mcp	find	36c60a2a06f48b295d9f0ff3510da4d633edb7bb3e762bae7c258949cc851f6d
+/api/mcp	find	044bfce1539e1a0e98f7925452463b847de820faf2a7bd58ece84bfdfeebfd73
 /api/mcp	find	project	GET	/api/projects	paged:offset
 /api/mcp	find	series	GET	/api/series-runs	project>query:project paged:offset
 /api/mcp	find	ticket	GET	/api/tickets	project>query:project bucket>query:bucket cursor>query:cursor limit>query:limit
-/api/mcp	find	run	GET	/api/runs	before>query:before limit>query:limit include_system>query:includeSystem
+/api/mcp	find	run	GET	/api/runs	before>query:before limit>query:limit include_system>query:includeSystem|false
 /api/mcp	find	conversation	GET	/api/spec-dialog/conversations	limit>query:limit
 /api/mcp	find	pull_request	GET	/api/pull-requests	paged:offset
 /api/mcp	find	deployment	GET	/api/deployments	days>query:days
@@ -94,11 +94,11 @@
 /api/mcp/admin	inspect_run	raw	GET	/api/admin/runs/{runId}	run_id>path:runId
 /api/mcp/admin	inspect_run	calls	GET	/api/admin/runs/{runId}/calls	run_id>path:runId after_id>query:after_id limit>query:limit
 /api/mcp/admin	inspect_run	events	GET	/api/admin/runs/{runId}/events	run_id>path:runId type>query:type step>query:step after_seq>query:after_seq limit>query:limit
-/api/mcp/admin	read_state	fbef9c808c1ccbbf6c485b62442e5e7efa19136b22aa5ec4cbcf931fce210b6c
+/api/mcp/admin	read_state	5040dee12252deef8771cc13dcb42fb09a0a229406f095aceee95e8c46b41d5c
 /api/mcp/admin	read_state	runs	GET	/api/admin/runs	project>query:project status>query:status before_id>query:before_id limit>query:limit
 /api/mcp/admin	read_state	active_runs	GET	/api/admin/active-runs	-
 /api/mcp/admin	read_state	capacity_queue	GET	/api/admin/capacity-queue	-
-/api/mcp/admin	read_state	health	GET	/api/admin/health	-
+/api/mcp/admin	read_state	health	GET	/api/admin/health	type>query:type before>query:before limit>query:limit
 /api/mcp/admin	read_state	admin_holds	GET	/api/holds/admin	-
 /api/mcp/admin	read_state	config	GET	/api/config	-
 /api/mcp/admin	read_state	settings_types	GET	/api/config/settings	-

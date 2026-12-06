@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-11a8
+
+decisions:
+  - category: Architecture
+    chose: "Health pages its system events with the admin reads' own bound, dialogue.admin_read_limit, newest first, by type and before an instant"
+    over: "A result-character ceiling on the MCP layer; a new fixed event count"
+    reason: "decider: claude. The admin reads are bounded by their page and never cut (c7c2d); the events had no page. A cut result loses the newest events silently, and a fixed count would be a new limit outside config. An instant is the cursor because the ring's events carry no sequence."
+  - category: Architecture
+    chose: "find kind=run sends includeSystem=false unless include_system is true, through a default on the query argument"
+    over: "Flipping the route's default; filtering in the MCP layer"
+    reason: "decider: claude. The route's default serves the dashboard, which shows system runs behind its own toggle. The MCP parameter already said system runs are asked for ('the installation runs too'), so the binding sends what the parameter means. A default is part of the binding and shows in the pin file."
+  - category: Architecture
+    chose: "The runs route's first page honours limit and includeSystem"
+    over: "Only the cursor page honouring them"
+    reason: "decider: claude. A caller naming a limit got a hundred rows; the dashboard sends neither, so its two windows stay as they are."

@@ -91,6 +91,8 @@ The keys `pocs.targets[].argo.namespace`, `destination_server`, `repo_url`, `ins
 
 **The dashboard follows the system's light or dark setting.** Each person now picks System, Light or Dark in the profile menu, kept per browser (2026-12-03-2ab4a). Nothing to configure, but a browser with no choice stored follows the operating system, so someone whose system is light sees the light dashboard on the first load after the upgrade.
 
+**MCP reads come in pages.** `read_state health` on `/api/mcp/admin` (and `GET /api/admin/health`) now returns one page of the replica's system events, newest first, with no more than `dialogue.admin_read_limit` events (2026-12-06-11a8). You can narrow it with `type` and page back with `before`, using the `nextBefore` the answer gives. It also says how many events the replica holds. Before, it returned the whole ring. On `/api/mcp`, `find kind=run` now leaves out the installation's own runs (such as branch cleanup) unless `include_system` is true, and it honours `limit`. `GET /api/runs` honours `limit` and `includeSystem=false` on its first page too. The dashboard sends neither, so its runs list does not change.
+
 ## 0.236.1
 
 - **Migrations:** none.

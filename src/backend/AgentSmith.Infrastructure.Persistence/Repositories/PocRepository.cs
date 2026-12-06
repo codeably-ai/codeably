@@ -43,6 +43,20 @@ public sealed class PocRepository(IUnitOfWork unitOfWork)
             .Select(r => new { r.PocId, r.RolloutState, r.LiveUrl })
             .ToDictionaryAsync(r => r.PocId, r => new AgentSmith.Contracts.Pocs.PocRunningRollout(r.RolloutState, r.LiveUrl), ct);
 
+    /// <summary>2026-12-06-6e96a: each listed PoC's latest revision's scan — blocked at a stage, and the blocking findings
+    /// no overrule lifted — in one query; a PoC without a revision is absent.</summary>
+    public async Task<IReadOnlyDictionary<long, AgentSmith.Contracts.Pocs.PocLatestScan>> LatestScansAsync(
+        IReadOnlyList<long> pocIds, CancellationToken ct)
+    {
+        var revisions = unitOfWork.Set<PocRevision>().AsNoTracking();
+        var latest = await revisions
+            .Where(r => pocIds.Contains(r.PocId) && r.Number == revisions.Where(o => o.PocId == r.PocId).Max(o => o.Number))
+            .Select(r => new { r.PocId, r.BlockedStage, r.VerdictJson, r.ImageVerdictJson, r.OverruledIdsJson })
+            .ToListAsync(ct);
+        return latest.ToDictionary(r => r.PocId,
+            r => AgentSmith.Contracts.Pocs.PocLatestScan.Of(r.BlockedStage, r.VerdictJson, r.ImageVerdictJson, r.OverruledIdsJson));
+    }
+
     public Task<Poc?> FindAsync(long id, CancellationToken ct) => Rows().FirstOrDefaultAsync(p => p.Id == id, ct);
 
     // 2026-12-01-9351b: a PoC is read with its co-makers, because who may see and act on it is decided on the row.

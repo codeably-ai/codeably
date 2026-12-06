@@ -7,6 +7,7 @@ import { DataArchiveView } from "@/components/system/DataArchiveView";
 import { ConfigStudio, type StudioSection } from "@/components/config/ConfigStudio";
 import { SettingsStudio } from "@/components/config/SettingsStudio";
 import { AppearancePage } from "@/components/config/AppearancePage";
+import { ConfigOverview } from "@/components/config/overview/ConfigOverview";
 import { isConfigEntityKind } from "@/components/config/entities";
 import { SettingsGroupStudio } from "@/components/config/SettingsGroupStudio";
 import {
@@ -19,7 +20,7 @@ import {
 } from "@/components/config/settings";
 
 // p0345: the Configuration studio route. The optional catch-all slug selects the
-// section — /config → agents (default), /config/{kind} → that catalog,
+// section — /config → the overview (2026-12-06-6e96b; agents before), /config/{kind} → that catalog,
 // /config/changes → the audit view — so selection is URL-stable and deep-linkable,
 // mirroring the /system route's slug-driven master/detail.
 // p0353: /config/settings/{key} → the global settings singleton's typed form, rendered inside the
@@ -37,11 +38,12 @@ interface PageProps {
   searchParams?: Promise<{ open?: string | string[] }>;
 }
 
-function sectionFromSlug(slug?: string[]): StudioSection {
+// 2026-12-06-6e96b: a bare /config, /config/overview and an unknown segment open the settings overview.
+function sectionFromSlug(slug?: string[]): StudioSection | "overview" {
   const seg = slug?.[0];
   if (seg === "changes") return "changes";
   if (isConfigEntityKind(seg)) return seg;
-  return "agents";
+  return "overview";
 }
 
 export default function ConfigPage({ params, searchParams }: PageProps) {
@@ -71,7 +73,9 @@ export default function ConfigPage({ params, searchParams }: PageProps) {
   // 2026-12-03-2ab4c: /config/appearance → the installation's theme (config.read to see, config.write to save).
   if (slug?.[0] === "appearance") return <AppearancePage />;
   if (slug?.[0] === "settings") return <SettingsPage segment={slug[1]} open={query.open} />;
-  return <ConfigStudio section={sectionFromSlug(slug)} />;
+  const section = sectionFromSlug(slug);
+  if (section === "overview") return <ConfigOverview />;
+  return <ConfigStudio section={section} />;
 }
 
 // 2026-11-28-9bd1: /config/settings/{group} is a group of sections, /config/settings/{key} a page of

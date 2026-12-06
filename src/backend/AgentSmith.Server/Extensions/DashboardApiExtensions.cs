@@ -54,6 +54,7 @@ internal static class DashboardApiExtensions
         services.AddWorker<FindingsChangedNudge>(); // 2026-12-02-b4ac: the degraded banner follows the findings
         services.AddRunEventPipeline();
         services.AddDashboardReaders();
+        services.AddConfigOverview(); // 2026-12-06-6e96a: GET /api/config/overview
         services.AddTicketReaders(); // 2026-10-13-9a59a: GET /api/tickets
         services.AddDeliveryReads(); // 2026-10-25-0099b: GET /api/delivery
         services.AddAdminReads(); // 2026-11-29-c7c2d: GET /api/admin/...

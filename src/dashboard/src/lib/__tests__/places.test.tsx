@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { placeForPath, PLACES } from "../places";
+import { placeForPath, PLACE_KEYS, PLACES } from "../places";
 import { AppSidebar } from "@/components/shell/AppSidebar";
 import { ConfigSectionNav } from "@/components/config/ConfigSectionNav";
 import { SystemSectionNav } from "@/components/system/SystemSectionNav";
@@ -88,7 +88,7 @@ describe("Places", () => {
     for (const href of [
       "/runs", "/tickets", "/tickets?bucket=needs-you", "/pull-requests", "/spec-dialog", "/overview", "/delivery",
       "/system/tracker", "/system/webhooks", "/system/chat", "/system/config", "/system/catalog",
-      "/config", "/config/projects", "/config/access", "/config/installation", "/config/connection-check", "/config/appearance",
+      "/config", "/config/overview", "/config/projects", "/config/access", "/config/installation", "/config/connection-check", "/config/appearance",
       "/config/changes", "/config/settings/runs", "/system",
     ]) {
       expect(hrefs, href).toContain(href);
@@ -150,6 +150,15 @@ describe("Places", () => {
   it("Places_APathTheTableDoesNotHold_IsNoPlace", () => {
     expect(placeForPath("/something-nobody-named")).toBeNull();
     expect(placeForPath(null)).toBe("Home");
+  });
+
+  // 2026-12-06-6e96b: the settings open on their overview, named apart from the Insight Overview at /overview.
+  it("Places_ConfigAndConfigOverview_AreTheSettingsOverview", () => {
+    expect(placeForPath("/config")).toBe("Settings overview");
+    expect(placeForPath("/config/overview")).toBe("Settings overview");
+    expect(placeForPath("/overview")).toBe("Overview");
+    expect(PLACE_KEYS["/config"]).toBe("shell.place.settingsOverview");
+    expect(PLACE_KEYS["/config/overview"]).toBe("shell.place.settingsOverview");
   });
 
   it("Places_TheConfigSubtree_IsDerivedFromTheCatalogAndSettings", () => {

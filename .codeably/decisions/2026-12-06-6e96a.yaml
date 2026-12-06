@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-6e96a
+
+decisions:
+  - category: Architecture
+    chose: "The server sends only stored references and runtime facts; config facts and name relations come from the catalog the dashboard already loads"
+    over: "One server read model with every card and relation"
+    reason: "The catalog, secretUsers and resolveRepoRef already resolve every name relation client-side; a server copy would be a second path (review 2026-12-06)."
+  - category: Security
+    chose: "Each runtime section carries its own grant (runs.read scoped, runs.read everywhere for slots, diagnostics.read, pocs.read via PocListReader, secrets.read everywhere); null without it"
+    over: "config.read for the whole response"
+    reason: "config.read alone would widen secrets, webhook and PoC visibility beyond today's routes."
+  - category: Scope
+    chose: "No month cost per project"
+    over: "TicketMonthCost per project"
+    reason: "It is one query per project; no grouped query exists."
+  - category: Architecture
+    chose: "ConfigEdgeBuilder stays as it is"
+    over: "Replacing it with the stored references"
+    reason: "It serves the admin assistant's snapshot of the loaded file config, a different source; the overview does not use it."

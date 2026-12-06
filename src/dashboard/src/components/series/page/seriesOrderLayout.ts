@@ -85,13 +85,17 @@ const CORNER = 6;
 const BEND_BEFORE = 12;
 
 /** An orthogonal path from (x1, y1) to (x2, y2): out horizontally, up or down just before the target's column, in
- *  horizontally — its two corners rounded by a few pixels; a straight line when both ends are level. */
-export function orthogonalPath(x1: number, y1: number, x2: number, y2: number): string {
+ *  horizontally — its two corners rounded by a few pixels; a straight line when both ends are level.
+ *  2026-12-06-6e96b: `lane` puts the vertical run at that x instead (wires to one target share it), and a target left
+ *  of the start runs right to left. */
+export function orthogonalPath(x1: number, y1: number, x2: number, y2: number, lane?: number): string {
   if (Math.abs(y2 - y1) < 1) return `M${x1},${y1} H${x2}`;
-  const bend = x2 - BEND_BEFORE;
+  const dir = x2 >= x1 ? 1 : -1;
+  const bend = lane ?? x2 - dir * BEND_BEFORE;
   const sign = y2 > y1 ? 1 : -1;
-  const r = Math.min(CORNER, Math.abs(y2 - y1) / 2, Math.max(0, bend - x1));
-  return `M${x1},${y1} H${bend - r} Q${bend},${y1} ${bend},${y1 + sign * r} V${y2 - sign * r} Q${bend},${y2} ${bend + r},${y2} H${x2}`;
+  const room = lane === undefined ? CORNER : Math.max(0, dir * (x2 - bend));
+  const r = Math.min(CORNER, Math.abs(y2 - y1) / 2, Math.max(0, dir * (bend - x1)), room);
+  return `M${x1},${y1} H${bend - dir * r} Q${bend},${y1} ${bend},${y1 + sign * r} V${y2 - sign * r} Q${bend},${y2} ${bend + dir * r},${y2} H${x2}`;
 }
 
 // A path from the prerequisite's right edge to the dependent's left edge, for every edge whose two ends are drawn.

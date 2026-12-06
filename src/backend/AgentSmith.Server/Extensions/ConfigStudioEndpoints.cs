@@ -28,6 +28,7 @@ internal static class ConfigStudioEndpoints
         app.MapConfigChangeEndpoints();
         app.MapConfigSettingsEndpoints();
         app.MapSecretValueEndpoints(); // 2026-11-17-f3a8d
+        app.MapConfigOverviewEndpoints(); // 2026-12-06-6e96a
         return app;
     }
 }

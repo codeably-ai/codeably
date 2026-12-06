@@ -34,6 +34,13 @@ export function ConfigSectionNav() {
 
   return (
     <SectionNav label={t("config.nav.settings")} testId="config-nav">
+      {/* 2026-12-06-6e96b: the overview opens the settings, so a bare /config is it. */}
+      <SectionNavItem
+        label={t("config.nav.overview")}
+        href="/config/overview"
+        icon="◫"
+        active={at("/config") || at("/config/overview")}
+      />
       <SectionNavGroup label={t("config.nav.catalog")} />
       {CATALOG_KINDS.map(({ kind, icon }) => (
         <SectionNavItem
@@ -41,7 +48,7 @@ export function ConfigSectionNav() {
           label={t(ENTITY_LABEL_KEY[kind])}
           href={`/config/${kind}`}
           icon={icon}
-          active={at(`/config/${kind}`) || (kind === "agents" && at("/config"))}
+          active={at(`/config/${kind}`)}
           count={loading ? undefined : catalog[kind].length}
         />
       ))}

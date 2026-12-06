@@ -75,6 +75,16 @@ describe("orthogonalPath", () => {
     expect(orthogonalPath(0, 100, 50, 40)).toBe("M0,100 H32 Q38,100 38,94 V46 Q38,40 44,40 H50");
   });
 
+  // 2026-12-06-6e96b: the settings overview runs wires to one target along one lane, and PoC wires right to left.
+  it("OrthogonalPath_ALane_PutsTheVerticalRunThere", () => {
+    expect(orthogonalPath(0, 20, 100, 80, 30)).toBe("M0,20 H24 Q30,20 30,26 V74 Q30,80 36,80 H100");
+  });
+
+  it("OrthogonalPath_ATargetOnTheLeft_RunsRightToLeft", () => {
+    expect(orthogonalPath(200, 20, 100, 80, 170)).toBe("M200,20 H176 Q170,20 170,26 V74 Q170,80 164,80 H100");
+    expect(orthogonalPath(200, 20, 100, 80)).toBe("M200,20 H118 Q112,20 112,26 V74 Q112,80 106,80 H100");
+  });
+
   it("SeriesOrderLayout_EveryLine_IsOrthogonal", () => {
     const layout = seriesOrderLayout(seriesDetail({
       tickets: [seriesTicket({ ticketId: "1" }), seriesTicket({ ticketId: "2", depth: 1, repos: ["worker"] })], repos: ["server", "worker"],

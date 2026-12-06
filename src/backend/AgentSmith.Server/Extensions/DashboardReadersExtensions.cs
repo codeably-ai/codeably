@@ -44,6 +44,7 @@ internal static class DashboardReadersExtensions
         services.AddSingleton<CatalogContentsReader>();
         services.AddSingleton<IInfraConnectivityProbe, InfraConnectivityProbe>();
         services.AddSingleton<IChatConnectivityProbe, ChatConnectivityProbe>();
+        services.AddSingleton<IWebhookStatusReader, WebhookStatusReader>(); // 2026-12-06-6e96a: the snapshot and the config overview
         services.AddSingleton<IConnectionDiagnosticsService, ConnectionDiagnosticsService>();
         // 2026-09-14-620e: transient, like the ISandboxLanguageResolver it reads through —
         // a singleton would capture it.

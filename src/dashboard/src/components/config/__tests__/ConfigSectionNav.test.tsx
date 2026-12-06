@@ -180,10 +180,28 @@ describe("ConfigSectionNav", () => {
     expect(screen.getByTestId("config-nav-back")).toHaveAttribute("href", "/");
   });
 
+  // 2026-12-06-6e96b: the overview comes first and is what a bare /config shows.
+  it("ConfigNav_Overview_IsFirst_AndActiveOnConfigAndConfigOverview", async () => {
+    renderNav();
+    const overview = screen.getByTestId("section-nav-item-Overview");
+    expect(overview).toHaveAttribute("href", "/config/overview");
+    expect(overview).toHaveAttribute("data-active", "true");
+    expect(screen.getByTestId("section-nav-item-Agents")).toHaveAttribute("data-active", "false");
+    const items = [...screen.getByTestId("config-nav").querySelectorAll("[data-testid^='section-nav-item-']")];
+    expect(items[0]).toBe(overview);
+  });
+
+  it("ConfigNav_ConfigOverviewPath_MarksOverview", async () => {
+    usePathname.mockReturnValue("/config/overview");
+    renderNav();
+    expect(screen.getByTestId("section-nav-item-Overview")).toHaveAttribute("data-active", "true");
+  });
+
   it("ConfigNav_ConfigSubroute_MarksTheSectionItsOn", async () => {
     usePathname.mockReturnValue("/config/projects");
     renderNav();
     expect(await screen.findByTestId("section-nav-item-Projects")).toHaveAttribute("data-active", "true");
     expect(screen.getByTestId("section-nav-item-Agents")).toHaveAttribute("data-active", "false");
+    expect(screen.getByTestId("section-nav-item-Overview")).toHaveAttribute("data-active", "false");
   });
 });

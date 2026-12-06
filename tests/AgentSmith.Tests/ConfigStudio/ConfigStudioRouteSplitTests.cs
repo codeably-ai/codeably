@@ -42,7 +42,7 @@ public sealed class ConfigStudioRouteSplitTests
 
     [Fact]
     public void ConfigStudio_MappedRoutes_AreTheSameThirtyNineAfterTheSplit() =>
-        MappedRoutes().Should().HaveCount(57); // 2026-11-17-f3a8d: + the four secret-value routes; 933de: + registry check (3515a: removed); 933dg: + certificate fetch; c81ec: + argo check; 9bd1: + settings default; ebf3b: + build check; ebf3c: + template check
+        MappedRoutes().Should().HaveCount(58); // 2026-12-06-6e96a: + the overview; 2026-11-17-f3a8d: + the four secret-value routes; 933de: + registry check (3515a: removed); 933dg: + certificate fetch; c81ec: + argo check; 9bd1: + settings default; ebf3b: + build check; ebf3c: + template check
 
     [Fact]
     public void ConfigStudio_MappedRoutes_KeepTheirVerbsAndPaths() =>
@@ -92,6 +92,7 @@ public sealed class ConfigStudioRouteSplitTests
             "PUT /api/config/settings/{type}",
             "GET /api/config/secret-values", "PUT /api/config/secret-values/{name}", // 2026-11-17-f3a8d
             "DELETE /api/config/secret-values/{name}", "POST /api/config/secret-values/rewrap",
+            "GET /api/config/overview", // 2026-12-06-6e96a
         ];
 
     // Maps the real endpoints onto a bare host and reads them back. Route mapping

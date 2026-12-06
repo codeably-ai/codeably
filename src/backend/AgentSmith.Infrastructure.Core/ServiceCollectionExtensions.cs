@@ -64,6 +64,7 @@ public static class ServiceCollectionExtensions
         // codeably.yml with zero DB; the server swaps in DbConfigStore.
         services.AddSingleton<IConfigStoreLocation, EnvConfigStoreLocation>();
         services.AddSingleton<IConfigStore, FileConfigStore>();
+        services.AddSingleton<IConfigReferenceReader, FileConfigReferenceReader>(); // 2026-12-06-6e96a: the file stores no reference rows
         // p0349: the type<->model assembly map, shared by DbConfigStore + the
         // server's DB configuration loader; and the bootstrap reader that pulls
         // persistence + secret names from the file before the DB is reachable.

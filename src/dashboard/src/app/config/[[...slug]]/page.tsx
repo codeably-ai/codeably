@@ -1,4 +1,4 @@
-import { use } from "react";
+import { Suspense, use } from "react";
 import { redirect } from "next/navigation";
 import { AccessStudio } from "@/components/access/AccessStudio";
 import { ConnectionsView } from "@/components/system/ConnectionsView";
@@ -74,7 +74,8 @@ export default function ConfigPage({ params, searchParams }: PageProps) {
   if (slug?.[0] === "appearance") return <AppearancePage />;
   if (slug?.[0] === "settings") return <SettingsPage segment={slug[1]} open={query.open} />;
   const section = sectionFromSlug(slug);
-  if (section === "overview") return <ConfigOverview />;
+  // 2026-12-06-322b: the overview reads ?view= and ?focus= under this Suspense boundary.
+  if (section === "overview") return <Suspense fallback={null}><ConfigOverview /></Suspense>;
   return <ConfigStudio section={section} />;
 }
 

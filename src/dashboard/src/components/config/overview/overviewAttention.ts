@@ -2,7 +2,7 @@ import type { PocsSetting } from "@/lib/configApi";
 import type { ConfigOverviewView } from "@/lib/configOverviewApi";
 import type { T } from "@/lib/i18n/translate";
 import type { ConfigCatalog } from "../useConfigCatalog";
-import { cardIdOf, instanceIdOf, pocFailed, reminderDay, unusedSecrets } from "./overviewModel";
+import { cardIdOf, instanceIdOf, pocFailed, reminderDay, secretIdOf, unusedSecrets } from "./overviewModel";
 
 // 2026-12-06-6e96b: what on the settings overview needs a person, read from the facts alone: a connection whose
 // discovery failed, a PoC that failed or whose scan blocked it, a PoC at or below its target's first reminder day, a
@@ -12,8 +12,9 @@ export interface OverviewAlert {
   id: string;
   text: string;
   tone: "bad" | "warn";
-  /** The card or instance it is about, to light on the map; null for a secret, which has no card. */
-  focus: string | null;
+  /** The card, instance or secret it is about (2026-12-06-322b: a secret is an object of the focus view; the map has
+   *  no card for it). */
+  focus: string;
 }
 
 export interface OverviewAttentionInput {
@@ -51,11 +52,11 @@ export function overviewAttention(t: T, { catalog, pocs, view }: OverviewAttenti
   }
   const unused = unusedSecrets(t, catalog, pocs);
   for (const name of unused) {
-    alerts.push({ id: `secret-unused:${name}`, tone: "warn", focus: null, text: t("config.overview.alert.secretUnused", { name }) });
+    alerts.push({ id: `secret-unused:${name}`, tone: "warn", focus: secretIdOf(name), text: t("config.overview.alert.secretUnused", { name }) });
   }
   for (const s of view?.secrets ?? []) {
     if (s.set || unused.some((name) => name.toLowerCase() === s.name.toLowerCase())) continue;
-    alerts.push({ id: `secret-unset:${s.name}`, tone: "bad", focus: null, text: t("config.overview.alert.secretUnset", { name: s.name }) });
+    alerts.push({ id: `secret-unset:${s.name}`, tone: "bad", focus: secretIdOf(s.name), text: t("config.overview.alert.secretUnset", { name: s.name }) });
   }
   return alerts;
 }

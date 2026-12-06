@@ -26,6 +26,16 @@ public sealed class McpRequestBuilderTests
     }
 
     [Fact]
+    public void Build_FindRun_LeavesOutSystemRunsUnlessAsked()
+    {
+        // 2026-12-06-11a8: an agent listing runs got the installation's branch cleanups; they are asked for by name.
+        Build(new FindTool().Tool, new { kind = "run", limit = 5 }).RequestUri!.Query
+            .Should().Be("?limit=5&includeSystem=false");
+        Build(new FindTool().Tool, new { kind = "run", include_system = true }).RequestUri!.Query
+            .Should().Be("?includeSystem=true");
+    }
+
+    [Fact]
     public void Build_PathValues_AreEscapedIntoTheirSegments()
     {
         var request = Build(new ReadTicketTool().Tool, new { aspect = "series", project = "team/alpha", ticket_id = "T 1", run_id = "r1" });

@@ -100,7 +100,7 @@ OAuth; one that wants the exact endpoint uses a personal access token.
 | Tool | Reads |
 |---|---|
 | `inspect_run` | A run's raw records by `aspect`: `raw` (the stored run, steps, decisions), `calls` (model calls with their prompt ids, which `read_run prompt` opens), `events`. |
-| `read_state` | The installation by `aspect`: `runs`, `active_runs`, `capacity_queue`, `health` (of the replica that answers), `admin_holds`, `config`, `settings_types`, `settings`, `secret_names`. |
+| `read_state` | The installation by `aspect`: `runs`, `active_runs`, `capacity_queue`, `health` (of the replica that answers: its findings and a page of its system events, by `type`, older than `before`), `admin_holds`, `config`, `settings_types`, `settings`, `secret_names`. |
 | `read_series_record` | A series run's stored record whole. |
 | `read_transcript` | Any Work it out conversation's transcript. Each read is recorded and shown to the conversation's owner. |
 | `read_live_pull_request` | A pull request's state and CI from its host now, with the installation's credentials (needs `diagnostics.probe` as well). |

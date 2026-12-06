@@ -53,13 +53,16 @@ internal static class RunListComposer
         RunRepository runs, ProjectScope scope, ICapacityQueue capacityQueue, CancellationToken cancellationToken,
         IRunCheckpointStore? checkpoints = null,
         ICapacityBudget? capacityBudget = null, IActiveRunLease? activeRunLease = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null, bool includeSystem = true, int? limit = null)
     {
         var active = await runs.GetActiveRunsAsync(scope, cancellationToken);
         // 2026-11-24-6357: two windows, work and system, so the list the browser filters always holds the newest work runs.
-        var work = await runs.GetRecentRunsAsync(scope, RecentLimit, cancellationToken, PipelineOrigin.Work);
-        var system = await runs.GetRecentRunsAsync(scope, RecentLimit, cancellationToken, PipelineOrigin.System);
-        var recent = work.Concat(system).OrderByDescending(r => r.Id, StringComparer.Ordinal).ToList();
+        // 2026-12-06-11a8: a caller that leaves out the system runs, or names a limit, gets exactly that.
+        var window = Math.Clamp(limit ?? RecentLimit, 1, MaxPageLimit);
+        var work = await runs.GetRecentRunsAsync(scope, window, cancellationToken, PipelineOrigin.Work);
+        var system = includeSystem ? await runs.GetRecentRunsAsync(scope, window, cancellationToken, PipelineOrigin.System) : [];
+        var recent = work.Concat(system).OrderByDescending(r => r.Id, StringComparer.Ordinal)
+            .Take(limit is null ? int.MaxValue : window).ToList();
         var positions = await capacityQueue.GetPositionsByRunIdAsync(cancellationToken);
         // 2026-09-22-7c41c: the second carrier of "this parked run's relaunch is under way",
         // for the span between the queue entry's removal and the run starting. Only the

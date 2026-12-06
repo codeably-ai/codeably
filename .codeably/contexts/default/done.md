@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-06-11a8: MCP READ PAGES (AdminHealthTools, ReadStateTool, RunListComposer, McpArgument default, FindTool). read_state health pages its system events under dialogue.admin_read_limit by type and before; find kind=run honours limit and leaves out system runs unless include_system. -> .codeably/specs/done/2026-12-06-11a8-mcp-read-pages.yaml
 - 2026-12-06-c48b: IDENTITY PAGE LAYOUT (identity.css, ClaimFacts, PersonalTokens, TokenRows). Facts, claims and permissions in cards with chips; the token form's fields are visible on /identity (their styles were scoped to the config studio), so a token can be created. -> .codeably/specs/done/2026-12-06-c48b-identity-page-layout.yaml
 - 2026-12-06-610a: FINDINGS REPUBLISH STORM (StartupFindings.Republish, its five Clear-then-Record callers, useFindings). A republish raises Changed once, only on a real difference, so config loads stop flooding FindingsChanged; the dashboard keeps one findings read in flight. -> .codeably/specs/done/2026-12-06-610a-findings-republish-storm.yaml
 Search it for the area you touch; never read it front to back. Merged with merge=union (.gitattributes):

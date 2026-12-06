@@ -55,7 +55,10 @@ internal static class AdminReadEndpoints
         return Answer(mask, await events.ReadAsync(runId, type, step, afterSeq, limit, cancellationToken), NoRun(runId));
     }
 
-    internal static IResult ReadHealth(AdminHealthTools health, AdminReadMask mask) => Answer(mask, health.Read(), string.Empty);
+    // 2026-12-06-11a8: the events are a page — by type, before an instant, under the limit.
+    internal static IResult ReadHealth(
+        string? type, DateTimeOffset? before, int? limit, AdminHealthTools health, AdminReadMask mask) =>
+        Answer(mask, health.Read(type, before, limit), string.Empty);
 
     private static string NoRun(string runId) => $"No run with id '{runId}'.";
 }

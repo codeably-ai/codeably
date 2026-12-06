@@ -105,14 +105,33 @@ public sealed class ProjectScopeListTests(ProjectScopeAuthorityFixture fixture)
     private static List<string> Ids(JsonElement root, string name) =>
         root.TryGetProperty(name, out var rows) ? [.. rows.EnumerateArray().Select(r => r.GetProperty("runId").GetString()!)] : [];
 
+    [Fact]
+    public async Task RunList_Overview_HonoursLimitAndLeavesOutSystemRunsWhenAsked()
+    {
+        // 2026-12-06-11a8: an MCP caller asked for five runs and got a hundred, half of them branch-cleanup runs.
+        await fixture.SeedAsync(async db =>
+        {
+            for (var i = 0; i < 4; i++) await FinishedAsync(db, $"r-zz-w-{i}", "alpha", T.AddDays(5).AddMinutes(i));
+            for (var i = 0; i < 4; i++)
+                await FinishedAsync(db, $"r-zz-y-{i}", "alpha", T.AddDays(5).AddMinutes(10 + i), pipeline: "branch-cleanup");
+        });
+
+        var (_, workOnly) = await RunsAsync(Admins, "/api/runs?limit=3&includeSystem=false");
+        var (_, everything) = await RunsAsync(Admins, "/api/runs?limit=3");
+
+        workOnly.Should().Equal("r-zz-w-3", "r-zz-w-2", "r-zz-w-1");
+        everything.Should().Equal("r-zz-y-3", "r-zz-y-2", "r-zz-y-1");
+    }
+
     private static async Task<List<string>> Names(HttpResponseMessage response) =>
         [.. JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.EnumerateArray().Select(n => n.GetString()!)];
 
-    private static async Task FinishedAsync(AgentSmithDbContext db, string id, string project, DateTimeOffset at, string? pr = null)
+    private static async Task FinishedAsync(
+        AgentSmithDbContext db, string id, string project, DateTimeOffset at, string? pr = null, string pipeline = "code")
     {
         db.Add(new Run
         {
-            Id = id, Project = project, Pipeline = "code", TicketId = "T-9", Status = "success",
+            Id = id, Project = project, Pipeline = pipeline, TicketId = "T-9", Status = "success",
             StartedAt = at, FinishedAt = at.AddMinutes(1),
             PullRequestsJson = pr is null ? null : RunStoryJson.Serialize(new List<RunPullRequestView> { new("repo", "opened", pr, null, at) }),
         });

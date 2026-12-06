@@ -27,6 +27,7 @@ internal sealed class McpBindingText
     {
         var target = $"{argument.Source.ToString().ToLowerInvariant()}:{argument.Key}";
         if (argument.IsFixed) return $"{target}={argument.FixedValue}";
-        return argument.IsFlag ? $"{argument.Name}?{target}={argument.FixedValue}" : $"{argument.Name}>{target}";
+        if (argument.IsFlag) return $"{argument.Name}?{target}={argument.FixedValue}";
+        return argument.Default is null ? $"{argument.Name}>{target}" : $"{argument.Name}>{target}|{argument.Default}";
     }
 }

@@ -83,8 +83,10 @@ internal static class RunQueryEndpoints
             return Results.Ok(new { recent = page });
         }
 
+        // 2026-12-06-11a8: the first page honours limit and includeSystem too; the dashboard sends neither and keeps both windows.
         var (active, recent) = await RunListComposer.BuildOverviewAsync(
-            runs, scope, capacityQueue, cancellationToken, checkpoints, capacityBudget, activeRunLease, clock);
+            runs, scope, capacityQueue, cancellationToken, checkpoints, capacityBudget, activeRunLease, clock,
+            includeSystem ?? true, limit);
         return Results.Ok(new { active, recent });
     }
 

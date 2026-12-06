@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-c48b
+goal: "The identity page reads like the other pages: facts, claims and permissions in cards, and a token form whose fields are visible, so a token can be created."
+
+applies_to: "dashboard (identity page: IdentityView, ClaimFacts, PersonalTokens, TokenRows, identity.css)"
+
+upgrade_impact: >
+  None. No migration, permission, config key or default changes.
+
+facts:
+  - claim: "The token form renders the config studio's fields, whose styles are scoped to .mock-config; on the identity page the inputs have no border or background and the disabled button no disabled look, so the form reads as text and Create token seems to do nothing."
+    evidence: "src/dashboard/src/components/identity/PersonalTokens.tsx:89; src/dashboard/src/styles/mock-parity.css:1115-1119,1148"
+  - claim: "Facts, claims and permissions are bare text lines with one value per line; 26 permissions run down the page."
+    evidence: "src/dashboard/src/components/identity/ClaimFacts.tsx; operator screenshot 2026-12-06"
+
+scope:
+  in: >
+    identity.css scoped to .mock-identity: cards in the PoCs cards' panel, line and radius; a fixed label column;
+    values as chips; the token form in one row with visible fields and a disabled state; the token table with
+    state dots. Markup and test ids stay; TokenRows keeps working in the Access studio.
+  out: >
+    New copy, new data on the page, and the Access studio's token pane.
+
+steps:
+  - id: layout
+    action: "identity.css; ClaimFacts as cards with chips; PersonalTokens and TokenRows on the new classes."
+
+tests:
+  - "IdentityView, IdentityGerman, PersonalTokens and the Access tests stay green on unchanged test ids"
+
+definition_of_done:
+  - "The token form's fields are visible and usable on /identity"
+  - "Dashboard tests and build are green"

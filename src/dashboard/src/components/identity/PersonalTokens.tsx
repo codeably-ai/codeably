@@ -48,17 +48,17 @@ export function PersonalTokens() {
   };
 
   return (
-    <section className="mt-8 space-y-3" data-testid="identity-tokens">
-      <h2 className="text-sm font-semibold">{t("identity.tokens.title")}</h2>
-      <p className="text-sm text-[var(--color-ink-mid)]">{t("identity.tokens.sub")}</p>
+    <section className="idn-card idn-tokens" data-testid="identity-tokens">
+      <h2 className="idn-head">{t("identity.tokens.title")}</h2>
+      <p className="idn-note">{t("identity.tokens.sub")}</p>
       {issued ? (
         <ShownOnce token={issued.token} onDone={() => setIssued(null)} />
       ) : (
         <CreateForm onIssued={(next) => { setIssued(next); void load(); }} onError={setError} />
       )}
-      {error && <p className="warn" data-testid="identity-tokens-error" style={{ color: "var(--bad)" }}>{error}</p>}
+      {error && <p className="idn-error" data-testid="identity-tokens-error">{error}</p>}
       {tokens === null ? (
-        <p className="text-sm text-[var(--color-ink-mid)]">{t("identity.tokens.loading")}</p>
+        <p className="idn-note">{t("identity.tokens.loading")}</p>
       ) : (
         <TokenRows tokens={tokens} revoking={revoking} onRevoke={(id) => void revoke(id)} testId="identity-token-rows" />
       )}
@@ -87,7 +87,7 @@ function CreateForm({ onIssued, onError }: { onIssued: (issued: IssuedPersonalTo
   };
 
   return (
-    <div className="db" data-testid="identity-token-form">
+    <div className="idn-form" data-testid="identity-token-form">
       <TextField label={t("identity.tokens.label")} value={label} onChange={setLabel} help={t("identity.tokens.labelHelp")} testId="identity-token-label" />
       <SelectField
         label={t("identity.tokens.scope")}
@@ -116,10 +116,10 @@ function ShownOnce({ token, onDone }: { token: string; onDone: () => void }) {
     }
   };
   return (
-    <div className="space-y-2" data-testid="identity-token-issued">
-      <p className="warn">{t("identity.tokens.shownOnce")}</p>
-      <input className="mono w-full" readOnly value={token} data-testid="identity-token-secret" onFocus={(e) => e.target.select()} />
-      <div className="flex gap-2">
+    <div className="idn-issued" data-testid="identity-token-issued">
+      <p className="idn-warn">{t("identity.tokens.shownOnce")}</p>
+      <input className="idn-secret" readOnly value={token} data-testid="identity-token-secret" onFocus={(e) => e.target.select()} />
+      <div className="idn-acts">
         <button type="button" className="btn primary" data-testid="identity-token-copy" onClick={() => void copy()}>
           {copied ? t("identity.tokens.copied") : t("identity.tokens.copy")}
         </button>

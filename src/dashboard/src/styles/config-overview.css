@@ -130,7 +130,7 @@
 .co-page .co-focus-main { flex: 1 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .co-page .co-focus-main .co-attention { margin: 0; }
 
-.co-page .co-list { flex: 0 0 260px; box-sizing: border-box; position: sticky; top: 12px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line-2); }
+.co-page .co-list { flex: 0 0 var(--co-list-w, 280px); width: var(--co-list-w, 280px); max-width: var(--co-list-w, 280px); min-width: 0; box-sizing: border-box; position: sticky; top: 12px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line-2); }
 .co-page .co-find { box-sizing: border-box; width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 500 13px var(--sans); }
 .co-page .co-find::placeholder { color: var(--ink-3); }
 .co-page .co-find:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -164,19 +164,12 @@
 .co-page .co-tile-s { font-size: 12px; font-weight: 500; color: var(--tone); }
 
 .co-page .co-focus { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 20px; border-radius: 14px; border: 1px solid var(--line-2); background-color: var(--bg); background-image: radial-gradient(var(--line-2) 1px, transparent 1px); background-size: 22px 22px; }
-.co-page .co-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12.5px; }
-.co-page .co-trail-step { display: inline-flex; align-items: center; gap: 4px; }
-.co-page .co-trail button { border: 0; border-radius: 6px; padding: 3px 7px; background: transparent; color: var(--ink-3); font: 500 12.5px var(--sans); cursor: pointer; }
-.co-page .co-trail button:hover { background: var(--panel-2); color: var(--ink); }
-.co-page .co-trail button.current { color: var(--ink); }
-.co-page .co-trail button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.co-page .co-trail-sep { color: var(--ink-3); opacity: .6; }
 .co-page .co-impact { margin: 0; font-size: 13px; color: var(--ink-2); }
 .co-page .co-focus-hint { margin: 0; font-size: 12px; color: var(--ink-3); }
 
-.co-page .co-focus-scroll { overflow-x: auto; }
+.co-page .co-focus-fit { min-width: 0; }
 .co-page .co-focus-canvas { position: relative; margin: 0 auto; }
-.co-page .co-col-h { position: absolute; top: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.co-page .co-col-h { position: absolute; top: 0; height: 18px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 .co-page .co-col-fold { padding: 0 4px; border: 0; border-radius: 4px; background: none; color: var(--ink-3); font: 500 11px/1.4 var(--sans); letter-spacing: 0; text-transform: none; cursor: pointer; }
 .co-page .co-col-fold:hover { color: var(--ink); text-decoration: underline; }
 .co-page .co-col-fold:focus-visible, .co-page .co-centre:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -191,18 +184,21 @@
 .co-page .co-nb:hover { border-color: var(--ink-3); border-bottom-color: var(--tone, var(--ink-3)); }
 .co-page .co-nb:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .co-page .co-nb.stack { box-shadow: 3px 3px 0 -1px var(--panel), 3px 3px 0 0 var(--line); }
-.co-page .co-nb-k { display: flex; align-items: center; gap: 7px; font: 500 10.5px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.co-page .co-nb-k { display: flex; align-items: center; gap: 7px; height: 14px; font: 500 10.5px/14px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
 .co-page .co-nb-kind { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .co-page .co-nb-status { flex: none; text-transform: none; letter-spacing: 0; color: var(--tone); }
-.co-page .co-nb-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.co-page .co-nb-sub { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 2026-12-06-de1f: three lines of fixed height (14 + 20 + 16, gaps 3) inside NEIGHBOUR_H, so nothing clips or overlaps. */
+.co-page .co-nb-name { display: block; flex: none; height: 20px; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.co-page .co-nb-sub { display: block; flex: none; height: 16px; font-size: 12px; line-height: 16px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .co-page .co-card.co-centre { cursor: default; border-color: var(--line); box-shadow: 0 0 0 4px var(--brand-wash), var(--lift); }
-.co-page .co-centre .co-name { margin: 0; cursor: default; }
+.co-page .co-centre .co-name { margin: 0; cursor: default; font: 600 15px/20px var(--sans); }
+.co-page .co-centre .co-kindline { line-height: 14px; }
 
-@media (max-width: 900px) {
+/* Only on a phone does the list go above the panel; elsewhere it keeps its 280 px and the panel fits what is left. */
+@media (max-width: 640px) {
   .co-page .co-focus-page { flex-direction: column; align-items: stretch; }
-  .co-page .co-list { position: static; flex: none; max-height: 320px; }
+  .co-page .co-list { position: static; flex: none; width: auto; max-width: none; max-height: 320px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

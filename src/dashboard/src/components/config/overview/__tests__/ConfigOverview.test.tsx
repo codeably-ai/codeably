@@ -9,6 +9,7 @@ import type { ConfigOverviewView } from "@/lib/configOverviewApi";
 // 2026-12-06-6e96b: the settings overview page — a card per object, hover lights one hop and dims the rest, cards and
 // groups fold, and a section the server returned null leaves no trace. 2026-12-06-322b: it opens on the glance and the
 // focus view; ?view=map shows the map (folded, scaled to the width), ?focus= names the object in the middle.
+// 2026-12-06-de1f: no trail, a list of fixed width, a canvas that fits the panel.
 
 const fetchSetting = vi.hoisted(() => vi.fn());
 const fetchConfigOverview = vi.hoisted(() => vi.fn());
@@ -232,18 +233,38 @@ describe("ConfigOverview — focus", () => {
     expect(screen.getByTestId("co-nb-poc-target:dev-cluster")).toBeInTheDocument();
   });
 
-  it("ConfigOverview_ANeighbourClick_Focuses_AndTheTrailWalksBack", async () => {
+  it("ConfigOverview_ANeighbourClick_Focuses_AndBackWalksTheFocusHistory_WithNoTrail", async () => {
     await showFocus();
+    expect(screen.queryByTestId("co-trail")).toBeNull();
     fireEvent.click(screen.getByTestId("co-nb-agent:alpha-agent"));
     expect(centre()).toBe("co-centre-agent:alpha-agent");
+    expect(nav.push).toHaveBeenLastCalledWith("/config?focus=agent%3Aalpha-agent", { scroll: false });
     fireEvent.click(screen.getByTestId("co-nb-secret:agent-key"));
     expect(centre()).toBe("co-centre-secret:agent-key");
-    const trail = () => within(screen.getByTestId("co-trail")).getAllByRole("button").map((b) => b.textContent);
-    expect(trail()).toEqual(["alpha", "alpha-agent", "agent-key"]);
+    expect(nav.push).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId("co-trail")).toBeNull();
+  });
 
-    fireEvent.click(screen.getByTestId("co-trail-project:alpha"));
-    expect(centre()).toBe("co-centre-project:alpha");
-    expect(trail()).toEqual(["alpha"]);
+  it("ConfigOverview_TheListHasItsFixedWidth_AndTheCentreCardFitsANarrowPanel", async () => {
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(520);
+    try {
+      await showFocus(view(), "focus=agent:alpha-agent");
+      expect(screen.getByTestId("co-list").style.getPropertyValue("--co-list-w")).toBe("280px");
+      const canvas = screen.getByTestId("co-focus-canvas");
+      const card = screen.getByTestId("co-centre-agent:alpha-agent");
+      expect(canvas).toHaveClass("stacked");
+      expect(parseFloat(canvas.style.width)).toBeLessThanOrEqual(520);
+      expect(parseFloat(card.style.left) + parseFloat(card.style.width)).toBeLessThanOrEqual(parseFloat(canvas.style.width));
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  it("ConfigOverview_TheSubtitle_FollowsTheView", async () => {
+    await showFocus();
+    expect(screen.getByText(/Pick an object from the list/)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("co-view-map"));
+    expect(await screen.findByText(/Projects on the left and PoCs on the right/)).toBeInTheDocument();
   });
 
   it("ConfigOverview_TheList_FindsByName_AndShowsWhatNeedsALook", async () => {
@@ -262,7 +283,7 @@ describe("ConfigOverview — focus", () => {
     await showFocus();
     fireEvent.click(screen.getByTestId("co-nb-agent:alpha-agent"));
     expect(document.activeElement).toBe(screen.getByTestId("co-centre-agent:alpha-agent"));
-    fireEvent.click(screen.getByTestId("co-trail-project:alpha"));
+    fireEvent.click(screen.getByTestId("co-nb-project:alpha"));
     expect(document.activeElement).toBe(screen.getByTestId("co-centre-project:alpha"));
   });
 

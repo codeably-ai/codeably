@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-de1f
+
+decisions:
+  - category: UX
+    chose: "Remove the focus trail; Back walks the ?focus history"
+    over: "Keeping the breadcrumb trail"
+    reason: "decider: operator (2026-12-06: the path makes little sense, do we need it?)."
+  - category: UX
+    chose: "A collapse toggle in the shared SectionNav"
+    over: "Hiding the section nav on the overview only"
+    reason: "decider: operator (2026-12-06: both sidebars must collapse). One nav behaviour for every section page."
+  - category: UX
+    chose: "The focus canvas is as wide as the panel: the neighbour columns narrow (250 to 160 px), then the centre card (320 to 240 px); below that the panel stacks used by, the card and uses, without wires"
+    over: "A fixed-width canvas with a horizontal scroll, or scaling it down"
+    reason: "The operator saw the centre card cut off; scaling shrinks text, a scroll hides the card the view is about."
+  - category: Code
+    chose: "The section list reuses useSidebarCollapsed with its own storage key; collapsed styles apply above the phone breakpoint only"
+    over: "A second collapse hook"
+    reason: "One behaviour for both rails; on a phone the section list is already a row or a strip."

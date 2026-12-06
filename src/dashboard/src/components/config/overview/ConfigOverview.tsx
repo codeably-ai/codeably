@@ -13,7 +13,7 @@ import { overviewLayout } from "./overviewLayout";
 import { overviewAttention, type OverviewAlert } from "./overviewAttention";
 import { foldedCards, useOverviewCollapse } from "./useOverviewCollapse";
 import { fitScale, useElementWidth } from "./useElementWidth";
-import { defaultFocus, focusGraph, glanceTiles, walkTrail, type FocusKind } from "./overviewFocusView";
+import { defaultFocus, focusGraph, glanceTiles, type FocusKind } from "./overviewFocusView";
 import { OverviewGlance, OverviewNeedsALook } from "./OverviewGlance";
 import { OverviewObjectList } from "./OverviewObjectList";
 import { OverviewFocusPanel } from "./OverviewFocusPanel";
@@ -28,7 +28,7 @@ import "@/styles/config-overview.css";
 // once on mount — the facts are a heavy read, so nothing polls.
 // 2026-12-06-322b: the page opens on a glance and a focus view — one object in the middle, who uses it on the left, what
 // it uses on the right — and the map is the second view, its cards folded and scaled to the width. The view (?view=map)
-// and the object in the middle (?focus={id}) are in the address.
+// and the object in the middle (?focus={id}) are in the address. 2026-12-06-de1f: no trail — Back walks the ?focus history.
 
 export const VIEW_PARAM = "view";
 export const FOCUS_PARAM = "focus";
@@ -107,9 +107,6 @@ export function ConfigOverview() {
     if (loading || !focusParam || focusParam === focusedId || !focusedId) return;
     address({ [FOCUS_PARAM]: focusedId });
   }, [loading, focusParam, focusedId, address]);
-  const [walked, setWalked] = useState<readonly string[]>([]);
-  const trail = useMemo(() => (focusedId && !waiting ? walkTrail(walked, focusedId) : walked), [walked, focusedId, waiting]);
-  useEffect(() => setWalked(trail), [trail]);
   const go = useCallback((id: string) => address({ [FOCUS_PARAM]: id }, "push"), [address]);
   const [kind, setKind] = useState<FocusKind | null>(null);
 
@@ -122,7 +119,7 @@ export function ConfigOverview() {
         <div className="m-head">
           <div className="mt">
             <h1>{t("config.overview.title")}</h1>
-            <div className="msub">{t("config.overview.sub")}</div>
+            <div className="msub">{mode === "map" ? t("config.overview.subMap") : t("config.overview.sub")}</div>
           </div>
           <div className="co-seg co-views" role="group" aria-label={t("config.overview.view.label")}>
             <button type="button" aria-pressed={mode === "focus"} onClick={() => address({ [VIEW_PARAM]: null })} data-testid="co-view-focus">
@@ -154,7 +151,7 @@ export function ConfigOverview() {
               <OverviewGlance tiles={tiles} kind={kind} onKind={setKind} />
               <OverviewNeedsALook alerts={alerts} focused={focusedId} known={(id) => graph.byId.has(id)} onFocus={go} />
               {focused
-                ? <OverviewFocusPanel graph={graph} focused={focused} trail={trail} onFocus={go} />
+                ? <OverviewFocusPanel graph={graph} focused={focused} onFocus={go} />
                 : <div className="empty" data-testid="co-focus-empty">{t("config.overview.focus.empty")}</div>}
             </div>
           </div>

@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useT } from "@/hooks/useT";
 import { alikeKey, isProblem, kindTitle, objectList, type FocusGraph, type FocusKind } from "./overviewFocusView";
 
 // 2026-12-06-322b: every object of the overview, grouped by kind — found by name, narrowed to what needs a look or to
 // one kind (a glance tile), projects with one wiring stacked into a row that opens. A click puts the object in the middle.
+
+/** 2026-12-06-de1f: the list's width — fixed, so the focus panel gets the rest and the list never squeezes it. */
+export const LIST_W = 280;
 
 export function OverviewObjectList({ graph, focused, kind, onKind, onFocus }: {
   graph: FocusGraph;
@@ -34,7 +37,12 @@ export function OverviewObjectList({ graph, focused, kind, onKind, onFocus }: {
   });
 
   return (
-    <aside className="co-list" aria-label={t("config.overview.list.label")} data-testid="co-list">
+    <aside
+      className="co-list"
+      style={{ "--co-list-w": `${LIST_W}px` } as CSSProperties}
+      aria-label={t("config.overview.list.label")}
+      data-testid="co-list"
+    >
       <input
         type="search"
         className="co-find"

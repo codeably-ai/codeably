@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-de1f
+goal: "The overview's focus view gets the room it needs: the settings section nav collapses like the app sidebar, the object list has a fixed narrow width, no trail, no clipped or overlapping text."
+
+applies_to: "dashboard (config overview, section nav)"
+
+requires: [2026-12-06-322b]
+
+upgrade_impact: "None."
+
+facts:
+  - claim: "The app sidebar collapses to icons; the settings section nav beside it has no collapse, so the overview keeps two rails open."
+    evidence: "operator screenshot 2026-12-06; src/dashboard/src/components/shell/SectionNav.tsx"
+  - claim: "The object list grows with the page, squeezing the focus panel until the centre card is cut off; neighbour cards clip their third line; the page subtitle still describes the map."
+    evidence: "operator screenshots 2026-12-06; src/dashboard/src/components/config/overview/ConfigOverview.tsx; styles/config-overview.css"
+
+scope:
+  in: >
+    SectionNav (shared by every section-nav page) gets a collapse toggle: collapsed it is a narrow rail of the item
+    icons with their labels as titles/aria-labels, state kept in localStorage. The overview's object list has a fixed
+    width (about 280 px) and the focus panel takes the rest; the panel's canvas fits that width and never cuts the
+    centre card. The trail is removed (Back walks back through ?focus). Neighbour and centre cards size to their
+    lines (no clipped descenders, no overlap); long text ellipsises. The subtitle describes the glance and focus view.
+  out: >
+    Changes to the map view or the server.
+
+decisions:
+  - "Trail removed: the operator found it of little use (2026-12-06); the browser's Back already walks the focus history."
+  - "Collapse lives in SectionNav, so every section-nav page gains it, not a second nav for the overview."
+
+steps:
+  - id: nav
+    action: "SectionNav collapse toggle and rail; SectionNavItem icon-only when collapsed; en/de keys; tests."
+  - id: overview
+    action: "Fixed list width, focus canvas fit, trail removed, card heights from their lines, subtitle; tests updated."
+
+tests:
+  - "SectionNav test: toggle collapses to icons with labels as aria-labels, state persists."
+  - "ConfigOverview tests: no trail; list width fixed; centre card inside the canvas at a narrow width."
+
+done:
+  - "Both rails collapse, the list stays narrow, nothing clips or overlaps, no trail; the gate is green."

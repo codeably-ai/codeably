@@ -9,6 +9,8 @@ export const shellMessages = {
   "shell.nav.home": { en: "Home", de: "Startseite" },
   "shell.nav.expand": { en: "Expand the sidebar", de: "Seitenleiste aufklappen" },
   "shell.nav.collapse": { en: "Collapse the sidebar", de: "Seitenleiste einklappen" },
+  "shell.sectionNav.expand": { en: "Expand the section list", de: "Bereichsliste aufklappen" },
+  "shell.sectionNav.collapse": { en: "Collapse the section list", de: "Bereichsliste einklappen" },
   "shell.nav.newWork": { en: "New work", de: "Neue Arbeit" },
   "shell.nav.workItOut": { en: "Work it out", de: "Work it out" },
   "shell.nav.yourMove": { en: "Your move", de: "Du bist dran" },

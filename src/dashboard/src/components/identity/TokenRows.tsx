@@ -24,9 +24,9 @@ export function TokenRows({
   const t = useT();
   const locale = useDateLocale();
   const when = (at: string | null) => (at ? new Date(at).toLocaleString(locale) : t("identity.tokens.never"));
-  if (tokens.length === 0) return <p className="text-sm text-[var(--color-ink-mid)]">{t("identity.tokens.none")}</p>;
+  if (tokens.length === 0) return <p className="idn-note">{t("identity.tokens.none")}</p>;
   return (
-    <table className="w-full text-sm" data-testid={testId}>
+    <table className="idn-table w-full text-sm" data-testid={testId}>
       <thead>
         <tr className="text-left text-[var(--color-ink-mid)]">
           <th>{t("identity.tokens.col.label")}</th>
@@ -48,7 +48,7 @@ export function TokenRows({
               <td className="font-mono">{token.scope}</td>
               <td>{when(token.expires)}</td>
               <td>{when(token.lastUsed)}</td>
-              <td data-testid={`token-state-${token.id}`}>{t(STATE[state])}</td>
+              <td data-testid={`token-state-${token.id}`}><span className="idn-state" data-state={state}>{t(STATE[state])}</span></td>
               <td>
                 {state === "active" && (
                   <button

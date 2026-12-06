@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-c48b
+
+decisions:
+  - category: UI
+    chose: "A page stylesheet scoped to .mock-identity that styles the shared form fields there"
+    over: "Wrapping the form in .mock-config; moving the field styles out of .mock-config for every page"
+    reason: "decider: claude, on the operator's ask to tidy the page quickly. Borrowing .mock-config would pull in the studio's drawer layout; lifting the field styles globally touches every page. The page's own scope follows how pocs.css and series.css are built."
+  - category: UI
+    chose: "Built without a mock first"
+    over: "Publishing a mock for a yes before building"
+    reason: "decider: operator. Asked for it to be done quickly and shipped together with 2026-12-06-610a; the page keeps its content and only takes the frame the other pages use."

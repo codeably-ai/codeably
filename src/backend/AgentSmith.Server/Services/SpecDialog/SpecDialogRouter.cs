@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Server.Models;
 using Microsoft.Extensions.Logging;
 
@@ -39,23 +40,25 @@ public sealed class SpecDialogRouter(
     /// Routes the message if it belongs to the spec-dialog flow. Returns true when handled; false hands
     /// the message back to the normal intent path. The poster's display name is recorded on its turn.
     /// <paramref name="proposalId"/> is the card the message was sent from, when a surface names one;
-    /// <paramref name="sentAt"/> the platform's own time of a typed chat message.
+    /// <paramref name="sentAt"/> the platform's own time of a typed chat message; <paramref name="surface"/> —
+    /// 2026-12-06-9801a — Agent only for a message the MCP talk endpoint sent.
     /// </summary>
     public async Task<bool> TryRouteAsync(
         string text, string userId, string channelId, string? threadId,
         string platform, bool mayStartRuns, CancellationToken ct, string? author = null, string? proposalId = null,
-        DateTimeOffset? sentAt = null) =>
-        await RouteAsync(text, userId, channelId, threadId, platform, mayStartRuns, ct, author, proposalId, sentAt)
+        DateTimeOffset? sentAt = null, TurnSurface surface = TurnSurface.Person) =>
+        await RouteAsync(text, userId, channelId, threadId, platform, mayStartRuns, ct, author, proposalId, sentAt, surface)
             != SpecDialogRouted.No;
 
     /// <summary>The same routing, saying whether a card was decided — what a clicked button may mark answered.</summary>
     public async Task<SpecDialogRouted> RouteAsync(
         string text, string userId, string channelId, string? threadId, string platform, bool mayStartRuns,
-        CancellationToken ct, string? author = null, string? proposalId = null, DateTimeOffset? sentAt = null)
+        CancellationToken ct, string? author = null, string? proposalId = null, DateTimeOffset? sentAt = null,
+        TurnSurface surface = TurnSurface.Person)
     {
         if (parser.Parse(text) is not { } command)
             return await ContinueThreadAsync(text, userId, channelId, threadId, platform,
-                new TurnPoster(userId, mayStartRuns, author), author, proposalId, sentAt, ct);
+                new TurnPoster(userId, mayStartRuns, author, surface), author, proposalId, sentAt, ct);
         if (threadId is null)
         {
             logger.LogWarning("/spec received without a thread context on {Platform}, ignoring", platform);

@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Dialogue;
 using Microsoft.Net.Http.Headers;
 using ModelContextProtocol.Protocol;
 
@@ -19,7 +20,9 @@ internal sealed class McpToolCaller(
         if (resolution.Call is not { } call) return renderer.Refusal(resolution.Refusal!);
         if (shadow.Shadowing(call) is { } other)
             return renderer.Refusal($"These values would reach {call.Binding.Method} {other}, not the route {request.Name} binds.");
-        var answer = await invoker.SendAsync(call, caller.Request.Headers[HeaderNames.Authorization].ToString(), cancellationToken);
+        // 2026-12-06-9801a: the operator and admin catalogs speak for the person who holds the credential.
+        var answer = await invoker.SendAsync(
+            call, caller.Request.Headers[HeaderNames.Authorization].ToString(), TurnSurface.Person, cancellationToken);
         return renderer.Render(answer, call);
     }
 }

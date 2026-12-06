@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-9801b
+goal: "A design turn an agent started is told the truth about its surroundings: an agent acting for a person, no surface; the dashboard turns' text stays byte-identical."
+
+applies_to: "default (design-partner-master skill tokens, MasterPromptTokens, MergedDialogTools, OfferFilingToolHost, SkillsCatalogVersion pin)"
+
+requires: [2026-12-06-9801a]
+
+upgrade_impact: >
+  Skills catalog pin bump. No migration, permission or config key. Dashboard turns are unchanged (golden pin).
+
+facts:
+  - claim: "The skill tells every turn it sits in a chat thread with an operator and that a composer, a page and cards render its output."
+    evidence: "observed: 2026-12-06, agent-smith-skills skills/_masters/design-partner-master/SKILL.md:16, 144, 146-152, 168-181, 189-192, 201 (v5.51.0 = origin/main for this skill)"
+  - claim: "The tools the model sees describe their rendering: offer_filing names the composer and the click, state_work_picture's open_questions the draft's card, name_conversation the heading."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/OfferFilingToolHost.cs:30-34,44; src/backend/AgentSmith.Application/Services/Tools/MergedDialogTools.Card.cs:18,44"
+  - claim: "Filing gating keys on the unrendered skill body containing offer_filing; approval then requires an offer. A proposal becomes awaiting only after the turn ends, so nothing can approve it mid-turn."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/TicketActToolsFactory.cs:40,61-64; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogApprovalRefusal.cs:32; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogDecisionPath.cs:52"
+  - claim: "In the 2026-12-06 MCP experiment the turn produced cards, questions with proposals in another language than the caller's, and a comment proposal only a click could approve."
+    evidence: "observed: 2026-12-06, conversation rovo-exp-2026-12-06-a1, turns 2026-12-06T18-41-24-37ed and 2026-12-06T18-46-33-73cf"
+
+scope:
+  in: >
+    The skill's surface paragraphs become render tokens listed in MasterPromptTokens.All (an unbound one throws); the
+    server binds them from the turn's surface; a person's value is each paragraph verbatim, hard wraps and trailing
+    newlines included. The agent value: your counterpart is an agent acting for the named person (the operator these
+    instructions name); there is no surface, everything it learns is in your reply, in the language it writes in; when
+    the draft is ready to file you offer it with offer_filing, and your counterpart decides it, with its own rights.
+    The surface-describing tool descriptions and offer_filing's return text take the same two values. Filing stays on
+    the one path: offer_filing, the awaiting proposal, the counterpart's explicit decision through
+    SpecDialogDecisionPath. A ticket-steward turn an agent started gets the agent value of the tool texts it shares.
+  out: >
+    Filing on the model's reading of a yes (refused in review: no awaiting proposal mid-turn, a second path, an
+    injected or a queued yes); the talk endpoint (2026-12-06-9801c); chat platforms.
+
+steps:
+  - id: skill
+    action: "Skills repo: surface paragraphs -> tokens; release. Then one server PR: pin + SHA bump, token binding, golden pins green."
+  - id: tools
+    action: "Surface-valued descriptions for offer_filing (and its return), state_work_picture, name_conversation and the inner texts that leak."
+  - id: tests
+    action: "Golden pins green; agent-surface rendering has no composer, card, click or File-button wording and stays under the 42000 ceiling."
+
+tests:
+  - "DesignTurnGoldenPinTests unchanged and green"
+  - "AgentSurfaceTextTests: no composer, card, click or File button in the agent-surface prompt and tools"
+  - "SpecDialogPromptSize: an agent-surface first turn under the ceiling"
+
+definition_of_done:
+  - "Dashboard golden pins green with the new catalog pin"
+  - "An agent-surface turn offers its draft in words and leaves the decision to the counterpart"
+  - "Affected test classes green; spec gate green"

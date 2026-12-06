@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-d153c
+goal: "The spec-dialog code that served Slack and Teams sessions of their own, unreachable since chat threads became windows onto dashboard conversations, is removed with its tests."
+
+applies_to: "default (spec dialog: chat-platform branches, chat card bookkeeping, their tests and presets)"
+
+requires: [2026-12-06-d153b]
+
+upgrade_impact: "Migration: the SpecDialogSessions columns PostedProposalId and PostedAt are dropped. No behaviour change on the dashboard."
+
+facts:
+  - claim: "The chat half of the proposal card post follows the dashboard's own question push in SpecDialogChatCard."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogChatCard.cs:30-46"
+  - claim: "Superseded, rejected and opened notices are told on chat only; the command handler's scope flag serves dashboard opening."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOutcomeFlow.cs:42,56,74, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogCommandHandler.cs:39,51, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogConversationResolver.cs:26"
+  - claim: "The decision path binds typed words and re-posts the card for chat; the posted card id and time live on the session row, read and written only by SpecDialogProposalClaim."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogDecisionPath.cs:43-46,60, src/backend/AgentSmith.Infrastructure.Persistence/Entities/SpecDialogSession.cs:30-34"
+  - claim: "SpecDialogChatClick serves chat clicks only and is injected into both interaction handlers."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogChatClick.cs:17-37, src/backend/AgentSmith.Server/Services/Adapters/SlackInteractionHandler.cs:22,76,80, src/backend/AgentSmith.Server/Services/Adapters/TeamsInteractionHandler.cs:22,90-92"
+  - claim: "Activity, reading and outcome channels and DialogTarget branch on the dashboard platform; the chat dispatcher still routes into SpecDialogRouter with a chat send time."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/DashboardActivityChannel.cs:39-42, src/backend/AgentSmith.Server/Services/SpecDialog/DashboardReadingChannel.cs:33, src/backend/AgentSmith.Server/Services/SpecDialog/DashboardOutcomeChannel.cs:38,56, src/backend/AgentSmith.Server/Services/SpecDialog/DialogTarget.cs:24-34, src/backend/AgentSmith.Server/Services/Adapters/SlackMessageDispatcher.cs:36,46-48"
+  - claim: "The thread adapters' question post is generic and used by the run question relay."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/TeamsThreadAdapter.cs:25-29, src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunQuestionRelay.cs:53"
+
+scope:
+  in: >
+    DELETE (not made unconditional): the chat half of SpecDialogChatCard (the dashboard push stays); the chat-only
+    superseded, rejected and opened notices in SpecDialogOutcomeFlow and SpecDialogCommandHandler (the class and its
+    dashboard opening stay; the scope call becomes Resolve(project, installation: true), the opened-line send goes); the chat branches of SpecDialogDecisionPath and the sentAt chat timing into
+    DecideAsync; SpecDialogChatClick and its injection in both interaction handlers; the chat else-branches of the
+    activity, reading and outcome channels; DialogTarget.IsDashboard and Reporting; SpecDialogProposalClaim's posted id
+    and time with their columns; the chat call from SlackMessageDispatcher into SpecDialogRouter. KEEP SpecDialogMarkup's
+    chat dialect (the mirror uses it) and the thread adapters' question post. TESTS pinning slack or teams sessions (about
+    41 files and 5 presets, e.g. ChatCardBindingTests, SpecDialogChatClickTests, SpecDialogRoutingTests,
+    PipelineHarness/Presets/SpecDialogTests) move to dashboard sessions with a linked thread or are deleted where they only
+    pinned the removed path.
+  out: "Chat run bindings (d153e). The intent path (d153d)."
+
+decisions:
+  - "Separate from d153b: once d153b ships no chat-platform session opens, so this is dead code, not a live second path — reviewer split, 2026-12-06."
+  - "Chat-only notices are deleted, not shown on the dashboard — the dashboard shows the card's state itself."
+
+steps:
+  - id: remove
+    action: "Delete what scope names; migrations dropping the two session columns."
+  - id: tests
+    action: "Move or delete the pinned tests and presets."
+
+tests:
+  - "ArchitectureRule: no DialogTarget.IsDashboard and no equality comparison of a platform value with PlatformDashboard in Services/SpecDialog outside SpecDialogMarkup (lookup arguments stay)"
+  - "DashboardOpening_InstallationScope_StillOpensAdminConversation"
+  - "SpecDialogChatCard_Dashboard_StillPushesQuestion"
+  - "Moved SpecDialog tests and presets green on dashboard sessions"
+
+done:
+  - "No spec-dialog class branches on the session's platform"
+  - "Backend tests and harness presets green"

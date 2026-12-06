@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-d153e
+goal: "A run on a ticket that a chat-linked conversation filed or talks about tells that thread when it asks a question and when it ends, each with a link into codeably."
+
+applies_to: "default (chat run notices: binding from linked conversations, question relay, outcome notifier)"
+
+requires: [2026-12-06-d153b, 2026-12-06-d153d]
+
+upgrade_impact: "Migration: open ChatRunBindings from before the upgrade are closed (their run's questions are answered on the dashboard). Answering a run question by free text in a chat thread is gone; the buttons answer as the linked person. Ships in one release with d153d."
+
+facts:
+  - claim: "ChatRunBindingWatcher polls every 5 s; ChatRunFollower relays a parked run's question and posts the end of an ended one."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunBindingWatcher.cs:17, src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunFollower.cs:23,37-44"
+  - claim: "RunId is unique on ChatRunBinding, but BindAsync is a plain insert."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Configurations/ChatRunBindingConfiguration.cs:28, src/backend/AgentSmith.Infrastructure.Persistence/Repositories/ChatRunBindingRepository.cs:16-25"
+  - claim: "The answer router sees only the thread's newest open binding and answers without the dashboard route's checks; free text in the thread is tried as a run answer before the spec dialog."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/ChatRunBindingRepository.cs:30-34, src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunAnswerRouter.cs:29-30,54-55, src/backend/AgentSmith.Server/Extensions/RunControlEndpoints.cs:33,51-65, src/backend/AgentSmith.Server/Services/Adapters/SlackMessageDispatcher.cs:41-43"
+  - claim: "A series-led run's questions belong to the series master."
+    evidence: "src/backend/AgentSmith.Server/Services/Series/SeriesLedRun.cs:9-12"
+  - claim: "The MCP answer tool binds run_question to /api/runs/{runId}/answer."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Tools/AnswerTool.cs:22"
+  - claim: "Runs are found by (project, ticket id); the session's latest filing is readable by session; only the latest filing is kept."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/FiledWorkRunsReader.cs:29-44, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogLatestOutcomeStore.cs:35-55, src/backend/AgentSmith.Server/Services/SpecDialog/FiledWorkReader.cs:44-52"
+  - claim: "The outcome text ends in a Details link and still says the thread can start a run again."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunOutcomeText.cs:13-34"
+  - claim: "Holds are computed on read and raise no event."
+    evidence: "src/backend/AgentSmith.Application/Services/Holds/TicketHoldEscalations.cs:5-8"
+
+scope:
+  in: >
+    BIND each follower pass reads the chat-thread links (d153b) with a session, takes the tickets of the session's latest
+    filing (by session) or its bound ticket, finds with one set-based query the runs per (project, ticket) started after
+    the link's LinkedAt (d153b) and not yet bound, and binds each once (insert if absent, a unique-key race counted as bound) with
+    ReplyEndpoint and RequestedBy from the link; the follower posts the end of a run that already ended. RELAY a question
+    is posted with the link. Buttons only for a non-series run's question that has a checkpoint (the answer route needs
+    one, written after dialogue.hot_wait_seconds): Choice by label, Confirmation and Approval as their two labelled
+    answers, each carrying run id and question id, the click calling answer kind=run_question as the linked clicker
+    (d153b); when the checkpoint appears later the relay posts the buttons then. A live question without checkpoint, a
+    series-led run's question, FreeText and Info are information with the link. RETIRE ChatRunAnswerRouter (button and free-text answers)
+    and its calls in SlackMessageDispatcher and both interaction handlers. OUTCOME unchanged, without the "start a run
+    again" line. A thread may hold several bindings.
+  out: "Holds as notices (no event exists). Progress per step. Tickets of earlier filings of the same conversation."
+
+decisions:
+  - "Status in chat is pushes only (question, end) plus asking the front desk — operator, 2026-12-06."
+  - "Answers go through the answer tool as the linked person, so the dashboard route's checks hold; ChatRunAnswerRouter goes — alternative: keep it beside the tool (no permission, series or secret check, a second path)."
+  - "The button carries the run id and the label — alternative: look up the thread's newest binding (wrong once a thread holds several)."
+  - "Bind from the follower's poll with one set-based query — alternative: a RunStarted subscription (a second watcher)."
+
+steps:
+  - id: bind
+    action: "Set-based run query; insert-if-absent; migration closing legacy open bindings; ChatRunFollower binds before following."
+  - id: relay
+    action: "Question posting by kind with run id and label on the buttons (Slack blocks, TeamsQuestionCardBuilder by label); clicks through ChatToolCalls answer; ChatRunAnswerRouter removed; outcome text line removed."
+  - id: docs
+    action: "spec-dialogue.md: what the thread hears after filing."
+
+tests:
+  - "ChatRunFollower_RunOnTicketFiledFromLinkedThread_IsBound"
+  - "ChatRunFollower_RunStartedBeforeLink_IsNotBound"
+  - "ChatRunFollower_RunEndedWithinOnePass_PostsItsEnd"
+  - "ChatRunFollower_TwoConcurrentPassesSameRun_BindOnce"
+  - "ChatRunQuestionClick_OlderOfTwoRuns_AnswersThatRun"
+  - "ChatRunQuestion_LiveWithoutCheckpoint_PostedWithoutButtons"
+  - "ChatRunQuestion_CheckpointAppears_ButtonsPosted"
+  - "ChatRunQuestion_Approval_ButtonsCarryLabels"
+  - "TeamsQuestionCard_Choice_SendsLabel"
+  - "Migration_LegacyOpenBinding_IsClosed"
+  - "ChatRunFollower_ConversationWithoutLink_BindsNothing"
+  - "ChatRunQuestion_SeriesLedRun_PostedWithoutButtons"
+  - "ChatRunQuestionClick_AnswersThroughToolAsClicker"
+  - "SlackMessageDispatcher_FreeTextInLinkedThread_GoesToConversation"
+
+done:
+  - "A ticket filed from a Teams thread posts its run's question and its pull request into that thread"
+  - "Backend tests green"

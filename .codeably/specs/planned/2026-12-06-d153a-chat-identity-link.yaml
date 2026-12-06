@@ -1,0 +1,87 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-d153a
+goal: "A Slack or Teams user links their chat account once, in a direct message, to their dashboard sign-in, so the server can resolve that chat account to the person and their permissions."
+
+applies_to: "default (chat identity: link and code entities, link flow, chat principal resolution) + dashboard (link page)"
+
+upgrade_impact: >
+  Migration: tables ChatIdentityLinks and ChatLinkCodes. Config key dialogue.chat_link_minutes (code validity), with a
+  Settings field. Slack: the app needs the message.im event, the im:history scope and the App Home Messages tab, then a
+  reinstall (direct messages carry the link). Linking changes nothing a chat message does yet; d153b acts on it.
+  Installations without a token authority, master key, database or dialogue.dashboard_url offer no link. A master-key
+  rotation that retires the previous key ends every chat link; each person is offered the link again.
+
+facts:
+  - claim: "A person is keyed by the sub claim, name as fallback; there is no person table."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOwnership.cs:31-32, src/backend/AgentSmith.Server/Security/CallerIdentityResolver.cs:49"
+  - claim: "Teams takes the user from from.id; Slack from event.user, user_id, and user.id falling back to username; no chat user maps to a person, and the poster stays the chat id."
+    evidence: "src/backend/AgentSmith.Server/Extensions/TeamsEndpoints.cs:38, src/backend/AgentSmith.Server/Extensions/SlackPayloadExtractor.cs:23, src/backend/AgentSmith.Server/Services/Adapters/SlackInteractionHandler.cs:70, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogRouter.cs:58"
+  - claim: "Both chat channels pass mayStartRuns false; the dashboard passes runs.control in the conversation's projects."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/SlackMessageDispatcher.cs:44-47, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogChatClick.cs:17-37, src/backend/AgentSmith.Server/Security/DialogMessageScope.cs:34-41,60-62"
+  - claim: "mayStartRuns also gates merges, series acts and design-turn write tools."
+    evidence: "src/backend/AgentSmith.Application/Services/Series/SeriesPause.cs:50,65, src/backend/AgentSmith.Application/Services/Series/SeriesPullRequestTools.cs:52,105, src/backend/AgentSmith.Application/Services/Tools/DesignWorkToolGate.cs:10-33"
+  - claim: "A personal token is stored as a hash only, issued to a signed-in person (not a token) with a scope and 1..personal_token_max_days days; PersonalTokenPrincipal.Build makes its principal from the stored record."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/PersonalAccessToken.cs:4-5, src/backend/AgentSmith.Server/Services/Access/OwnPersonalTokens.cs:22-28, src/backend/AgentSmith.Server/Services/Access/PersonalTokenIssuer.cs:39-44, src/backend/AgentSmith.Server/Security/PersonalTokenPrincipal.cs:18-33"
+  - claim: "Token scopes are read, act and admin."
+    evidence: "src/backend/AgentSmith.Server/Security/PersonalTokenScopes.cs:13-15"
+  - claim: "Neither adapter reads whether a message is a direct message (Slack channel_type, Teams conversationType); no adapter sends a private reply."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SlackPayloadExtractor.cs:23-27, src/backend/AgentSmith.Server/Extensions/TeamsEndpoints.cs:38"
+  - claim: "The documented Slack app receives no direct messages (no message.im, no im:history); the Teams manifest declares personal scope."
+    evidence: "docs/reference/setup/slack.md:40-41,76-77,181-182, docs/reference/setup/teams/manifest.json:28"
+  - claim: "A token hashed under a retired master key is not live; only a verified use re-hashes it, which a chat link never makes."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Access/PersonalTokenRecord.cs:27, src/backend/AgentSmith.Server/Services/Startup/PersonalTokenKeyProbe.cs:22-24"
+  - claim: "dialogue.dashboard_url has no default."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/DialogueGlobalConfig.cs:21-29"
+
+scope:
+  in: >
+    LINK ChatIdentityLink (Platform, ChatUserId, Subject, TokenId, LinkedAt), unique on (Platform, ChatUserId); no token
+    secret is stored. CODE ChatLinkCode (code hash, Platform, ChatUserId, chat display name, ExpiresAt) in the database,
+    valid dialogue.chat_link_minutes, single use. FLOW an unlinked user in a direct message (Slack channel_type im, Teams
+    conversationType personal) gets {dialogue.dashboard_url}/link-chat?link=… once, and the message is then handled as
+    today; ChatLinkOffer.ForChannelAsync gives d153b the one-line "send me a direct message" reply for acts that need a
+    person, sent at most once per chat user; channel messages are otherwise unchanged. The page /link-chat names the platform and the chat account (Teams name, Slack id); the signed-in
+    person confirms; the server issues a personal token in their name, scope act, role_mapping.personal_token_max_days,
+    labelled "Slack" or "Teams", and stores the link; a link that replaces an earlier one revokes the earlier token. RESOLVE ChatPrincipals.Of(platform, chatUserId) reads the token
+    record (IPersonalTokenStore) and builds PersonalTokenPrincipal, or none when unlinked, revoked, expired or hashed
+    under a retired master key; such a link is told and offered again in a direct message, and the key probe's
+    "re-hashed on next use" line excludes chat-link tokens. IDS Slack clicks use user.id only; Teams also reads from.name.
+    FALLBACK no token authority, master key (IPersonalTokenStore unavailable), database or dashboard_url: no link reply,
+    chat as today. Copy en+de.
+  out: "Teams sign-in without a click (Bot Framework token exchange). Matching by e-mail. Acting in chat as the person, and its permissions (d153b) — the current chat-platform sessions are retired there, so they get no principal here."
+
+decisions:
+  - "One path for both platforms: one click links the chat account — alternatives: Teams SSO token exchange (Teams only, a second path), e-mail match (a guess)."
+  - "The link holds a personal token id, never its secret; the principal is built from the stored record — alternative: a sealed bearer (breaks hash-only tokens, needs key rotation)."
+  - "The link is only offered in a direct message and the page names the chat account — a link in a channel lets another person bind it to their own sign-in."
+  - "Code validity lives in config with a Settings field, per the new-limit rule."
+
+steps:
+  - id: entity
+    action: "ChatIdentityLink and ChatLinkCode entities, configurations, migrations for every provider; repositories."
+  - id: link
+    action: "POST /api/chat-links/{code}/confirm (signed in, not a token) issues the token and stores the link; page /link-chat (en, de)."
+  - id: resolve
+    action: "Direct-message detection in both adapters; ChatPrincipals.Of; ChatLinkOffer (direct-message link, once-per-user channel line, expiry reply)."
+  - id: docs
+    action: "spec-dialogue.md 'The start'; setup/slack.md (message.im, im:history, Messages tab, reinstall; the 'DMs not supported' note removed) and setup/teams.md (linking); PersonalTokenKeyProbe text; upgrading.md Unreleased; Settings field."
+
+tests:
+  - "ChatIdentityLink_SecondLinkSameChatUser_ReplacesFirstAndRevokesItsToken"
+  - "ChatLinkConfirm_ExpiredOrUsedCode_IsRefused"
+  - "ChatLinkConfirm_PersonalTokenCaller_IsRefused"
+  - "ChatPrincipals_RevokedToken_ResolvesNone"
+  - "ChatPrincipals_ExpiredToken_ResolvesNone"
+  - "ChatLinkOffer_ChannelLine_SentOncePerUser"
+  - "SlackMessageDispatcher_UnlinkedUserInDirectMessage_GetsLinkAndIsHandled"
+  - "SlackMessageDispatcher_UnlinkedUserInChannel_IsHandledAsToday"
+  - "SlackMessageDispatcher_NoDashboardUrl_OffersNoLink"
+  - "SlackMessageDispatcher_NoMasterKey_OffersNoLink"
+  - "ChatPrincipals_TokenUnderRetiredKey_ResolvesNone"
+  - "ChatPrincipals_LinkedPerson_HoldsRunsControlAsTheirSignIn"
+  - "LinkChatPage: names the chat account and confirms (en, de)"
+
+done:
+  - "A Slack user and a Teams user link once in a direct message, and ChatPrincipals resolves each to their sign-in's permissions"
+  - "The link's token shows on /identity, and revoking it unlinks"
+  - "Backend and dashboard tests green"

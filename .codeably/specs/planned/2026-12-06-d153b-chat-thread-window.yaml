@@ -1,0 +1,121 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-d153b
+goal: "A Slack or Teams thread is a window onto one Work it out conversation: the session the dashboard lists and continues, driven through the MCP tools as the linked person, its output mirrored into the thread."
+
+applies_to: "default (chat thread link, chat act assertion, chat opener, chat inbound over MCP, thread mirror)"
+
+requires: [2026-12-06-d153a]
+
+upgrade_impact: >
+  Migration: table ChatThreadLinks; open spec-dialog sessions on platform slack or teams are closed (their thread then
+  offers a new conversation). A conversation started in chat appears in the person's Work it out list. Chat conversations
+  need the dashboard API (MCP and spec-dialog routes); without it chat says so in one line. A typed "approve" in a thread
+  is an ordinary message now; approval is the card's button. A chat approval now carries the linked person's runs.control
+  in the project: it may start the filed ticket, and the same flag opens merges, series acts (start, pause, cancel),
+  design-turn write tools and project memory to them in chat — before, chat held none of these. The send_message tool
+  gains an optional origin parameter. Without dialogue.dashboard_url the thread gets no dashboard link.
+
+facts:
+  - claim: "A session lives at (Platform, ThreadId), one open row per pair; a dashboard conversation keeps its dialog id as ChannelId and ThreadId; resume rewrites them in place."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/SpecDialogSessionRepository.cs:20-26, src/backend/AgentSmith.Server/Services/SpecDialog/DashboardDialogDispatcher.cs:52-55, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogResumer.cs:61-70"
+  - claim: "An MCP tool call is an HTTP loopback carrying an Authorization header; the HttpContext is used for nothing else; the address comes from IServer."
+    evidence: "src/backend/AgentSmith.Server/Mcp/McpToolCaller.cs:13-24, src/backend/AgentSmith.Server/Mcp/McpServerAddress.cs:14-22"
+  - claim: "Personal tokens authenticate through PersonalTokenHandler; their hash key is HKDF-derived from the master key ring."
+    evidence: "src/backend/AgentSmith.Server/Security/PersonalTokenHandler.cs:15-23, src/backend/AgentSmith.Infrastructure.Persistence/Services/Secrets/PersonalTokenHasher.cs:8-17"
+  - claim: "/api/spec-dialog/messages needs text, returns 202 before the turn, and opens a conversation from project and ticket; a dashboard /spec answers 'already open' and the opened line is chat only."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:27-34,51-52, src/backend/AgentSmith.Server/Services/SpecDialog/DashboardDialogOpening.cs:31-44, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogCommandHandler.cs:33-53"
+  - claim: "answer kind=proposal carries proposal_id to the route as ProposalId."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Tools/AnswerTool.cs:24-25"
+  - claim: "Framework lines reach DashboardAdapter as CommonMark strings, which cannot be turned back into chat markup; ComposedReply renders either dialect."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogMarkup.cs:10-16, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogNotices.cs:14-15, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogMessenger.cs:30-31"
+  - claim: "On the dashboard a proposal is pushed by DashboardOutcomeChannel.ProposeAsync and again as a question by SpecDialogChatCard."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOutcomeFlow.cs:57-58, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogChatCard.cs:30-33"
+  - claim: "SpecDialogRouter is shared by the dashboard dispatcher and the chat dispatcher."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/DashboardDialogDispatcher.cs:54-55, src/backend/AgentSmith.Server/Services/Adapters/SlackMessageDispatcher.cs:46-48"
+  - claim: "Slack clears a card's buttons only on a Decided click result."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/SlackInteractionHandler.cs:76-82"
+  - claim: "The MCP host and spec-dialog routes exist only with the dashboard API; Slack and Teams endpoints always."
+    evidence: "src/backend/AgentSmith.Server/Extensions/DashboardApiExtensions.cs:61, src/backend/AgentSmith.Server/Extensions/ServerEndpointExtensions.cs:31-63"
+  - claim: "An unbound conversation belongs to its owner; another caller is refused."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOwnership.cs:48-52"
+
+scope:
+  in: >
+    LINK ChatThreadLink (DialogId, SessionId nullable, Platform, ChannelId, ThreadId, ReplyEndpoint, Project, TicketId,
+    LinkedBy, LinkedAt, CardMessageId), unique on (Platform, ThreadId); a Slack direct message is keyed by its channel
+    and answered at top level, so a DM is one thread (SlackPayloadExtractor and SlackThreadAdapter); DialogId is written at open and SessionId bound on the first
+    lookup by dialog id (the route opens the session after its 202); inbound reads the session's current dialog id each
+    time, so a resume keeps the thread. ASSERTION ChatActAssertion: a bearer with its own prefix naming a personal token id
+    and an expiry of at most 60 seconds, signed with a key derived from the master key ring; PresentedCredential and
+    BearerSchemes.Select forward it to its handler, which builds the principal from the token record (revoked, expired or
+    retired key: refused). Without a token authority no scheme is registered and no person is linked (d153a), so chat
+    stays as today. CALLER McpToolCaller calls a tool for a given principal with that bearer, on McpServerAddress.Base();
+    ChatToolCalls serves the adapters. OPENER ChatConversationOpener: `/spec <project> [ticket]` writes a
+    pending link and replies "your next message opens the conversation in <project>"; that message is sent as work_it_out
+    open (minted dialog id, project, ticket, text) as the linked person, the link takes the session, and the thread gets
+    the conversation's dashboard link. INBOUND in SlackMessageDispatcher before the router and in both interaction
+    handlers: a linked-thread message is send_message as its poster; a card click is answer kind=proposal; a typed reply to an ask-human question is
+    send_message, which the router's pending-question branch takes.
+    Replies: unlinked poster gets d153a's link offer; a non-owner gets "this conversation belongs to someone else"; an
+    unlinked poster's act gets d153a's ChatLinkOffer channel line. ORIGIN send_message and the messages route take an
+    optional origin (here "slack" or "teams" with the thread), stored on the user turn; a public MCP tool parameter,
+    so an outside agent can name itself too. MIRROR
+    model text taken at SpecDialogTurnDelivery (result.Shown) as is; framework lines from their ComposedReply in chat
+    markup, where the string-only notice sites (TicketFilingOutcomeSink filed and notice lines, SpecDialogDecisionPath
+    refusal, SeriesConversation and TicketTextEditPost, ConfigOutcomeSink, the turn keeper's notice, DashboardDialogDispatcher.TellAsync
+    and SpecDialogNotices.TellAsync) pass their ComposedReply instead of a
+    rendered string; chat-dialect lines that name retired chat commands are reworded; one card per proposal from
+    ProposeAsync with approve, reject, shape buttons and the dashboard link, its message id kept as CardMessageId; the
+    card's buttons are cleared (Slack chat.update, Teams UpdateActivityAsync) on a newer card (ProposeAsync), on approve and
+    reject (SpecDialogDecisionPath.ApplyAsync) and on withdraw (SpecDialogOutcomeFlow.WithdrawIfDiscardedAsync), each
+    telling the mirror the proposal id; any other bare string is mirrored as is; a user turn whose origin is not this
+    thread is mirrored as "<author> on <origin or the dashboard>: …"; activity and
+    readings are not mirrored. CLOSE the migration closes open slack and teams
+    sessions; /spec no longer opens a chat-platform session.
+  out: "Removing the unreachable chat-platform branches and their tests (d153c). Messages outside a linked thread (d153d). Run notices (d153e). Uploads from chat."
+
+decisions:
+  - "The session stays on the dashboard; the thread is a second address of it — alternative: chat-platform sessions moved by resume (one address at a time)."
+  - "Chat acts through the MCP tools as the linked person, so admission and permissions are the dashboard's own — alternative: calling SpecDialogRouter with a chat flag (the second path this retires)."
+  - "Loopback calls carry a 60-second signed assertion for the linked token id — alternatives: a stored sealed bearer (breaks hash-only tokens), an in-process endpoint invocation (none exists). The signature carries the security; no loopback-address rule (a named listen host or a sidecar makes it wrong). Needs the operator's yes: a new authentication scheme."
+  - "The first message after /spec opens the conversation, as on the dashboard — alternative: an invented opening message in the person's name."
+  - "Approval is the button; typed words are conversation — alternative: keep typed approvals (send_message has no proposal id)."
+
+steps:
+  - id: entity
+    action: "ChatThreadLink entity, configuration, migrations (also closing open slack and teams sessions); repository."
+  - id: assertion
+    action: "ChatActAssertion issuer, prefix in PresentedCredential and BearerSchemes, authentication handler; McpToolCaller call for a principal; ChatToolCalls."
+  - id: inbound
+    action: "ChatConversationOpener; linked-thread messages and card clicks in SlackMessageDispatcher, SlackInteractionHandler, TeamsInteractionHandler; dashboard-API-off reply."
+  - id: mirror
+    action: "ChatThreadMirror from SpecDialogTurnDelivery (model text), the messenger's ComposedReply path with the string-only sites converted (framework lines), user turns from other windows, DashboardOutcomeChannel (card, filing); Slack blocks and Teams card; button clearing."
+  - id: docs
+    action: "spec-dialogue.md 'Where you talk to it' (one conversation, two windows); upgrading.md Unreleased."
+
+tests:
+  - "ChatActAssertion_Expired_IsRefused"
+  - "ChatActAssertion_BadSignature_IsRefused"
+  - "BearerSchemes_AssertionPrefix_SelectsChatActHandler"
+  - "ChatActAssertion_RevokedToken_IsRefused"
+  - "SpecCommand_LinkedUser_NextMessageOpensDashboardConversation"
+  - "LinkedThreadMessage_ReachesConversationAsPoster"
+  - "LinkedThreadMessage_NonOwner_IsToldTheOwner"
+  - "ChatCardClick_Approve_AnswersProposalAsClicker"
+  - "ChatThreadMirror_FrameworkLine_PostedInChatMarkup"
+  - "ChatThreadMirror_Proposal_PostsOneCard"
+  - "ChatThreadMirror_NewerCard_ClearsOlderButtons"
+  - "ChatThreadMirror_Reject_ClearsButtonsInTeams"
+  - "ChatThreadMirror_DashboardUserTurn_PostedWithAuthor"
+  - "ChatThreadMirror_FirstTurnAfterOpen_BindsSessionAndPosts"
+  - "ChatThreadMirror_DialogWithoutLink_PostsNothing"
+  - "Resume_LinkedConversationOntoNewDialogId_ThreadStillMirrors"
+  - "Migration_OpenSlackSession_IsClosed"
+  - "SlackDirectMessage_TwoTopLevelMessages_SameThreadKey"
+  - "ConversationList_ChatStartedConversation_IsListedForOwner"
+  - "ChatDispatch_DashboardApiOff_SaysSo"
+
+done:
+  - "A conversation opened in Slack and in Teams is in the person's Work it out list, continues from either side, and the thread shows every reply and the proposal card"
+  - "No spec-dialog session with platform slack or teams is opened any more"
+  - "Backend tests and harness presets green"

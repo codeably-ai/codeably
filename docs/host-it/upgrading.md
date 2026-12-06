@@ -93,6 +93,8 @@ The keys `pocs.targets[].argo.namespace`, `destination_server`, `repo_url`, `ins
 
 **MCP reads come in pages.** `read_state health` on `/api/mcp/admin` (and `GET /api/admin/health`) now returns one page of the replica's system events, newest first, with no more than `dialogue.admin_read_limit` events (2026-12-06-11a8). You can narrow it with `type` and page back with `before`, using the `nextBefore` the answer gives. It also says how many events the replica holds. Before, it returned the whole ring. On `/api/mcp`, `find kind=run` now leaves out the installation's own runs (such as branch cleanup) unless `include_system` is true, and it honours `limit`. `GET /api/runs` honours `limit` and `includeSystem=false` on its first page too. The dashboard sends neither, so its runs list does not change.
 
+**Skills v5.52.0 needs this release.** The server now ships skills v5.52.0, whose design partner leaves four paragraphs to the server, which fills them in for the dashboard or for an agent that started the turn (2026-12-06-9801b). A `skills.version` override of v5.52.0 or later needs a server from this release on; an older server would show the model the placeholders as text.
+
 ## 0.236.1
 
 - **Migrations:** none.

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-9801b
+
+decisions:
+  - category: Architecture
+    chose: "Four paragraph-sized render tokens in design-partner-master 3.9.0 (skills v5.52.0): SurfaceRole (the role paragraph), SurfaceFilingOffer (the offer_filing paragraph), SurfaceQuestions (writing while you work and the open questions), SurfaceReply (the reply and the document paragraphs); bound in AgenticMasterHandler from SurfacePromptTokens.For(surface) and listed in MasterPromptTokens.All"
+    over: "One token per surface sentence; a {{ref:}} per surface; two master skills"
+    reason: "decider: claude. A {{ref:}} is resolved when the skill loads and cannot switch per turn; a second master is a second path for one conversation. Whole paragraphs keep the agent text grammatical and the token count small; a person's value is the removed paragraph byte for byte, so the golden pins pass unchanged. spec-review-brief describes no surface and stays a ref. The body keeps naming offer_filing outside the tokens (before the review brief and in the discard paragraph), so OfferLed reads the same unrendered body on both surfaces."
+  - category: Architecture
+    chose: "The agent texts: the counterpart is an agent acting for the person the instructions call the operator; nothing renders beside the reply, so what the counterpart needs belongs in it: every item named and every open question listed with its proposal, in the counterpart's language; the draft is offered with offer_filing and the counterpart decides it explicitly, with its own rights; a yes written to the master is answered by offering"
+    over: "Telling the master to file on a yes; leaving 'operator' out of the agent texts"
+    reason: "decider: claude. Filing keeps its one path (offer, awaiting proposal, SpecDialogDecisionPath); a proposal becomes awaiting only after the turn, so nothing could approve it mid-turn. The rest of the skill says 'the operator'; the role paragraph maps that word to the person the agent speaks for instead of rewriting the skill. The agent can read the conversation's view over MCP (read_conversation), so the texts say the reply is what it reads, not all it can read. The user prompt's 'delivered verbatim to the chat thread' is true for both and stays."
+  - category: Architecture
+    chose: "Tool texts by surface: offer_filing's description and answer, state_work_picture's open_questions, name_conversation's description; the person text of each byte-identical. Kept for both: write_mock's inner description and derive_specs (merged away, the model never sees them), start_next_attempt's 'ticket page' preview and withdraw_filed_ticket's 'run controls' (both exist for an agent too), the inner state_open_questions and name_conversation hosts (behind the merged tools)"
+    over: "A surface on every tool host"
+    reason: "decider: claude. Only what the first model call carries is what the model reads; the golden pins and AgentSurfaceTextTests read exactly that call."
+  - category: Architecture
+    chose: "The ticket steward on an agent's turn: its master has no surface tokens and is unchanged; of the shared tools it sees name_conversation's agent description; offer_filing and state_work_picture are not on a steward's surface at all"
+    over: "Tokens in ticket-steward-master"
+    reason: "decider: claude. ticket-steward-master 1.3.0 speaks of a person in the ticket's conversation and of what is on 'your surface' (the tools), never of a composer, card or page; nothing in it is false for an agent acting for a person."
+  - category: Architecture
+    chose: "The handler reads the surface only on a spec-dialog pipeline and binds the person values elsewhere"
+    over: "Reading ContextKeys.TurnSurface on every master"
+    reason: "decider: claude. Other masters carry no surface token, so the binding is a no-op there, and a read on a pipeline whose data flow does not declare the key would log a data-flow warning."

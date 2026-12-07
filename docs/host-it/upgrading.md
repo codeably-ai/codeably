@@ -117,6 +117,8 @@ The keys `pocs.targets[].argo.namespace`, `destination_server`, `repo_url`, `ins
 
 **Front desk exchanges age out.** New key `dialogue.front_desk_retention_days` (default 30), with a field in Settings (2026-12-07-dce3d). The daily retention pass deletes a Slack or Teams thread's exchange with the front desk once it has seen no message for that many days, so the next message there starts without it. A thread a turn holds is never deleted. 0 keeps exchanges until their thread links to a conversation, as before. No migration or permission.
 
+**The front desk answers privately in a channel.** A front-desk answer to a mention in a Slack or Teams channel, or a Teams group chat, now goes to the asker's direct chat with the bot, and the thread gets one line pointing there (2026-12-07-dce3b). An error handling a chat message reaches its writer the same way instead of the channel's top level (Slack) or the thread (Teams). Direct messages are unchanged. Slack opens the direct message with `im:write`, which the setup's scope list already holds; reinstall the app if yours lacks it. Teams creates the one-to-one chat in the tenant the message came from, else `TEAMS_TENANT_ID`; where the bot cannot write to a person, the thread gets a line asking for a direct message, never the answer. No migration or config key.
+
 ## 0.236.1
 
 - **Migrations:** none.

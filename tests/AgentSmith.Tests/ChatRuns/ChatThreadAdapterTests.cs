@@ -21,7 +21,8 @@ public sealed class ChatThreadAdapterTests
     [Fact]
     public async Task SlackThreadAdapter_PostsTextAndQuestionsUnderTheThread()
     {
-        var adapter = new SlackThreadAdapter(Slack(), new SlackTypedQuestionBlockBuilder(), new SlackMessageBlockBuilder());
+        var adapter = new SlackThreadAdapter(Slack(), new SlackTypedQuestionBlockBuilder(), new SlackMessageBlockBuilder(),
+            NullLogger<SlackThreadAdapter>.Instance);
         var thread = new ChatThread("slack", "C1", "1700.01", "U1");
 
         await adapter.PostAsync(thread, "hello", default);
@@ -37,7 +38,8 @@ public sealed class ChatThreadAdapterTests
     {
         var urls = new TeamsServiceUrls();
         var adapter = new TeamsThreadAdapter(Teams(urls), urls,
-            new TeamsCardBuilder(new TeamsQuestionCardBuilder(), new TeamsStatusCardBuilder()));
+            new TeamsCardBuilder(new TeamsQuestionCardBuilder(), new TeamsStatusCardBuilder()), new TeamsAdapterOptions(),
+            NullLogger<TeamsThreadAdapter>.Instance);
         var thread = new ChatThread("teams", "19:conv", "19:conv", "A1", "https://smba.example/emea/");
 
         await adapter.PostQuestionAsync(thread, Question, default);

@@ -16,4 +16,8 @@ internal static class TeamsActivitySender
         IsPersonal(activity) ? AgentSmith.Server.Models.ChatEventKind.DirectMessage : AgentSmith.Server.Models.ChatEventKind.Mention;
 
     internal static string? Name(JsonNode activity) => activity["from"]?["name"]?.GetValue<string>();
+
+    /// <summary>2026-12-07-dce3b: the tenant the activity came from (channelData.tenant.id), which the bot's one-to-one
+    /// chat with the sender is created in.</summary>
+    internal static string? Tenant(JsonNode activity) => activity["channelData"]?["tenant"]?["id"]?.GetValue<string>();
 }

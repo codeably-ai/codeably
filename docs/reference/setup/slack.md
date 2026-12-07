@@ -201,9 +201,13 @@ Mention the bot in a channel, or write to it directly:
 @codeably what's open in my-project?
 ```
 
-The front desk answers in the thread of your message. It reads codeably as you, through the same tools your
-dashboard sign-in may use, so it sees exactly the projects, tickets, runs and conversations you can see. When nothing in
-the message settles which project you mean, it asks, and your answer in the thread reaches it with its question.
+The front desk answers you, and only you, in your direct messages with the bot; the thread of your message gets one line
+pointing there. In a direct message it answers in place. It reads codeably as you, through the same tools your
+dashboard sign-in may use, so it sees exactly the projects, tickets, runs and conversations you can see, and the answer
+is yours alone. When nothing in the message settles which project you mean, it asks; mention the bot again in the
+thread with your answer, and it reaches the desk with its question (a reply in your direct messages starts afresh). Opening your direct messages needs the `im:write` scope from Step 2. When the bot cannot
+write to you there, the thread gets a line asking you to send it a direct message instead, never the answer. An error
+handling your message reaches you the same way.
 
 ```
 @codeably let's talk about #12 in my-project
@@ -211,7 +215,7 @@ the message settles which project you mean, it asks, and your answer in the thre
 
 When you want something done (discuss, change, build, fix or file it), the front desk opens a
 [Work it out conversation](../../how-it-works/spec-dialogue.md) as you, with what you wrote as its first message. The
-thread then shows that conversation: its replies appear there and your next messages go to it. Starting a run,
+thread then shows that conversation: its replies appear there, for everyone in the channel, and your next messages go to it. Starting a run,
 merging, cancelling, closing or deploying happens inside that conversation or on the dashboard, never at the front desk.
 Runs on the tickets that conversation files post their questions and their end into the thread (see
 [What the thread hears after filing](../../how-it-works/spec-dialogue.md#what-the-thread-hears-after-filing)).

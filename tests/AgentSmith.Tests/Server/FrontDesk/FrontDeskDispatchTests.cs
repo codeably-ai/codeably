@@ -4,6 +4,7 @@ using AgentSmith.Server.Extensions;
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Services;
 using AgentSmith.Server.Services.Adapters;
+using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -18,7 +19,7 @@ public sealed class FrontDeskDispatchTests
 {
     private readonly Mock<IChatThreadWindow> _window = new();
     private readonly Mock<IChatFrontDesk> _desk = new();
-
+    private readonly RecordingThreadAdapter _threads = new("slack");
 
     [Fact]
     public async Task SlackMessageDispatcher_UnlinkedThreadMessage_ReachesFrontDesk()
@@ -76,11 +77,24 @@ public sealed class FrontDeskDispatchTests
         SlackPayloadExtractor.KindOf(JsonNode.Parse("""{"event":{"type":"message","channel_type":"im","text":"hi"}}""")!)
             .Should().Be(ChatEventKind.DirectMessage);
 
+    // 2026-12-07-dce3b: the error goes to its writer, the thread gets only the pointer, the channel's top level nothing.
+    [Fact]
+    public async Task SlackMessageDispatcher_ErrorInAChannelThread_GoesToTheWriterInThatThread()
+    {
+        _desk.Setup(d => d.TakeAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("boom"));
+
+        await DispatchAsync(ChatEventKind.Mention, linked: false);
+
+        var sent = _threads.Private.Should().ContainSingle().Subject;
+        (sent.Thread.ChannelId, sent.Thread.ThreadId, sent.To.Account.ChatUserId, sent.Text).Should().Be(("C1", "T1", "U1", ":x: boom"));
+        _threads.Posts.Should().ContainSingle().Which.Text.Should().StartWith("Something went wrong with your message");
+    }
+
     private async Task DispatchAsync(ChatEventKind kind, bool linked)
     {
         _window.Setup(w => w.TryMessageAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>())).ReturnsAsync(linked);
         var dispatcher = new SlackMessageDispatcher(_desk.Object,
-            new PlatformAdapters([], NullLogger<PlatformAdapters>.Instance), NullLogger<SlackMessageDispatcher>.Instance,
+            new ChatThreadAdapters([_threads], NullLogger<ChatThreadAdapters>.Instance), NullLogger<SlackMessageDispatcher>.Instance,
             Mock.Of<IChatLinkOffer>(), _window.Object);
 
         await dispatcher.DispatchAsync("what's open?", "U1", "C1", CancellationToken.None, "T1", DispatcherDefaults.PlatformSlack, kind);

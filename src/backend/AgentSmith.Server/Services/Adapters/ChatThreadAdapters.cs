@@ -38,6 +38,11 @@ public sealed class ChatThreadAdapters(
             await adapter.ClearQuestionAsync(thread, messageId, questionText, outcome, cancellationToken);
     }
 
+    /// <summary>2026-12-07-dce3b: a private post on the thread's platform; false when no poster took it.</summary>
+    public async Task<bool> PostPrivatelyAsync(
+        ChatThread thread, ChatPrivateAddress to, string text, string pointer, CancellationToken cancellationToken) =>
+        Resolve(thread) is { } adapter && await adapter.PostPrivatelyAsync(thread, to, text, pointer, cancellationToken);
+
     private IChatThreadAdapter? Resolve(ChatThread thread)
     {
         var adapter = Find(thread.Platform);

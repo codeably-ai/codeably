@@ -63,17 +63,58 @@ public sealed class FrontDeskTurnTests : IDisposable
         second.Exchange.Earlier.Should().Equal(new FrontDeskLine(true, "what's open?", "U1"), new FrontDeskLine(false, "Which project?", "U1"));
         second.Exchange.Message.Should().Be("shop");
         second.Caller.Words.Should().Be("what's open?\n\nshop", "a conversation the desk opens starts with all the person said");
-        _rig.Slack.Posts.Select(p => p.Text).Should().Equal("Which project?", "Two tickets are open in shop.");
+        _rig.Slack.Private.Select(p => p.Text).Should().Equal("Which project?", "Two tickets are open in shop.");
     }
 
+    // 2026-12-07-8c7f, 2026-12-07-dce3b: the private post is defused like any other.
     [Fact]
-    public async Task FrontDeskTurn_ReplyWithBroadcast_IsDefused()
+    public async Task FrontDesk_ChannelReplyWithBroadcast_IsDefusedInThePrivatePost()
     {
         _turns.Replies.Enqueue("<!channel> see <https://x.test|this> <@U2>");
 
         await TakeAsync("what's open?");
 
-        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Be("&lt;!channel> see <https://x.test|this> &lt;@U2>");
+        _rig.Slack.Private.Should().ContainSingle().Which.Text.Should().Be("&lt;!channel> see <https://x.test|this> &lt;@U2>");
+    }
+
+    // 2026-12-07-dce3b: the thread sees only the pointer; the answer goes to the asker's direct chat.
+    [Fact]
+    public async Task FrontDesk_ChannelMention_AnswersOnlyTheAsker()
+    {
+        _turns.Replies.Enqueue("Two tickets are open in shop.");
+
+        await TakeAsync("what's open?");
+
+        var sent = _rig.Slack.Private.Should().ContainSingle().Subject;
+        (sent.To.Account.ChatUserId, sent.Thread.ThreadId, sent.Text).Should().Be(("U1", "T1", "Two tickets are open in shop."));
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Be("I replied to you in our direct chat.");
+    }
+
+    [Fact]
+    public async Task FrontDesk_DirectMessage_AnswersInTheDirectMessage()
+    {
+        _turns.Replies.Enqueue("Two tickets are open in shop.");
+
+        await _rig.FrontDesk(_turns).TakeAsync(
+            new ChatThreadMessage("slack", "D1", null, "U1", "what's open?", IsDirectMessage: true), CancellationToken.None);
+
+        _rig.Slack.Private.Should().BeEmpty();
+        _rig.Slack.Posts.Should().ContainSingle().Which.Should().Match<(ChatThread Thread, string Text)>(
+            p => p.Thread.ThreadId == "D1" && p.Text == "Two tickets are open in shop.");
+    }
+
+    [Fact]
+    public async Task FrontDesk_PrivateReplyFails_PostsTheFallbackLineAndStoresIt()
+    {
+        _rig.Slack.RefusesPrivate = true;
+        _turns.Replies.Enqueue("Two tickets are open in shop.");
+
+        await TakeAsync("what's open?");
+        await TakeAsync("and now?");
+
+        _rig.Slack.Posts.Select(p => p.Text).Should().Equal(FrontDeskTurnRunner.NotPrivately, FrontDeskTurnRunner.NotPrivately);
+        _turns.Exchanges[1].Exchange.Earlier.Should().Contain(new FrontDeskLine(false, FrontDeskTurnRunner.NotPrivately, "U1"),
+            "the exchange keeps what the person was shown, never the undelivered answer");
     }
 
     [Fact]

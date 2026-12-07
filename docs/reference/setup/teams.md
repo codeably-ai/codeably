@@ -185,9 +185,15 @@ Send a message to the bot in a direct chat, or mention it in a channel:
 @codeably what's open in my-project?
 ```
 
-Expected: the front desk answers in the same conversation. It reads codeably as you, through the tools your dashboard
-sign-in may use, and asks which project you mean when the message does not settle it; your answer reaches it with its
-question. A Teams chat with the bot (the `personal` scope) is a direct message; in a channel, mention the bot.
+Expected: in a direct chat the front desk answers there. In a channel or group chat it answers you, and only you, in
+your one-to-one chat with the bot, and the thread gets one line pointing there. It reads codeably as you, through the
+tools your dashboard sign-in may use, and asks which project you mean when the message does not settle it; mention the
+bot again in the thread with your answer, and it reaches the desk with its question (a reply in the one-to-one chat
+starts afresh). A Teams chat with the bot (the `personal` scope) is a direct message; in a channel,
+mention the bot. The bot opens the one-to-one chat itself, in the tenant the message came from (else
+`TEAMS_TENANT_ID`). The Bot Framework allows that only when the app is installed for you personally or in a team you
+belong to, so where the app is installed only in a group chat, the thread gets a line asking you to message the bot
+directly instead, never the answer. An error handling your message reaches you the same way.
 
 ```
 @codeably let's talk about #42 in my-project

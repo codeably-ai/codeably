@@ -44,7 +44,7 @@ public sealed class SlackEventDedupTests : IDisposable
             .AddSingleton<SlackEventReceipts>()
             .AddSingleton(_desk.Object)
             .AddSingleton(Mock.Of<IChatLinkOffer>())
-            .AddScoped(_ => new PlatformAdapters([], Microsoft.Extensions.Logging.Abstractions.NullLogger<PlatformAdapters>.Instance))
+            .AddScoped(_ => new ChatThreadAdapters([], Microsoft.Extensions.Logging.Abstractions.NullLogger<ChatThreadAdapters>.Instance))
             .AddScoped<SlackMessageDispatcher>()
             .BuildServiceProvider();
     }

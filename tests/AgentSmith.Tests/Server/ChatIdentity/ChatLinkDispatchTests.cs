@@ -1,6 +1,7 @@
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Services.Adapters;
+using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -16,6 +17,7 @@ public sealed class ChatLinkDispatchTests : IDisposable
 {
     private readonly ChatLinkRig _link = new();
     private readonly Mock<IChatThreadWindow> _window = new();
+    private readonly RecordingThreadAdapter _threads = new("slack");
 
     public ChatLinkDispatchTests() =>
         _window.Setup(w => w.TryMessageAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
@@ -85,7 +87,7 @@ public sealed class ChatLinkDispatchTests : IDisposable
     {
         var dispatcher = new SlackMessageDispatcher(
             Mock.Of<IChatFrontDesk>(),
-            new PlatformAdapters([_link.Adapter.Object], NullLogger<PlatformAdapters>.Instance),
+            new ChatThreadAdapters([_threads], NullLogger<ChatThreadAdapters>.Instance),
             NullLogger<SlackMessageDispatcher>.Instance, _link.Offer(), _window.Object);
 
         await dispatcher.DispatchAsync(text, "U1", "C1", CancellationToken.None, Thread,

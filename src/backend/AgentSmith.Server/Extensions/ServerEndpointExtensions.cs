@@ -79,6 +79,7 @@ internal static class ServerEndpointExtensions
         app.MapDiagnosticsEndpoints();
         app.MapIdentityEndpoints(); // p0503d: what this caller's token carried
         app.MapPersonalTokenEndpoints(); // 2026-11-29-6a82: own tokens on the identity page, every token under Access
+        app.MapChatLinkEndpoints(); // 2026-12-06-d153a: a chat account linked to the signed-in person
         app.MapAccessEndpoints(); // 2026-08-26-7a51: who may do what — people, groups, roles, claims
         app.MapDataArchiveEndpoints(); // 2026-08-28-3793: the whole database, out and back in
         app.UseSwagger(o => o.RouteTemplate = "api/openapi/{documentName}.json");

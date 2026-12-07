@@ -1,6 +1,6 @@
+using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Services.Handlers;
 using AgentSmith.Server.Models;
-using AgentSmith.Server.Services;
 using AgentSmith.Server.Services.ChatRuns;
 using AgentSmith.Server.Services.SpecDialog;
 using Microsoft.Extensions.Logging;
@@ -24,19 +24,20 @@ public sealed class SlackMessageDispatcher(
     SpecDialogRouter specDialogRouter,
     ChatRunAnswerRouter runAnswers,
     PlatformAdapters adapters,
-    ILogger<SlackMessageDispatcher> logger)
+    ILogger<SlackMessageDispatcher> logger,
+    IChatLinkOffer linkOffer) // 2026-12-06-d153a: a direct message from an unlinked account carries the link
 {
     public async Task DispatchAsync(
-        string text,
-        string userId,
-        string channelId,
-        CancellationToken cancellationToken,
-        string? threadId = null,
+        string text, string userId, string channelId, CancellationToken cancellationToken, string? threadId = null,
         string platform = DispatcherDefaults.PlatformSlack,
-        DateTimeOffset? sentAt = null) // 2026-11-10-ccd9 review: the platform's own time, what a typed decision binds by
+        DateTimeOffset? sentAt = null, // 2026-11-10-ccd9 review: the platform's own time, what a typed decision binds by
+        bool isDirectMessage = false, // 2026-12-06-d153a: Slack channel_type im, Teams conversationType personal
+        string? userName = null)
     {
         try
         {
+            if (isDirectMessage)
+                await linkOffer.OfferInDirectMessageAsync(new ChatAccount(platform, userId, userName), channelId, cancellationToken);
             // A run of this thread asking for free text takes the message as its answer.
             if (await runAnswers.TryAnswerFromMessageAsync(
                     new ChatThread(platform, channelId, threadId, userId), text, cancellationToken))

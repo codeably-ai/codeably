@@ -84,4 +84,8 @@ public sealed class DialogueGlobalConfig
     /// <see cref="QuestionDefaultMinutes"/> — the operator's policy. Off, every series question waits for the operator.
     /// Default on, as before the setting existed.</summary>
     public bool QuestionDefaultEnabled { get; set; } = true;
+
+    /// <summary>2026-12-06-d153a: how long a chat link code works, in minutes. A code binds a chat account to whoever
+    /// signs in with it, so a code left in a chat history must stop working soon. Default 30.</summary>
+    public int ChatLinkMinutes { get; set; } = 30;
 }

@@ -67,7 +67,8 @@ public sealed class SlackInteractionHandler(
     {
         // A typed question this replica asked completes its own wait; a conversation's card is decided by its
         // id (2026-11-10-ccd9); a run started from this thread takes its answer; an older card is told so.
-        var userId = payload["user"]?["id"]?.GetValue<string>() ?? payload["user"]?["username"]?.GetValue<string>() ?? "unknown";
+        // 2026-12-06-d153a: the id alone — a username is no account key, and a chat link is keyed by the id.
+        var userId = payload["user"]?["id"]?.GetValue<string>() ?? "unknown";
         var dialogAnswer = new DialogAnswer(questionId, answer, Comment: null, DateTimeOffset.UtcNow, userId);
         var thread = ThreadOf(payload);
         var slack = DispatcherDefaults.PlatformSlack;

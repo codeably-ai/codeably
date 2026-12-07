@@ -28,6 +28,7 @@ internal static class AccessSurfaceExtensions
         services.AddSingleton<RoleRemovalGuard>();
         services.AddSingleton<AccessGrantWriter>();
         services.AddSingleton<PersonRemover>();
+        services.AddChatLinkConfirmation(); // 2026-12-06-d153a: the link page issues a token through the issuer above
         // The two services that keep the observation table honest: one takes the buffer off
         // the request path, the other enforces the retention window. Registered beside the
         // surface rather than beside the database, because they depend on the mapping in

@@ -72,8 +72,10 @@ public sealed class EfPersonalTokenStore(IServiceScopeFactory scopes, PersonalTo
         InScopeAsync(async r =>
         {
             var live = (await r.AllAsync(ct)).Where(row => row.RevokedAt is null && row.Expires > now).ToList();
-            return new PersonalTokenKeyCounts(
-                live.Count(row => hasher.IsPrevious(row.KeyId)), live.Count(row => !hasher.Holds(row.KeyId)));
+            var chat = await r.ChatLinkedIdsAsync(ct); // 2026-12-06-d153a: never presented, so never re-hashed
+            var previous = live.Where(row => hasher.IsPrevious(row.KeyId)).ToList();
+            return new PersonalTokenKeyCounts(previous.Count(row => !chat.Contains(row.Id)),
+                live.Count(row => !hasher.Holds(row.KeyId)), previous.Count(row => chat.Contains(row.Id)));
         });
 
     private async Task RehashAsync(PersonalTokenRepository repository, PersonalAccessToken row, string secret, CancellationToken ct)

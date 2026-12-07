@@ -516,6 +516,10 @@ function DialogueForm({ value, onChange }: { value: DialogueSetting; onChange: (
       <NumberField label={t("config.dialogue.questionDefault.label")} value={value.questionDefaultMinutes}
         onChange={(v) => set({ questionDefaultMinutes: keep(v, value.questionDefaultMinutes) })} testId="setting-dialogue-questiondefault"
         help={t("config.dialogue.questionDefault.help")} />
+      {/* 2026-12-06-d153a: how long a chat link code works. */}
+      <NumberField label={t("config.dialogue.chatLink.label")} value={value.chatLinkMinutes ?? 30}
+        onChange={(v) => set({ chatLinkMinutes: keep(v, value.chatLinkMinutes ?? 30) })} testId="setting-dialogue-chatlink"
+        help={t("config.dialogue.chatLink.help")} />
     </>
   );
 }

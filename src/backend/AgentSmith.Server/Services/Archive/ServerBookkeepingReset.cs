@@ -34,7 +34,7 @@ public sealed class ServerBookkeepingReset(ILogger<ServerBookkeepingReset> logge
         var dataMigrations = await db.Set<DataMigrationRecord>().ExecuteDeleteAsync(cancellationToken);
         // 2026-11-29-6a82: the target's personal tokens; the archive carries its own, which verify only under the
         // same master key.
-        var tokens = await db.Set<PersonalAccessToken>().ExecuteDeleteAsync(cancellationToken);
+        var tokens = await ClearTokensAsync(db, cancellationToken);
         // The reference edges point at the entities, so they go first.
         var refs = await db.ConfigRefs.ExecuteDeleteAsync(cancellationToken);
         var versions = await db.ConfigEntityVersions.ExecuteDeleteAsync(cancellationToken);
@@ -42,8 +42,15 @@ public sealed class ServerBookkeepingReset(ILogger<ServerBookkeepingReset> logge
         logger.LogInformation(
             "Cleared this server's own bookkeeping before a restore: {Callers} observed caller(s), "
             + "{Discoveries} connection discovery row(s), {Clarifications} pending clarification(s), "
-            + "{Webhooks} webhook last-seen row(s), {DataMigrations} data migration record(s), {Tokens} personal token(s), "
+            + "{Webhooks} webhook last-seen row(s), {DataMigrations} data migration record(s), {Tokens} personal token and chat link row(s), "
             + "{Entities} config entity/entities, {Versions} version(s), {Refs} reference(s).",
             callers, discoveries, clarifications, webhooks, dataMigrations, tokens, entities, versions, refs);
     }
+
+    // 2026-12-06-d153a: the chat links name those tokens, so they go with them; the archive carries its own.
+    private static async Task<int> ClearTokensAsync(AgentSmithDbContext db, CancellationToken ct) =>
+        await db.Set<PersonalAccessToken>().ExecuteDeleteAsync(ct)
+        + await db.Set<ChatIdentityLink>().ExecuteDeleteAsync(ct)
+        + await db.Set<ChatLinkCode>().ExecuteDeleteAsync(ct)
+        + await db.Set<ChatLinkNotice>().ExecuteDeleteAsync(ct);
 }

@@ -9,6 +9,10 @@ You can hold the conversation in three places, and it behaves the same in all of
 - **The dashboard.** The [Work it out](work-it-out.md) page, with a project picker, a ticket search, uploads, a live view of what each turn is doing, and a pane that follows what you filed. It's the fullest surface, and the only one that can talk about an existing ticket or take uploaded material.
 - **Slack or Teams.** Send `@codeably /spec my-project` in a channel. The conversation lives in that message's thread (in Teams, in that conversation), and every further message there goes to it; a new thread starts a separate one. `/spec` without a project works when only one project is configured, and lists the projects otherwise.
 
+### The start
+
+In Slack or Teams, codeably first needs to know who you are. Send the bot a direct message once: if your chat account is not linked yet, it answers with a link to `/link-chat` on the dashboard (`dialogue.dashboard_url`). The page names the platform and your chat account (your Teams name, your Slack user id); you sign in and confirm. codeably then issues a personal access token in your name, scope `act`, labelled Slack or Teams, and links the chat account to it. Only the token's id is stored with the link, never its secret. The token shows on Your identity, and revoking it ends the link: your next direct message offers the link again. A link works once, for `dialogue.chat_link_minutes` (30), because whoever opens it binds the account to their own sign-in. That is also why it is only sent in a direct message and never in a channel. Linking doesn't change yet what a chat message does. An installation without a token authority, master key, database or `dialogue.dashboard_url` offers no link, and chat works as before.
+
 Each conversation is a session stored in the relational database, so the transcript survives a Redis flush, a server restart, a weekend. A conversation is scoped to one project and reads that project's repositories.
 
 ## What grounds the answers

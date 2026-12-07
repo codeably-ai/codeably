@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../spec.schema.json
 spec: 2026-12-06-d153d
-goal: "A chat message outside a linked thread goes to a front-desk turn that reads codeably through the MCP tools as the linked person and opens a Work it out conversation when there is work; regex and intent parsing go."
+goal: "A chat message outside a linked thread goes to a front-desk turn that reads codeably over MCP as the linked person and opens a Work it out conversation when there is work; regex and intent parsing go."
 
 applies_to: "default (chat front desk: turn run, read tool surface, retired intent engine, clarifications and Slack modals)"
 

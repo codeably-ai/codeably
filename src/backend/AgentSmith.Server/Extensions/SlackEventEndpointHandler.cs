@@ -24,7 +24,7 @@ internal static class SlackEventEndpointHandler
         }
 
         var body = await EndpointHelpers.ReadBodyAsync(ctx.Request);
-        logger.LogInformation("Slack event body ({Length} chars): {Body}", body.Length, body);
+        logger.LogInformation("Slack event body ({Length} chars): {Body}", body.Length, body.WithoutChatLinkCodes());
 
         var json = JsonNode.Parse(body);
         if (json is null) return Results.BadRequest();
@@ -68,7 +68,8 @@ internal static class SlackEventEndpointHandler
                 await scope.ServiceProvider
                     .GetRequiredService<SlackMessageDispatcher>()
                     .DispatchAsync(text, userId, channelId ?? "?", CancellationToken.None,
-                        threadId, DispatcherDefaults.PlatformSlack, SlackPayloadExtractor.ExtractEventSentAt(json));
+                        threadId, DispatcherDefaults.PlatformSlack, SlackPayloadExtractor.ExtractEventSentAt(json),
+                        SlackPayloadExtractor.IsDirectMessage(json)); // 2026-12-06-d153a: a DM may carry the link
             }
             catch (Exception ex)
             {

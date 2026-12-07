@@ -1603,6 +1603,12 @@ export const configMessages = {
     de: "Standard an. An: eine Serienfrage mit Empfehlung wird nach den Minuten unten übernommen, damit die Serie weiterläuft. Aus: jede Serienfrage wartet auf deine Antwort. Merge-Fragen und was nur du tun kannst, haben nie einen Standard. Schlüssel: dialogue.question_default_enabled",
   },
 
+  "config.dialogue.chatLink.label": { en: "Chat link works for (minutes)", de: "Chat-Link gilt für (Minuten)" },
+  "config.dialogue.chatLink.help": {
+    en: "30 by default. How long the link a Slack or Teams direct message carries to connect that chat account to a dashboard sign-in works. Whoever opens it binds the account to their own sign-in, so a link left in a chat history stops working soon. Key: dialogue.chat_link_minutes",
+    de: "Standard 30. So lange gilt der Link, den eine Slack- oder Teams-Direktnachricht schickt, um das Chat-Konto mit einer Dashboard-Anmeldung zu verknüpfen. Wer ihn öffnet, verknüpft das Konto mit der eigenen Anmeldung, deshalb hört ein im Chatverlauf liegender Link bald auf zu gelten. Schlüssel: dialogue.chat_link_minutes",
+  },
+
   // --- settings: skills ---
   "config.skills.source.label": { en: "Source", de: "Quelle" },
   "config.skills.source.help": { en: "how the skill catalog is resolved at boot", de: "wie der Skill-Katalog beim Start aufgelöst wird" },

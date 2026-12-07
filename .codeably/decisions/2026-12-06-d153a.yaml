@@ -7,3 +7,33 @@ decisions:
     over: "Teams SSO token exchange without a click (Teams only, a second path); matching by e-mail (a guess)"
     reason: "One path for both platforms; the operator ratified it on 2026-12-07."
     decider: operator
+  - category: Implementation
+    chose: "A third table ChatLinkNotices records the once-per-user channel line"
+    over: "A flag on ChatLinkCode (codes expire and are pruned) or an in-memory set (breaks at-most-once across replicas)"
+    reason: "The spec lists two tables, but 'sent at most once per chat user' has to hold on every replica and after a restart; one keyed row per account is the smallest durable record."
+    decider: agent
+  - category: Implementation
+    chose: "IChatLinkOffer.ForChannelAsync returns the line (null once told, linked or unavailable) instead of posting it"
+    over: "Posting at channel top level through PlatformAdapters"
+    reason: "d153b answers in the thread it mirrors; PlatformAdapters cannot post into a thread, so the caller posts the line where the act happened."
+    decider: agent
+  - category: Security
+    chose: "A link code is 32 random bytes, base64url, stored as plain SHA-256; preview and confirmation refuse a personal token before the code is read, so a refused caller spends nothing"
+    over: "HMAC under the master key like the token secret"
+    reason: "A 256-bit random code cannot be guessed from its hash; the master key adds nothing but a rotation dependency for a 30-minute value."
+    decider: agent
+  - category: Implementation
+    chose: "Public interfaces IChatPrincipals.OfAsync and IChatLinkOffer in Server/Contracts with internal implementations; ChatPrincipal carries a state (Unlinked, Linked, Ended) beside the principal"
+    over: "Public concrete classes"
+    reason: "SlackMessageDispatcher is public and PersonalTokenPrincipal internal; the interface is also the seam d153b uses. The state lets the direct-message offer say that an earlier link ended."
+    decider: agent
+  - category: Implementation
+    chose: "The key probe counts chat-link tokens under the previous master key apart and says the link ends with that key; the re-hash line leaves them out"
+    over: "Re-hashing chat-link tokens at rotation"
+    reason: "No secret exists to re-hash; the spec accepts that a retired key ends every link and the person is offered it again."
+    decider: agent
+  - category: Implementation
+    chose: "Restore clears the target's chat link, code and notice rows with its personal tokens"
+    over: "Leaving them for the archive's rows to collide with"
+    reason: "The links name tokens the restore deletes, and an insert onto an occupied key fails rather than merging."
+    decider: agent

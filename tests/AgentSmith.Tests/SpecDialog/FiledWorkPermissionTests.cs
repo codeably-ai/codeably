@@ -122,7 +122,7 @@ public sealed class FiledWorkPermissionTests : IDisposable
         var dispatcher = new SlackMessageDispatcher(
             null!, null!, null!, null!, null!, null!, null!, null!, _router,
             _chat.Get<AgentSmith.Server.Services.ChatRuns.ChatRunAnswerRouter>(), null!,
-            NullLogger<SlackMessageDispatcher>.Instance);
+            NullLogger<SlackMessageDispatcher>.Instance, Mock.Of<AgentSmith.Server.Contracts.IChatLinkOffer>());
 
         await dispatcher.DispatchAsync("/spec", "U1", "C1", CancellationToken.None, "th-1", "slack");
         await dispatcher.DispatchAsync("draft it", "U1", "C1", CancellationToken.None, "th-1", "slack");

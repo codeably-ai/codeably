@@ -266,6 +266,22 @@ export const accessMessages = {
   },
 
   // --- Your identity: personal access tokens (2026-11-29-6a82) ---
+  // 2026-12-06-d153a: the page a chat direct message links to.
+  "identity.linkChat.title": { en: "Link your chat account", de: "Chat-Konto verknüpfen" },
+  "identity.linkChat.loading": { en: "Reading the link…", de: "Link wird gelesen…" },
+  "identity.linkChat.noCode": {
+    en: "This address carries no link. Open the link from your direct message with the bot.",
+    de: "Diese Adresse enthält keinen Link. Öffne den Link aus deiner Direktnachricht mit dem Bot.",
+  },
+  "identity.linkChat.ask": { en: "Link this {platform} account to your sign-in:", de: "Dieses {platform}-Konto mit deiner Anmeldung verknüpfen:" },
+  "identity.linkChat.explain": {
+    en: "codeably then knows who you are in {platform}. A personal token with the act scope is issued in your name for it; it shows under Your identity, and revoking it ends the link.",
+    de: "codeably weiß dann, wer du in {platform} bist. Dafür wird ein persönliches Token mit dem Umfang act auf deinen Namen ausgestellt; es steht unter Deine Identität, und wenn du es widerrufst, endet die Verknüpfung.",
+  },
+  "identity.linkChat.confirm": { en: "Link {platform} account", de: "{platform}-Konto verknüpfen" },
+  "identity.linkChat.confirming": { en: "Linking…", de: "Wird verknüpft…" },
+  "identity.linkChat.done": { en: "Linked. This {platform} account is now yours:", de: "Verknüpft. Dieses {platform}-Konto gehört jetzt zu dir:" },
+  "identity.linkChat.tokens": { en: "See its token", de: "Token ansehen" },
   "identity.tokens.title": { en: "Personal access tokens", de: "Persönliche Zugriffstokens" },
   "identity.tokens.sub": {
     en: "A token lets an agent or a script act as you, narrowed to its scope. It expires, and you can revoke it at any time.",

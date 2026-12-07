@@ -1115,6 +1115,8 @@ export interface DialogueSetting {
   questionDefaultMinutes: number;
   /** 2026-11-28-d1ffb: whether a recommended series question is taken by default at all; absent reads as on. */
   questionDefaultEnabled?: boolean;
+  /** 2026-12-06-d153a: how long a chat link code works, in minutes; absent reads as 30. */
+  chatLinkMinutes?: number;
 }
 
 export interface DeploymentSetting {

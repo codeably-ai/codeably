@@ -43,6 +43,20 @@ describe("Dialogue settings", () => {
   });
 });
 
+// 2026-12-06-d153a: how long a chat link code works, with its value, reason and key.
+describe("Dialogue settings — chat link", () => {
+  it("reads an absent value as 30 and stores the minutes", () => {
+    const onChange = vi.fn();
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={onChange} capabilities={null} />);
+
+    const field = screen.getByTestId("setting-dialogue-chatlink") as HTMLInputElement;
+    expect(field.value).toBe("30");
+    fireEvent.change(field, { target: { value: "10" } });
+    expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ chatLinkMinutes: 10 });
+    expect(screen.getByText(/30 by default\..*Key: dialogue\.chat_link_minutes/)).toBeTruthy();
+  });
+});
+
 // 2026-12-03-2ab4d: the admin agent is a pick from the configured agents.
 describe("Dialogue settings — admin agent", () => {
   it("offers the catalog's agents and stores the chosen name", () => {

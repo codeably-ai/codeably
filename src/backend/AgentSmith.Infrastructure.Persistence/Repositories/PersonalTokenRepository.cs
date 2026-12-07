@@ -34,5 +34,9 @@ public sealed class PersonalTokenRepository(IUnitOfWork unitOfWork)
             .ToListAsync(ct);
     }
 
+    /// <summary>2026-12-06-d153a: the ids of the tokens a chat link names.</summary>
+    public async Task<IReadOnlySet<string>> ChatLinkedIdsAsync(CancellationToken ct) =>
+        (await unitOfWork.Set<ChatIdentityLink>().AsNoTracking().Select(e => e.TokenId).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+
     public Task SaveAsync(CancellationToken ct) => unitOfWork.SaveChangesAsync(ct);
 }

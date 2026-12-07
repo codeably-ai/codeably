@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../spec.schema.json
 spec: 2026-12-06-d153b
-goal: "A Slack or Teams thread is a window onto one Work it out conversation: the session the dashboard lists and continues, driven through the MCP tools as the linked person, its output mirrored into the thread."
+goal: "A Slack or Teams thread is a window onto one Work it out conversation: the session the dashboard lists and continues, driven through MCP tools as the linked person, output mirrored into the thread."
 
 applies_to: "default (chat thread link, chat act assertion, chat opener, chat inbound over MCP, thread mirror)"
 

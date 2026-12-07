@@ -93,7 +93,6 @@ internal static class TeamsEndpoints
         }
 
         text = StripTeamsMention(text, json);
-
         logger.LogInformation("Teams message from {FromId} in {ConversationId}: {Text}",
             fromId, conversationId, text);
         await EmitChatAsync(ctx, channel: conversationId, messageType: "message",
@@ -107,8 +106,9 @@ internal static class TeamsEndpoints
                 await using var scope = scopeFactory.CreateAsyncScope();
                 await scope.ServiceProvider
                     .GetRequiredService<SlackMessageDispatcher>()
-                    .DispatchAsync(text, fromId, conversationId, CancellationToken.None,
-                        conversationId, AgentSmith.Server.Services.DispatcherDefaults.PlatformTeams, TeamsActivityTime.Of(json));
+                    .DispatchAsync(text, fromId, conversationId, CancellationToken.None, conversationId,
+                        AgentSmith.Server.Services.DispatcherDefaults.PlatformTeams, TeamsActivityTime.Of(json),
+                        TeamsActivitySender.IsPersonal(json), TeamsActivitySender.Name(json)); // 2026-12-06-d153a
             }
             catch (Exception ex)
             {

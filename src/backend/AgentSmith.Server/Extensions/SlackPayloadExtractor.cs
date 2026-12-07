@@ -29,6 +29,10 @@ internal static class SlackPayloadExtractor
         return (text, userId, channelId, threadId);
     }
 
+    /// <summary>2026-12-06-d153a: whether the event is a direct message to the app — Slack's channel_type im.</summary>
+    internal static bool IsDirectMessage(JsonNode json) =>
+        string.Equals(json["event"]?["channel_type"]?.GetValue<string>(), "im", StringComparison.Ordinal);
+
     /// <summary>2026-11-10-ccd9 review: the event's own ts — seconds since the epoch with a microsecond fraction — as the
     /// moment Slack took the message; null when it is missing or unreadable.</summary>
     internal static DateTimeOffset? ExtractEventSentAt(JsonNode json) =>

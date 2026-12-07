@@ -533,7 +533,8 @@
         "series_status_minutes": { "type": "integer", "description": "How long a series master's events wait after its loop failed before it is tried again. Default 15." },
         "series_wake_settle_seconds": { "type": "integer", "minimum": 0, "description": "How long, in seconds, the oldest event on a series' tickets may wait so events that arrive together reach its master as one turn; 0 wakes it at once. Default 60." },
         "question_default_minutes": { "type": "integer", "description": "How long a series waits on a question that names a recommendation before it takes the recommendation and says so; a question without one waits for the operator. Default 120." },
-        "question_default_enabled": { "type": "boolean", "description": "Whether a series question that names a recommendation is taken by default at all, after question_default_minutes. Off, every series question waits for the operator. Default true." }
+        "question_default_enabled": { "type": "boolean", "description": "Whether a series question that names a recommendation is taken by default at all, after question_default_minutes. Off, every series question waits for the operator. Default true." },
+        "chat_link_minutes": { "type": "integer", "minimum": 1, "description": "How long a chat link code works, in minutes. The code is sent in a Slack or Teams direct message and binds that chat account to whoever signs in with it, so a code left in a chat history stops working soon. Default 30." }
       }
     },
     "persistence": {

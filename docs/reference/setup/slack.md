@@ -39,6 +39,7 @@ first message. It covers both local development (ngrok) and production.
 | `channels:history` | Read messages in channels (required for Events API) |
 | `app_mentions:read` | Receive `@codeably` mentions |
 | `im:write` | Send direct messages |
+| `im:history` | Receive direct messages: linking your Slack account to your dashboard sign-in happens in one |
 
 4. Scroll up and click **Install to Workspace**
 5. Authorize the app
@@ -75,6 +76,7 @@ first message. It covers both local development (ngrok) and production.
 |-------|---------|
 | `message.channels` | Messages posted in channels the bot is a member of |
 | `app_mention` | Messages that `@mention` the bot directly |
+| `message.im` | Direct messages to the bot, where it offers the link to your dashboard sign-in |
 
 5. Click **Save Changes**
 
@@ -178,8 +180,15 @@ The bot only receives `message.channels` events in channels it is a **member** o
 1. Open any Slack channel (e.g. `#test-agent`)
 2. Type `/invite @codeably`
 
-!!! info "DMs not supported by default"
-    The `message.channels` event only fires in channels. Use a channel, not a DM.
+### Direct messages and linking your account
+
+Under **App Home**, turn on the **Messages Tab** and tick "Allow users to send Slash commands and messages from the
+messages tab", then reinstall the app (the `im:history` scope and the `message.im` event need it). A person who sends
+the bot a direct message and is not linked yet gets a link to `/link-chat` on the dashboard. It works once, for
+`dialogue.chat_link_minutes` (30). They sign in, check that the page names their Slack user id, and confirm. The link
+is a personal access token in their name, scope `act`, labelled Slack, shown on Your identity; revoking it ends the
+link. The link is never posted in a channel, because whoever opens it binds the account to their own sign-in. It needs
+a token authority, a master key, a database and `dialogue.dashboard_url`; without them no link is offered.
 
 ---
 

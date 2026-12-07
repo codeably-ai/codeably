@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-2af9
+
+decisions:
+  - category: UX
+    chose: "The opened stack's own card stays above its members and folds them again"
+    over: "A fold link in the column head"
+    reason: "decider: operator (2026-12-07: stacks open nicely but cannot be folded again — the head link was not found)."
+  - category: UX
+    chose: "Lit database-held wires flow with a nearly solid 9/2 dash"
+    over: "Static solid lit wires"
+    reason: "decider: operator (2026-12-07: the map animates only one side). The near-solid dash keeps held vs by-name readable."

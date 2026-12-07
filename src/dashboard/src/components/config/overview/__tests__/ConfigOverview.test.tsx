@@ -287,12 +287,13 @@ describe("ConfigOverview — focus", () => {
     expect(document.activeElement).toBe(screen.getByTestId("co-centre-project:alpha"));
   });
 
-  it("ConfigOverview_AnOpenedStack_StacksAgain", async () => {
+  it("ConfigOverview_AnOpenedStack_KeepsItsCard_WhichFoldsItAgain", async () => {
     source.catalog = catalog({ projects: ["a", "b", "c", "d"].map((id) => project({ id, repos: ["gh/api"] })) });
     await showFocus(view(), "focus=agent:alpha-agent");
     fireEvent.click(screen.getByTestId("co-nb-stack-in:project"));
     expect(screen.getByTestId("co-nb-project:a")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("co-stack-again-in"));
+    expect(screen.getByTestId("co-nb-stack-in:project")).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(screen.getByTestId("co-nb-stack-in:project"));
     expect(screen.queryByTestId("co-nb-project:a")).toBeNull();
     expect(screen.getByTestId("co-nb-stack-in:project")).toBeInTheDocument();
   });

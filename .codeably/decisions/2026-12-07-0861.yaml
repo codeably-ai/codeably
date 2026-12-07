@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-0861
+
+decisions:
+  - category: Data
+    chose: "A stored Origin (person | series) on SpecDialogSession, set once at open by the opener and never changed"
+    over: "Deriving it from the first transcript turn's author ('… (series master)'); reusing TurnSurface"
+    reason: "decider: claude. The author is display text, and a heuristic over it is guessing at missing data. TurnSurface describes one turn's rendering (dashboard vs MCP agent) and changes per turn; who opened a conversation is a fact of the row. The series' message carries TurnSurface.Person and opens a series conversation, so the two are different questions, not a second path for one."
+  - category: Product
+    chose: "Existing conversations stay under Mine; a series conversation the person later answers in stays under From tickets"
+    over: "A backfill from the transcript; moving a conversation once the person writes"
+    reason: "decider: operator (2026-12-07: 'mine ist okay', 'ja'). Start tab is Mine; the open conversation's tab is shown when the list holds it."
+  - category: Product
+    chose: "MCP talk, PoC transfer and uploads open person conversations"
+    over: "A third origin for agents"
+    reason: "decider: claude. Each is a person's act (their agent, their click); only the series writes to a ticket nobody asked it to."
+  - category: Architecture
+    chose: "The bar's read (byOrigin=true) splits its window evenly between the origins; the All conversations read keeps one window over both; both carry per-origin totals"
+    over: "One window per origin at the full limit; a separate read per tab"
+    reason: "decider: claude. A full window per origin would double the transcripts parsed on every list read and the All page's ceiling; a read per tab doubles the requests and splits the hook's 'is the open conversation listed' logic in two. Half each keeps the cost and still lets a person's conversation survive any number of series ones."
+  - category: UI
+    chose: "The proposal pane's handle (DialogPaneHandle) also sizes the bar (edge 'bar', key codeably.dialog-bar-width, 200-480px); the pane's share is taken from the bar's measured width"
+    over: "A second resize component"
+    reason: "decider: claude. One handle, one keyboard and pointer behaviour. The pane clamp assumed a fixed 236px bar in TS and CSS; both now read --dl-bar-w / the bar's rect so a wide bar cannot let the pane squeeze the exchange."
+  - category: UI
+    chose: "Tab label 'From tickets' (de 'Aus Tickets')"
+    over: "'From the series'"
+    reason: "decider: operator (approved in the mock). A person's own ticket-bound conversation stays under Mine; the label names where the series' conversations come from."

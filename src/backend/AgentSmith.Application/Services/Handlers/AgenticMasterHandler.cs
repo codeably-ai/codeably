@@ -172,7 +172,7 @@ public sealed class AgenticMasterHandler(
         IReadOnlyList<string> allAddresses = templates.Names.Count == 0
             ? addressNames
             : [.. addressNames, .. templates.Names];
-        var masterBody = prompts.Render(context.MasterSkillName, new Dictionary<string, string>
+        var tokens = new Dictionary<string, string>
         {
             ["ProjectContextSection"] = MasterPromptSections.BuildProjectContextSection(context.ProjectContext),
             ["CodingPrinciples"] = context.CodingPrinciples,
@@ -206,7 +206,12 @@ public sealed class AgenticMasterHandler(
             // has no PR, so binding it here is unconditional; pr-review-master is
             // the only master that carries the placeholder.
             ["PrDiffSection"] = Prompts.PrDiffPromptSection.Build(context.Pipeline),
-        });
+        };
+        // 2026-12-06-9801b: the design partner's surface paragraphs, from the surface its turn was started on.
+        foreach (var (token, value) in AgentSmith.Application.Prompts.SurfacePromptTokens.For(isSpecDialog
+                     ? SpecDialog.Surface.DesignTurnSurface.Of(context.Pipeline) : TurnSurface.Person))
+            tokens[token] = value;
+        var masterBody = prompts.Render(context.MasterSkillName, tokens);
 
         logger.LogInformation(
             "Running master skill '{Skill}' for repo {Repo}",

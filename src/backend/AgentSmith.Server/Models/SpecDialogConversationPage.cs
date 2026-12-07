@@ -9,8 +9,11 @@ namespace AgentSmith.Server.Models;
 /// indexed owner columns and touches no transcript, which is what the rows themselves cost.
 /// </para>
 /// </summary>
-/// <param name="Conversations">The rows, most recently active first, at most the limit asked for.</param>
+/// <param name="Conversations">The rows, most recently active first, at most the limit asked for — split evenly
+/// between the origins when the read asked for that.</param>
 /// <param name="Total">Every conversation this caller holds on this platform, however many were
 /// served. It is the owner's whole count, so a page can say "20 of 63" without asking again.</param>
+/// <param name="Totals">2026-12-07-0861: the same count split by origin ("person", "series"); Total is their sum.</param>
 public sealed record SpecDialogConversationPage(
-    IReadOnlyList<SpecDialogSessionSummary> Conversations, int Total);
+    IReadOnlyList<SpecDialogSessionSummary> Conversations, int Total,
+    IReadOnlyDictionary<string, int> Totals);

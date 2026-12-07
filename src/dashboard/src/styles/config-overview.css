@@ -1,4 +1,5 @@
-/* 2026-12-06-6e96b: the settings overview — cards, square wires and PoC nodes on one computed map. Composed from the
+/* 2026-12-06-6e96b: the settings overview — cards, square wires and PoC nodes on one computed map. 2026-12-06-322b: and
+   the focus view — glance tiles, an object list, one object in the middle with its neighbours. Composed from the
    parity tokens (mock-parity.css), so it follows light and dark and an installation theme: --ok, --run (also warn),
    --bad and --person mark state, --brand marks the lit wires and the pinned card. */
 
@@ -26,7 +27,9 @@
 
 /* --- the map --- */
 .co-page .co-map { margin-top: 16px; border-radius: var(--r); border: 1px solid var(--line-2); padding: 22px 24px 26px; overflow-x: auto; background-color: var(--bg); background-image: radial-gradient(var(--line-2) 1px, transparent 1px); background-size: 22px 22px; }
-.co-page .co-canvas { position: relative; margin: 0 auto; }
+.co-page .co-canvas { position: relative; transform-origin: 0 0; }
+.co-page .co-map-scaled { margin: 0 auto; }
+.co-page .co-map-tools { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
 .co-page .co-group { position: absolute; display: flex; align-items: center; gap: 8px; height: 18px; }
 .co-page .co-group-fold { display: inline-flex; align-items: baseline; gap: 8px; padding: 0; border: 0; background: none; color: var(--ink-3); font: 500 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
@@ -41,6 +44,8 @@
 .co-page .co-wire-end { fill: var(--idle); opacity: .75; transition: opacity .15s; }
 .co-page .co-wire.on { stroke: var(--brand); stroke-width: 2; opacity: 1; }
 .co-page .co-wire.dashed.on { stroke-dasharray: 8 3; animation: co-flow .7s linear infinite; }
+/* 2026-12-07-2af9: a lit wire held by the database flows too, its gaps too small to read as dashed. */
+.co-page .co-wire.solid.on { stroke-dasharray: 9 2; animation: co-flow .7s linear infinite; }
 .co-page .co-wire-g.on .co-wire-end { fill: var(--brand); opacity: 1; }
 .co-page .co-wire.dim, .co-page .co-wire-g.dim .co-wire-end { opacity: .07; }
 @keyframes co-flow { to { stroke-dashoffset: -11; } }
@@ -71,6 +76,9 @@
 .co-page .kind-repo { --kind: var(--ink-3); }
 .co-page .kind-poc-target { --kind: var(--ok); }
 .co-page .kind-poc-settings { --kind: var(--ink-2); }
+.co-page .kind-poc { --kind: var(--ok); }
+.co-page .kind-poc-setup { --kind: var(--ink-2); }
+.co-page .kind-secret { --kind: color-mix(in srgb, var(--person) 60%, var(--brand)); }
 
 .co-page .co-rows { padding: 4px 0; }
 .co-page .co-row { display: flex; align-items: center; gap: 8px; height: 26px; box-sizing: border-box; padding: 0 12px; }
@@ -112,7 +120,90 @@
 .co-page .co-footer b { color: var(--ink); font-weight: 600; }
 .co-page .co-footer .tone-warn { color: var(--run); }
 
+/* --- 2026-12-06-322b: the view switch, the glance, the object list and the focus view --- */
+.co-page .co-seg { display: flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--panel); border: 1px solid var(--line-2); }
+.co-page .co-seg > button { flex: 1; border: 0; border-radius: 7px; padding: 6px 12px; background: transparent; color: var(--ink-2); font: 500 12.5px/1.2 var(--sans); cursor: pointer; white-space: nowrap; }
+.co-page .co-seg > button:hover { color: var(--ink); }
+.co-page .co-seg > button[aria-pressed="true"] { background: var(--panel-2); color: var(--ink); }
+.co-page .co-seg > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.co-page .co-views { flex: none; }
+
+.co-page .co-focus-page { display: flex; align-items: flex-start; gap: 22px; margin-top: 16px; }
+.co-page .co-focus-main { flex: 1 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.co-page .co-focus-main .co-attention { margin: 0; }
+
+.co-page .co-list { flex: 0 0 var(--co-list-w, 280px); width: var(--co-list-w, 280px); max-width: var(--co-list-w, 280px); min-width: 0; box-sizing: border-box; position: sticky; top: 12px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line-2); }
+.co-page .co-find { box-sizing: border-box; width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 500 13px var(--sans); }
+.co-page .co-find::placeholder { color: var(--ink-3); }
+.co-page .co-find:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.co-page .co-kind-chip { align-self: flex-start; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; background: transparent; color: var(--ink-2); font: 500 12px var(--sans); cursor: pointer; }
+.co-page .co-kind-chip:hover { color: var(--ink); background: var(--panel-2); }
+.co-page .co-kind-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.co-page .co-list-body { display: flex; flex-direction: column; gap: 2px; overflow: auto; min-height: 0; }
+.co-page .co-list-empty { margin: 8px 6px; font-size: 12.5px; color: var(--ink-3); }
+.co-page .co-list-group { display: flex; flex-direction: column; gap: 1px; }
+.co-page .co-list-h { display: flex; align-items: center; gap: 8px; padding: 12px 6px 4px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+.co-page .co-list-title { flex: 1; }
+.co-page .co-list-n { font-family: var(--mono); letter-spacing: 0; }
+.co-page .co-list-row { display: flex; align-items: center; gap: 9px; width: 100%; box-sizing: border-box; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font: 500 13px/1.2 var(--sans); text-align: left; cursor: pointer; }
+.co-page .co-list-row:hover { background: var(--panel-2); color: var(--ink); }
+.co-page .co-list-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.co-page .co-list-row.nested { padding-left: 26px; }
+.co-page .co-list-row.current { background: var(--brand-wash); color: var(--ink); font-weight: 600; }
+.co-page .co-list-row.alike { color: var(--ink-3); }
+.co-page .co-list-fold { width: 7px; flex: none; font-size: 10px; }
+.co-page .co-list-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--tone, var(--ink-3)); }
+.co-page .co-list-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.co-page .co-list-meta { flex: none; font-size: 11px; color: var(--tone); }
+
+.co-page .co-glance { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }
+.co-page .co-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: var(--r); border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); text-align: left; cursor: pointer; font-family: var(--sans); }
+.co-page .co-tile:hover { border-color: var(--line); }
+.co-page .co-tile.pressed { border-color: var(--kind); box-shadow: 0 0 0 1px var(--kind); }
+.co-page .co-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.co-page .co-tile-k { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--ink-3); }
+.co-page .co-tile-n { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.co-page .co-tile-s { font-size: 12px; font-weight: 500; color: var(--tone); }
+
+.co-page .co-focus { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 20px; border-radius: 14px; border: 1px solid var(--line-2); background-color: var(--bg); background-image: radial-gradient(var(--line-2) 1px, transparent 1px); background-size: 22px 22px; }
+.co-page .co-impact { margin: 0; font-size: 13px; color: var(--ink-2); }
+.co-page .co-focus-hint { margin: 0; font-size: 12px; color: var(--ink-3); }
+
+.co-page .co-focus-fit { min-width: 0; }
+.co-page .co-focus-canvas { position: relative; margin: 0 auto; }
+.co-page .co-col-h { position: absolute; top: 0; height: 18px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.co-page .co-nb.stack.open { border-style: dashed; }
+.co-page .co-centre:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.co-page .co-focus-wires { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.co-page .co-fw { --wire: var(--brand); }
+.co-page .co-fw.tone-warn, .co-page .co-fw.tone-bad { --wire: var(--tone); }
+.co-page .co-fw path { fill: none; stroke: var(--wire); stroke-width: 1.6; stroke-dasharray: 7 4; animation: co-flow .8s linear infinite; }
+.co-page .co-fw circle { fill: var(--wire); }
+.co-page .co-fw-label { position: absolute; transform: translate(-50%, -50%); padding: 1px 6px; border-radius: 5px; background: var(--bg); color: var(--ink-3); font: 500 10.5px/15px var(--mono); white-space: nowrap; pointer-events: none; }
+
+.co-page .co-nb { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); border-bottom: 2px solid var(--tone, var(--line)); background: var(--panel); color: var(--ink); text-align: left; cursor: pointer; font-family: var(--sans); overflow: hidden; }
+.co-page .co-nb:hover { border-color: var(--ink-3); border-bottom-color: var(--tone, var(--ink-3)); }
+.co-page .co-nb:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.co-page .co-nb.stack { box-shadow: 3px 3px 0 -1px var(--panel), 3px 3px 0 0 var(--line); }
+.co-page .co-nb-k { display: flex; align-items: center; gap: 7px; height: 14px; font: 500 10.5px/14px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.co-page .co-nb-kind { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.co-page .co-nb-status { flex: none; text-transform: none; letter-spacing: 0; color: var(--tone); }
+/* 2026-12-06-de1f: three lines of fixed height (14 + 20 + 16, gaps 3) inside NEIGHBOUR_H, so nothing clips or overlaps. */
+.co-page .co-nb-name { display: block; flex: none; height: 20px; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.co-page .co-nb-sub { display: block; flex: none; height: 16px; font-size: 12px; line-height: 16px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.co-page .co-card.co-centre { cursor: default; border-color: var(--line); box-shadow: 0 0 0 4px var(--brand-wash), var(--lift); }
+.co-page .co-centre .co-name { margin: 0; cursor: default; font: 600 15px/20px var(--sans); }
+.co-page .co-centre .co-kindline { line-height: 14px; }
+
+/* Only on a phone does the list go above the panel; elsewhere it keeps its 280 px and the panel fits what is left. */
+@media (max-width: 640px) {
+  .co-page .co-focus-page { flex-direction: column; align-items: stretch; }
+  .co-page .co-list { position: static; flex: none; width: auto; max-width: none; max-height: 320px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .co-page .co-wire, .co-page .co-wire-end, .co-page .co-card, .co-page .co-node { transition: none; }
-  .co-page .co-wire.dashed.on { animation: none; }
+  .co-page .co-wire.dashed.on, .co-page .co-wire.solid.on { animation: none; }
+  .co-page .co-fw path { animation: none; }
 }

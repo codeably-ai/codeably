@@ -15,5 +15,9 @@ public abstract record SpecCommand;
 /// <param name="Ticket">2026-09-25-8e51b: the ticket this conversation belongs to, when it was
 /// opened to discuss one. Null is a conversation that belongs to no ticket, which is every
 /// conversation that existed before this and every one started from the page's own composer.</param>
+/// <param name="Origin">2026-12-07-0861: who opens it — a person, or a series writing in a person's name.</param>
 /// <param name="TicketId">2026-12-06-d153b: the ticket a chat thread names after the project, as typed.</param>
-public sealed record SpecOpenCommand(string? Project, TicketBinding? Ticket = null, string? TicketId = null) : SpecCommand;
+public sealed record SpecOpenCommand(
+    string? Project, TicketBinding? Ticket = null,
+    string Origin = AgentSmith.Infrastructure.Persistence.Entities.SpecDialogOrigin.Person,
+    string? TicketId = null) : SpecCommand;

@@ -14,6 +14,7 @@ internal sealed class McpSessionSetup(McpToolLister lister, McpToolCaller caller
         var key = http.GetEndpoint()?.Metadata.GetMetadata<McpCatalogKey>()
             ?? throw new InvalidOperationException("An MCP endpoint is mapped without the catalog it serves.");
         var catalog = http.RequestServices.GetRequiredKeyedService<McpToolCatalog>(key.Name);
+        options.ServerInstructions = catalog.Instructions; // 2026-12-06-9801c: the talk endpoint's alone
         options.Capabilities ??= new ServerCapabilities();
         options.Capabilities.Tools ??= new ToolsCapability();
         options.Handlers.ListToolsHandler = (_, _) => ValueTask.FromResult(lister.List(http.User, catalog));

@@ -75,7 +75,7 @@ the same button.
 
 | Tool | Changes |
 |---|---|
-| `send_message` | Sends a message into a Work it out conversation. An optional `origin` names where you write from, and the conversation's other windows show it. |
+| `send_message` | Sends a message into a Work it out conversation. An optional `source` names where you write from, and the conversation's other windows show it. |
 | `answer` | Answers by `kind`: a run's question (`run_question`), a proposal, a series master's question. |
 | `work_it_out` | A conversation by `action`: `open`, `resume`, `delete`, `ratify_mock`. |
 | `control_run` | A run by `action`: `cancel`, `retry`, `judge` a criterion, `withdraw_judgement`. |
@@ -83,6 +83,36 @@ the same button.
 | `merge` | Merges a series ticket's pull request. |
 | `control_ticket` | A ticket by `action`: `close`, `reopen`, `derive_specs`, `refresh_base`, `follow_up`, `landed_by_hand`, `default_verdicts`. |
 | `control_project` | A project by `action`: `init`, `deploy`, `delete_memory`. |
+
+## Work it out for another agent
+
+A third server at `/api/mcp/work-it-out` lets another agent, such as an assistant acting for a person, use
+Work it out in plain language without learning the dashboard. It offers one tool, `talk`, and tells the client
+at initialize what codeably can do for it.
+
+```bash
+claude mcp add --transport http codeably-work-it-out https://<server>/api/mcp/work-it-out \
+  --header 'Authorization: Bearer codeably_pat_…'
+```
+
+The endpoint needs `dialog.write` in at least one project, so an `act` token reaches it and a `read` token does
+not. Each call is checked by the conversation route it reaches, as the dashboard's message box is.
+
+| Argument | Meaning |
+|---|---|
+| `message` | What you say. A message sent while a turn runs is queued, as in the dashboard; its reply may come with a later `talk`. |
+| `project` | First call only: the project the conversation opens on. |
+| `conversation` | The id `talk` answered with. Alone, it collects the reply of a turn still running. |
+| `decide` | `{"proposal_id": …, "decision": "approve" or "reject"}`: your decision on an offered draft. Approving files it, on the same path as the card's button, with you as the decider. |
+
+`talk` answers in plain text: codeably's reply (or the question a turn asks), the conversation id, and, when a
+draft is offered, its proposal id and its open questions. It waits for the turn for up to
+`dialogue.mcp_talk_wait_seconds` (40), which stays below the 60-second tool-call timeout common in MCP clients.
+A turn can take a few minutes; past the wait, `talk` says the turn still runs and to call it again with the
+conversation id alone. A refusal, such as a project you hold no `dialog.write` in, comes back as an error result.
+
+The server marks the turns `talk` starts as an agent's with a per-process value only its own MCP calls carry,
+never by the credential, which reaches every route.
 
 ## The admin server
 

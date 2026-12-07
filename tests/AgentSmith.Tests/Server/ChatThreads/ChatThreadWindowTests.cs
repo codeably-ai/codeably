@@ -30,7 +30,7 @@ public sealed class ChatThreadWindowTests : IDisposable
         call.Arguments.Should().Contain(new KeyValuePair<string, string?>("action", "open"))
             .And.Contain(new KeyValuePair<string, string?>("dialog_id", dialog))
             .And.Contain(new KeyValuePair<string, string?>("project", "shop"))
-            .And.Contain(new KeyValuePair<string, string?>("origin", "slack:T1"));
+            .And.Contain(new KeyValuePair<string, string?>("source", "slack:T1"));
     }
 
     [Fact]

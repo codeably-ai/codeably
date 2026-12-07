@@ -24,7 +24,7 @@ public sealed class SpecDialogSessionManager(
     /// </summary>
     public async Task<ConversationState> OpenAsync(
         string platform, string channelId, string threadId, string userId,
-        ActiveScope scope, CancellationToken ct, TicketBinding? ticket = null)
+        ActiveScope scope, CancellationToken ct, TicketBinding? ticket = null, string origin = SpecDialogOrigin.Person)
     {
         await CloseAndReleaseAsync(platform, threadId, ct);
 
@@ -36,7 +36,7 @@ public sealed class SpecDialogSessionManager(
             ReposJson = SpecDialogSessionMapper.WriteRepos(scope.Repos),
             LastActivityAt = timeProvider.GetUtcNow(),
             Tracker = ticket?.Tracker,
-            TicketKey = ticket?.Key,
+            TicketKey = ticket?.Key, Origin = origin, // 2026-12-07-0861: who opened it, kept for good
             // 2026-09-25-8e51b: a bound conversation is NAMED before its first exchange, so the
             // mint — which only runs on a session with no subject — never runs for one. Trimmed
             // rather than admitted: the admission rule refuses brackets and quotes because it
@@ -67,12 +67,12 @@ public sealed class SpecDialogSessionManager(
     public async Task<ConversationState?> AppendTurnAsync(
         string platform, string threadId, TranscriptRole role, string text,
         SpecDialogTurnKind? kind, SpecDialogDecision? decision, CancellationToken ct, string? author = null, string? runId = null,
-        string? decisionProposalId = null, string? origin = null) // 205fe: the proposal a decision names; d153b: written from
+        string? decisionProposalId = null, string? source = null) // 205fe: the proposal a decision names; d153b: written from
     {
         var session = await repository.GetOpenByThreadAsync(platform, threadId, ct);
         if (session is null) return null;
 
-        var turn = new TranscriptTurn(role, text, timeProvider.GetUtcNow(), kind, decision, Author: author, RunId: runId, DecisionProposalId: decision is null ? null : decisionProposalId, Origin: origin);
+        var turn = new TranscriptTurn(role, text, timeProvider.GetUtcNow(), kind, decision, Author: author, RunId: runId, DecisionProposalId: decision is null ? null : decisionProposalId, Source: source);
         var transcript = SpecDialogSessionMapper.ReadTranscript(session.TranscriptJson);
         session.TranscriptJson = SpecDialogSessionMapper.WriteTranscript([.. transcript, turn]);
         session.LastActivityAt = turn.At;

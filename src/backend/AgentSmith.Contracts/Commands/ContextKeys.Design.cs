@@ -17,6 +17,13 @@ public static partial class ContextKeys
     public const string MayStartRuns = "MayStartRuns";
 
     /// <summary>
+    /// 2026-12-06-9801a: TurnSurface — who started the design turn: Person (the dashboard or a chat platform) or Agent
+    /// (an agent over the MCP talk endpoint). Seeded on every design turn; a message queued into a running turn is read
+    /// under that turn's surface, so a turn's surface is its starter's.
+    /// </summary>
+    public const string TurnSurface = "TurnSurface";
+
+    /// <summary>
     /// 2026-11-10-4778: WorkCloneSet — a design turn's work clones, one per repository it runs in, opened lazily and
     /// disposed when the turn ends. Seeded by the turn runner; absent everywhere else.
     /// </summary>

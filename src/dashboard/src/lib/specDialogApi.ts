@@ -64,11 +64,15 @@ export async function actOnSeries(dialogId: string, act: SeriesAct): Promise<Ser
 export async function fetchSpecDialogConversations(
   limit?: number,
   signal?: AbortSignal,
+  byOrigin = false,
 ): Promise<SpecDialogConversationPage> {
-  const path = limit === undefined
-    ? "/api/spec-dialog/conversations"
-    : `/api/spec-dialog/conversations?limit=${encodeURIComponent(String(limit))}`;
-  return getJson<SpecDialogConversationPage>(path, signal);
+  // 2026-12-07-0861: the bar reads its window split between the origins, so a series' flood cannot hide the
+  // person's own conversations; the All conversations page reads one window over both.
+  const query = new URLSearchParams();
+  if (limit !== undefined) query.set("limit", String(limit));
+  if (byOrigin) query.set("byOrigin", "true");
+  const tail = query.toString();
+  return getJson<SpecDialogConversationPage>(`/api/spec-dialog/conversations${tail ? `?${tail}` : ""}`, signal);
 }
 
 /**

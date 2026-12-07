@@ -1,5 +1,54 @@
 # Changelog
 
+## [0.260.0](https://github.com/codeably-ai/codeably/compare/v0.259.1...v0.260.0) (2026-12-07)
+
+
+### Features
+
+* **dialog:** an agent's design turn is told where it writes its reply that its counterpart reads it, in the language its last message shows, and names the conversation in it (2026-12-07-023da) ([6e7d921](https://github.com/codeably-ai/codeably/commit/6e7d921930944d491cbea60dc06f0a91a5d71e73))
+* **dialog:** an agent's design turn writes its reply and names the conversation in its counterpart's language (2026-12-07-023da) ([9fb3a9a](https://github.com/codeably-ai/codeably/commit/9fb3a9ada0ad658280fe1e189860da77d7b5a1d2))
+
+
+### Bug Fixes
+
+* **memory:** recall reads unopened design-turn scopes through the host API and searches every store at once (2026-12-07-023db) ([6cfd1c5](https://github.com/codeably-ai/codeably/commit/6cfd1c59bdaae07147b37978f0a03f0f2ac56933))
+* **memory:** recall reads unopened design-turn scopes through the host API, all stores at once (2026-12-07-023db) ([d3e33af](https://github.com/codeably-ai/codeably/commit/d3e33afca230ec9ba7c3107f379abbfdb8326ca6))
+* **polling:** a ticket closed in codeably is no longer admitted to the poll by its approval record (2026-12-07-023dc) ([7473cbc](https://github.com/codeably-ai/codeably/commit/7473cbc39d55a3d8b85c17d9e30f4a717e4f216b))
+* **polling:** a ticket closed in codeably is no longer admitted to the poll by its approval record (2026-12-07-023dc) ([1a8f199](https://github.com/codeably-ai/codeably/commit/1a8f199b9b8d21d0bfbec684abbc62b316b6d6dc))
+
+## [0.259.1](https://github.com/codeably-ai/codeably/compare/v0.259.0...v0.259.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **dashboard:** overview stacks fold from their card, map wires flow on both sides (2026-12-07-2af9) ([#1118](https://github.com/codeably-ai/codeably/issues/1118)) ([0ed5754](https://github.com/codeably-ai/codeably/commit/0ed5754455de7e17c02165c98e203fa919d94e2f))
+
+## [0.259.0](https://github.com/codeably-ai/codeably/compare/v0.258.1...v0.259.0) (2026-12-06)
+
+
+### Features
+
+* **dialog:** a design turn an agent started is told it talks to an agent with no surface (2026-12-06-9801b) ([7f19251](https://github.com/codeably-ai/codeably/commit/7f192512e1caf0d1461f9e314bbbe2262e0a0dc6))
+* **dialog:** a design turn an agent started is told it talks to an agent with no surface (2026-12-06-9801b) ([f035089](https://github.com/codeably-ai/codeably/commit/f035089ffdf313fa1dfe91d76f9a2237c2fcec01))
+* **dialog:** golden pins of the design turn and the turn surface (2026-12-06-9801a) ([98dfc63](https://github.com/codeably-ai/codeably/commit/98dfc63d829202af7f12eac3e1f6b2ed5deb0e9e))
+* **dialog:** golden pins of the design turn and the turn surface (2026-12-06-9801a) ([3e67983](https://github.com/codeably-ai/codeably/commit/3e6798329374b4cada30a7049e0514bd44ffe104))
+* **mcp:** /api/mcp/work-it-out offers one tool, talk — a message in, codeably's reply as plain text out, a draft decided explicitly (2026-12-06-9801c) ([6006eb0](https://github.com/codeably-ai/codeably/commit/6006eb09630d1e9b39dc0e188700045b48b2e3c1))
+* **mcp:** /api/mcp/work-it-out offers one tool, talk (2026-12-06-9801c) ([570d1ef](https://github.com/codeably-ai/codeably/commit/570d1ef67096f4ae58eaf5efb2d3924727aaaee8))
+
+## [0.258.1](https://github.com/codeably-ai/codeably/compare/v0.258.0...v0.258.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **dashboard:** overview gets its room — section nav folds, list stays narrow, no trail (2026-12-06-de1f) ([#1112](https://github.com/codeably-ai/codeably/issues/1112)) ([0c13583](https://github.com/codeably-ai/codeably/commit/0c135831a723861cd6598d03b7f00e70014a9dc9))
+
+## [0.258.0](https://github.com/codeably-ai/codeably/compare/v0.257.1...v0.258.0) (2026-12-06)
+
+
+### Features
+
+* **dashboard:** settings overview opens on a glance and a focus view (2026-12-06-322b) ([#1110](https://github.com/codeably-ai/codeably/issues/1110)) ([941baf0](https://github.com/codeably-ai/codeably/commit/941baf01f9f70a1a9ae4af242d5a34fbda0538b1))
+
 ## [0.257.1](https://github.com/codeably-ai/codeably/compare/v0.257.0...v0.257.1) (2026-12-06)
 
 

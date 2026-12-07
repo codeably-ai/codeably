@@ -5,7 +5,7 @@ using AgentSmith.Tests.Architecture;
 namespace AgentSmith.Tests.Server.Mcp;
 
 /// <summary>
-/// 2026-11-29-c7c2g: the pin rows of both catalogs — a row per tool (endpoint, tool, hash), then a row per binding
+/// 2026-11-29-c7c2g: the pin rows of every catalog (2026-12-06-9801c: three) — a row per tool (endpoint, tool, hash), then a row per binding
 /// (endpoint, tool, enum value, method, route with its fixed values filled in, argument bindings) — and the committed
 /// file they are pinned in.
 /// </summary>
@@ -25,6 +25,7 @@ internal static class McpToolPins
     [
         .. Rows(McpResourceMetadata.EndpointPath, OperatorCatalog.Composed().Tools),
         .. Rows(McpAdminHostExtensions.EndpointPath, AdminCatalog.Composed().Tools),
+        .. Rows(McpWorkItOutHostExtensions.EndpointPath, WorkItOutCatalog.Composed().Tools), // 2026-12-06-9801c
     ];
 
     public static IReadOnlyList<string> Rows(string endpoint, IEnumerable<McpTool> tools) =>

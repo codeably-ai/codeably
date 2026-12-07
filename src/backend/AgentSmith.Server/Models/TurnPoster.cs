@@ -1,3 +1,5 @@
+using AgentSmith.Contracts.Dialogue;
+
 namespace AgentSmith.Server.Models;
 
 /// <summary>
@@ -8,4 +10,5 @@ namespace AgentSmith.Server.Models;
 /// <param name="Id">The poster's principal — the dashboard caller, or the chat user id.</param>
 /// <param name="MayStartRuns">Whether the poster holds runs.control; a chat message carries none.</param>
 /// <param name="Name">2026-11-22-50d7a: the poster's display name, which an act the turn makes is attributed to; null when none is known.</param>
-public sealed record TurnPoster(string Id, bool MayStartRuns, string? Name = null);
+/// <param name="Surface">2026-12-06-9801a: whether a person or an agent over the MCP talk endpoint posted the message.</param>
+public sealed record TurnPoster(string Id, bool MayStartRuns, string? Name = null, TurnSurface Surface = TurnSurface.Person);

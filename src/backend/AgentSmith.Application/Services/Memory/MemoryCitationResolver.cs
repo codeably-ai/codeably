@@ -33,7 +33,7 @@ public sealed class MemoryCitationResolver(MemoryRepositoryKey keys, MemorySourc
                 .Where(n => named is null || string.Equals(n, named, StringComparison.OrdinalIgnoreCase)).ToList();
             var holders = new List<string>();
             foreach (var name in candidates)
-                if ((await SlugsAsync(repositories, repoRoot, name, held, ct)).Contains(slug)) holders.Add(name);
+                if ((await SlugsAsync(pipeline, repositories, repoRoot, name, held, ct)).Contains(slug)) holders.Add(name);
             if (holders.Count == 1)
                 citations.Add(new MemoryCitation(holders[0], holders[0] == project?.Label ? project.LedgerKey : keys.Of(pipeline, holders[0]), slug));
             else problems.Add(Problem(entry, named, candidates.Count, holders, names));
@@ -48,12 +48,15 @@ public sealed class MemoryCitationResolver(MemoryRepositoryKey keys, MemorySourc
         return at > 0 ? (text[..at].Trim(), MemorySlug.ToKebab(text[(at + 1)..])) : (null, MemorySlug.ToKebab(text));
     }
 
-    private static async Task<IReadOnlySet<string>> SlugsAsync(
-        IRunRepositories repositories, string repoRoot, string name, Dictionary<string, IReadOnlySet<string>> held,
-        CancellationToken ct)
+    // 2026-12-07-023db: the store recall reads, so a design turn's dispute opens no scope either.
+    private async Task<IReadOnlySet<string>> SlugsAsync(
+        PipelineContext pipeline, IRunRepositories repositories, string repoRoot, string name,
+        Dictionary<string, IReadOnlySet<string>> held, CancellationToken ct)
     {
         if (held.TryGetValue(name, out var slugs)) return slugs;
-        var entries = repositories.FilesOf(name) is { } files ? await new FileMemoryStore(files, repoRoot).ListAsync(ct) : [];
+        var store = sources is not null ? sources.RepositoryStore(pipeline, repositories, repoRoot, name, null)
+            : repositories.FilesOf(name) is { } files ? new FileMemoryStore(files, repoRoot) : null;
+        IReadOnlyList<MemoryEntry> entries = store is null ? [] : await store.ListAsync(ct);
         return held[name] = entries.Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
     }
 

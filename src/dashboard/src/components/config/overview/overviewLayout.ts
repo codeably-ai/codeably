@@ -15,7 +15,7 @@ export const COLUMNS: Record<OverviewColumn, { x: number; w: number }> = {
 export const WIDTH = 1180;
 export const HEAD = 54;
 export const ROW = 26;
-const BODY_PAD = 4;
+export const BODY_PAD = 4;
 const STATS = 48;
 const CARD_GAP = 14;
 export const GROUP_HEAD = 30;
@@ -93,7 +93,7 @@ export interface OverviewCollapsed {
 const NONE: OverviewCollapsed = { cards: new Set(), groups: new Set() };
 
 /** A card's full height from its row count and stats. */
-export function cardHeight(card: OverviewCard): number {
+export function cardHeight(card: Pick<OverviewCard, "rows" | "stats">): number {
   return HEAD + BODY_PAD * 2 + card.rows.length * ROW + (card.stats ? STATS : 0) + BODY_PAD;
 }
 

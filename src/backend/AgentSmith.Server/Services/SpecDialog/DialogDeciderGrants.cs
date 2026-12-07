@@ -7,7 +7,7 @@ namespace AgentSmith.Server.Services.SpecDialog;
 /// other path is refused rather than trusted.
 /// </summary>
 /// <para>2026-12-07-8c7f: also whether the message came with a chat act assertion — chat's own call for a linked thread,
-/// the one caller whose origin naming that thread keeps the message out of it. Unset, nobody vouched.</para>
+/// the one caller whose source naming that thread keeps the message out of it. Unset, nobody vouched.</para>
 public sealed class DialogDeciderGrants
 {
     public bool MayWriteSecrets { get; private set; }

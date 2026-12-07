@@ -19,23 +19,23 @@ internal sealed class ChatConversationCalls(IChatToolCalls tools)
         {
             ["action"] = "open", ["dialog_id"] = link.DialogId, ["text"] = text, ["project"] = link.Project,
             ["ticket_id"] = link.TicketId,
-            ["origin"] = new ChatThreadOrigin(link.Platform, link.ThreadId).Value,
+            ["source"] = new ChatThreadSource(link.Platform, link.ThreadId).Value,
         }, ct);
 
     /// <summary>send_message: a message in the conversation now at <paramref name="dialogId"/>.</summary>
     public Task<ChatToolAnswer> SendAsync(
-        ClaimsPrincipal person, string dialogId, string text, ChatThreadOrigin origin, CancellationToken ct) =>
+        ClaimsPrincipal person, string dialogId, string text, ChatThreadSource source, CancellationToken ct) =>
         tools.CallAsync(person, "send_message", new Dictionary<string, string?>
         {
-            ["dialog_id"] = dialogId, ["text"] = text, ["origin"] = origin.Value,
+            ["dialog_id"] = dialogId, ["text"] = text, ["source"] = source.Value,
         }, ct);
 
     /// <summary>answer kind=proposal: a click on the card of <paramref name="proposalId"/>.</summary>
     public Task<ChatToolAnswer> AnswerAsync(
-        ClaimsPrincipal person, string dialogId, string proposalId, string answer, ChatThreadOrigin origin, CancellationToken ct) =>
+        ClaimsPrincipal person, string dialogId, string proposalId, string answer, ChatThreadSource source, CancellationToken ct) =>
         tools.CallAsync(person, "answer", new Dictionary<string, string?>
         {
             ["kind"] = "proposal", ["dialog_id"] = dialogId, ["proposal_id"] = proposalId, ["text"] = answer,
-            ["origin"] = origin.Value,
+            ["source"] = source.Value,
         }, ct);
 }

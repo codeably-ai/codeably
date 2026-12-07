@@ -168,6 +168,27 @@ html[data-theme-active="true"] .sb-brand-link.codeably { visibility: hidden; }
 .sn-back { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 6px; color: var(--ink-3); text-decoration: none; font-size: 13px; }
 .sn-back:hover { color: var(--ink); }
 .mock-shell.section-nav .nav.danger { color: var(--bad); }
+/* 2026-12-06-de1f: the list folds to a rail of its icons like the app sidebar; the label names the row for a screen
+   reader and as a tooltip, a group heading becomes a rule, a count a dot when it calls for you. */
+.mock-shell.section-nav .sn-top { display: flex; align-items: center; gap: 4px; }
+.mock-shell.section-nav .sn-back { flex: 1; min-width: 0; }
+.mock-shell.section-nav .sn-toggle { margin-left: 0; }
+.mock-shell.section-nav .sn-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.mock-shell.section-nav .nav { position: relative; }
+.mock-shell.section-nav .nav-l { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 761px) {
+  .mock-shell.section-nav { transition: flex-basis .15s; }
+  .mock-shell.section-nav.collapsed { flex-basis: 56px; width: 56px; padding: 16px 6px; align-items: center; }
+  .mock-shell.section-nav.collapsed .sn-top { flex-direction: column-reverse; gap: 8px; margin-bottom: 4px; }
+  .mock-shell.section-nav.collapsed .sn-back { flex: none; justify-content: center; padding: 6px; }
+  .mock-shell.section-nav.collapsed .sn-label,
+  .mock-shell.section-nav.collapsed .nav-l,
+  .mock-shell.section-nav.collapsed .nav .nc:not(.hot) { display: none; }
+  .mock-shell.section-nav.collapsed .nav { justify-content: center; width: 40px; padding: 8px 0; }
+  .mock-shell.section-nav.collapsed .nav .nc.hot { position: absolute; top: 5px; right: 5px; min-width: 0; width: 7px; height: 7px; padding: 0; font-size: 0; border-radius: 50%; background: var(--run); }
+  .mock-shell.section-nav.collapsed .nav-h { align-self: stretch; height: 1px; padding: 0; margin: 10px 6px 6px; font-size: 0; background: var(--color-app-line); }
+}
+@media (prefers-reduced-motion: reduce) { .mock-shell.section-nav { transition: none; } }
 
 @media (max-width: 760px) {
   .app-sidebar { flex-basis: 62px; width: 62px; }
@@ -190,6 +211,7 @@ html[data-theme-active="true"] .sb-brand-link.codeably { visibility: hidden; }
   .mock-shell.section-nav.strip::-webkit-scrollbar { display: none; }
   .mock-shell.section-nav.strip .nav-h { display: none; }
   .mock-shell.section-nav.strip .nav, .mock-shell.section-nav.strip .sn-back { flex: none; min-height: 44px; white-space: nowrap; }
+  .mock-shell.section-nav .sn-toggle { display: none; }
 }
 
 /* ===== state pills (2026-11-16-0440b) ====================================== */

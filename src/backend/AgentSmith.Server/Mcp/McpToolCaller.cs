@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Server.Security;
 using Microsoft.Net.Http.Headers;
 using ModelContextProtocol.Protocol;
@@ -18,12 +19,20 @@ internal sealed class McpToolCaller(
     /// <summary>A call that never reached a route answers with this status and the reason.</summary>
     internal const int Unresolved = StatusCodes.Status400BadRequest; // not a limit: an HTTP status code
 
+    private static readonly IReadOnlyDictionary<string, System.Text.Json.JsonElement> Empty =
+        new Dictionary<string, System.Text.Json.JsonElement>();
+
     public async Task<CallToolResult> CallAsync(
         HttpContext caller, McpToolCatalog catalog, CallToolRequestParams request, CancellationToken cancellationToken)
     {
+        // 2026-12-06-9801c: a tool that answers a call itself (talk) gets the arguments as they came.
+        if (catalog.Find(request.Name) is { } tool && catalog.HandlerOf(tool.Name) is { } handler)
+            return await handler.CallAsync(caller, request.Arguments?.AsReadOnly() ?? Empty, cancellationToken);
         var (call, refusal) = Prepare(catalog, request);
         if (call is null) return renderer.Refusal(refusal!);
-        var answer = await invoker.SendAsync(call, caller.Request.Headers[HeaderNames.Authorization].ToString(), cancellationToken);
+        // 2026-12-06-9801a: the operator and admin catalogs speak for the person who holds the credential.
+        var answer = await invoker.SendAsync(
+            call, caller.Request.Headers[HeaderNames.Authorization].ToString(), TurnSurface.Person, cancellationToken);
         return renderer.Render(answer, call);
     }
 
@@ -54,7 +63,8 @@ internal sealed class McpToolCaller(
     {
         if (person.PersonalTokenId() is not { } tokenId || assertions.AuthorizationFor(tokenId) is not { } authorization)
             return new McpRouteAnswer(StatusCodes.Status401Unauthorized, "text/plain", "No assertion can be made for this person.");
-        return await invoker.SendAsync(call, authorization, cancellationToken);
+        // A chat platform is a person's surface (TurnSurface): chat acts for the linked person, never as an agent.
+        return await invoker.SendAsync(call, authorization, TurnSurface.Person, cancellationToken);
     }
 
     private (McpCall? Call, string? Refusal) Prepare(McpToolCatalog catalog, CallToolRequestParams request)

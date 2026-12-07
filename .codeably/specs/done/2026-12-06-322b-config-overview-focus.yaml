@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-322b
+goal: "The settings overview opens on a glance (tiles per kind, needs-a-look list) and a focus view: one object in the middle, who uses it left, what it uses right; the map becomes a second view."
+
+applies_to: "dashboard (config overview)"
+
+requires: [2026-12-06-6e96b]
+
+upgrade_impact: "None. /config keeps its URL; the map moves behind a Map toggle."
+
+facts:
+  - claim: "overviewModel builds the overview's cards, relations, PoC instances and groups from the catalog, the pocs setting and GET /api/config/overview; overviewAttention words the attention items."
+    evidence: "src/dashboard/src/components/config/overview/overviewModel.ts:15-136; src/dashboard/src/components/config/overview/overviewAttention.ts"
+  - claim: "With 15 projects the map is a column of full cards and a bundle of wires; the PoC column is cut off because the map is a fixed 1180 px."
+    evidence: "operator screenshots 2026-12-06; src/dashboard/src/components/config/overview/overviewLayout.ts:15"
+  - claim: "orthogonalPath draws rounded orthogonal wires with a lane and either direction."
+    evidence: "src/dashboard/src/components/series/page/seriesOrderLayout.ts"
+
+scope:
+  in: >
+    ConfigOverview gets two views, Focus (default) and Map, kept in the URL (?view=map) with the focused object
+    (?focus={cardId}). Glance: one tile per kind (projects, agents, trackers, connections, repos when any, PoCs,
+    secrets when the secrets section is present) with count and failing / to-look-at / all ok from the tones; a tile
+    click filters the list to its kind. Needs-a-look strip: overviewAttention's items, a click focuses the object.
+    Object list (left): search by name, All / Needs a look toggle with its count, groups by kind; projects with the
+    same agent, tracker and repo connections and at least three members stack as one expandable row. Focus (middle):
+    the focused card with all its rows; Used by (left) and Uses (right) one hop from overviewModel's relations;
+    more than three neighbours of one kind stack into one expandable card; wires with orthogonalPath from the
+    referring row (right side, labelled with the field) and into the focused card's head (left side); a neighbour
+    click focuses it; a trail of the last six focused objects walks back; an impact line counts everything upstream
+    by kind ("A change to X reaches 13 projects, 1 tracker"). Secrets become focusable objects (list and focus only):
+    relations from the cards' Key rows. Map view: the existing map, cards collapsed by default, scaled to fit the
+    width instead of overflowing.
+  out: >
+    Server changes. Depth beyond one hop in the focus view (the trail and the impact line cover it). Editing.
+
+decisions:
+  - "Focus first, map second: the operator found the full map hard to read at 15 projects and chose the glance + focus mock (2026-12-06: 'das ist richtig gut')."
+  - "Stacking is the same rule in list and focus (three or more alike): repetition says nothing new."
+
+steps:
+  - id: model
+    action: "overviewFocusView.ts (pure): neighbours one hop each way, stacks, impact closure, project signatures; secrets as objects from Key rows; glance tallies."
+  - id: view
+    action: "OverviewGlance.tsx, OverviewObjectList.tsx, OverviewFocusView.tsx; ConfigOverview switches Focus/Map from the URL; map collapsed by default and fit to width; config-overview.css; en/de keys."
+  - id: tests
+    action: "vitest for the focus model (one hop, stacks over three, impact counts, signatures, secrets), the list (search, needs-a-look, stack expand), the page (default focus view, tile filter, alert focuses, neighbour click and trail, map toggle via URL)."
+
+tests:
+  - "overviewFocusView.test.ts: neighbours, stacking, impact closure by kind, project signature stacking, secret relations."
+  - "ConfigOverview.test.tsx (extended): focus view default, ?view=map shows the map, ?focus= focuses, tile filters the list, alert and neighbour clicks focus, trail walks back."
+
+done:
+  - "Settings open on the glance and the focus view; the map is one click away and fits the width; the gate is green."

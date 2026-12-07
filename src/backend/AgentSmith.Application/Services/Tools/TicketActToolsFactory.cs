@@ -36,7 +36,8 @@ public sealed class TicketActToolsFactory(
             tools.AddRange(new WorkPictureToolHost(slot, efforts is null ? null // 862ea; 548f, 205fc: its effort sizes the cap
                 : (tier, ct) => efforts.ApplyAsync(pipeline, tier, ct), stored).GetTools(null, null));
             tools.AddRange(new OpenQuestionsToolHost(slot).GetTools(null, null)); // 2026-11-10-d854a
-            tools.AddRange(new OfferFilingToolHost(slot).GetTools(null, null)); // 2026-11-15-bf77
+            tools.AddRange(new OfferFilingToolHost(slot, SpecDialog.Surface.DesignTurnSurface.Of(pipeline)) // 2026-11-15-bf77; 9801b
+                .GetTools(null, null));
             slot.OfferLed = OfferFilingToolHost.DescribedIn(MasterBody(context.MasterSkillName));
             tools.AddRange(writes.For(pipeline, slot.Proposal)); // 2026-11-12-cd4ca: the draft is written, not replied
         }

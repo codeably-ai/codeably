@@ -1,4 +1,4 @@
-# 2026-11-29-c7c2g: the MCP tools of both servers. A row per tool (endpoint, tool, sha256), then a row per
+# 2026-11-29-c7c2g: the MCP tools of every server. A row per tool (endpoint, tool, sha256), then a row per
 # binding (endpoint, tool, value, method, route, arguments). Regenerate with CODEABLY_WRITE_MCP_PINS=1.
 /api/mcp	needs_me	482cc1f30cf96f834c6956c53a131f334f58cfe0037daf76eb3053ba6905fdb4
 /api/mcp	needs_me	-	GET	/api/tickets	query:bucket=needs_you project>query:project cursor>query:cursor limit>query:limit include_admin_holds?query:holds=admin
@@ -56,14 +56,14 @@
 /api/mcp	read_conversation	view	GET	/api/spec-dialog/{dialogId}	dialog_id>path:dialogId
 /api/mcp	read_conversation	series	GET	/api/spec-dialog/{dialogId}/series	dialog_id>path:dialogId
 /api/mcp	read_conversation	filed_work	GET	/api/spec-dialog/{dialogId}/filed-work	dialog_id>path:dialogId
-/api/mcp	send_message	dbee339374cf9affccfc645700fae24e8da79bd234a4600dd87e120e7c947ef3
-/api/mcp	send_message	-	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text origin>body:origin
-/api/mcp	answer	d5afabfb075ebd22ce24692bfb8b4b3669d06877e0da4bb383759d08d3f6e710
+/api/mcp	send_message	66367cdba23d87ce09a116d035adad42fbe93f372cf1e94df80adbc8e53bf69f
+/api/mcp	send_message	-	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text source>body:source
+/api/mcp	answer	a3c611a37317d053510eef9ed29f2469f693ae3ff0eacbc1ec158b0a2aa8ec7b
 /api/mcp	answer	run_question	POST	/api/runs/{runId}/answer	run_id>path:runId text>body:answer comment>body:comment
-/api/mcp	answer	proposal	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text proposal_id>body:proposalId origin>body:origin
+/api/mcp	answer	proposal	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text proposal_id>body:proposalId source>body:source
 /api/mcp	answer	series_question	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text
-/api/mcp	work_it_out	e8bc9d8cb4c37d4f3e914e2daf38b78e2b57dc335a9fbd8324ad59c182e414ab
-/api/mcp	work_it_out	open	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text project>body:project ticket_id>body:ticketId origin>body:origin
+/api/mcp	work_it_out	47cdc1db0380b44570d5881a58fad6f574918e400227bba40f3f96de3321e2ac
+/api/mcp	work_it_out	open	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text project>body:project ticket_id>body:ticketId source>body:source
 /api/mcp	work_it_out	resume	POST	/api/spec-dialog/conversations/{sessionId}/resume	session_id>path:sessionId dialog_id>body:dialogId
 /api/mcp	work_it_out	delete	DELETE	/api/spec-dialog/conversations/{sessionId}	session_id>path:sessionId
 /api/mcp	work_it_out	ratify_mock	POST	/api/spec-dialog/conversations/{sessionId}/mocks/{specId}/ratify	session_id>path:sessionId spec_id>path:specId version>body:version
@@ -117,3 +117,6 @@
 /api/mcp/admin	repair	series_delete	POST	/api/admin/repairs/series-delete	series_id>body:seriesId reason>body:reason digest>body:digest
 /api/mcp/admin	repair	transcript_clean	POST	/api/admin/repairs/transcript-clean	series_id>body:seriesId session_id>body:sessionId entries>body:entries reason>body:reason digest>body:digest
 /api/mcp/admin	repair	change_config	POST	/api/admin/config-changes	changes>body:changes digest>body:digest
+/api/mcp/work-it-out	talk	6f43bae0903c1297d583c1885dd66d98f6372491696aeacac774a0fec1539dfe
+/api/mcp/work-it-out	talk	say	POST	/api/spec-dialog/messages	conversation>body:dialogId message>body:text project>body:project proposal_id>body:proposalId
+/api/mcp/work-it-out	talk	read	GET	/api/spec-dialog/{dialogId}	conversation>path:dialogId

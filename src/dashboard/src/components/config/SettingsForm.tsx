@@ -491,6 +491,10 @@ function DialogueForm({ value, onChange }: { value: DialogueSetting; onChange: (
       <NumberField label={t("config.dialogue.mockPerConversation")} value={value.mockVersionsPerConversation}
         onChange={(v) => set({ mockVersionsPerConversation: keep(v, value.mockVersionsPerConversation) })}
         testId="setting-dialogue-mockconversation" />
+      {/* 2026-12-06-9801c: absent reads as the server's default, 40. */}
+      <NumberField label={t("config.dialogue.mcpTalkWait.label")} value={value.mcpTalkWaitSeconds ?? 40}
+        onChange={(v) => set({ mcpTalkWaitSeconds: keep(v, value.mcpTalkWaitSeconds ?? 40) })} testId="setting-dialogue-mcp-talk-wait"
+        help={t("config.dialogue.mcpTalkWait.help")} />
       <NumberField label={t("config.dialogue.seriesBudget.label")} value={value.seriesMasterBudgetUsd}
         onChange={(v) => set({ seriesMasterBudgetUsd: keep(v, value.seriesMasterBudgetUsd) })} testId="setting-dialogue-seriesbudget"
         help={t("config.dialogue.seriesBudget.help")} />

@@ -45,4 +45,10 @@ public interface ISourceScopeSandbox : ISandbox
     /// first read, and on a scope that asked for no revision and never looked.
     /// </summary>
     string? ResolvedSha { get; }
+
+    /// <summary>
+    /// 2026-12-07-023db: the branch, tag or sha this scope was asked to land on; null when it asked for none
+    /// and lands on the remote's default branch, which a host-API read without a branch reads too.
+    /// </summary>
+    string? Revision { get; }
 }

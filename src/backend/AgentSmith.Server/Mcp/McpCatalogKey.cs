@@ -8,4 +8,5 @@ internal sealed record McpCatalogKey(string Name)
 {
     internal const string Operator = "operator";
     internal const string Admin = "admin"; // 2026-11-29-c7c2e
+    internal const string WorkItOut = "work-it-out"; // 2026-12-06-9801c
 }

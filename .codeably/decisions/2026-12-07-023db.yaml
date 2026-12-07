@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-023db
+
+decisions:
+  - category: Architecture
+    chose: "An unopened source scope naming no revision is read through BranchFiles over its repository's ISourceProvider at the remote's default branch; an opened scope, a scope at a revision and every run sandbox are read through FilesOf as before. The choice lives in one place, MemorySources.RepositoryStore"
+    over: "Opening the scopes concurrently; skipping repositories whose grounding found no MEMORY.md; reading every source scope remotely"
+    reason: "decider: claude. Opening concurrently still spends a spawn and clone (about 17 s each) to learn a directory is empty. Inferring 'no memories' from a missing index is a heuristic over missing data: FileMemoryStore lists the directory, not the index. The remote default branch is the ref an unrevisioned scope clones and the one the grounding step already reads, so it answers the same; an opened scope answers in about 0.25 s in its sandbox and is the tree the turn reads, so it stays there. A scope at a revision cannot be read remotely (the host read takes no sha), so it keeps the sandbox read."
+  - category: Architecture
+    chose: "No second memory path: the remote-backed store is the same FileMemoryStore over another ISandboxFileReader — the existing BranchFiles, given an optional branch (none = default branch) — with an empty repo root"
+    over: "A remote memory store type; a new reader class beside BranchFiles"
+    reason: "decider: claude. The repo rule 'No second path': parsing, matching and the index stay in FileMemoryStore, and the host read stays in the one ISandboxFileReader that already reads a repository through its provider."
+  - category: Architecture
+    chose: "IRunRepositories.SandboxOf names the sandbox FilesOf reads (FixedRunRepositories: null); ISourceScopeSandbox.Revision names what a scope lands on (reference uploads: null)"
+    over: "Matching the concrete SourceScopeSandbox type; reading the sandbox map off the pipeline a second time in MemorySources"
+    reason: "decider: claude. The decision needs the sandbox the repository owns, which PipelineRunRepositories already resolves (owners, toolchain sandboxes); asking it keeps one resolution. Revision on the interface keeps the check on the abstraction the turn seeds."
+  - category: Behaviour
+    chose: "recall searches every store concurrently and keeps their listed order; a store that throws is named in the answer ('The memories of repository X could not be read: ...') while the others answer; cancellation still propagates"
+    over: "Sequential search; letting one store's failure fail the whole recall"
+    reason: "decider: claude. A host read can fail where a sandbox read reported nothing; saying so is the truth, and dropping the other stores' answers for it would not be. Standing and project-record reads open a scope per operation, so concurrent reads share no DbContext."
+  - category: Scope
+    chose: "dispute_memory's citation check (MemoryCitationResolver) reads through RepositoryStore too; MemoryIndexReader stays as it is"
+    over: "Changing recall alone"
+    reason: "decider: claude. A design turn offers dispute_memory and it listed every repository's store over FilesOf, so it opened scopes the same way. MemoryIndexReader runs at a coding spec's start over real sandboxes; a design turn's index comes from the grounding's remote read."

@@ -261,26 +261,76 @@ export function secretUsers(
   t: T, catalog: ConfigCatalog, registries: RegistryEntry[], id: string, pocTargets: PocTargetSetting[] = [],
   pocMachine: ProjectMachine | null = null,
 ): string[] {
-  const same = (name: string | null | undefined) => !!name && name.trim().toLowerCase() === id.toLowerCase();
-  const used: string[] = [];
-  for (const a of catalog.agents) if (a.keySecret === id) used.push(a.id);
-  for (const tracker of catalog.trackers) if (tracker.authSecret === id) used.push(tracker.id);
-  for (const c of catalog.connections) if (c.authSecret === id) used.push(c.id);
-  for (const m of catalog["mcp-servers"]) if (m.authSecret === id) used.push(m.id);
-  for (const d of catalog["design-sources"]) if (d.authSecret === id) used.push(d.id);
-  for (const r of catalog.repos) if (same(r.authSecret)) used.push(r.id);
-  for (const p of catalog.projects) {
-    if (machineUses(p.machine, same)) used.push(t("config.card.machine", { project: p.id }));
+  return secretUses(catalog, registries, id, pocTargets, pocMachine).map((u) => secretUseWords(t, u));
+}
+
+/** 2026-12-06-322b: one user of a secret — what secretUsers words, kept structured so the settings overview can wire a
+ *  secret to the card of each user that has one. */
+export type SecretUse =
+  | { kind: "agent" | "tracker" | "connection" | "mcp-server" | "design-source" | "repo" | "project-machine"; id: string }
+  | { kind: "poc-machine" }
+  | { kind: "registry"; host: string }
+  | { kind: "poc-target"; name: string };
+
+export function secretUseWords(t: T, use: SecretUse): string {
+  switch (use.kind) {
+    case "project-machine": return t("config.card.machine", { project: use.id });
+    case "poc-machine": return t("config.card.pocMachine");
+    case "registry": return t("config.card.registry", { host: use.host });
+    case "poc-target": return t("config.card.pocTarget", { name: use.name });
+    default: return use.id;
   }
-  if (machineUses(pocMachine, same)) used.push(t("config.card.pocMachine"));
+}
+
+/** Every user of the secret `id`, matched as secretUsers always matched them. */
+export function secretUses(
+  catalog: ConfigCatalog, registries: RegistryEntry[], id: string, pocTargets: PocTargetSetting[] = [],
+  pocMachine: ProjectMachine | null = null,
+): SecretUse[] {
+  const same = (name: string | null | undefined) => !!name && name.trim().toLowerCase() === id.toLowerCase();
+  const used: SecretUse[] = [];
+  for (const a of catalog.agents) if (a.keySecret === id) used.push({ kind: "agent", id: a.id });
+  for (const tracker of catalog.trackers) if (tracker.authSecret === id) used.push({ kind: "tracker", id: tracker.id });
+  for (const c of catalog.connections) if (c.authSecret === id) used.push({ kind: "connection", id: c.id });
+  for (const m of catalog["mcp-servers"]) if (m.authSecret === id) used.push({ kind: "mcp-server", id: m.id });
+  for (const d of catalog["design-sources"]) if (d.authSecret === id) used.push({ kind: "design-source", id: d.id });
+  for (const r of catalog.repos) if (same(r.authSecret)) used.push({ kind: "repo", id: r.id });
+  for (const p of catalog.projects) {
+    if (machineUses(p.machine, same)) used.push({ kind: "project-machine", id: p.id });
+  }
+  if (machineUses(pocMachine, same)) used.push({ kind: "poc-machine" });
   for (const r of registries) {
     const token = r.token.trim();
-    if (token === id || token === `\${${id}}`) used.push(t("config.card.registry", { host: r.host }));
+    if (token === id || token === `\${${id}}`) used.push({ kind: "registry", host: r.host });
   }
   for (const target of pocTargets) {
-    if (same(target.argo?.tokenSecret) || same(target.registry?.pushPassword) || same(target.gitopsPushSecret)) used.push(t("config.card.pocTarget", { name: target.name })); // ebf3b: + push password
+    if (same(target.argo?.tokenSecret) || same(target.registry?.pushPassword) || same(target.gitopsPushSecret)) used.push({ kind: "poc-target", name: target.name }); // ebf3b: + push password
   }
   return used;
+}
+
+/** 2026-12-06-322b: every secret name a user of secretUses names — a registry token only in its ${NAME} form or when it
+ *  is a catalog secret, since a bare token may be a literal value. */
+export function referencedSecretNames(
+  catalog: ConfigCatalog, registries: RegistryEntry[], pocTargets: PocTargetSetting[] = [], pocMachine: ProjectMachine | null = null,
+): string[] {
+  const names: (string | null | undefined)[] = [
+    ...catalog.agents.map((a) => a.keySecret),
+    ...catalog.trackers.map((tracker) => tracker.authSecret),
+    ...catalog.connections.map((c) => c.authSecret),
+    ...catalog["mcp-servers"].map((m) => m.authSecret),
+    ...catalog["design-sources"].map((d) => d.authSecret),
+    ...catalog.repos.map((r) => r.authSecret),
+    ...[...catalog.projects.map((p) => p.machine), pocMachine].flatMap((m) => (m ? [m.github?.auth, m.gitlab?.auth, m.azureDevops?.auth] : [])),
+    ...pocTargets.flatMap((target) => [target.argo?.tokenSecret, target.registry?.pushPassword, target.gitopsPushSecret]),
+  ];
+  for (const r of registries) {
+    const token = r.token.trim();
+    const braced = /^\$\{(.+)\}$/.exec(token);
+    if (braced) names.push(braced[1]);
+    else if (catalog.secrets.some((s) => s.id === token)) names.push(token);
+  }
+  return names.filter((n): n is string => !!n && n.trim().length > 0).map((n) => n.trim());
 }
 
 /** 2026-11-30-a950: a machine identity names a secret per hoster. */

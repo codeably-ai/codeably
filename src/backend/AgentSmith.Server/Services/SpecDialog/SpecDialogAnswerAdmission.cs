@@ -29,16 +29,16 @@ public sealed class SpecDialogAnswerAdmission(
     SpecDialogProposalState? proposals = null, // 2026-11-11-205fe
     Tickets.Text.TicketTextEditAnswers? edits = null, // 2026-11-23-31dcg: a person's turn answers the text edits put to it
     Contracts.IChatThreadMirror? mirror = null, // 2026-12-06-d153b: a person's message reaches a chat thread showing it
-    DialogDeciderGrants? grants = null) // 2026-12-07-8c7f: whether chat's own call vouched for the origin
+    DialogDeciderGrants? grants = null) // 2026-12-07-8c7f: whether chat's own call vouched for the source
 {
     /// <summary>The stored message and whether it answered; null when the thread has no open session.
-    /// 2026-12-06-d153b: <paramref name="origin"/> is where it was written from, kept on the turn.
+    /// 2026-12-06-d153b: <paramref name="source"/> is where it was written from, kept on the turn.
     /// The author is the poster's display name, recorded on the stored turn. 2026-11-11-205fe: a decided turn names the
     /// proposal it decides — the card it was sent from, else the one awaiting — so a crash before the decision path
     /// ran leaves a decision the view reads as not applied while that proposal still awaits.</summary>
     public async Task<SpecDialogAdmitted?> AdmitAsync(
         string text, string userId, string platform, string threadId, CancellationToken ct,
-        string? author = null, string? proposalId = null, string? origin = null)
+        string? author = null, string? proposalId = null, string? source = null)
     {
         var open = await sessions.GetOpenByThreadAsync(platform, threadId, ct);
         if (open is null) return null;
@@ -47,10 +47,10 @@ public sealed class SpecDialogAnswerAdmission(
         var named = decision is null || asked is not null ? null // an answer to a live question names no proposal
             : proposalId ?? (proposals is null ? null : await proposals.AwaitingIdAsync(open, ct));
         var state = await sessions.AppendTurnAsync(
-            platform, threadId, TranscriptRole.User, text, null, decision, ct, author, decisionProposalId: named, origin: origin);
+            platform, threadId, TranscriptRole.User, text, null, decision, ct, author, decisionProposalId: named, source: source);
         if (state is null) return null;
         if (mirror is not null)
-            await mirror.UserTurnAsync(threadId, author, origin, grants?.ByChatAct == true, text, ct); // never throws
+            await mirror.UserTurnAsync(threadId, author, source, grants?.ByChatAct == true, text, ct); // never throws
         if (edits is not null) await edits.AnsweredAsync(state.Project, state.Tracker, state.TicketKey, ct); // never throws
         if (asked is null) return new(state, Answered: false, decision);
         if (!pendingQuestions.TryTake(state.JobId, asked))

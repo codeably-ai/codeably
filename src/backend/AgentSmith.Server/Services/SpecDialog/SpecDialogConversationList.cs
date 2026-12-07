@@ -49,19 +49,33 @@ public sealed class SpecDialogConversationList(
     /// </summary>
     internal static int ClampLimit(int? limit) => Math.Clamp(limit ?? Cap, 1, MaxPageLimit);
 
+    /// <param name="byOrigin">2026-12-07-0861: the bar's read — the limit split evenly between the origins, so a
+    /// series that opened fifty ticket conversations cannot push the person's own out of the window, and the read
+    /// parses no more transcripts than one window did. Without it, one window over both, newest first.</param>
     public async Task<SpecDialogConversationPage> ListAsync(
-        string owner, ProjectScope scope, int? limit, CancellationToken cancellationToken)
+        string owner, ProjectScope scope, int? limit, CancellationToken cancellationToken, bool byOrigin = false)
     {
         // 2026-10-15-4a4dd: a conversation bound to a project the owner can no longer read is neither listed nor counted.
-        var rows = await repository.ListByOwnerAsync(
-            Platform, owner, scope, ClampLimit(limit), cancellationToken);
-        var total = await repository.CountByOwnerAsync(Platform, owner, scope, cancellationToken);
+        // Sequential: the reads share one unit of work.
+        var totals = new Dictionary<string, int>();
+        foreach (var origin in SpecDialogOrigin.All)
+            totals[origin] = await repository.CountByOwnerAsync(Platform, owner, origin, scope, cancellationToken);
+        List<SpecDialogSession> rows = [];
+        if (byOrigin)
+        {
+            var share = Math.Max(1, ClampLimit(limit) / SpecDialogOrigin.All.Count);
+            foreach (var origin in SpecDialogOrigin.All)
+                rows.AddRange(await repository.ListByOwnerAsync(Platform, owner, origin, scope, share, cancellationToken));
+            rows = [.. rows.OrderByDescending(r => r.LastActivityAt)];
+        }
+        else rows.AddRange(await repository.ListByOwnerAsync(Platform, owner, null, scope, ClampLimit(limit), cancellationToken));
         // 2026-09-27-5c1eb: one read for the whole page, so a bound row can name its ticket the way
         // the tracker does without turning this list into one query per row.
         var tickets = await ticketText.TicketIdsForAsync(
             [.. rows.Select(r => r.SessionId)], cancellationToken);
         var outcomes = await latestOutcome.ListedAsync(rows, cancellationToken); // 2026-11-17-a0b6d: one read for the page
-        return new SpecDialogConversationPage([.. rows.Select(r => Summary(r, tickets, outcomes[r.SessionId]))], total);
+        return new SpecDialogConversationPage(
+            [.. rows.Select(r => Summary(r, tickets, outcomes[r.SessionId]))], totals.Values.Sum(), totals);
     }
 
     private static SpecDialogSessionSummary Summary(
@@ -76,7 +90,8 @@ public sealed class SpecDialogConversationList(
             session.IsOpen ? session.ThreadId : null,
             // A conversation bound to no ticket has no row here, and a bound one whose text read
             // never landed has none either — then the row simply carries no ticket.
-            tickets.TryGetValue(session.SessionId, out var ticket) ? ticket : null);
+            tickets.TryGetValue(session.SessionId, out var ticket) ? ticket : null,
+            session.Origin);
     }
 
     /// <summary>

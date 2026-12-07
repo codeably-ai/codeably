@@ -17,13 +17,13 @@ internal sealed class AnswerTool : IMcpToolDefinition
             new("text", McpParameterType.String, "The answer."),
             new("comment", McpParameterType.String, "run_question: a note."),
             new("proposal_id", McpParameterType.String, "proposal: its id."),
-            McpToolParameters.Origin, // 2026-12-06-d153b
+            McpToolParameters.Source, // 2026-12-06-d153b
         ],
         [
             McpBinding.Post("run_question", "/api/runs/{runId}/answer",
                 McpArgument.Path("run_id", "runId"), McpArgument.Body("text", "answer"), McpArgument.Body("comment")),
             McpBinding.Post("proposal", Messages, McpArgument.Body("dialog_id", "dialogId"), McpArgument.Body("text"),
-                McpArgument.Body("proposal_id", "proposalId"), McpArgument.Body("origin")),
+                McpArgument.Body("proposal_id", "proposalId"), McpArgument.Body("source")),
             McpBinding.Post("series_question", Messages, McpArgument.Body("dialog_id", "dialogId"), McpArgument.Body("text")),
         ],
         McpToolEffect.Act);

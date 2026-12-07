@@ -55,29 +55,18 @@ public sealed class MemoryRecallToolHost(
             ? [.. repositories.Names().Where(n => repositories.FilesOf(n) is not null).Select(n =>
                 new MemorySource(n, n, new FileMemoryStore(repositories.FilesOf(n)!, repoRoot, logger)))]
             : await sources.OfAsync(pipeline, repositories, repoRoot, logger, ct);
-        var matches = new List<(string Repository, MemoryEntry Entry, MemoryStanding Standing, ProjectMemoryRecord? Kept)>();
-        foreach (var source in stores)
-        {
-            var found = await source.Store.SearchAsync(query, ct);
-            if (found.Count == 0) continue;
-            var record = source.IsProject
-                ? await standings.OfKeyAsync(source.LedgerKey, source.Label, ct)
-                : await standings.OfAsync(pipeline, source.Label, ct);
-            var kept = source.Store is ProjectMemoryStore project
-                ? (await project.RecordsAsync(ct)).ToDictionary(r => r.Slug, StringComparer.Ordinal)
-                : null;
-            foreach (var entry in found)
-                matches.Add((source.Label, entry, record.GetValueOrDefault(entry.Name) ?? MemoryStanding.None(entry.Name),
-                    kept?.GetValueOrDefault(entry.Name)));
-        }
+        // 2026-12-07-023db: every store at once, answered in the order the stores are listed.
+        var search = new MemorySourceSearch(standings, logger);
+        var reads = await Task.WhenAll(stores.Select(source => search.SearchAsync(pipeline, source, query, ct)));
+        var matches = reads.SelectMany(r => r.Matches).ToList();
+        var unreadable = string.Concat(reads.Where(r => r.Failure is not null)
+            .Select(r => $"\n\nThe memories of {Source(r.Label)} could not be read: {r.Failure}"));
         if (matches.Count == 0)
-            return $"No memories matched '{query}'. The index in your context lists what exists.";
-        return Format(matches, labelled: stores.Count > 1);
+            return $"No memories matched '{query}'. The index in your context lists what exists.{unreadable}";
+        return Format(matches, labelled: stores.Count > 1) + unreadable;
     }
 
-    private static string Format(
-        IReadOnlyList<(string Repository, MemoryEntry Entry, MemoryStanding Standing, ProjectMemoryRecord? Kept)> matches,
-        bool labelled)
+    private static string Format(IReadOnlyList<MemoryRecallMatch> matches, bool labelled)
     {
         var sb = new StringBuilder();
         foreach (var (repository, entry, standing, kept) in matches)

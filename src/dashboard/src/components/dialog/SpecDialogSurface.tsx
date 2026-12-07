@@ -30,7 +30,7 @@ import { deletionWarning } from "./conversationDelete";
 import { DialogComposer } from "./DialogComposer";
 import { DialogConversations } from "./DialogConversations";
 import { DialogDecisionBar, asideKey, decides } from "./DialogDecisionBar";
-import { DialogPaneHandle, paneWidthStyle, usePaneWidth } from "./DialogPaneHandle";
+import { DialogPaneHandle, paneWidthStyle, useBarWidth, usePaneWidth } from "./DialogPaneHandle";
 import { DialogPane, useDialogPaneFocus } from "./DialogPane";
 import { useSeriesRun } from "@/hooks/useSeriesRun";
 import { DialogSeriesHead } from "./DialogSeriesHead";
@@ -287,6 +287,7 @@ export function SpecDialogSurface() {
     if (!dialog.working) setChattingOn(null);
   }, [dialog.working]);
   const [paneWidth, setPaneWidth] = usePaneWidth();
+  const [barWidth, setBarWidth] = useBarWidth(); // 2026-12-07-0861
   // 2026-11-12-92e9c: Inspect left with the controls inside a turn (2026-09-20-4b0ae's acknowledgement with it); the
   // pane is still scrolled to when an upload chip opens it.
   const pane = useRef<HTMLElement>(null);
@@ -356,11 +357,13 @@ export function SpecDialogSurface() {
     // beside an icon-only app sidebar, the page's name in the bar rather than a page head over three cards.
     // 2026-11-17-76f1: a new conversation has no pane — nothing is read, proposed or filed yet — so the shell drops
     // its column and the composer stands where the home page's does.
-    <div className={`mock-shell mock-dialog dl-shell${fresh ? " dl-fresh" : ""}`} data-testid="spec-dialog" style={fresh ? undefined : paneWidthStyle(paneWidth)}>
+    <div className={`mock-shell mock-dialog dl-shell${fresh ? " dl-fresh" : ""}`} data-testid="spec-dialog" style={paneWidthStyle(fresh ? null : paneWidth, barWidth)}>
       <DialogConversations
         dialogId={dialog.dialogId}
         sessionHere={session?.sessionId ?? null}
         conversations={dialog.conversations}
+        totals={dialog.conversationTotals}
+        onResize={setBarWidth}
         onStartNew={() => {
           // 2026-09-23-6e3f: the pick is cleared HERE, where it lives. The hook mints the
           // dialog id and clears the view, but it holds no reference to the pick — and a

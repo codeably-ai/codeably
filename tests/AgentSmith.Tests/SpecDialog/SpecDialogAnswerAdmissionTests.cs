@@ -196,7 +196,7 @@ public sealed class SpecDialogAnswerAdmissionTests : IDisposable
     }
 
     // 2026-12-07-8c7f: the dispatch scope says whether chat's own call (a chat act assertion) sent the message; only then
-    // may its origin keep the message out of the thread it names.
+    // may its source keep the message out of the thread it names.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -209,10 +209,10 @@ public sealed class SpecDialogAnswerAdmissionTests : IDisposable
         grants.Hold(mayWriteSecrets: false, byChatAct);
         var admission = new SpecDialogAnswerAdmission(_sessions, _pending, _transport.Object, mirror: mirror.Object, grants: grants);
 
-        await admission.AdmitAsync("hello", "U1", Platform, Thread, CancellationToken.None, "ada", origin: "slack:T1");
+        await admission.AdmitAsync("hello", "U1", Platform, Thread, CancellationToken.None, "ada", source: "slack:T1");
 
         mirror.Verify(m => m.UserTurnAsync(Thread, "ada", "slack:T1", byChatAct, "hello", It.IsAny<CancellationToken>()), Times.Once);
-        (await StoredAsync()).Should().ContainSingle().Which.Origin.Should().Be("slack:T1", "the origin is stored as given");
+        (await StoredAsync()).Should().ContainSingle().Which.Source.Should().Be("slack:T1", "the source is stored as given");
     }
 
     private async Task<string> OpenWithAsync(QuestionType type)

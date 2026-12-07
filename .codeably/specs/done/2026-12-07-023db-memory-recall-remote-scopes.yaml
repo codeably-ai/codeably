@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-023db
+goal: "recall reads an unopened design-turn scope's memories through the host API instead of opening it, and searches every store at once; a run's open sandboxes are read as before."
+
+applies_to: "default (MemorySources, MemorySourceSearch, MemoryRecallToolHost, MemoryCitationResolver, BranchFiles, IRunRepositories, ISourceScopeSandbox)"
+
+requires: []
+
+upgrade_impact: >
+  None. No migration, permission or config key. A design turn's recall answers in about a second instead of
+  opening every repository of the scope.
+
+facts:
+  - claim: "In run 2026-12-07T08-59-41-c555 (design turn, three Azure DevOps repositories without .codeably/) the one recall call took 53 s while the turn's model time was 12 s and later file reads took about 0.25 s."
+    evidence: "observed: 2026-12-07, operator measurement of run 2026-12-07T08-59-41-c555 (recall event 08:59:51.065, next model call 09:00:44.07)"
+  - claim: "recall takes its stores from MemorySources.OfAsync and searches them one after another; each repository store is a FileMemoryStore over FilesOf, the sandbox reader of the repository's sandbox."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/MemoryRecallToolHost.cs:57,59,61; src/backend/AgentSmith.Application/Services/Memory/MemorySources.cs:30-31; src/backend/AgentSmith.Application/Services/Repositories/PipelineRunRepositories.cs:32"
+  - claim: "A design turn's repositories are lazy source scopes with no revision and no writable prefix; the first step opens one (spawn and clone, or take back a held one and fetch)."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogTurnRunner.cs:74; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogTurnSeeds.cs:57; src/backend/AgentSmith.Application/Services/Sandbox/SourceScopeSandboxFactory.cs:25-29; src/backend/AgentSmith.Application/Services/Sandbox/SourceScopeSandbox.cs:45,84-85"
+  - claim: "The grounding step already reads the same repositories remotely through ISourceProvider without opening anything, the memory index included."
+    evidence: "src/backend/AgentSmith.Application/Services/SpecDialog/DialogGroundingReader.cs:51; src/backend/AgentSmith.Application/Services/SpecDialog/RemoteFileRead.cs:21"
+  - claim: "A design turn writes memories only to '@project'; dispute_memory resolves a slug through MemoryCitationResolver, which lists each repository's store over FilesOf too."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.Dialog.cs:35,37; src/backend/AgentSmith.Application/Services/Memory/MemoryCitationResolver.cs:56"
+  - claim: "BranchFiles is the existing read-only ISandboxFileReader over a source provider's branch read."
+    evidence: "src/backend/AgentSmith.Application/Services/Specs/BranchFiles.cs:13,29"
+  - claim: "Only two places fill ContextKeys.Sandboxes: the run's sandbox coordinator (real sandboxes) and the design turn's seeds."
+    evidence: "src/backend/AgentSmith.Application/Services/PipelineSandboxCoordinator.cs:144; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogTurnSeeds.cs:57"
+
+scope:
+  in: >
+    MemorySources decides each repository's memory store in one place (RepositoryStore): a repository whose sandbox is
+    a source scope not yet opened and asking for no revision is read through BranchFiles over its source provider at
+    the remote's default branch (the ref that scope would clone); every other repository through FilesOf as before.
+    It is the same FileMemoryStore over another reader, not a second memory path. BranchFiles takes an optional
+    branch (none = the default branch). IRunRepositories.SandboxOf names a repository's sandbox;
+    ISourceScopeSandbox.Revision names what a scope lands on. recall searches its stores concurrently and names a
+    store it could not read instead of failing the whole answer. dispute_memory's citation check reads through the
+    same RepositoryStore.
+  out: >
+    MemoryIndexReader (coding runs only; a design turn's index comes from the grounding). The coding master's memory
+    reads (real sandboxes, unchanged). Remote reads at a named revision.
+
+steps:
+  - id: contracts
+    action: "ISourceScopeSandbox.Revision; IRunRepositories.SandboxOf; BranchFiles optional branch."
+  - id: sources
+    action: "MemorySources.RepositoryStore picks the reader; OfAsync and MemoryCitationResolver use it."
+  - id: recall
+    action: "MemoryRecallToolHost searches stores concurrently, keeps their order, names an unreadable store."
+  - id: tests
+    action: "Unopened scopes open none and a remote memory is found; an open scope is read in its sandbox; concurrent search; coding-run recall unchanged."
+
+tests:
+  - "MemoryRecallRemoteScopeTests: a design-turn recall over three unopened scopes spawns no sandbox and finds a memory present remotely"
+  - "MemoryRecallRemoteScopeTests: an opened scope, and a scope with a revision, are read through the sandbox"
+  - "MemoryRecallRemoteScopeTests: stores are searched concurrently and an unreadable store is named, the others answered"
+  - "BranchFiles without a branch reads the default branch"
+  - "Existing MemoryPerRepositoryTests, MemoryToolHostTests, MemorySourcesTests, ProjectMemory*Tests green unchanged"
+
+definition_of_done:
+  - "A design turn's recall opens no source scope"
+  - "A coding run's recall reads its sandboxes as before"
+  - "Affected test classes green; spec gate green; DesignTurnGoldenPinTests unchanged"

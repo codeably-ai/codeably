@@ -8,10 +8,10 @@ internal sealed class SendMessageTool : IMcpToolDefinition
         "Says something in an open conversation or series chat; a turn can start runs. read_conversation reads "
         + "the reply.",
         Selector: null,
-        [McpToolParameters.DialogId, McpToolParameters.Text, McpToolParameters.Origin], // d153b: origin
+        [McpToolParameters.DialogId, McpToolParameters.Text, McpToolParameters.Source], // d153b: source
         [
             McpBinding.Post(null, "/api/spec-dialog/messages",
-                McpArgument.Body("dialog_id", "dialogId"), McpArgument.Body("text"), McpArgument.Body("origin")),
+                McpArgument.Body("dialog_id", "dialogId"), McpArgument.Body("text"), McpArgument.Body("source")),
         ],
         McpToolEffect.Act);
 }

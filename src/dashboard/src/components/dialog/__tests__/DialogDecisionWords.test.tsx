@@ -1,7 +1,10 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TurnQuestions } from "../TurnQuestions";
-import { DialogPaneHandle, PANE_MAX_SHARE, PANE_MIN_PX, clampPaneWidth, usePaneWidth } from "../DialogPaneHandle";
+import {
+  BAR_MAX_PX, BAR_MIN_PX, DialogPaneHandle, PANE_MAX_SHARE, PANE_MIN_PX, clampBarWidth, clampPaneWidth, paneWidthStyle,
+  useBarWidth, usePaneWidth,
+} from "../DialogPaneHandle";
 
 // 2026-11-19-7c42b: the proposal under a question is the agent's own sentence, and the pane is as wide as dragged.
 
@@ -84,5 +87,36 @@ describe("dialog decision words", () => {
     fireEvent.pointerDown(handle, { pointerId: 1, clientX: 900 });
     fireEvent.pointerUp(handle, { pointerId: 1, clientX: 900 });
     expect(onResize).not.toHaveBeenCalled();
+  });
+
+  // 2026-12-07-0861: the bar is dragged by the same handle, clamped and remembered under its own key.
+  it("BarWidth_IsClampedAndRememberedApartFromThePane", () => {
+    expect(clampBarWidth(100)).toBe(BAR_MIN_PX);
+    expect(clampBarWidth(9000)).toBe(BAR_MAX_PX);
+    expect(clampBarWidth(300.4)).toBe(300);
+
+    const { result } = renderHook(() => useBarWidth());
+    act(() => result.current[1](320));
+    expect(window.localStorage.getItem("codeably.dialog-bar-width")).toBe("320");
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+    expect(renderHook(() => useBarWidth()).result.current[0]).toBe(320);
+  });
+
+  it("PaneWidthStyle_CarriesBothWidths", () => {
+    expect(paneWidthStyle(null)).toBeUndefined();
+    expect(paneWidthStyle(500, 300)).toEqual({ "--dl-pane-w": "500px", "--dl-bar-w": "300px" });
+    expect(paneWidthStyle(null, 300)).toEqual({ "--dl-bar-w": "300px" });
+  });
+
+  it("PaneHandle_AWiderBar_LeavesThePaneLessToTake", () => {
+    const onResize = vi.fn();
+    render(<div data-testid="shell"><aside className="dl-bar" /><DialogPaneHandle onResize={onResize} /></div>);
+    const handle = screen.getByTestId("dialog-pane-handle");
+    screen.getByTestId("shell").getBoundingClientRect = () => ({ left: 0, right: 1600, width: 1600 }) as DOMRect;
+    (handle.previousElementSibling as HTMLElement).getBoundingClientRect = () => ({ width: 491 }) as DOMRect;
+    handle.getBoundingClientRect = () => ({ right: 700 }) as DOMRect;
+
+    fireEvent.keyDown(handle, { key: "ArrowLeft" });
+    expect(onResize).toHaveBeenLastCalledWith(Math.round((1600 - 500) * PANE_MAX_SHARE), true);
   });
 });

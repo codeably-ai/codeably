@@ -104,6 +104,7 @@ public sealed class DerivationTemplateLookTests
         public string RepoName => "reference";
         public bool IsMaterialized => false;
         public string? ResolvedSha => null;
+        public string? Revision => null;
         public string JobId => "template-scope";
 
         public Task<string> MaterializeAsync(CancellationToken ct) => Task.FromResult("sha");

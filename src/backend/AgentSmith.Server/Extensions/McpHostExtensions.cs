@@ -28,10 +28,11 @@ internal static class McpHostExtensions
             .AddSingleton<McpServerAddress>().AddSingleton<McpRouteInvoker>().AddSingleton<McpJsonCompactor>()
             .AddSingleton<McpArrayPager>().AddSingleton<McpResultRenderer>().AddSingleton<McpToolCaller>()
             .AddSingleton<McpRouteShadow>().AddSingleton<McpSessionSetup>().AddSingleton<McpResourceMetadata>()
-            .AddSingleton<McpResourceChallenge>().AddSingleton<McpBindingText>().AddSingleton<McpToolHash>().AddSingleton<McpManifest>();
+            .AddSingleton<McpResourceChallenge>().AddSingleton<McpBindingText>().AddSingleton<McpToolHash>().AddSingleton<McpManifest>()
+            .AddSingleton<AgentSurfaceNonce>(); // 2026-12-06-9801a: one per process, read by the spec-dialog ingest
         // 2026-12-06-d153b: chat's acts, made through these tools as the linked person.
         services.RemoveAll<IChatToolCalls>().AddSingleton<IChatToolCalls, Services.ChatThreads.McpChatToolCalls>();
-        return services.AddOperatorTools().AddAdminTools();
+        return services.AddOperatorTools().AddAdminTools().AddWorkItOutTools(); // 2026-12-06-9801c
     }
 
     internal static WebApplication MapMcpEndpoints(this WebApplication app)
@@ -40,6 +41,7 @@ internal static class McpHostExtensions
             .WithMetadata(new McpCatalogKey(McpCatalogKey.Operator));
         app.MapMcpManifest(McpResourceMetadata.EndpointPath, McpCatalogKey.Operator, Permissions.IdentityRead);
         app.MapMcpAdminEndpoint();
+        app.MapMcpWorkItOutEndpoint(); // 2026-12-06-9801c
         app.MapGet(McpResourceMetadata.DocumentPath, (McpResourceMetadata metadata) =>
                 metadata.Document() is { } document ? Results.Json(document) : Results.NotFound())
             .ExcludeFromDescription()
@@ -51,10 +53,15 @@ internal static class McpHostExtensions
     /// 2026-11-29-c7c2g: GET {endpoint}/manifest — the build identity and the hashes tools/list publishes to this
     /// caller, behind the endpoint's own permission.
     /// </summary>
-    internal static void MapMcpManifest(this WebApplication app, string endpoint, string catalogKey, string permission) =>
-        app.MapGet(endpoint + "/manifest", (HttpContext http, McpManifest manifest) => Results.Json(manifest.Of(
+    /// <para>2026-12-06-9801c: <paramref name="anyProject"/> admits a permission held in any one project, as its endpoint does.</para>
+    internal static void MapMcpManifest(
+        this WebApplication app, string endpoint, string catalogKey, string permission, bool anyProject = false)
+    {
+        var route = app.MapGet(endpoint + "/manifest", (HttpContext http, McpManifest manifest) => Results.Json(manifest.Of(
                 http.User, http.RequestServices.GetRequiredKeyedService<McpToolCatalog>(catalogKey), endpoint, permission)))
             .Needs(permission).ExcludeFromDescription();
+        if (anyProject) route.InProject(ProjectFrom.ToolCalls);
+    }
 
     // The operator catalog, in the order tools/list offers it.
     private static IServiceCollection AddOperatorTools(this IServiceCollection services)

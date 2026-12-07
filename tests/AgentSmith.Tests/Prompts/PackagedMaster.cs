@@ -1,6 +1,8 @@
 using System.Formats.Tar;
 using System.IO.Compression;
 using System.Text.RegularExpressions;
+using AgentSmith.Application.Prompts;
+using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Infrastructure.Core.Services.Skills;
 
 namespace AgentSmith.Tests.Prompts;
@@ -37,9 +39,13 @@ internal static class PackagedMaster
 
     /// <summary>
     /// 2026-11-12-681f: a master's body with every run of whitespace folded to one space, so an assertion quotes a
-    /// phrase of the prose rather than the line breaks the release happens to wrap it at.
+    /// phrase of the prose rather than the line breaks the release happens to wrap it at. 2026-12-06-9801b: with the
+    /// surface tokens bound as a turn on <paramref name="surface"/> renders them — a person's (the dashboard's) unless
+    /// a test asks for another — since those paragraphs now come from the server.
     /// </summary>
-    internal static string Folded(string name) => Regex.Replace(Read(name), @"\s+", " ");
+    internal static string Folded(string name, TurnSurface surface = TurnSurface.Person) =>
+        Regex.Replace(SurfacePromptTokens.For(surface).Aggregate(Read(name),
+            (body, token) => body.Replace("{" + token.Key + "}", token.Value, StringComparison.Ordinal)), @"\s+", " ");
 
     private static string ReadEntry(EmbeddedSkillsCatalog catalog, string path)
     {

@@ -27,6 +27,8 @@ export interface OverviewRow {
   value: string;
   /** Other cards point at this row (a connection's repository); the repository ref. */
   port?: string;
+  /** The secret a Key row names (2026-12-06-322b: the focus view makes it an object). */
+  secret?: string;
   ink?: OverviewTone;
   strong?: boolean;
   mark?: OverviewMark;
@@ -118,6 +120,15 @@ const POCS_SINGLETON = "default";
 
 export const cardIdOf = (kind: OverviewKind, id: string): string => `${kind}:${id}`;
 export const instanceIdOf = (pocId: number): string => `poc:${pocId}`;
+/** A secret's object id: the server folds secret names ignoring case, so the id does too. */
+export const secretIdOf = (name: string): string => `secret:${name.trim().toLowerCase()}`;
+
+/** 2026-12-06-322b: whether a secret has a value, from the server's secrets section — one answer for a card's Key row
+ *  and for the secret itself. A secret the section does not list has no value; no section, nothing is known (null). */
+export function secretValueState(secrets: ConfigOverviewView["secrets"] | undefined, name: string): "set" | "unset" | null {
+  if (!secrets) return null;
+  return secrets.find((s) => same(s.name, name))?.set ? "set" : "unset";
+}
 
 const same = (a: string | null | undefined, b: string | null | undefined) =>
   !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -142,9 +153,10 @@ export function overviewModel(t: T, input: OverviewInput): OverviewModel {
 
   const keyRow = (secret: string | null | undefined): OverviewRow => {
     const row: OverviewRow = { label: t("config.overview.row.key"), value: secret || t("config.overview.none") };
-    if (!secret || !view?.secrets) return row;
-    const state = view.secrets.find((s) => same(s.name, secret));
-    row.mark = state?.set
+    if (secret) row.secret = secret;
+    const state = secret ? secretValueState(view?.secrets, secret) : null;
+    if (!state) return row;
+    row.mark = state === "set"
       ? { text: t("config.overview.secret.set"), tone: "ok" }
       : { text: t("config.overview.secret.unset"), tone: "bad" };
     return row;

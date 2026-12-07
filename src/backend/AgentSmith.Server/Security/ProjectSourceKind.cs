@@ -13,4 +13,5 @@ internal enum ProjectSourceKind
     Hub,
     SeriesRun, // 2026-11-23-31dcb
     Poc, // 2026-11-23-933da
+    ToolCalls, // 2026-12-06-9801c
 }

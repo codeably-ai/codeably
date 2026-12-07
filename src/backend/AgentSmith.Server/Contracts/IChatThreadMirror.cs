@@ -10,8 +10,8 @@ public interface IChatThreadMirror
     Task TextAsync(string dialogId, string text, CancellationToken ct);
 
     /// <summary>A person's message stored in the dialog; one written in this thread is not sent back to it.
-    /// 2026-12-07-8c7f: <paramref name="originVouched"/> says chat's own call (a chat act assertion) named the origin;
-    /// only then does an origin naming this thread keep the message out of it.</summary>
+    /// 2026-12-07-8c7f: <paramref name="sourceVouched"/> says chat's own call (a chat act assertion) named the source;
+    /// only then does a source naming this thread keep the message out of it.</summary>
     Task UserTurnAsync(
-        string dialogId, string? author, string? origin, bool originVouched, string text, CancellationToken ct);
+        string dialogId, string? author, string? source, bool sourceVouched, string text, CancellationToken ct);
 }

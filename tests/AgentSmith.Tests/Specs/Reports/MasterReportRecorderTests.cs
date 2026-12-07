@@ -205,6 +205,7 @@ public sealed class MasterReportRecorderTests
     {
         public IReadOnlyList<string> Names() => throw new InvalidOperationException("the memory store is down");
         public ISandboxFileReader? FilesOf(string repository) => throw new InvalidOperationException("the memory store is down");
+        public ISandbox? SandboxOf(string repository) => throw new InvalidOperationException("the memory store is down");
         public Task<bool> HasCodeChangeAsync(string repository, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("the memory store is down");
     }

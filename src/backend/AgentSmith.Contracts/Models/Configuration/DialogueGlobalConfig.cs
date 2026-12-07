@@ -98,4 +98,9 @@ public sealed class DialogueGlobalConfig
     /// <summary>2026-12-07-8c7f: how many codes a chat account may type against a link's confirmation before it stops
     /// working. Six digits are a million candidates; a few tries keep a guess out of reach. Default 3.</summary>
     public int ChatLinkAttempts { get; set; } = 3;
+
+    /// <summary>2026-12-06-9801c: how long the MCP talk tool waits for a design turn before it answers that the turn still
+    /// runs, in seconds — below a common MCP client's 60-second tool-call timeout, so the caller gets an answer rather than
+    /// a cut call. A turn takes minutes; the caller calls talk again for its reply. Default 40.</summary>
+    public int McpTalkWaitSeconds { get; set; } = 40;
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useT } from "@/hooks/useT";
 import { cn } from "@/lib/utils";
+import { useSectionNavCollapsed } from "./SectionNav";
 
 // p0209a: one row of a navigation list. Prop-driven so it has no knowledge of
 // routing or activity sources — the parent derives `active` from the current
@@ -39,6 +40,7 @@ export interface SectionNavItemProps {
 
 export function SectionNavItem(props: SectionNavItemProps) {
   const t = useT();
+  const collapsed = useSectionNavCollapsed(); // 2026-12-06-de1f: folded, the icon carries the row
   const fresh = props.freshness && props.freshness !== "—" ? props.freshness : null;
   return (
     <Link
@@ -48,8 +50,11 @@ export function SectionNavItem(props: SectionNavItemProps) {
       data-hot={props.hot ? "true" : "false"}
       aria-current={props.active ? "page" : undefined}
       onClick={props.onClick}
+      aria-label={collapsed ? props.label : undefined}
+      title={collapsed ? props.label : undefined}
       className={cn("nav", props.active && "on", props.tone)}
     >
+      {props.plain && collapsed && <span className="ni" aria-hidden="true">{props.label.slice(0, 1)}</span>}
       {!props.plain && <span className="ni">
         {props.icon ?? (
           <span
@@ -66,7 +71,7 @@ export function SectionNavItem(props: SectionNavItemProps) {
           />
         )}
       </span>}
-      {props.label}
+      <span className="nav-l">{props.label}</span>
       {props.count !== undefined && (
         <span
           data-testid={`section-nav-count-${props.label}`}

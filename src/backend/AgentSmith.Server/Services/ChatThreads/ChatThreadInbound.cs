@@ -24,11 +24,11 @@ internal sealed class ChatThreadInbound(
             return;
         }
         if (await persons.ResolveAsync(thread, message.Account, message.IsDirectMessage, ct) is not { } person) return;
-        var origin = new ChatThreadOrigin(link.Platform, link.ThreadId);
+        var source = new ChatThreadSource(link.Platform, link.ThreadId);
         var answer = await DialogAsync(link, ct) switch
         {
             { Closed: true } => null,
-            { DialogId: { } dialogId } => await calls.SendAsync(person, dialogId, message.Text, origin, ct),
+            { DialogId: { } dialogId } => await calls.SendAsync(person, dialogId, message.Text, source, ct),
             _ when SpecDialogOwnership.PrincipalOf(person) != link.LinkedBy => new ChatToolAnswer(ChatToolOutcome.NotOwner),
             _ => await calls.OpenAsync(person, link, message.Text, ct),
         };
@@ -41,7 +41,7 @@ internal sealed class ChatThreadInbound(
         if (await persons.ResolveAsync(thread, click.Account, offered: false, ct) is not { } person) return;
         var dialog = await DialogAsync(link, ct);
         var answer = dialog.Closed ? null : await calls.AnswerAsync(person, dialog.DialogId ?? link.DialogId,
-            click.QuestionId, click.Answer, new ChatThreadOrigin(link.Platform, link.ThreadId), ct);
+            click.QuestionId, click.Answer, new ChatThreadSource(link.Platform, link.ThreadId), ct);
         await TellAsync(thread, answer, ct);
     }
 

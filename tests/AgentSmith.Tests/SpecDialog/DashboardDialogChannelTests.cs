@@ -61,6 +61,7 @@ public sealed class DashboardDialogChannelTests : IDisposable
     private readonly RecordingSystemEvents _events = new();
     private readonly SpecDialogOwnership _ownership;
     private readonly ServiceProvider _services;
+    private readonly AgentSmith.Server.Security.AgentSurfaceNonce _nonce = new();
 
     public DashboardDialogChannelTests()
     {
@@ -142,6 +143,27 @@ public sealed class DashboardDialogChannelTests : IDisposable
         var state = await _sessions.GetOpenByThreadAsync(Platform, Dialog, CancellationToken.None);
         state!.Transcript.Select(turn => (turn.Text, turn.Author)).Should()
             .Equal((FirstSentence, author), (CannedReply, (string?)null));
+    }
+
+    // 2026-12-06-9801a: only this process's surface nonce makes the poster an agent; none or a wrong one is a person.
+    [Theory]
+    [InlineData("own", TurnSurface.Agent)]
+    [InlineData(null, TurnSurface.Person)]
+    [InlineData("wrong", TurnSurface.Person)]
+    public async Task Ingest_SurfaceNonce_DecidesThePostersSurface(string? header, TurnSurface expected)
+    {
+        await OpenAsync();
+        var ctx = new DefaultHttpContext { RequestServices = _services, User = Principal(Owner) };
+        if (header is not null)
+            ctx.Request.Headers[AgentSmith.Server.Security.AgentSurfaceNonce.Header] = header == "own" ? _nonce.Value : header;
+
+        var before = _hub.Pushes.Count;
+        await SpecDialogEndpoints.IngestAsync(new SpecDialogEndpoints.SpecDialogMessageRequest(Dialog, FirstSentence), ctx);
+        await Settle(before + 1);
+        await _dispatched.SettleAsync();
+
+        _turnRunner.Verify(runner => runner.RunTurnAsync(
+            It.IsAny<ConversationState>(), It.Is<TurnPoster>(p => p.Surface == expected), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -487,6 +509,28 @@ public sealed class DashboardDialogChannelTests : IDisposable
     }
 
     /// <summary>
+    /// 2026-12-07-0861: the message that opens a conversation says who opens it, and the row keeps it — a series'
+    /// message opens a series conversation, a person's typed message a person's.
+    /// </summary>
+    [Fact]
+    public async Task SpecDialogDispatch_TheOpeningMessage_KeepsItsOriginOnTheConversation()
+    {
+        var before = _hub.Pushes.Count;
+        await Ingest(FirstSentence, Owner, Dialog, "sample");
+        await Settle(before + 1);
+        await _dispatched.SettleAsync();
+        await _services.GetRequiredService<DashboardDialogDispatcher>().DispatchAsync(
+            FreshDialog, FirstSentence, Owner, mayStartRuns: false, "sample", CancellationToken.None,
+            origin: AgentSmith.Infrastructure.Persistence.Entities.SpecDialogOrigin.Series);
+        await _dispatched.SettleAsync();
+
+        var person = await _sessions.GetOpenByThreadAsync(Platform, Dialog, CancellationToken.None);
+        var series = await _sessions.GetOpenByThreadAsync(Platform, FreshDialog, CancellationToken.None);
+        (await _repository.GetBySessionIdAsync(person!.JobId, CancellationToken.None))!.Origin.Should().Be("person");
+        (await _repository.GetBySessionIdAsync(series!.JobId, CancellationToken.None))!.Origin.Should().Be("series");
+    }
+
+    /// <summary>
     /// The order is what this proves: admitting a message needs an open session for the thread and
     /// returns null when there is none, so a sentence routed before the open is never stored — and
     /// no later read brings it back.
@@ -598,6 +642,7 @@ public sealed class DashboardDialogChannelTests : IDisposable
         services.AddSingleton(dispatcher);
         services.AddScoped<AgentSmith.Server.Services.SpecDialog.DialogDeciderGrants>(); // 2026-11-18-78efa
         services.AddSingleton(_ownership);
+        services.AddSingleton(_nonce); // 2026-12-06-9801a
         // 2026-09-17-042eg: the endpoint reads whether this caller may start runs before it
         // dispatches. A non-enforcing authority answers without touching the identity resolver,
         // which is the installation these routing tests are about.

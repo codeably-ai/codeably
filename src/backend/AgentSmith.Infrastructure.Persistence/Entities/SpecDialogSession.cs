@@ -67,8 +67,28 @@ public sealed class SpecDialogSession : EntityBase
     /// <inheritdoc cref="Tracker"/>
     public string? TicketKey { get; set; }
 
+    /// <summary>
+    /// 2026-12-07-0861: who opened the conversation — <see cref="SpecDialogOrigin.Person"/> or
+    /// <see cref="SpecDialogOrigin.Series"/> — set once at open and never changed, so a series conversation the
+    /// person later answers in stays where it was listed. Every conversation older than the column is a person's.
+    /// </summary>
+    public string Origin { get; set; } = SpecDialogOrigin.Person;
+
     /// <summary>False once the session is closed or forked away from.</summary>
     public bool IsOpen { get; set; } = true;
 
     public DateTimeOffset LastActivityAt { get; set; }
+}
+
+/// <summary>2026-12-07-0861: the values of <see cref="SpecDialogSession.Origin"/>.</summary>
+public static class SpecDialogOrigin
+{
+    /// <summary>A person opened it: the dashboard, a chat thread, an agent acting for them over MCP.</summary>
+    public const string Person = "person";
+
+    /// <summary>A series opened it in the person's name, writing to a member ticket that had no conversation.</summary>
+    public const string Series = "series";
+
+    /// <summary>Both, in the order the list shows them.</summary>
+    public static IReadOnlyList<string> All => [Person, Series];
 }

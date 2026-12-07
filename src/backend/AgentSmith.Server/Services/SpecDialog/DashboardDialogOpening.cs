@@ -1,3 +1,5 @@
+using AgentSmith.Infrastructure.Persistence.Entities;
+
 namespace AgentSmith.Server.Services.SpecDialog;
 
 /// <summary>
@@ -26,7 +28,7 @@ public sealed class DashboardDialogOpening(
     /// </summary>
     public async Task<bool> OpenedAsync(
         string dialogId, string? project, string userId, CancellationToken cancellationToken,
-        string? ticketId)
+        string? ticketId, string origin = SpecDialogOrigin.Person)
     {
         if (string.IsNullOrWhiteSpace(project)) return true;
         // Only a conversation that NAMES a ticket reads the catalog here; one without must reach
@@ -36,7 +38,7 @@ public sealed class DashboardDialogOpening(
             ? null
             : await binder.BindingForAsync(resolved, ticketId!, cancellationToken);
         var target = await conversations.ResolveOrOpenAsync(
-            dialogId, project, userId, cancellationToken, binding);
+            dialogId, project, userId, cancellationToken, binding, origin);
         if (target.SessionId is null) return false;
         // 2026-09-25-8e51c: the ticket is read ONCE, here, where the conversation has just come
         // into existence — a turn reads what was kept, not the tracker. 481be: and says it is.

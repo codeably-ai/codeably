@@ -18,6 +18,7 @@ public sealed partial class MasterToolComposition
         var references = _references.Tools(pipeline, isDesignTurn: true);
         var work = _work.Tools(pipeline, records).ToList();
         var notes = ConversationNotesToolHost.For(pipeline); // 2026-11-12-cd4ck
+        var surface = SpecDialog.Surface.DesignTurnSurface.Of(pipeline); // 2026-12-06-9801b
         IList<AITool> master =
         [
             MergedTools.ReadFile(fs, MergedTools.Named(references, "view_reference_image"),
@@ -30,7 +31,7 @@ public sealed partial class MasterToolComposition
             MergedDialogTools.RunCommand(MergedTools.Named(work, "run_command"), MergedTools.Named(references, "run_in_reference"), mayStartRuns),
             MergedDialogTools.WriteFile([.. acts, .. references], notes, steward),
             MergedDialogTools.EditFile(acts, notes, steward),
-            MergedDialogTools.NameConversation(MergedTools.Named(acts, NameConversationToolHost.Name)),
+            MergedDialogTools.NameConversation(MergedTools.Named(acts, NameConversationToolHost.Name), surface),
             records.Recall.GetTools(null, null).Single(),
             MergedTools.Remember(
                 mayStartRuns && records.ProjectRemember is { } project ? (type, name, description, body, _, ct) => project.Remember(type, name, description, body, ct) : null,
@@ -39,7 +40,7 @@ public sealed partial class MasterToolComposition
         ];
         if (!steward)
             master = [.. master,
-                MergedDialogTools.StateWorkPicture(MergedTools.Named(acts, WorkPictureToolHost.Name), MergedTools.Named(acts, OpenQuestionsToolHost.Name)),
+                MergedDialogTools.StateWorkPicture(MergedTools.Named(acts, WorkPictureToolHost.Name), MergedTools.Named(acts, OpenQuestionsToolHost.Name), surface),
                 .. MergedTools.Named(acts, OfferFilingToolHost.Name) is { } offer ? [offer] : Array.Empty<AITool>(),
                 MergedDialogTools.Withdraw(withdraw is null ? null : MergedTools.Named(withdraw.GetTools(null, null), "withdraw_filed_ticket"))];
         // The bound-ticket acts join the design MASTER outside BaseSurface: a child acts on no one's word.

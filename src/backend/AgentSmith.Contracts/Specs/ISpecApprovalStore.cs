@@ -35,6 +35,10 @@ public interface ISpecApprovalStore
     /// approved, forever, including the ones already done or failed that the parking statuses
     /// exist to exclude.
     /// </para>
+    /// <para>
+    /// 2026-12-07-023dc: and a ticket a person CLOSED in codeably is not outstanding while its close mark stands — a
+    /// Reopen deletes the mark and the record is outstanding again. Only a store that holds close marks can apply it.
+    /// </para>
     /// </summary>
     Task<OutstandingApprovals> ListOutstandingAsync(
         string tracker, int limit, CancellationToken cancellationToken);

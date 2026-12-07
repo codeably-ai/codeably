@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Server.Models;
 using Microsoft.Extensions.Logging;
 
@@ -37,24 +38,27 @@ public sealed class SpecDialogRouter(
     /// <summary>
     /// Routes the message if it belongs to the spec-dialog flow. Returns true when handled; false hands
     /// the message back to the normal intent path. The poster's display name is recorded on its turn.
-    /// <paramref name="proposalId"/> is the card the message was sent from, when a surface names one.
+    /// <paramref name="proposalId"/> is the card the message was sent from, when a surface names one;
+    /// <paramref name="surface"/> — 2026-12-06-9801a — Agent only for a message the MCP talk endpoint sent;
+    /// <paramref name="source"/> — 2026-12-06-d153b — where the message was written from, kept on its turn.
     /// </summary>
     public async Task<bool> TryRouteAsync(
         string text, string userId, string channelId, string? threadId,
         string platform, bool mayStartRuns, CancellationToken ct, string? author = null, string? proposalId = null,
-        string? origin = null) =>
-        await RouteAsync(text, userId, channelId, threadId, platform, mayStartRuns, ct, author, proposalId, origin)
+        TurnSurface surface = TurnSurface.Person, string? source = null) =>
+        await RouteAsync(text, userId, channelId, threadId, platform, mayStartRuns, ct, author, proposalId, surface, source)
             != SpecDialogRouted.No;
 
     /// <summary>The same routing, saying whether a card was decided — what a clicked button may mark answered.</summary>
     public async Task<SpecDialogRouted> RouteAsync(
         string text, string userId, string channelId, string? threadId, string platform, bool mayStartRuns,
         CancellationToken ct, string? author = null, string? proposalId = null,
-        string? origin = null) // 2026-12-06-d153b: where the message was written from, kept on its turn
+        TurnSurface surface = TurnSurface.Person,
+        string? source = null) // 2026-12-06-d153b: where the message was written from, kept on its turn
     {
         if (parser.Parse(text) is not { } command)
             return await ContinueThreadAsync(text, userId, channelId, threadId, platform,
-                new TurnPoster(userId, mayStartRuns, author), (author, origin), proposalId, ct);
+                new TurnPoster(userId, mayStartRuns, author, surface), (author, source), proposalId, ct);
         if (threadId is null)
         {
             logger.LogWarning("/spec received without a thread context on {Platform}, ignoring", platform);
@@ -66,12 +70,12 @@ public sealed class SpecDialogRouter(
 
     private async Task<SpecDialogRouted> ContinueThreadAsync(
         string text, string userId, string channelId, string? threadId, string platform, TurnPoster poster,
-        (string? Author, string? Origin) from, string? proposalId, CancellationToken ct)
+        (string? Author, string? Source) from, string? proposalId, CancellationToken ct)
     {
         if (threadId is null) return SpecDialogRouted.No;
         // Stored first, whatever happens next: a live question takes it as the answer, a busy gate
         // still keeps it in the transcript.
-        var admitted = await admission.AdmitAsync(text, userId, platform, threadId, ct, from.Author, proposalId, from.Origin);
+        var admitted = await admission.AdmitAsync(text, userId, platform, threadId, ct, from.Author, proposalId, from.Source);
         if (admitted is null) return SpecDialogRouted.No;
         if (admitted.Answered) return SpecDialogRouted.Handled;
         var state = admitted.State;

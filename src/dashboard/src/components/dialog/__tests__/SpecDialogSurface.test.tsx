@@ -1055,9 +1055,11 @@ describe("SpecDialogSurface", () => {
   }
 
   // 2026-11-17-d762a: the project is plain text in the row's muted line — no chip, nothing boxed in the bar.
+  // 2026-12-07-0861: rows on different projects each name theirs.
   it("SpecDialog_AConversationsProject_IsPlainTextNotAChip", async () => {
     const projectName = "a-project-name-with-no-space-in-it-at-all";
-    fetchSpecDialogConversations.mockResolvedValue(listing([conversation({ project: projectName })]));
+    fetchSpecDialogConversations.mockResolvedValue(listing([
+      conversation({ project: projectName }), conversation({ sessionId: "s-8", project: "another" })]));
     await renderSurface();
 
     const row = await screen.findByTestId("dialog-conversation-s-9");
@@ -1074,7 +1076,8 @@ describe("SpecDialogSurface", () => {
 
     const row = await screen.findByTestId("dialog-conversation-s-9");
     expect(row).toHaveTextContent("a widget that reads the ledger");
-    expect(row).toHaveTextContent("sample");
+    // 2026-12-07-0861: one project for every row is said once, above them.
+    expect(screen.getByTestId("dialog-conversations-project")).toHaveTextContent("sample");
     expect(within(row).getByTestId("dialog-conversation-outcome")).toHaveTextContent(/^epic partly filed · 3 tickets$/);
   });
 

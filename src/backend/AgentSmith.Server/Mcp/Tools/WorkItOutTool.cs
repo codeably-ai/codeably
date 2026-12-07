@@ -19,12 +19,12 @@ internal sealed class WorkItOutTool : IMcpToolDefinition
             new("session_id", McpParameterType.String, "Session id, from find kind=conversation."),
             new("spec_id", McpParameterType.String, "ratify_mock: the spec."),
             new("version", McpParameterType.Integer, "ratify_mock: the version."),
-            McpToolParameters.Origin, // 2026-12-06-d153b
+            McpToolParameters.Source, // 2026-12-06-d153b
         ],
         [
             McpBinding.Post("open", "/api/spec-dialog/messages", McpArgument.Body("dialog_id", "dialogId"),
                 McpArgument.Body("text"), McpArgument.Body("project"), McpArgument.Body("ticket_id", "ticketId"),
-                McpArgument.Body("origin")),
+                McpArgument.Body("source")),
             McpBinding.Post("resume", $"{Conversation}/resume", Session, McpArgument.Body("dialog_id", "dialogId")),
             McpBinding.Delete("delete", Conversation, Session),
             McpBinding.Post("ratify_mock", $"{Conversation}/mocks/{{specId}}/ratify", Session,

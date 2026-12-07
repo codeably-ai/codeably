@@ -22,5 +22,8 @@ internal sealed class ChatLinkAvailability(
     /// <summary>How long a code works: <c>dialogue.chat_link_minutes</c>, at least one.</summary>
     public int CodeMinutes() => Math.Max(1, Dialogue().ChatLinkMinutes);
 
+    /// <summary>2026-12-07-8c7f: how many codes a confirmation takes: <c>dialogue.chat_link_attempts</c>, at least one.</summary>
+    public int Attempts() => Math.Max(1, Dialogue().ChatLinkAttempts);
+
     private DialogueGlobalConfig Dialogue() => loader.LoadConfig(server.ConfigPath).Dialogue;
 }

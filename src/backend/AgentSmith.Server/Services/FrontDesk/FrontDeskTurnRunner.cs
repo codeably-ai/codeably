@@ -1,5 +1,6 @@
 using AgentSmith.Contracts.Models;
 using AgentSmith.Server.Contracts;
+using AgentSmith.Server.Extensions;
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Services.Adapters;
 using AgentSmith.Server.Services.ChatThreads;
@@ -34,7 +35,7 @@ internal sealed class FrontDeskTurnRunner(
         var earlier = stored.Where(l => l.With == message.UserId).ToList();
         var reply = await turn.AnswerAsync(new FrontDeskCaller(person, thread, Words(earlier, message.Text)),
             new FrontDeskExchange(earlier, message.Text));
-        await threads.PostAsync(thread, reply, ct);
+        await threads.PostAsync(thread, reply.Defused(thread.Platform), ct); // 2026-12-07-8c7f: no broadcast or mention
         if (await IsLinkedAsync(thread, ct)) await hold.DropAsync(ct);
         else await hold.ReleaseAsync([.. stored, new(true, message.Text, message.UserId), new(false, reply, message.UserId)], admission.HistoryChars, ct);
     }

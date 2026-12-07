@@ -118,8 +118,9 @@ export async function signOut(): Promise<void> {
   await session?.signOut();
 }
 
+// 2026-12-07-8c7f: the fragment too — the chat link page carries its code there, out of every server's log.
 function here(): string {
-  return `${window.location.pathname}${window.location.search}`;
+  return `${window.location.pathname}${window.location.search}${window.location.hash}`;
 }
 
 /** Test-only: reset the module-level boot between tests. */

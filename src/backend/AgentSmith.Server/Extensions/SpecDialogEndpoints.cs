@@ -51,7 +51,9 @@ internal static class SpecDialogEndpoints
 
         await EmitChatAsync(ctx, body.DialogId, actioned: true, skipReason: null);
         var mayWriteSecrets = ctx.RequestServices.GetRequiredService<Security.DialogMessageScope>().MayWriteSecrets(ctx.User);
-        Dispatch(ctx, body, owner, admission.MayStartRuns, mayWriteSecrets, Security.DisplayName.Of(ctx.User));
+        // 2026-12-07-8c7f: only chat's own call vouches for an origin; the policy scheme sent this bearer to its handler.
+        var byChatAct = Security.PresentedCredential.Read(ctx) is { IsChatAct: true };
+        Dispatch(ctx, body, owner, (admission.MayStartRuns, mayWriteSecrets, byChatAct), Security.DisplayName.Of(ctx.User));
         return Results.Accepted();
     }
 
@@ -63,7 +65,8 @@ internal static class SpecDialogEndpoints
     /// sandbox coordinator, and a synchronous Dispose throws after the reply is written.</para>
     /// </summary>
     private static void Dispatch(
-        HttpContext ctx, SpecDialogMessageRequest body, string owner, bool mayStartRuns, bool mayWriteSecrets, string? author)
+        HttpContext ctx, SpecDialogMessageRequest body, string owner,
+        (bool MayStartRuns, bool MayWriteSecrets, bool ByChatAct) holds, string? author)
     {
         var (dialogId, text) = (body.DialogId, body.Text.Trim());
         var scopeFactory = ctx.RequestServices.GetRequiredService<IServiceScopeFactory>();
@@ -76,9 +79,9 @@ internal static class SpecDialogEndpoints
             {
                 await using var scope = scopeFactory.CreateAsyncScope();
                 // 2026-11-18-78efa: what the poster holds beyond the dialog, for an Apply this message decides.
-                scope.ServiceProvider.GetRequiredService<DialogDeciderGrants>().Hold(mayWriteSecrets);
+                scope.ServiceProvider.GetRequiredService<DialogDeciderGrants>().Hold(holds.MayWriteSecrets, holds.ByChatAct);
                 await scope.ServiceProvider.GetRequiredService<DashboardDialogDispatcher>()
-                    .DispatchAsync(dialogId, text, owner, mayStartRuns, body.Project, CancellationToken.None,
+                    .DispatchAsync(dialogId, text, owner, holds.MayStartRuns, body.Project, CancellationToken.None,
                         body.TicketId, author, body.ProposalId, body.Origin);
             }
             catch (Exception ex)

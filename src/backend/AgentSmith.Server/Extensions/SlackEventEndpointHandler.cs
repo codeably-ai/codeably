@@ -62,7 +62,7 @@ internal static class SlackEventEndpointHandler
             return Results.Ok();
         }
 
-        logger.LogInformation("Dispatching Slack message: text={Text}, user={UserId}, channel={ChannelId}", text, userId, channelId);
+        logger.LogInformation("Dispatching Slack message: text={Text}, user={UserId}, channel={ChannelId}", text.WithoutChatLinkCodes(), userId, channelId);
         await EmitChatAsync(ctx, channel: channelId ?? "?", messageType: innerType,
             actioned: true, skipReason: null);
 

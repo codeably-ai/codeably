@@ -39,7 +39,6 @@ GET	/api/archive/preview	archive.export	-
 GET	/api/auth/requirements	anonymous	-
 GET	/api/catalog	catalog.read	-
 GET	/api/catalog/skills/{name}	catalog.read	-
-GET	/api/chat-links/{code}	identity.read	-
 GET	/api/config	config.read	-
 GET	/api/config/agents	config.read	-
 GET	/api/config/capabilities	config.read	-
@@ -154,7 +153,8 @@ GET	/health/ready	anonymous	-
 POST	/api/admin/config-changes	admin.repair,config.write	-
 POST	/api/admin/repairs/{kind}	admin.repair	-
 POST	/api/archive/import	archive.import	-
-POST	/api/chat-links/{code}/confirm	identity.read	-
+POST	/api/chat-links/confirm	identity.read	-
+POST	/api/chat-links/preview	identity.read	-
 POST	/api/config/agents	config.write	-
 POST	/api/config/changes/{id}/revert	config.write,secrets.write	-
 POST	/api/config/connections	config.write	-

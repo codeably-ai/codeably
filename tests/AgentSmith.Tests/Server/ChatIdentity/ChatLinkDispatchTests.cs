@@ -34,7 +34,7 @@ public sealed class ChatLinkDispatchTests : IDisposable
     {
         await DispatchAsync(ChatEventKind.DirectMessage);
 
-        _link.Sent.Should().ContainSingle().Which.Text.Should().Contain("/link-chat?link=");
+        _link.Sent.Should().ContainSingle().Which.Text.Should().Contain("/link-chat#link=");
         _link.Sent[0].Channel.Should().Be("C1", "the link answers in the direct message itself");
         Handled();
     }
@@ -70,14 +70,29 @@ public sealed class ChatLinkDispatchTests : IDisposable
         Handled();
     }
 
-    private async Task DispatchAsync(ChatEventKind kind)
+    [Fact]
+    public async Task SlackMessageDispatcher_ConfirmationCodeInDirectMessage_CompletesAndIsNotDispatched()
+    {
+        await _link.Offer().OfferInDirectMessageAsync(new ChatAccount("slack", "U1"), "C1", CancellationToken.None);
+        var confirmed = await _link.Confirmation().ConfirmAsync(_link.Person("alice"), _link.LastCode()!, "alice", CancellationToken.None);
+        _link.Sent.Clear();
+
+        await DispatchAsync(ChatEventKind.DirectMessage, confirmed.Link!.ConfirmationCode!);
+
+        _link.Sent.Should().ContainSingle().Which.Text.Should().StartWith("Linked: this Slack account now acts as alice");
+        (await _link.Principals().OfAsync("slack", "U1", CancellationToken.None)).State.Should().Be(ChatLinkState.Linked);
+        _window.Verify(w => w.TryMessageAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>()),
+            Times.Never, "the code finishes the link and is no message for a conversation or the front desk");
+    }
+
+    private async Task DispatchAsync(ChatEventKind kind, string text = "what about the parser?")
     {
         var dispatcher = new SlackMessageDispatcher(
             _chat.Get<ChatRunAnswerRouter>(), Mock.Of<IChatFrontDesk>(),
             new PlatformAdapters([_link.Adapter.Object], NullLogger<PlatformAdapters>.Instance),
             NullLogger<SlackMessageDispatcher>.Instance, _link.Offer(), _window.Object);
 
-        await dispatcher.DispatchAsync("what about the parser?", "U1", "C1", CancellationToken.None, Thread,
+        await dispatcher.DispatchAsync(text, "U1", "C1", CancellationToken.None, Thread,
             AgentSmith.Server.Services.DispatcherDefaults.PlatformSlack, kind);
     }
 

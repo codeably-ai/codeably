@@ -9,20 +9,21 @@ namespace AgentSmith.Server.Extensions;
 
 /// <summary>
 /// 2026-12-06-d153a: the link page's routes. Both under identity.read — every signed-in person holds it — and both
-/// refuse a personal token: linking issues a token, and a token never mints one. The code travels in the path and is
-/// looked up by its hash; neither answer carries a token secret.
+/// refuse a personal token: a confirmation grants a token, and a token never mints one. Neither answer carries a token
+/// secret. 2026-12-07-8c7f: the code travels in the body, never in a path a proxy logs; the confirmation answers with
+/// the six-digit code the chat account types to finish the link.
 /// </summary>
 internal static class ChatLinkEndpoints
 {
     internal static WebApplication MapChatLinkEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/chat-links/{code}", async (string code, HttpContext ctx,
+        app.MapPost("/api/chat-links/preview", async ([FromBody] ChatLinkCodeRequest body, HttpContext ctx,
                 [FromServices] ChatLinkConfirmation links, CancellationToken ct) =>
-            Answer(await links.PreviewAsync(ctx.User, code, ct)))
+            Answer(await links.PreviewAsync(ctx.User, body.Code ?? string.Empty, ct)))
            .Needs(Permissions.IdentityRead);
-        app.MapPost("/api/chat-links/{code}/confirm", async (string code, HttpContext ctx,
+        app.MapPost("/api/chat-links/confirm", async ([FromBody] ChatLinkCodeRequest body, HttpContext ctx,
                 [FromServices] ChatLinkConfirmation links, CancellationToken ct) =>
-            Answer(await links.ConfirmAsync(ctx.User, code, Attribution(ctx).Actor, ct)))
+            Answer(await links.ConfirmAsync(ctx.User, body.Code ?? string.Empty, Attribution(ctx).Actor, ct)))
            .Needs(Permissions.IdentityRead);
         return app;
     }

@@ -197,6 +197,17 @@ describe("signIn", () => {
 
     expect(client.signinRedirect).toHaveBeenCalledWith({ state: { returnTo: "/jobs" } });
   });
+
+  // 2026-12-07-8c7f: a chat link's code rides in the fragment, and a person signing in first lands back on it.
+  it("SignIn_AddressWithAFragment_CarriesItBack", async () => {
+    const client = fakeClient();
+    const { module } = await bootWith(AUTHORITY, client);
+    window.history.replaceState({}, "", "/link-chat#link=abc-123");
+
+    await module.signIn();
+
+    expect(client.signinRedirect).toHaveBeenCalledWith({ state: { returnTo: "/link-chat#link=abc-123" } });
+  });
 });
 
 // 2026-09-21-291b: "the boot has settled" and "this tab has finished trying" are

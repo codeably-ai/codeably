@@ -1,0 +1,123 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-8c7f
+goal: "A chat link takes effect only when the chat account types the six-digit code the link page shows; chat acts need a live link, and the thread mirror neither pings nor hides turns."
+
+applies_to: "default (chat identity: link confirmation, chat act assertion, thread mirror, message origin) + dashboard (link page)"
+
+requires: [2026-12-06-d153b]
+
+upgrade_impact: >
+  Migration: ChatLinkCodes gains ConfirmationHash, ConfirmationAttempts and Grant. Config key
+  dialogue.chat_link_attempts (default 3), with a Settings field. Routes GET /api/chat-links/{code} and
+  POST /api/chat-links/{code}/confirm become POST /api/chat-links/preview and POST /api/chat-links/confirm with the code
+  in the body; the direct-message link reads /link-chat#link=… (a fragment, never sent to a server). Confirming no
+  longer issues a token: the page shows a six-digit code, and the token is issued when the same chat account types it
+  in its direct message to the bot. A link offered before the upgrade stops working; the next direct message gets a
+  new one. A chat act assertion naming a token that no chat link holds is refused.
+
+facts:
+  - claim: "Confirming on the page spends the link code and issues the personal token at once; nothing on the chat side takes part."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkConfirmation.cs:28-38"
+  - claim: "The link code travels in the API route path and in the page's query string."
+    evidence: "src/backend/AgentSmith.Server/Extensions/ChatLinkEndpoints.cs:19-26, src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkOffer.cs:51, src/dashboard/src/app/link-chat/page.tsx:17-18"
+  - claim: "The page names a Slack account by its user id alone, since Slack sends no display name."
+    evidence: "src/dashboard/src/components/identity/LinkChat.tsx:51-53, src/backend/AgentSmith.Server/Models/ChatAccount.cs:3-7"
+  - claim: "The issuer snapshots the caller's role, group and permission claims into the token record when it issues."
+    evidence: "src/backend/AgentSmith.Server/Services/Access/PersonalTokenIssuer.cs:20-31,47-56"
+  - claim: "A link code row is taken by a delete; an account with a live row is sent no new link."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/ChatLinkCodeRepository.cs:25-40, src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkCodes.cs:16-31"
+  - claim: "A direct message reaches the link offer before anything else in the dispatcher, from Slack and from Teams."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/SlackMessageDispatcher.cs:40-41, src/backend/AgentSmith.Server/Extensions/TeamsEndpoints.cs:107-111"
+  - claim: "The chat act handler checks the signature, the expiry and the token record, never whether a chat link holds the token."
+    evidence: "src/backend/AgentSmith.Server/Security/ChatActAssertionHandler.cs:21-35"
+  - claim: "ChatIdentityLinks carries an index on TokenId."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Configurations/ChatIdentityLinkConfiguration.cs:19-20"
+  - claim: "The mirror posts author, origin and text into the thread as given, and Slack receives them as message text."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadMirror.cs:21-28,57-58, src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadReplies.cs:30, src/backend/AgentSmith.Server/Services/Adapters/SlackThreadAdapter.cs:22-25"
+  - claim: "Teams receives a plain message activity with no mention entities."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/TeamsThreadAdapter.cs:23-24"
+  - claim: "Any caller of the messages route can name an origin, and a user turn whose origin equals the thread's is not mirrored."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:27-31,80-82, src/backend/AgentSmith.Server/Mcp/Tools/SendMessageTool.cs:11-14, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogAnswerAdmission.cs:51-52"
+  - claim: "The dashboard dispatch scope already carries what the poster holds, set from the request; the presented credential says whether it is a chat act assertion."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/DialogDeciderGrants.cs:3-14, src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:77-79, src/backend/AgentSmith.Server/Security/PresentedCredential.cs:19-20"
+  - claim: "IChatActSignature is an HMAC under a key derived from the master key ring, verified against the current and previous key."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Services/Secrets/ChatActSignature.cs:7-28"
+
+scope:
+  in: >
+    CONFIRM the page's confirm (signed in, not a token) turns the link code's row into a pending confirmation with one
+    update conditioned on no confirmation yet (of two confirmers one wins; a preview of a confirmed row is gone): a
+    six-digit code (RandomNumberGenerator), stored as an HMAC through IChatActSignature over a payload of its own label,
+    the link code hash and the digits; the grant the token would carry (subject, name, role, group and permission
+    values, label, scope act, role_mapping.personal_token_max_days, and the confirming actor) as JSON; attempts 0;
+    valid dialogue.chat_link_minutes from the confirmation. No token is issued. The page shows the code with "type it in
+    your direct message to the bot; never give it to anyone" and the account it links. COMPLETE a new ChatLinkCompletion:
+    a direct message (never a channel) from the same platform and chat user whose text is six digits (trimmed, one space
+    or dash allowed in the middle, a Slack <tel:…|…> wrapper unwrapped), while that account holds a live pending
+    confirmation. An attempt is reserved first by one conditional increment (attempts below
+    dialogue.chat_link_attempts, default 3, Settings field); only then the HMAC is compared in constant time. A match
+    takes the row (delete conditioned on the hash), checks the token store is available, issues the token from the
+    grant and stores the link (replacing and revoking an earlier one), and replies naming the dashboard person; a miss
+    says how many attempts remain, and the last one deletes the row. The message is not handled further. A pending
+    account is sent no new link. Logged chat text redacts a six-digit code beside link=… (Slack event body and dispatch
+    line, Teams message line). ROUTES POST /api/chat-links/preview and /confirm with {code} in the body; the offer
+    sends /link-chat#link=…; the page reads the fragment. ASSERTION ChatActAssertionHandler refuses
+    (personal_token_unknown) a token id no ChatIdentityLink holds, after the record checks — an assertion stands only
+    for a chat link's token, never for another token of the same person. MIRROR Slack: author, origin and text of a
+    mirrored user turn are escaped (& to &amp;, < to &lt;, > to &gt;) so <!channel>, <!here>, <@U…> and <!subteam^…>
+    render as text; other mirrored lines (TextAsync) keep their <url|label> links and have "<!" and "<@" replaced by
+    "&lt;!" and "&lt;@". Teams: nothing to escape (a mention needs an entity, which the mirror never sends). ORIGIN
+    the dashboard dispatch scope holds whether the request came with a chat act assertion (DialogDeciderGrants, set in
+    SpecDialogEndpoints); the scoped SpecDialogAnswerAdmission passes it to IChatThreadMirror.UserTurnAsync as a new
+    parameter; the mirror suppresses a user turn whose origin equals the thread's only then, and shows an origin
+    nobody vouched for that names a chat platform as "the dashboard". The origin is stored as given. Copy en+de on the
+    page; chat replies in English.
+  out: "Proposal cards' block text (built by the card builders, not the mirror). A display name for Slack accounts (users.info). Rate limits on link offers."
+
+decisions:
+  - "Operator ruling 2026-12-07: the chat account finishes the link by typing the code the page shows; a link URL alone links nothing — alternative: the page's click alone (an attacker's link confirmed by a victim)."
+  - "The token is issued only on completion, from a grant snapshotted at confirmation — alternative: issue it disabled at confirmation (a token row that stands for nobody until enabled)."
+  - "The six-digit code is an HMAC under the master-key-derived chat key — alternative: plain SHA-256 (a million candidates, reversible from a table copy)."
+  - "dialogue.chat_link_attempts is config with a Settings field, per the new-limit rule — alternative: a constant."
+  - "An unlinked token in a chat act assertion is refused as personal_token_unknown — alternative: a new refusal name (dashboard vocabulary and copy for a server-internal bearer)."
+  - "Origin trust rides in DialogDeciderGrants, set by the dispatch from the presented credential and read by the scoped admission — alternative: a flag through the dispatcher and router signatures."
+  - "The chat act link check stays although only the server mints assertions: it binds an assertion to a chat link's token, so no code path can act as another token of the person — alternative: rely on the minting site alone."
+
+steps:
+  - id: entity
+    action: "ChatLinkCode columns ConfirmationHash, ConfirmationAttempts, Grant; migrations for SQLite, PostgreSQL, SQL Server; repository confirm, pending, miss, take."
+  - id: confirm
+    action: "PersonalTokenIssuer split into grant and issue-from-grant; ChatLinkCodes confirm and complete; ChatLinkConfirmation returns the six-digit code; routes with the code in the body; dialogue.chat_link_attempts."
+  - id: complete
+    action: "ChatLinkCompletion behind IChatLinkOffer.InDirectMessageAsync (completion, else the offer), called by SlackMessageDispatcher; replies; log redaction."
+  - id: harden
+    action: "ChatActAssertionHandler link check; ChatThreadMirror escaping; DialogDeciderGrants chat-act flag from SpecDialogEndpoints to the mirror."
+  - id: page
+    action: "LinkChat page reads the fragment; chatLinksApi posts the code in the body; the confirmed view shows the six-digit code and the warning (en, de); Settings field; route-permission baseline."
+  - id: docs
+    action: "spec-dialogue.md and setup/slack.md, setup/teams.md linking text; settings.md, agentsmith-yml.md, schema; upgrading.md Unreleased."
+
+tests:
+  - "ChatLinkConfirm_IssuesNoToken_UntilChatTypesTheCode"
+  - "ChatLinkComplete_RightCodeFromSameAccount_LinksAndIssuesToken"
+  - "ChatLinkComplete_CodeFromAnotherAccount_LinksNothing"
+  - "ChatLinkComplete_WrongCodeThreeTimes_VoidsIt"
+  - "ChatLinkComplete_ConcurrentWrongCodes_NeverExceedTheAttempts"
+  - "ChatLinkConfirm_TwoConfirmersOneLink_OneWins"
+  - "ChatLinkCompletion_SlackTelWrapperAndSpacedCode_AreRead"
+  - "ChatLinkRedaction_SixDigitCode_IsRedacted"
+  - "ChatLinkComplete_ExpiredConfirmation_LinksNothing"
+  - "ChatLinkConfirm_StoresNoPlainCode"
+  - "ChatLinkPreview_ConfirmedLink_IsGone"
+  - "SlackMessageDispatcher_ConfirmationCodeInDirectMessage_CompletesAndIsNotDispatched"
+  - "ChatActAssertion_TokenWithoutChatLink_IsRefused"
+  - "ChatThreadMirror_SlackControlSequences_AreInert"
+  - "ChatThreadMirror_OriginOfThisThreadWithoutChatAct_IsMirrored"
+  - "Admission_MirroredTurn_CarriesWhetherChatActVouchedForTheOrigin"
+  - "ChatThreadMirror_TeamsText_IsPostedAsWritten"
+  - "LinkChatPage: reads the fragment, shows the six-digit code after confirming (en, de)"
+
+done:
+  - "A Slack account links only after the person confirms on the page and the same account types the shown code in its direct message"
+  - "A chat act assertion for a token no link holds is refused; mirrored text cannot ping a channel; a forged origin cannot hide a turn"
+  - "Backend and dashboard tests green"

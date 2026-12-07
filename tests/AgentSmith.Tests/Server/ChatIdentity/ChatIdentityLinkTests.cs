@@ -25,13 +25,14 @@ public sealed class ChatIdentityLinkTests : IDisposable
         var code = await _rig.Codes().IssueAsync(new ChatAccount("slack", "U1"), CancellationToken.None);
 
         var second = await _rig.Confirmation().ConfirmAsync(_rig.Person("bob"), code!, "bob", CancellationToken.None);
+        await _rig.Completion().CompleteAsync(new ChatAccount("slack", "U1"), second.Link!.ConfirmationCode!, CancellationToken.None);
 
         second.Status.Should().Be(200);
         (await _rig.Store().FindAsync(first, CancellationToken.None))!.RevokedAt.Should().NotBeNull(
             "the replaced link's token stands for nobody any more");
         var resolved = await _rig.Principals().OfAsync("slack", "U1", CancellationToken.None);
         resolved.Principal!.FindFirst("sub")!.Value.Should().Be("bob");
-        resolved.Principal.PersonalTokenId().Should().Be(second.Link!.TokenId);
+        resolved.Principal.PersonalTokenId().Should().NotBe(first);
     }
 
     [Fact]
@@ -71,6 +72,6 @@ public sealed class ChatIdentityLinkTests : IDisposable
 
         var answer = await _rig.Confirmation().PreviewAsync(_rig.Person("alice"), _rig.LastCode()!, CancellationToken.None);
 
-        answer.Link.Should().BeEquivalentTo(new { Platform = "slack", ChatUserId = "U1", ChatUserName = "Ada", TokenId = (string?)null });
+        answer.Link.Should().BeEquivalentTo(new { Platform = "slack", ChatUserId = "U1", ChatUserName = "Ada", ConfirmationCode = (string?)null });
     }
 }

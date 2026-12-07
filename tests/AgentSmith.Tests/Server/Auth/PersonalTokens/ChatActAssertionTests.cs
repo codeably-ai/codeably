@@ -2,6 +2,7 @@ using System.Net;
 using AgentSmith.Contracts.Models.Access;
 using AgentSmith.Contracts.Services;
 using AgentSmith.Infrastructure.Persistence;
+using AgentSmith.Infrastructure.Persistence.Entities;
 using AgentSmith.Server.Security;
 using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
@@ -14,6 +15,7 @@ namespace AgentSmith.Tests.Server.Auth.PersonalTokens;
 /// <summary>
 /// 2026-12-06-d153b: chat's own tool calls carry a signed assertion naming the linked personal token. The route accepts
 /// it as that token for sixty seconds, and refuses it once it expired, its signature is wrong or the token was revoked.
+/// 2026-12-07-8c7f: or once no chat link holds the token.
 /// </summary>
 [Trait("TestProcess", "env-2")]
 [Collection(TestSupport.EnvVarCollection.Name)]
@@ -71,6 +73,14 @@ public sealed class ChatActAssertionTests(PersonalTokenAuthorityFixture fixture)
     }
 
     [Fact]
+    public async Task ChatActAssertion_TokenWithoutChatLink_IsRefused()
+    {
+        var id = await TokenAsync("act-unlinked", linked: false);
+
+        await RefusedAsync(Signed(id, DateTimeOffset.UtcNow.AddSeconds(30)), TokenRefusals.PersonalUnknown);
+    }
+
+    [Fact]
     public async Task ConversationList_ChatStartedConversation_IsListedForOwner()
     {
         var id = await TokenAsync("act-owner", "operator", PersonalTokenScopes.Act);
@@ -86,8 +96,18 @@ public sealed class ChatActAssertionTests(PersonalTokenAuthorityFixture fixture)
             "a conversation chat opens as the person is theirs on the dashboard");
     }
 
-    private async Task<string> TokenAsync(string subject, string role = "reader", string scope = PersonalTokenScopes.Read) =>
-        (await fixture.CreateAsync(fixture.Bearer(role, subject), scope)).Id;
+    // 2026-12-07-8c7f: an assertion stands only for a chat link's token, so the token is linked unless a case says not.
+    private async Task<string> TokenAsync(
+        string subject, string role = "reader", string scope = PersonalTokenScopes.Read, bool linked = true)
+    {
+        var id = (await fixture.CreateAsync(fixture.Bearer(role, subject), scope)).Id;
+        if (!linked) return id;
+        await using var services = fixture.Server.Services.CreateAsyncScope();
+        var db = services.ServiceProvider.GetRequiredService<AgentSmithDbContext>();
+        db.Add(new ChatIdentityLink { Platform = "slack", ChatUserId = subject, Subject = subject, TokenId = id, LinkedAt = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync();
+        return id;
+    }
 
     private ChatActAssertionIssuer Issuer() => fixture.Server.Services.GetRequiredService<ChatActAssertionIssuer>();
 

@@ -1,5 +1,6 @@
 using AgentSmith.Infrastructure.Persistence.Entities;
 using AgentSmith.Server.Contracts;
+using AgentSmith.Server.Extensions;
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Services.Adapters;
 using AgentSmith.Server.Services.ChatIdentity;
@@ -10,6 +11,9 @@ namespace AgentSmith.Server.Services.ChatThreads;
 /// 2026-12-06-d153b: posts a dialog's lines into the thread linked to it. The first line after the conversation was
 /// found under its minted dialog id is preceded by its dashboard address. A person's message from another window is
 /// posted with who wrote it and where; the thread's own messages already stand in the thread.
+/// 2026-12-07-8c7f: what a person wrote is posted as text the platform shows literally, so it cannot ping a channel or
+/// a person; the conversation's own lines keep their links but not their mentions. Only an origin chat's own call
+/// vouched for keeps a message out of its thread, and an unvouched one naming a chat platform is shown as the dashboard.
 /// </summary>
 internal sealed class ChatThreadMirror(
     ChatThreadLinks links, ChatThreadAdapters threads, ChatThreadReplies replies, ChatConversationAddress address,
@@ -19,13 +23,14 @@ internal sealed class ChatThreadMirror(
     private const string Someone = "Someone";
 
     public Task TextAsync(string dialogId, string text, CancellationToken ct) =>
-        GuardAsync(dialogId, target => PostAsync(target.Link, text, ct), ct);
+        GuardAsync(dialogId, target => PostAsync(target.Link, text.Defused(target.Link.Platform), ct), ct);
 
-    public Task UserTurnAsync(string dialogId, string? author, string? origin, string text, CancellationToken ct) =>
+    public Task UserTurnAsync(
+        string dialogId, string? author, string? origin, bool originVouched, string text, CancellationToken ct) =>
         GuardAsync(dialogId, target =>
-            origin == new ChatThreadOrigin(target.Link.Platform, target.Link.ThreadId).Value
+            originVouched && origin == new ChatThreadOrigin(target.Link.Platform, target.Link.ThreadId).Value
                 ? Task.CompletedTask
-                : PostAsync(target.Link, replies.FromElsewhere(author ?? Someone, Where(origin), text), ct), ct);
+                : PostAsync(target.Link, Elsewhere(target.Link.Platform, author, Where(origin, originVouched), text), ct), ct);
 
     /// <summary>Tells a thread whose conversation was just found where it lives on the dashboard.</summary>
     public async Task AnnounceAsync(ChatThreadTarget target, string dialogId, CancellationToken ct)
@@ -54,6 +59,14 @@ internal sealed class ChatThreadMirror(
 
     private Task PostAsync(ChatThreadLink link, string text, CancellationToken ct) => threads.PostAsync(ThreadOf(link), text, ct);
 
-    private string Where(string? origin) =>
-        string.IsNullOrWhiteSpace(origin) ? Dashboard : names.Name(ChatThreadOrigin.PlatformOf(origin));
+    private string Elsewhere(string platform, string? author, string where, string text) =>
+        replies.FromElsewhere((author ?? Someone).Inert(platform), where.Inert(platform), text.Inert(platform));
+
+    private string Where(string? origin, bool vouched)
+    {
+        if (string.IsNullOrWhiteSpace(origin)) return Dashboard;
+        var platform = ChatThreadOrigin.PlatformOf(origin);
+        var chat = platform is DispatcherDefaults.PlatformSlack or DispatcherDefaults.PlatformTeams;
+        return !vouched && chat ? Dashboard : names.Name(platform);
+    }
 }

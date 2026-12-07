@@ -524,6 +524,10 @@ function DialogueForm({ value, onChange }: { value: DialogueSetting; onChange: (
       <NumberField label={t("config.dialogue.frontDeskHistory.label")} value={value.frontDeskHistoryChars ?? 8000}
         onChange={(v) => set({ frontDeskHistoryChars: keep(v, value.frontDeskHistoryChars ?? 8000) })}
         testId="setting-dialogue-frontdeskhistory" help={t("config.dialogue.frontDeskHistory.help")} />
+      {/* 2026-12-07-8c7f: how many codes a chat link's confirmation takes. */}
+      <NumberField label={t("config.dialogue.chatLinkAttempts.label")} value={value.chatLinkAttempts ?? 3}
+        onChange={(v) => set({ chatLinkAttempts: keep(v, value.chatLinkAttempts ?? 3) })} testId="setting-dialogue-chatlinkattempts"
+        help={t("config.dialogue.chatLinkAttempts.help")} />
     </>
   );
 }

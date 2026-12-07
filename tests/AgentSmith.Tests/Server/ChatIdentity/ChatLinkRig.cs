@@ -62,12 +62,14 @@ internal sealed class ChatLinkRig : IDisposable
 
     public IServiceScopeFactory Scopes => _provider.GetRequiredService<IServiceScopeFactory>();
 
-    public EfPersonalTokenStore Store() => new(Scopes, new PersonalTokenHasher(new MasterKeyRing(name => name switch
+    public EfPersonalTokenStore Store() => new(Scopes, new PersonalTokenHasher(Ring()));
+
+    private MasterKeyRing Ring() => new(name => name switch
     {
         MasterKeyRing.Variable => Key,
         MasterKeyRing.Variable + "_PREVIOUS" => PreviousKey,
         _ => null,
-    })));
+    });
 
     public RoleMappingSource Source() => new(new StoredMappingStub(null), Auth);
 
@@ -81,17 +83,30 @@ internal sealed class ChatLinkRig : IDisposable
     public ChatPrincipals Principals() =>
         new(Availability(), Scopes, Store(), new PersonalTokenPrincipal(Auth, Source()), Clock);
 
-    public ChatLinkCodes Codes() => new(Scopes, new ChatLinkCodeMint(), Availability(), Clock);
+    /// <summary>2026-12-07-8c7f: the chat key the six-digit code is sealed under, from the same master key.</summary>
+    public ChatLinkConfirmationCodes Confirmations() => new(new ChatActSignature(Ring()));
+
+    public ChatLinkCodes Codes() => new(Scopes, new ChatLinkCodeMint(), Confirmations(), Availability(), Clock);
 
     public ChatLinkOffer Offer() => new(Availability(), Principals(), Codes(), new ChatLinkReplies(), Scopes,
-        new PlatformAdapters([Adapter.Object], NullLogger<PlatformAdapters>.Instance), Clock, NullLogger<ChatLinkOffer>.Instance);
+        new PlatformAdapters([Adapter.Object], NullLogger<PlatformAdapters>.Instance), Clock, NullLogger<ChatLinkOffer>.Instance,
+        Completion());
 
     public ChatLinkConfirmation Confirmation()
     {
         var store = Store();
         var own = new OwnPersonalTokens(Auth, store, Clock);
         return new ChatLinkConfirmation(own, store, new PersonalTokenIssuer(store, Source(), own, Clock), Source(),
-            Codes(), new ChatLinkStore(Scopes, store, Clock), new ChatLinkReplies());
+            Codes(), new ChatLinkReplies());
+    }
+
+    /// <summary>2026-12-07-8c7f: the chat account's half, finishing a confirmed link.</summary>
+    public ChatLinkCompletion Completion()
+    {
+        var store = Store();
+        return new ChatLinkCompletion(Scopes, Confirmations(), Availability(),
+            new PersonalTokenIssuer(store, Source(), new OwnPersonalTokens(Auth, store, Clock), Clock),
+            new ChatLinkStore(Scopes, store, Clock), Clock);
     }
 
     /// <summary>A signed-in person holding the operator role.</summary>
@@ -102,12 +117,16 @@ internal sealed class ChatLinkRig : IDisposable
     public string? LastCode() => Sent.Select(s => Regex.Match(s.Text, @"link=(\S+)")).LastOrDefault(m => m.Success) is { } m
         ? Uri.UnescapeDataString(m.Groups[1].Value) : null;
 
-    /// <summary>Links the Slack user to the person through a direct message and the confirmation; the token's id.</summary>
+    /// <summary>Links the Slack user to the person through a direct message, the page's confirmation and — 2026-12-07-8c7f —
+    /// the six-digit code typed back in the direct message; the token's id.</summary>
     public async Task<string> LinkAsync(string chatUserId, string subject)
     {
         await Offer().OfferInDirectMessageAsync(new ChatAccount("slack", chatUserId), "D1", CancellationToken.None);
         var answer = await Confirmation().ConfirmAsync(Person(subject), LastCode()!, subject, CancellationToken.None);
-        return answer.Link?.TokenId ?? throw new InvalidOperationException($"{answer.Status}: {answer.Error}");
+        var digits = answer.Link?.ConfirmationCode ?? throw new InvalidOperationException($"{answer.Status}: {answer.Error}");
+        var done = await Completion().CompleteAsync(new ChatAccount("slack", chatUserId), digits, CancellationToken.None);
+        if (done?.Outcome != ChatLinkCompletionOutcome.Linked) throw new InvalidOperationException($"{done?.Outcome}: {done?.Detail}");
+        return (await Principals().OfAsync("slack", chatUserId, CancellationToken.None)).Principal!.PersonalTokenId()!;
     }
 
     public void Dispose()

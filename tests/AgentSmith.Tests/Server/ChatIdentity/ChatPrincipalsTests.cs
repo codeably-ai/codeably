@@ -28,7 +28,7 @@ public sealed class ChatPrincipalsTests : IDisposable
         await _rig.Offer().OfferInDirectMessageAsync(new ChatAccount("slack", "U1"), "D1", CancellationToken.None);
 
         resolved.Should().Be(ChatPrincipal.Ended);
-        _rig.Sent.Last().Text.Should().Contain("has ended").And.Contain("/link-chat?link=", "the link is offered again");
+        _rig.Sent.Last().Text.Should().Contain("has ended").And.Contain("/link-chat#link=", "the link is offered again");
     }
 
     [Fact]

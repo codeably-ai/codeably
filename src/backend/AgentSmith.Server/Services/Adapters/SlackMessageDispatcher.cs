@@ -28,8 +28,9 @@ public sealed class SlackMessageDispatcher(
         try
         {
             var isDirectMessage = kind == ChatEventKind.DirectMessage;
-            if (isDirectMessage)
-                await linkOffer.OfferInDirectMessageAsync(new ChatAccount(platform, userId, userName), channelId, cancellationToken);
+            if (isDirectMessage && await linkOffer.InDirectMessageAsync(
+                    new ChatAccount(platform, userId, userName), channelId, text, cancellationToken))
+                return; // 2026-12-07-8c7f: the code that finishes the account's link is that and nothing else
             // A run of this thread asking for free text takes the message as its answer.
             if (await runAnswers.TryAnswerFromMessageAsync(
                     new ChatThread(platform, channelId, threadId, userId), text, cancellationToken))

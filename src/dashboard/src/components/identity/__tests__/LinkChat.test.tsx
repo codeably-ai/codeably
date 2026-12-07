@@ -2,10 +2,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetLanguage } from "@/lib/i18n/language";
 import type { ChatLink } from "@/lib/chatLinksApi";
+import { linkCodeOf } from "@/lib/chatLinksApi";
 import { LinkChat } from "../LinkChat";
 
 // 2026-12-06-d153a: the page a chat direct message links to names the platform and the chat account before the
-// person confirms, and says when the account is theirs — in English and German.
+// person confirms — in English and German. 2026-12-07-8c7f: confirming shows the six-digit code the chat account types.
 
 const api = vi.hoisted(() => ({
   preview: vi.fn<(code: string) => Promise<ChatLink>>(),
@@ -18,7 +19,7 @@ vi.mock("@/lib/chatLinksApi", async (importOriginal) => ({
 }));
 
 const teams: ChatLink = {
-  platform: "teams", chatUserId: "29:1abc", chatUserName: "Ada Lovelace", expiresAt: "2999-01-01T00:00:00Z", tokenId: null,
+  platform: "teams", chatUserId: "29:1abc", chatUserName: "Ada Lovelace", expiresAt: "2999-01-01T00:00:00Z", confirmationCode: null,
 };
 
 describe("LinkChat", () => {
@@ -30,13 +31,15 @@ describe("LinkChat", () => {
 
   it("names the chat account and confirms", async () => {
     api.preview.mockResolvedValue(teams);
-    api.confirm.mockResolvedValue({ ...teams, tokenId: "abcdefghijklmnop" });
+    api.confirm.mockResolvedValue({ ...teams, confirmationCode: "042917" });
     render(<LinkChat code="the-code" />);
 
     expect(await screen.findByTestId("link-chat-ask")).toHaveTextContent("Link this Teams account to your sign-in: Ada Lovelace (29:1abc)");
     fireEvent.click(screen.getByTestId("link-chat-confirm"));
 
-    await waitFor(() => expect(screen.getByTestId("link-chat-done")).toHaveTextContent("Linked. This Teams account is now yours"));
+    await waitFor(() => expect(screen.getByTestId("link-chat-code")).toHaveTextContent(/^042917$/));
+    expect(screen.getByTestId("link-chat-code-ask")).toHaveTextContent("Type this code in your direct message with the bot, from the Teams account Ada Lovelace");
+    expect(screen.getByText(/Never give it to anyone/)).toBeTruthy();
     expect(api.confirm).toHaveBeenCalledWith("the-code");
   });
 
@@ -51,12 +54,13 @@ describe("LinkChat", () => {
   it("names the chat account and confirms in German", async () => {
     resetLanguage("de");
     api.preview.mockResolvedValue(teams);
-    api.confirm.mockResolvedValue({ ...teams, tokenId: "abcdefghijklmnop" });
+    api.confirm.mockResolvedValue({ ...teams, confirmationCode: "042917" });
     render(<LinkChat code="the-code" />);
 
     expect(await screen.findByTestId("link-chat-ask")).toHaveTextContent("Dieses Teams-Konto mit deiner Anmeldung verknüpfen: Ada Lovelace");
     fireEvent.click(screen.getByTestId("link-chat-confirm"));
-    await waitFor(() => expect(screen.getByTestId("link-chat-done")).toHaveTextContent("Verknüpft."));
+    await waitFor(() => expect(screen.getByTestId("link-chat-code-ask")).toHaveTextContent("Noch ein Schritt."));
+    expect(screen.getByText(/Gib ihn niemandem/)).toBeTruthy();
   });
 
   it("says why when the code is spent", async () => {
@@ -65,6 +69,11 @@ describe("LinkChat", () => {
 
     expect(await screen.findByTestId("link-chat-error")).toHaveTextContent("expired or was used");
     expect(screen.queryByTestId("link-chat-confirm")).toBeNull();
+  });
+
+  it("reads the code from the address fragment", () => {
+    expect(linkCodeOf("#link=abc-_123")).toBe("abc-_123");
+    expect(linkCodeOf("")).toBeNull();
   });
 
   it("says so when the address carries no code", () => {

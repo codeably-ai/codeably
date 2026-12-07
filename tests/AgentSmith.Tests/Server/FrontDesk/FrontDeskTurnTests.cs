@@ -67,6 +67,16 @@ public sealed class FrontDeskTurnTests : IDisposable
     }
 
     [Fact]
+    public async Task FrontDeskTurn_ReplyWithBroadcast_IsDefused()
+    {
+        _turns.Replies.Enqueue("<!channel> see <https://x.test|this> <@U2>");
+
+        await TakeAsync("what's open?");
+
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Be("&lt;!channel> see <https://x.test|this> &lt;@U2>");
+    }
+
+    [Fact]
     public async Task FrontDeskTurn_AnotherPersonInTheThread_StartsAnExchangeOfTheirOwn()
     {
         _rig.Link("U2", "bob");

@@ -86,12 +86,16 @@ public sealed class DialogueGlobalConfig
     /// Default on, as before the setting existed.</summary>
     public bool QuestionDefaultEnabled { get; set; } = true;
 
-    /// <summary>2026-12-06-d153a: how long a chat link code works, in minutes. A code binds a chat account to whoever
-    /// signs in with it, so a code left in a chat history must stop working soon. Default 30.</summary>
+    /// <summary>2026-12-06-d153a: how long a chat link code works, in minutes — and, 2026-12-07-8c7f, how long the
+    /// six-digit code its confirmation shows waits for the chat account to type it. Default 30.</summary>
     public int ChatLinkMinutes { get; set; } = 30;
 
     /// <summary>2026-12-06-d153d: the most characters of a chat thread's exchange with the front desk that the next turn is
     /// seeded with, newest kept. Each turn carries the whole exchange in its prompt, so this bounds what a long thread costs
     /// per message. Default 8000.</summary>
     public int FrontDeskHistoryChars { get; set; } = 8_000;
+
+    /// <summary>2026-12-07-8c7f: how many codes a chat account may type against a link's confirmation before it stops
+    /// working. Six digits are a million candidates; a few tries keep a guess out of reach. Default 3.</summary>
+    public int ChatLinkAttempts { get; set; } = 3;
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.259.1](https://github.com/codeably-ai/codeably/compare/v0.259.0...v0.259.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **dashboard:** overview stacks fold from their card, map wires flow on both sides (2026-12-07-2af9) ([#1118](https://github.com/codeably-ai/codeably/issues/1118)) ([0ed5754](https://github.com/codeably-ai/codeably/commit/0ed5754455de7e17c02165c98e203fa919d94e2f))
+
 ## [0.259.0](https://github.com/codeably-ai/codeably/compare/v0.258.1...v0.259.0) (2026-12-06)
 
 

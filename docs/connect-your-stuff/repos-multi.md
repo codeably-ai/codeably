@@ -30,7 +30,7 @@ The full tour is on [The Config studio](../configure-it/config-studio.md); what 
 
 deployment:
   registry: ghcr.io/codeably-ai
-  version: 0.259.0
+  version: 0.259.1
 
 agents:
   azure-openai-default:

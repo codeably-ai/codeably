@@ -16,7 +16,6 @@ namespace AgentSmith.Tests.UseCases;
 public class ExecutePipelineUseCaseTests
 {
     private readonly Mock<IConfigurationLoader> _configMock = new();
-    private readonly Mock<IIntentParser> _intentMock = new();
     private readonly Mock<IPipelineExecutor> _pipelineMock = new();
     private readonly Mock<ISourceConfigOverrider> _sourceOverriderMock = new();
     private readonly AgentSmith.Tests.TestHelpers.RecordingEventPublisher _events = new();
@@ -36,7 +35,6 @@ public class ExecutePipelineUseCaseTests
 
         _sut = new ExecutePipelineUseCase(
             _configMock.Object,
-            _intentMock.Object,
             _pipelineMock.Object,
             new AgentSmith.Application.Services.Resume.ResumeRequestReader(
                 new AgentSmith.Application.Services.Resume.PipelineContextSerializer(
@@ -79,8 +77,6 @@ public class ExecutePipelineUseCaseTests
         };
 
         _configMock.Setup(c => c.LoadConfig("config.yml")).Returns(config);
-        _intentMock.Setup(i => i.ParseAsync("fix #123 in todo-list", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ParsedIntent(new TicketId("123"), new ProjectName("todo-list")));
         _pipelineMock.Setup(p => p.ExecuteAsync(
                 It.IsAny<IReadOnlyList<string>>(),
                 It.IsAny<ResolvedProject>(),
@@ -88,7 +84,7 @@ public class ExecutePipelineUseCaseTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(CommandResult.Ok("Done"));
 
-        var result = await _sut.ExecuteAsync("fix #123 in todo-list", "config.yml", false, null, CancellationToken.None);
+        var result = await _sut.ExecuteAsync(new PipelineRequest("todo-list", "code", new TicketId("123")), "config.yml", CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         _pipelineMock.Verify(p => p.ExecuteAsync(
@@ -213,8 +209,6 @@ public class ExecutePipelineUseCaseTests
         };
 
         _configMock.Setup(c => c.LoadConfig("config.yml")).Returns(config);
-        _intentMock.Setup(i => i.ParseAsync("fix #1 in todo-list", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ParsedIntent(new TicketId("1"), new ProjectName("todo-list")));
         _pipelineMock.Setup(p => p.ExecuteAsync(
                 It.IsAny<IReadOnlyList<string>>(),
                 It.IsAny<ResolvedProject>(),
@@ -226,7 +220,7 @@ public class ExecutePipelineUseCaseTests
                 return Task.FromResult(CommandResult.Ok("Done"));
             });
 
-        var result = await _sut.ExecuteAsync("fix #1 in todo-list", "config.yml", false, null, CancellationToken.None);
+        var result = await _sut.ExecuteAsync(new PipelineRequest("todo-list", "code", new TicketId("1")), "config.yml", CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.PrUrl.Should().Be("https://github.com/org/repo/pull/42");
@@ -248,14 +242,12 @@ public class ExecutePipelineUseCaseTests
             } }
         };
         _configMock.Setup(c => c.LoadConfig("config.yml")).Returns(config);
-        _intentMock.Setup(i => i.ParseAsync("fix #7 in todo-list", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ParsedIntent(new TicketId("7"), new ProjectName("todo-list")));
         _pipelineMock.Setup(p => p.ExecuteAsync(
                 It.IsAny<IReadOnlyList<string>>(), It.IsAny<ResolvedProject>(),
                 It.IsAny<PipelineContext>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new CapacityExhaustedException("agentsmith", "requests.cpu", "exceeded quota: compute"));
 
-        var result = await _sut.ExecuteAsync("fix #7 in todo-list", "config.yml", false, null, CancellationToken.None);
+        var result = await _sut.ExecuteAsync(new PipelineRequest("todo-list", "code", new TicketId("7")), "config.yml", CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
         var finished = _events.Events.OfType<AgentSmith.Contracts.Events.RunFinishedEvent>().Single();
@@ -306,8 +298,6 @@ public class ExecutePipelineUseCaseTests
             } }
         };
         _configMock.Setup(c => c.LoadConfig("config.yml")).Returns(config);
-        _intentMock.Setup(i => i.ParseAsync("fix #8 in todo-list", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ParsedIntent(new TicketId("8"), new ProjectName("todo-list")));
         _pipelineMock.Setup(p => p.ExecuteAsync(
                 It.IsAny<IReadOnlyList<string>>(), It.IsAny<ResolvedProject>(),
                 It.IsAny<PipelineContext>(), It.IsAny<CancellationToken>()))
@@ -319,7 +309,7 @@ public class ExecutePipelineUseCaseTests
                 throw new CapacityExhaustedException("agentsmith", "requests.cpu", "exceeded quota: compute");
             });
 
-        var result = await _sut.ExecuteAsync("fix #8 in todo-list", "config.yml", false, null, CancellationToken.None);
+        var result = await _sut.ExecuteAsync(new PipelineRequest("todo-list", "code", new TicketId("8")), "config.yml", CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
         var finished = _events.Events.OfType<AgentSmith.Contracts.Events.RunFinishedEvent>().Single();
@@ -365,14 +355,12 @@ public class ExecutePipelineUseCaseTests
         // ticket must be terminalized too (no step-failure result was ever produced).
         var config = TodoConfig();
         _configMock.Setup(c => c.LoadConfig("config.yml")).Returns(config);
-        _intentMock.Setup(i => i.ParseAsync("fix #13 in todo-list", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ParsedIntent(new TicketId("13"), new ProjectName("todo-list")));
         _pipelineMock.Setup(p => p.ExecuteAsync(
                 It.IsAny<IReadOnlyList<string>>(), It.IsAny<ResolvedProject>(),
                 It.IsAny<PipelineContext>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new OperationCanceledException());
 
-        var result = await _sut.ExecuteAsync("fix #13 in todo-list", "config.yml", false, null, CancellationToken.None);
+        var result = await _sut.ExecuteAsync(new PipelineRequest("todo-list", "code", new TicketId("13")), "config.yml", CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
         _errorHandlerMock.Verify(h => h.FinalizeFailedTicketAsync(
@@ -387,15 +375,13 @@ public class ExecutePipelineUseCaseTests
         // in RunFinishedEvent.Summary verbatim — it is humanized at persist time.
         var config = TodoConfig();
         _configMock.Setup(c => c.LoadConfig("config.yml")).Returns(config);
-        _intentMock.Setup(i => i.ParseAsync("fix #14 in todo-list", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ParsedIntent(new TicketId("14"), new ProjectName("todo-list")));
         _pipelineMock.Setup(p => p.ExecuteAsync(
                 It.IsAny<IReadOnlyList<string>>(), It.IsAny<ResolvedProject>(),
                 It.IsAny<PipelineContext>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(CommandResult.Fail(
                 """{"type":"error","error":{"type":"invalid_request_error","message":"You have reached your specified API usage limits. You will regain access on 2026-08-01 at 00:00 UTC."},"request_id":"req_test"}"""));
 
-        var result = await _sut.ExecuteAsync("fix #14 in todo-list", "config.yml", false, null, CancellationToken.None);
+        var result = await _sut.ExecuteAsync(new PipelineRequest("todo-list", "code", new TicketId("14")), "config.yml", CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
         var finished = _events.Events.OfType<AgentSmith.Contracts.Events.RunFinishedEvent>().Single();
@@ -418,8 +404,6 @@ public class ExecutePipelineUseCaseTests
     {
         var config = TodoConfig();
         _configMock.Setup(c => c.LoadConfig("config.yml")).Returns(config);
-        _intentMock.Setup(i => i.ParseAsync($"fix #{ticket} in todo-list", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ParsedIntent(new TicketId(ticket), new ProjectName("todo-list")));
         _pipelineMock.Setup(p => p.ExecuteAsync(
                 It.IsAny<IReadOnlyList<string>>(), It.IsAny<ResolvedProject>(),
                 It.IsAny<PipelineContext>(), It.IsAny<CancellationToken>()))
@@ -428,7 +412,7 @@ public class ExecutePipelineUseCaseTests
                 _registry.TryCancel(ctx.Get<string>(ContextKeys.RunId), reason);
                 throw new OperationCanceledException();
             });
-        return await _sut.ExecuteAsync($"fix #{ticket} in todo-list", "config.yml", false, null, CancellationToken.None);
+        return await _sut.ExecuteAsync(new PipelineRequest("todo-list", "code", new TicketId(ticket)), "config.yml", CancellationToken.None);
     }
 
     [Fact]
@@ -570,10 +554,8 @@ public class ExecutePipelineUseCaseTests
     {
         var config = new AgentSmithConfig();
         _configMock.Setup(c => c.LoadConfig(It.IsAny<string>())).Returns(config);
-        _intentMock.Setup(i => i.ParseAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ParsedIntent(new TicketId("1"), new ProjectName("unknown")));
 
-        var act = () => _sut.ExecuteAsync("fix #1 in unknown", "config.yml", false, null, CancellationToken.None);
+        var act = () => _sut.ExecuteAsync(new PipelineRequest("unknown", "code", new TicketId("1")), "config.yml", CancellationToken.None);
 
         await act.Should().ThrowAsync<ConfigurationException>()
             .WithMessage("*Project 'unknown' not found*");
@@ -591,10 +573,8 @@ public class ExecutePipelineUseCaseTests
             } }
         };
         _configMock.Setup(c => c.LoadConfig(It.IsAny<string>())).Returns(config);
-        _intentMock.Setup(i => i.ParseAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ParsedIntent(new TicketId("1"), new ProjectName("myproject")));
 
-        var act = () => _sut.ExecuteAsync("fix #1 in myproject", "config.yml", false, null, CancellationToken.None);
+        var act = () => _sut.ExecuteAsync(new PipelineRequest("myproject", "nonexistent", new TicketId("1")), "config.yml", CancellationToken.None);
 
         await act.Should().ThrowAsync<ConfigurationException>()
             .WithMessage("*Pipeline 'nonexistent' is not a pipeline this product runs*");

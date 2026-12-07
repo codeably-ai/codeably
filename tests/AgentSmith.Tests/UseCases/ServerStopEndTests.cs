@@ -112,7 +112,7 @@ public sealed class ServerStopEndTests
         skills.Setup(s => s.LoadVocabulary(It.IsAny<string>())).Returns(ConceptVocabulary.Empty);
         var lease = new Mock<IActiveRunLease>();
         return new ExecutePipelineUseCase(
-            _config.Object, Mock.Of<IIntentParser>(), _pipeline.Object,
+            _config.Object, _pipeline.Object,
             new Application.Services.Resume.ResumeRequestReader(
                 new Application.Services.Resume.PipelineContextSerializer(NullLogger<Application.Services.Resume.PipelineContextSerializer>.Instance),
                 Mock.Of<ICommandContextFactory>(f => f.Knows(It.IsAny<string>())), NullLogger<Application.Services.Resume.ResumeRequestReader>.Instance),

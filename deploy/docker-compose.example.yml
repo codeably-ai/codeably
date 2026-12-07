@@ -4,7 +4,7 @@
 #
 # Run from repo root after copying + editing:
 #   docker compose -f deploy/docker-compose.yml up -d                        # server + redis
-#   docker compose -f deploy/docker-compose.yml run --rm agentsmith run --headless "fix #1 in my-project"
+#   docker compose -f deploy/docker-compose.yml run --rm agentsmith code --ticket 1 --project my-project --headless
 #   docker compose -f deploy/docker-compose.yml run --rm agentsmith security-scan --agent claude-default --source-path /app/repo --output console
 #
 # Build everything locally (from repo root):

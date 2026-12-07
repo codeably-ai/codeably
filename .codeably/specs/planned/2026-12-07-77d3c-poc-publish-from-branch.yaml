@@ -6,7 +6,7 @@ applies_to: "default (Application PocIntakeHandler + Pocs/Scan/PocRevisionFiles,
 
 requires: [2026-11-23-933da, 2026-12-01-b518a, 2026-12-01-7adea, 2026-12-07-77d3b]
 
-upgrade_impact: "Nullable column PocRevisions.Source (upload|branch; null = upload) on three providers. New preset poc-publish; route POST /api/pocs/{pocId}/publish (pocs.write on the PoC). New optional key pocs.targets[].argo.parent_application."
+upgrade_impact: "Nullable column PocRevisions.Source (upload|branch; null = upload) on three providers. New preset poc-publish; route POST /api/pocs/{pocId}/publish (pocs.write on the PoC). The starter app template Install writes becomes one Argo CD Application poc-{app} over a small chart Install writes beside it; a target already on the plain starter keeps it until its operator replaces it (pocs-platform.md)."
 
 facts:
   - claim: "Intake reads the stored archive itself; code scan and source commit read files through PocRevisionFiles, which reads only the upload."
@@ -35,11 +35,13 @@ scope:
     under way or when the head equals the running revision's commit; expiry as an update import. A drafting PoC (77d3f)
     gets its address and first revision here. The different-app question is not asked: the PoC's own conversation wrote
     the commit. Writes an admitted revision, queues poc-publish through the PoC's run gate.
-    ROLLOUT on a target whose template is plain manifests: pocs.targets[].argo.parent_application names the Application
-    that syncs the deploy root; PocRolloutFollow refreshes it and reads the PoC's Deployment through a new single-resource
-    read GetLiveDeploymentAsync(application, namespace, name) (ArgoLiveDeployment gains Namespace), so it no longer
-    waits out its deadline for a missing poc-{app}. The target check reads the parent with the token; the docs require the
-    parent to be visible to the PoC AppProject role, and a null answer is named in settings.
+    STARTER: every PoC is its own Argo CD Application, whatever the template. The plain starter (Namespace, Deployment,
+    Service, HTTPRoute) makes none, so PocRolloutFollow, which reads poc-{app}, waits out its deadline on it today. Install
+    now writes the starter as one Application poc-{app} in the target's argo.project over a chart it writes beside the
+    template (<template_path>/chart: the same four objects, readOnlyRootFilesystem, the limits, envFrom poc-config and
+    poc-secrets), with the GitOps repo URL written in at install. The parent that syncs the deploy root creates the child;
+    codeably refreshes only poc-{app}, with the AppProject token it already has. No parent Application is configured or
+    read. A template folder that is not empty is left alone, as today.
   out: "The chat that writes the branch (77d3f); the Publish popover (77d3g)."
 
 steps:
@@ -52,7 +54,7 @@ steps:
   - id: route
     action: "PocPublishLauncher + endpoint, reusing PocImportLauncher's revision numbering and run gate; folder-only diff check."
   - id: argo
-    action: "parent_application config + check; GetLiveDeploymentAsync; ArgoLiveDeployment.Namespace; PocRolloutFollow uses the parent when set."
+    action: "Starter template as an Application over an installed chart; PocAppTemplateDefaults + PocAppTemplateWrite write both; docs."
   - id: tests
     action: "Reader, intake, launcher, preset and follow tests; a harness poc-publish on a local bare repo."
 
@@ -61,7 +63,8 @@ tests:
   - "PocIntakeHandlerTests: a branch revision with a forbidden file or a bad Dockerfile is refused as a ZIP would be"
   - "PocPublishLauncherTests: 409 unchanged or under way; a change outside the folder refused; numbering continues after ZIP revisions"
   - "PocPublishPresetTests: no PocSourceCommit; build gets the branch sha"
-  - "PocRolloutWatchTests: with parent_application the parent is refreshed and the PoC Deployment read by namespace and name"
+  - "PocAppTemplateWriteTests: an empty folder gets the Application starter and its chart, the repo URL filled in; a non-empty folder untouched"
+  - "PocAppRenderTests: the starter renders to one valid Application poc-{app} in the target's project"
   - "PocPublishLauncherTests: a commit whose only outside change is the unchanged pipeline file is accepted"
 
 definition_of_done:

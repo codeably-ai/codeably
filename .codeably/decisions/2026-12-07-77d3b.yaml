@@ -18,3 +18,7 @@ decisions:
     chose: "The preview has its own schema and login, its connection in the preview's secret scope; DB_URL, DB_SCHEMA, DB_PROVIDER reserved"
     over: "One login for both schemas; the preview's values among the PoC's variables"
     reason: "decider: claude, after review. One login per schema keeps isolation provable; reserved names stop the variables page from overwriting them."
+  - category: Architecture
+    chose: "The codeably server provisions and drops schema and login itself, from pocs.targets[].database {provider sqlserver|postgres, admin_secret holding the admin connection string}"
+    over: "A Kubernetes Job committed through GitOps with the admin secret sealed into the cluster"
+    reason: "decider: operator (2026-12-07: the server does it; the database is part of the PoC config, a secret and a connection string per database type; both types codeably itself supports). The server is in the database's network; the admin secret never leaves codeably."

@@ -17,12 +17,16 @@ decisions:
   - category: Security
     chose: "The preview is guarded by the dev server itself (signed short-lived token from codeably, then a partitioned cookie), not by the PoC sign-in proxy"
     over: "The sign-in proxy in front of the preview"
-    reason: "decider: claude, to be confirmed by the operator. A proxy cookie is third-party inside the dashboard's iframe and browsers block it; the server's sync call would meet the proxy too."
+    reason: "decider: operator (2026-12-07, after the alternatives: sign-in proxy, unguessable address, server proxy). A proxy cookie is third-party inside the dashboard's iframe and browsers block it; the server's sync call would meet the proxy too."
   - category: Scope
     chose: "No live preview for a PoC not built from the template"
     over: "A generic dev mode for any stack"
-    reason: "decider: claude, to be confirmed by the operator. The dev image only knows the template's stack."
+    reason: "decider: operator (2026-12-07: codeably does not know a foreign stack; a live preview is the template's, the restriction stands). The dev image only knows the template's stack."
   - category: Architecture
     chose: "The preview lives in its own namespace <poc namespace>-preview with its own gate column PreviewRunId"
     over: "The PoC's namespace; a keyed gate"
     reason: "decider: claude, after the second review: the template's object names are fixed (app, poc-config, poc-secrets), and the run gate is a compare-and-swap on one column."
+  - category: Operations
+    chose: "pocs.preview.max_awake bounds the previews awake or waking at once; a wake beyond it is refused naming value, reason and key"
+    over: "Only the per-person PoC limit and the cluster's own quotas"
+    reason: "decider: operator (2026-12-07). Many people chatting at once means as many dev pods; a full cluster should say so, not leave pods pending."

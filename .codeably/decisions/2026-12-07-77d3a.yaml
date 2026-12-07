@@ -21,4 +21,4 @@ decisions:
   - category: Implementation
     chose: "A changed package.json makes the dev server run npm install in /work"
     over: "Forbidding new packages; a fixed broad package set"
-    reason: "decider: claude, to be confirmed by the operator. Needs egress to the npm registry from the preview, as the PoC build already has."
+    reason: "decider: operator (2026-12-07: the chat may add packages). Needs egress to the npm registry from the preview, as the PoC build already has."

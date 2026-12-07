@@ -15,6 +15,6 @@ decisions:
     over: "The ZIP import's different-app question; scanning only the folder while the commit could change pipeline files"
     reason: "decider: claude, after review. The PoC's own conversation wrote the commit; the scan only covers the folder, so the folder is all a publish may change."
   - category: Architecture
-    chose: "parent_application lives with the publish spec and the rollout follow reads the PoC's Deployment through it"
-    over: "Adding it only for the preview"
-    reason: "decider: claude, after the second review: on a plain-manifests template a publish would wait out its rollout deadline for a missing poc-{app}."
+    chose: "Every PoC is its own Argo CD Application: the starter Install writes becomes an Application poc-{app} over a chart written beside it"
+    over: "pocs.targets[].argo.parent_application, refreshing the parent and reading the PoC's Deployment through it"
+    reason: "decider: operator (2026-12-07: an app added for the purpose must always work, from any side). The plain starter is the defect: the rollout already reads poc-{app}. One shape removes the second read path and the question whether the AppProject token sees the parent."

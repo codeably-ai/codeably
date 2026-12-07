@@ -17,7 +17,7 @@ decisions:
   - category: Scope
     chose: "A draft is a live PoC: it holds its address, counts toward the per-person limit and expires by the PoC lifetime from creation"
     over: "Uncounted drafts with no expiry"
-    reason: "decider: claude, to be confirmed by the operator. IsLive is the one definition; abandoned drafts would otherwise keep branch, schema and preview forever."
+    reason: "decider: operator (2026-12-07). IsLive is the one definition; abandoned drafts would otherwise keep branch, schema and preview forever."
   - category: Architecture
     chose: "A build sandbox of its own per PoC conversation, from the template's dev image, held while the preview is active, with PocBuildToolHost in place of DesignWorkToolHost"
     over: "Extending HeldConversations and the source-scope factory; a fresh clone and npm install per turn"
@@ -26,3 +26,7 @@ decisions:
     chose: "The sign-in question is offered only on a target with pocs.targets[].sign_in_proxy set"
     over: "Always offering sign-in"
     reason: "decider: claude. Trusting forwarded user headers is safe only behind a proxy that strips them; nothing in the target settings said so before."
+  - category: Scope
+    chose: "One person writes in a PoC's conversation at a time: a message claims it, others get 409 naming the holder and read along until the claim lapses"
+    over: "Several makers writing into one conversation, their turns queued"
+    reason: "decider: operator (2026-12-07: simpler to build; no reason yet for two people to work on one app at once). Two writers would push over each other on one branch."

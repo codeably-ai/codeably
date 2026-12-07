@@ -6,7 +6,7 @@ applies_to: "default (Application Pocs/Chat + ShapePocToolHost + PocBuild steps,
 
 requires: [2026-12-07-77d3a, 2026-12-07-77d3b, 2026-12-07-77d3c, 2026-12-07-77d3d, 2026-12-07-77d3e, 2026-12-01-9351a]
 
-upgrade_impact: "Nullable column SpecDialogSessions.PocId (three providers); new optional key pocs.targets[].sign_in_proxy (whether a proxy in front of PoCs strips and sets the user headers); routes POST /api/pocs/chat, POST /api/pocs/{pocId}/chat (pocs.write); presets poc-build and poc-draft-remove; skills release with poc-builder-master, pinned."
+upgrade_impact: "Nullable columns SpecDialogSessions.PocId, HolderId, HeldAtTicks (three providers); new optional key pocs.targets[].sign_in_proxy (whether a proxy in front of PoCs strips and sets the user headers); routes POST /api/pocs/chat, POST /api/pocs/{pocId}/chat (pocs.write); presets poc-build and poc-draft-remove; skills release with poc-builder-master, pinned."
 
 facts:
   - claim: "A design turn runs spec-dialog in process; RunKindOf and 14 non-test files branch on SpecDialogName."
@@ -32,7 +32,9 @@ scope:
   in: >
     CONVERSATION: SpecDialogSession.PocId. POST /api/pocs/chat {message?} provisions the poc- project and opens a
     conversation (no PoC yet); POST /api/pocs/{pocId}/chat opens or returns the PoC's one conversation (owner, co-makers,
-    pocs.admin). Its turns run preset poc-build = LoadCatalog, PocBuildCheckout, AgenticMaster(poc-builder-master),
+    pocs.admin). ONE AT A TIME: a message claims the conversation for its sender (SpecDialogSession.HolderId,
+    HeldAtTicks, compare-and-swap); a message from another maker while the claim is younger than pocs.preview.idle_seconds
+    is refused with 409 naming the holder; the others read along. The claim lapses with the idle time or on leave. Its turns run preset poc-build = LoadCatalog, PocBuildCheckout, AgenticMaster(poc-builder-master),
     PocBuildPublishChanges, CollectSpecDialogReply. RunKindOf classes poc-build as DesignTurn (not held to the PoC wall
     time or the PoC run gate); every SpecDialogName branch is checked and named in the decisions.
     BUILD SANDBOX (new, beside the source-scope sandboxes): IPocBuildSandboxes.GetOrCreateAsync(conversation, poc) creates
@@ -81,7 +83,7 @@ tests:
   - "ShapePocToolHostTests: drafting PoC with seeded branch; taken address and over-limit refused; second shape refused"
   - "PocBuildCheckoutTests: folder written without .git; a held sandbox reused; asleep preview woken"
   - "PocBuildPublishChangesTests: nothing changed pushes nothing; changes go through PocFolderWrite and the sync; a sync failure ends the turn normally"
-  - "PocChatEndpointsTests: 403 for a non-maker; the same conversation returned twice"
+  - "PocChatEndpointsTests: 403 for a non-maker; the same conversation returned twice; a second maker gets 409 naming the holder until the claim lapses"
   - "PocLifetimePlanTests: an expired draft queues poc-draft-remove, not the delete act"
   - "PocBuildSandboxesTests: an image outside dev-images.json refused; the sandbox reused across turns and reaped after the preview went idle"
   - "PocBuildToolHostTests: paths outside /work/poc refused; no credential in the sandbox environment"

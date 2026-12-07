@@ -330,7 +330,7 @@ public sealed class ConversationSubjectTests : IDisposable
         turnRunner
             .Setup(r => r.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()))
             .Callback((ConversationState state, TurnPoster _, CancellationToken _) => _ranOn.Add(state))
-            .ReturnsAsync(() => SpecDialogTurnResult.On(Platform, _reply, new AnswerOutcome(), _turnKind, subject: _named, workPicture: _pictured) with { RunId = _runId });
+            .ReturnsAsync(() => SpecDialogTurnResult.On(_reply, new AnswerOutcome(), _turnKind, subject: _named, workPicture: _pictured) with { RunId = _runId });
         var outcomeComposer = new SpecDialogOutcomeComposer();
         var outcomeFlowHarness = new AgentSmith.Tests.TestSupport.SpecDialogDecisionHarness(_context, null, Mock.Of<IOutcomeSink>(), messenger);
         var outcomeFlow = outcomeFlowHarness.Flow();

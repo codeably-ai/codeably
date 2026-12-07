@@ -25,16 +25,15 @@ using Moq;
 namespace AgentSmith.Tests.SpecDialog;
 
 /// <summary>
-/// A reply that proposes work is remembered whole and shown per platform: the transcript is
-/// the design master's only memory, the dashboard shows the draft in its pane instead of in
-/// the prose, and a chat thread — which has no pane — reads the reply unchanged. The REAL
+/// A reply that proposes work is remembered whole and shown without its draft: the transcript is
+/// the design master's only memory, and the dashboard shows the draft in its pane instead of in
+/// the prose. The REAL
 /// router over the REAL durable store; only the design turn is scripted, and its result is
 /// built by the same factory the turn runner uses.
 /// </summary>
 public sealed class DialogDraftSplitTests : IDisposable
 {
     private const string Dashboard = "dashboard";
-    private const string Slack = "slack";
     private const string Thread = "d-c7aea";
 
     private const string Draft = "```yaml\nspec: p9999\ngoal: \"widget goal\"\n```";
@@ -45,7 +44,6 @@ public sealed class DialogDraftSplitTests : IDisposable
     private readonly AgentSmithDbContext _context;
     private readonly SpecDialogSessionManager _sessions;
     private readonly RecordingDialogHub _hub = new();
-    private readonly Mock<IPlatformAdapter> _slack = new();
     private readonly Mock<ISpecDialogTurnRunner> _turnRunner = new();
     private readonly Mock<IDialogueTransport> _transport = new();
     private readonly List<ConversationState> _turns = [];
@@ -63,9 +61,8 @@ public sealed class DialogDraftSplitTests : IDisposable
         _sessions = new SpecDialogSessionManager(
             repository, AgentSmith.Tests.TestSupport.BoundSessionNudges.Quiet(repository), AgentSmith.Tests.Sandbox.Holds.None(), TimeProvider.System,
             NullLogger<SpecDialogSessionManager>.Instance);
-        _slack.SetupGet(adapter => adapter.Platform).Returns(Slack);
         _messenger = new SpecDialogMessenger(
-            [new DashboardAdapter(NullLogger<DashboardAdapter>.Instance, _hub), _slack.Object],
+            [new DashboardAdapter(NullLogger<DashboardAdapter>.Instance, _hub)],
             NullLogger<SpecDialogMessenger>.Instance);
         Replies((ReplyWithDraft, new AnswerOutcome()));
         _router = Router(repository);
@@ -77,16 +74,6 @@ public sealed class DialogDraftSplitTests : IDisposable
         await TurnAsync(Dashboard);
 
         DashboardTexts().Last().Should().Be("Here is the spec.\n\nApprove it when it reads right.");
-    }
-
-    [Fact]
-    public async Task Router_OnSlack_SendsTheReplyUnchanged()
-    {
-        await TurnAsync(Slack);
-
-        _slack.Verify(adapter => adapter.SendInfoAsync(
-            "C1", It.IsAny<string>(), ReplyWithDraft, Thread, It.IsAny<CancellationToken>()),
-            Times.Once, "a chat thread has no pane; the reply is where its draft is read");
     }
 
     [Fact]
@@ -171,7 +158,7 @@ public sealed class DialogDraftSplitTests : IDisposable
             {
                 _turns.Add(state);
                 var (reply, outcome) = queue.Count > 1 ? queue.Dequeue() : queue.Peek();
-                return SpecDialogTurnResult.On(state.Platform, reply, outcome);
+                return SpecDialogTurnResult.On(reply, outcome);
             });
     }
 

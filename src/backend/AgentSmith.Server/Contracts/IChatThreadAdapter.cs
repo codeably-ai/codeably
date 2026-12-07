@@ -28,5 +28,6 @@ public interface IChatThreadAdapter
     Task ClearQuestionAsync(ChatThread thread, string messageId, string questionText, string outcome, CancellationToken cancellationToken);
 }
 
-/// <summary>2026-11-11-205fh: a posted message as the platform reported it; <paramref name="At"/> is the platform's own time.</summary>
-public sealed record PostedMessage(string? Id, DateTimeOffset? At);
+/// <summary>2026-11-11-205fh: a posted message as the platform reported it. 2026-12-06-d153c: its time went with the
+/// typed-word binding that read it.</summary>
+public sealed record PostedMessage(string? Id);

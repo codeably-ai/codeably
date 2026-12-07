@@ -52,19 +52,6 @@ public sealed class DashboardActivityChannelTests
     }
 
     [Fact]
-    public void Observe_ChatPlatformSession_SetsNoObserver()
-    {
-        var observers = new AsyncLocalTurnActivityObserverAccessor();
-        var sut = new DashboardActivityChannel(
-            observers, NullLogger<DashboardActivityChannel>.Instance);
-
-        using var observing = sut.Observe(Session("slack"), new RunningDialogTurn(TimeProvider.System));
-
-        observing.Should().BeNull();
-        observers.Current.Should().BeNull();
-    }
-
-    [Fact]
     public void Observe_DashboardSession_SetsAnObserverBoundToTheDialog()
     {
         var observers = new AsyncLocalTurnActivityObserverAccessor();

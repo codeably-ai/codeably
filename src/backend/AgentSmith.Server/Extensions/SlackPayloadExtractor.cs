@@ -35,11 +35,6 @@ internal static class SlackPayloadExtractor
     internal static bool IsDirectMessage(JsonNode json) =>
         string.Equals(json["event"]?["channel_type"]?.GetValue<string>(), "im", StringComparison.Ordinal);
 
-    /// <summary>2026-11-10-ccd9 review: the event's own ts — seconds since the epoch with a microsecond fraction — as the
-    /// moment Slack took the message; null when it is missing or unreadable.</summary>
-    internal static DateTimeOffset? ExtractEventSentAt(JsonNode json) =>
-        Services.Adapters.SlackTimestamp.ToTime(json["event"]?["ts"]?.GetValue<string>());
-
     internal static (string channelId, string? questionId, string answer) ExtractInteractionFields(JsonNode json)
     {
         var channelId = json["channel"]?["id"]?.GetValue<string>() ?? string.Empty;

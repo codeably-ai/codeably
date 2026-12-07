@@ -33,7 +33,7 @@ public sealed class SlackThreadAdapter(
             blocks = questionBlocks.Build(question),
             thread_ts = SlackTimestamp.ThreadOf(thread.ChannelId, thread.ThreadId),
         }, cancellationToken));
-        return new PostedMessage(ts, SlackTimestamp.ToTime(ts)); // 2026-11-11-205fh: Slack's own clock
+        return new PostedMessage(ts);
     }
 
     public async Task ClearQuestionAsync(

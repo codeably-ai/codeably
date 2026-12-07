@@ -51,21 +51,6 @@ public sealed class SpecDialogActivityTests
             "the dialog's group is owner-checked and the run group is not; a step reaches only the first");
     }
 
-    [Fact]
-    public async Task DialogTurn_OnSlack_PushesNoActivity()
-    {
-        await using var harness = BuildHarness();
-        harness.ChatClient
-            .EnqueueToolCall("read_file", $$"""{"path": "{{Repo}}/src/Router.cs"}""")
-            .EnqueueText("Dispatch flows through the intent engine.");
-        var state = await OpenAsync(harness, "slack", "th-activity");
-
-        await RunTurnAsync(harness, state);
-
-        harness.StubSandboxFactory!.Spawned.Should().ContainSingle("the turn did open the repository");
-        _hub.Pushes.Should().BeEmpty("a chat thread is a dialog id nobody has joined");
-    }
-
     private IReadOnlyList<(string Group, string DialogId, string Kind, string? Name, string? Detail)> Activity() =>
         [.. _hub.Pushes
             .Where(p => p.Method == "SpecDialogActivity")

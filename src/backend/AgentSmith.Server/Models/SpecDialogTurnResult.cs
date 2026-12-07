@@ -1,7 +1,6 @@
 using AgentSmith.Application.Services.SpecDialog;
 using AgentSmith.Contracts.Models;
 using AgentSmith.Contracts.Providers;
-using AgentSmith.Server.Services;
 
 namespace AgentSmith.Server.Models;
 
@@ -13,9 +12,8 @@ namespace AgentSmith.Server.Models;
 /// The reply comes in two renderings because it has two readers. <paramref name="Reply"/> is
 /// what the transcript keeps: the design master's only memory of the conversation, which an
 /// edit note re-runs the turn over, so its draft must stay in it. <paramref name="Shown"/> is
-/// what the person reads. On the dashboard the draft is shown by the proposal pane and is left
-/// out of the prose; Slack and Teams have no pane, and their confirmation names a spec by id
-/// and goal only, so there the reply is the one place its steps and done-list are read.
+/// what the person reads: the draft is shown by the proposal pane and is left out of the prose
+/// (2026-12-06-d153c: the chat sessions that had no pane are gone).
 /// </para>
 /// <para>
 /// 2026-09-17-042ec: <paramref name="Kind"/> is what the router records on the kept turn. It
@@ -44,12 +42,10 @@ public sealed record SpecDialogTurnResult(
     public string? RunId { get; init; }
 
     public static SpecDialogTurnResult On(
-        string platform, string reply, OutcomeProposal outcome, SpecDialogTurnKind? kind = null, bool stewarded = false,
+        string reply, OutcomeProposal outcome, SpecDialogTurnKind? kind = null, bool stewarded = false,
         string? subject = null, ForwardedThreadCapture? thread = null, WorkPicture? workPicture = null) =>
         new(reply, outcome,
-            !stewarded && string.Equals(platform, DispatcherDefaults.PlatformDashboard, StringComparison.OrdinalIgnoreCase)
-                ? SpecDialogDraftBlocks.Strip(reply)
-                : reply,
+            stewarded ? reply : SpecDialogDraftBlocks.Strip(reply),
             kind ?? KindOf(outcome), stewarded, subject, thread, workPicture);
 
     public static SpecDialogTurnKind KindOf(OutcomeProposal outcome) => outcome switch

@@ -30,15 +30,10 @@ public sealed class SpecDialogProposalClaim(IUnitOfWork unitOfWork)
 
     internal IQueryable<SpecDialogProposal> Rows(string sessionId) => _rows.Of(sessionId);
 
-    /// <summary>The awaiting proposal's id (null when none awaits) and the card last posted to a chat thread.</summary>
-    public async Task<(string? AwaitingId, string? PostedId, DateTimeOffset? PostedAt)> ReadAsync(
-        string platform, string threadId, CancellationToken ct)
-    {
-        var row = await Open(platform, threadId).OrderByDescending(s => s.Id)
-            .Select(s => new { s.SessionId, s.PostedProposalId, s.PostedAt }).FirstOrDefaultAsync(ct);
-        return row is null ? (null, null, null) : (await _proposals.AwaitingAsync(row.SessionId, ct) is { } awaiting ? awaiting.Id : null,
-            row.PostedProposalId, row.PostedAt);
-    }
+    /// <summary>The awaiting proposal's id; null when none awaits or no session is open.</summary>
+    public async Task<string?> AwaitingIdAsync(string platform, string threadId, CancellationToken ct) =>
+        await NewestAsync(platform, threadId, ct) is { } session && await _proposals.AwaitingAsync(session, ct) is { } awaiting
+            ? awaiting.Id : null;
 
     /// <summary>The awaiting proposal under a fresh id, on a row of no run.</summary>
     public Task<(string Id, string? Replaced)> SetAwaitingAsync(
@@ -80,13 +75,4 @@ public sealed class SpecDialogProposalClaim(IUnitOfWork unitOfWork)
     /// <summary>Supersedes whatever proposal is awaiting and returns its id, or null when none was.</summary>
     public async Task<string?> SupersedeAsync(string platform, string threadId, CancellationToken ct) =>
         await NewestAsync(platform, threadId, ct) is { } session ? await _rows.SupersedeAwaitingAsync(session, null, ct) : null;
-
-    /// <summary>The awaiting proposal a chat thread was shown, written once its post succeeded, with the platform's time
-    /// (null where it gives none); 2026-11-11-205fh: a failed post writes no id, so the thread binds no card.</summary>
-    public async Task<int> SetPostedAsync(string platform, string threadId, string? id, DateTimeOffset? at, CancellationToken ct)
-    {
-        if (await NewestAsync(platform, threadId, ct) is not { } session) return 0;
-        return await unitOfWork.Set<SpecDialogSession>().Where(s => s.SessionId == session).ExecuteUpdateAsync(s => s
-            .SetProperty(r => r.PostedProposalId, id).SetProperty(r => r.PostedAt, at), ct);
-    }
 }

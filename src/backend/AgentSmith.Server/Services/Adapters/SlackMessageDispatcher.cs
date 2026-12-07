@@ -21,7 +21,6 @@ public sealed class SlackMessageDispatcher(
     SecurityReviewIntentHandler securityHandler,
     HelpHandler helpHandler,
     ClarificationStateManager clarificationState,
-    SpecDialogRouter specDialogRouter,
     ChatRunAnswerRouter runAnswers,
     PlatformAdapters adapters,
     ILogger<SlackMessageDispatcher> logger,
@@ -31,7 +30,6 @@ public sealed class SlackMessageDispatcher(
     public async Task DispatchAsync(
         string text, string userId, string channelId, CancellationToken cancellationToken, string? threadId = null,
         string platform = DispatcherDefaults.PlatformSlack,
-        DateTimeOffset? sentAt = null, // 2026-11-10-ccd9 review: the platform's own time, what a typed decision binds by
         bool isDirectMessage = false, // 2026-12-06-d153a: Slack channel_type im, Teams conversationType personal
         string? userName = null)
     {
@@ -45,9 +43,6 @@ public sealed class SlackMessageDispatcher(
                 return;
             var message = new ChatThreadMessage(platform, channelId, threadId, userId, text, isDirectMessage, userName);
             if (window is not null && await window.TryMessageAsync(message, cancellationToken)) return; // 2026-12-06-d153b
-            // Spec-dialog branch (p0315a); 042eg: no permission. No chat session opens since d153b; d153c removes it.
-            if (await specDialogRouter.TryRouteAsync(text, userId, channelId, threadId, platform, false, cancellationToken, sentAt: sentAt))
-                return;
             var intent = await intentEngine.ParseAsync(text, userId, channelId, platform, cancellationToken);
             await RouteAsync(intent with { ThreadId = threadId }, channelId, platform, cancellationToken);
         }

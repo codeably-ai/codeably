@@ -52,18 +52,10 @@ public sealed class SpecDialogOutcomeComposer
     public ComposedReply ComposeRejected() => new(_ =>
         "Rejected — nothing was filed. Keep discussing; I will re-propose when the shape changes.");
 
-    /// <summary>2026-11-10-ccd9: a newer proposal took the place of the one awaiting a decision.</summary>
-    public ComposedReply ComposeSuperseded() => new(_ =>
-        "The earlier proposal is replaced by the one below; it can no longer be approved.");
-
     /// <summary>2026-11-10-ccd9: a decision on a card that is no longer the one awaiting.</summary>
     public ComposedReply ComposeReplaced(bool another) => new(m => another
         ? "That proposal was replaced; the current proposal is " + m.Wording("posted below.", "below.")
         : "That proposal is no longer open; nothing was filed.");
-
-    /// <summary>2026-11-11-205fh: a typed decision on a thread whose card post failed — the card follows.</summary>
-    public ComposedReply ComposeUnshown() => new(m =>
-        "This thread was never shown the current proposal, so nothing was decided; it is " + m.Wording("posted below.", "below."));
 
     public ComposedReply ComposeFiled(OutcomeProposal proposal, FilingReport report) =>
         new(m => $"Filed {Summarize(proposal)}:\n{FormatTickets(report.Filed, m)}{FormatNotes(report.Notes)}");

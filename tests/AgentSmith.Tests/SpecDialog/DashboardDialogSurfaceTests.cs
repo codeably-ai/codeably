@@ -63,11 +63,11 @@ public sealed class DashboardDialogSurfaceTests : IDisposable
     {
         var composer = new SpecDialogReplyComposer();
 
-        var opened = composer.ComposeOpened(State()).In(SpecDialogMarkup.CommonMark);
+        var line = composer.ComposeAlreadyOpen(State()).In(SpecDialogMarkup.CommonMark);
         var question = composer.ComposeQuestion("Which repository holds the ledger?")
             .In(SpecDialogMarkup.CommonMark);
 
-        opened.Should().Contain("**sample**", "a browser reads double asterisks as bold");
+        line.Should().Contain("**sample**", "a browser reads double asterisks as bold");
         question.Should().NotContain(":question:",
             "a shortcode nobody expands is the text of another channel showing through");
         // 2026-09-17-042ek: the dialect still binds the italics; the sentence inside them is
@@ -80,10 +80,10 @@ public sealed class DashboardDialogSurfaceTests : IDisposable
     {
         var composer = new SpecDialogReplyComposer();
 
-        var opened = composer.ComposeOpened(State()).In(SpecDialogMarkup.ChatMrkdwn);
+        var line = composer.ComposeAlreadyOpen(State()).In(SpecDialogMarkup.ChatMrkdwn);
         var question = composer.ComposeQuestion("Which repository?").In(SpecDialogMarkup.ChatMrkdwn);
 
-        opened.Should().Contain("*sample*").And.NotContain("**sample**");
+        line.Should().Contain("*sample*").And.NotContain("**sample**");
         question.Should().StartWith(":question:");
     }
 
@@ -103,7 +103,7 @@ public sealed class DashboardDialogSurfaceTests : IDisposable
     [Fact]
     public async Task Messenger_AComposedLine_IsBoundToTheChannelItIsGoingTo()
     {
-        var composed = new SpecDialogReplyComposer().ComposeOpened(State());
+        var composed = new SpecDialogReplyComposer().ComposeAlreadyOpen(State());
 
         await Messenger().SendAsync(Platform, Dialog, Dialog, composed, CancellationToken.None);
 

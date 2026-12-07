@@ -52,7 +52,7 @@ internal sealed class TicketMessageRig : IDisposable
         var commands = new SpecDialogCommandHandler(Harness.Sessions,
             new SpecDialogScopeResolver(Mock.Of<IConfigurationLoader>()), new SpecDialogReplyComposer(), Harness.Messenger);
         Runner.Setup(r => r.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(SpecDialogTurnResult.On(Platform, "the turn's reply", new AnswerOutcome()));
+            .ReturnsAsync(SpecDialogTurnResult.On("the turn's reply", new AnswerOutcome()));
         Router = Harness.Router(commands, Runner.Object, new SpecDialogTurnGate(TimeProvider.System), admission,
             SilentTurnKeeper.Over(repository, Harness.Sessions, _context), runs: divert);
         Port = new TicketConversationMessages(new ServiceCollection()

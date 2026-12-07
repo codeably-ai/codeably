@@ -83,8 +83,8 @@ public sealed class TicketStewardPromptTests
     {
         const string reply = "It ran:\n\n```yaml\nspec: p9001\n```";
 
-        SpecDialogTurnResult.On("dashboard", reply, new AnswerOutcome(), stewarded: true).Shown.Should().Be(reply);
-        SpecDialogTurnResult.On("dashboard", reply, new AnswerOutcome()).Shown.Should().NotContain("```yaml",
+        SpecDialogTurnResult.On(reply, new AnswerOutcome(), stewarded: true).Shown.Should().Be(reply);
+        SpecDialogTurnResult.On(reply, new AnswerOutcome()).Shown.Should().NotContain("```yaml",
             "the design partner's draft is shown by the proposal pane");
     }
 }

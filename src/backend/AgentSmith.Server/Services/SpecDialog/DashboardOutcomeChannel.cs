@@ -12,10 +12,6 @@ namespace AgentSmith.Server.Services.SpecDialog;
 /// conversation — what WOULD be filed while the person is still deciding, and what WAS
 /// filed once they approved.
 /// <para>
-/// The dashboard platform only. A Slack or Teams session reads its outcome in the thread
-/// it was proposed in, and its thread id is a dialog id nobody has joined.
-/// </para>
-/// <para>
 /// The hub context is OPTIONAL for the reason DashboardAdapter's is: the dashboard API is
 /// env-gated while the spec-dialog services are composed unconditionally, and a push that
 /// finds no hub says so rather than throwing inside a design turn.
@@ -37,7 +33,6 @@ public sealed class DashboardOutcomeChannel(
         ConversationState state, OutcomeProposal proposal, CancellationToken cancellationToken, string proposalId)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!DialogTarget.IsDashboard(state)) return;
         var dialogId = DialogTarget.Of(state);
         var push = composer.Compose(dialogId, proposal, DateTimeOffset.UtcNow);
         if (push is null) return;
@@ -54,7 +49,6 @@ public sealed class DashboardOutcomeChannel(
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(report);
-        if (!DialogTarget.IsDashboard(state)) return Task.CompletedTask;
         var dialogId = DialogTarget.Of(state);
         return PushAsync(
             FiledMethod, dialogId,

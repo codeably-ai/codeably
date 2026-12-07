@@ -129,7 +129,7 @@ public sealed class SpecDialogTests
         JobId = "sess-harness",
         ChannelId = "C-harness",
         UserId = "U-harness",
-        Platform = "slack",
+        Platform = AgentSmith.Server.Services.DispatcherDefaults.PlatformDashboard,
         Project = Project,
         TicketId = string.Empty,
         StartedAt = DateTimeOffset.UtcNow,

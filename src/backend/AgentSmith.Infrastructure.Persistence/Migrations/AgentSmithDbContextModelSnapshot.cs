@@ -3550,13 +3550,6 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                         .HasMaxLength(191)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("PostedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("PostedProposalId")
-                        .HasMaxLength(64)
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Project")
                         .IsRequired()
                         .HasMaxLength(191)

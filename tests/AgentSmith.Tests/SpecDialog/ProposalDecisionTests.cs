@@ -21,7 +21,7 @@ namespace AgentSmith.Tests.SpecDialog;
 /// </summary>
 public sealed class ProposalDecisionTests : IDisposable
 {
-    private const string Platform = "slack";
+    private const string Platform = DispatcherDefaults.PlatformDashboard;
     private const string Thread = "th-ccd9";
 
     private readonly SqliteConnection _connection;
@@ -239,73 +239,6 @@ public sealed class ProposalDecisionTests : IDisposable
     }
 
     [Fact]
-    public async Task SlackTypedApprove_BindsToPostedProposalIdOnlyAfterPostedAt()
-    {
-        var (state, id) = await ProposedAsync();
-        await Harness().Proposals.PostedAsync(state, id, DateTimeOffset.UtcNow.AddMinutes(-1), default);
-        var current = (await Harness().Sessions.GetOpenByThreadAsync(Platform, Thread, default))!;
-
-        (await Harness().Decisions().DecideAsync(current, SpecDialogDecision.Approved, null, false, default)).Should().Be(SpecDialogDecided.Decided);
-
-        Filed().Should().Be(1, "a typed word in the thread names the card that thread was last shown");
-    }
-
-    [Fact]
-    public async Task TypedWord_CardNotLatestEntry_IsAnOrdinaryMessage()
-    {
-        var (state, id) = await ProposedAsync();
-        await Harness().Proposals.PostedAsync(state, id, DateTimeOffset.UtcNow.AddMinutes(-1), default);
-        await Harness().Sessions.AppendTurnAsync(Platform, Thread, TranscriptRole.Assistant, "Because the store is shared.",
-            SpecDialogTurnKind.Answer, null, default);
-        var current = (await Harness().Sessions.GetOpenByThreadAsync(Platform, Thread, default))!;
-
-        (await Harness().Decisions().DecideAsync(current, SpecDialogDecision.Approved, null, false, default)).Should().Be(
-            SpecDialogDecided.No, "after a later agent reply a typed 'yes' answers that reply, not the card");
-        Filed().Should().Be(0);
-    }
-
-    [Fact]
-    public async Task SlackPostFails_PostedProposalIdUnchanged()
-    {
-        var (_, _) = await ProposedAsync();
-
-        (await RowAsync()).PostedProposalId.Should().BeNull("no thread adapter took the card, so nothing was posted");
-    }
-
-    // M3: a typed word binds by the platform's own time — one Slack took before the card was posted names nothing.
-    [Fact]
-    public async Task SlackTypedApprove_SentBeforePostedAt_IsAnOrdinaryMessage()
-    {
-        var (state, id) = await ProposedAsync();
-        var postedAt = DateTimeOffset.UtcNow.AddMinutes(-1);
-        await Harness().Proposals.PostedAsync(state, id, postedAt, default);
-        var current = (await Harness().Sessions.GetOpenByThreadAsync(Platform, Thread, default))!;
-        var decisions = Harness().Decisions();
-
-        (await decisions.DecideAsync(current, SpecDialogDecision.Approved, null, false, default, postedAt.AddSeconds(-2)))
-            .Should().Be(SpecDialogDecided.No, "the word was written before the card reached the thread");
-        (await decisions.DecideAsync(current, SpecDialogDecision.Approved, null, false, default, postedAt.AddSeconds(2)))
-            .Should().Be(SpecDialogDecided.Decided);
-        Filed().Should().Be(1);
-    }
-
-    // L6: a proposal that asks the person something is decided by its buttons; a bare typed word is a message.
-    [Fact]
-    public async Task TypedWord_ProposalWithOpenQuestions_IsAnOrdinaryMessage()
-    {
-        var state = await Harness().OpenAsync(Platform, Thread);
-        await Harness().Flow().HandleAsync(state, Spec("p1") with { Questions = [new OpenQuestion("Which store?", "Redis", ["p1"])] }, default);
-        var id = (await Harness().Outcomes.ReadAsync(Platform, Thread, default)).ProposalId!;
-        await Harness().Proposals.PostedAsync(state, id, DateTimeOffset.UtcNow.AddMinutes(-1), default);
-        var current = (await Harness().Sessions.GetOpenByThreadAsync(Platform, Thread, default))!;
-
-        (await Harness().Decisions().DecideAsync(current, SpecDialogDecision.Approved, null, false, default))
-            .Should().Be(SpecDialogDecided.No);
-        (await Harness().Decisions().DecideAsync(current, SpecDialogDecision.Approved, id, false, default))
-            .Should().Be(SpecDialogDecided.Decided, "the button names the card and decides it");
-    }
-
-    [Fact]
     public async Task Reject_SingleCompareAndSet_FailsTheCallerOnError()
     {
         var (state, id) = await ProposedAsync();
@@ -341,15 +274,17 @@ public sealed class ProposalDecisionTests : IDisposable
     }
 
     [Fact]
-    public async Task SlackMismatchNotice_RepostsTheAwaitingCard()
+    public async Task MismatchNotice_PushesTheAwaitingCardAgain()
     {
-        var posted = new List<string>();
-        var slack = new Mock<IChatThreadAdapter>();
-        slack.SetupGet(a => a.Platform).Returns(Platform);
-        slack.Setup(a => a.PostQuestionAsync(It.IsAny<ChatThread>(), It.IsAny<AgentSmith.Contracts.Dialogue.DialogQuestion>(), It.IsAny<CancellationToken>()))
-            .Callback((ChatThread _, AgentSmith.Contracts.Dialogue.DialogQuestion q, CancellationToken _) => posted.Add(q.QuestionId))
-            .ReturnsAsync(new PostedMessage("ts-1", DateTimeOffset.UtcNow)); // 205fh: Slack's own time
-        var harness = new SpecDialogDecisionHarness(_context, sink: _sink.Object, threads: [slack.Object]);
+        var pushed = new List<string>();
+        var page = new Mock<IPlatformAdapter>();
+        page.SetupGet(a => a.Platform).Returns(Platform);
+        page.Setup(a => a.AskTypedQuestionAsync(It.IsAny<string>(), It.IsAny<AgentSmith.Contracts.Dialogue.DialogQuestion>(),
+                It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Callback((string _, AgentSmith.Contracts.Dialogue.DialogQuestion q, string? _, CancellationToken _) => pushed.Add(q.QuestionId))
+            .ReturnsAsync((AgentSmith.Contracts.Dialogue.DialogAnswer?)null);
+        var harness = new SpecDialogDecisionHarness(_context, sink: _sink.Object, messenger: new SpecDialogMessenger(
+            [page.Object], Microsoft.Extensions.Logging.Abstractions.NullLogger<SpecDialogMessenger>.Instance));
         var state = await harness.OpenAsync(Platform, Thread);
         await harness.Flow().HandleAsync(state, Spec("p1"), default);
         var older = (await harness.Outcomes.ReadAsync(Platform, Thread, default)).ProposalId!;
@@ -358,8 +293,7 @@ public sealed class ProposalDecisionTests : IDisposable
 
         (await harness.Decisions().DecideAsync(state, SpecDialogDecision.Approved, older, false, default)).Should().Be(SpecDialogDecided.Replaced);
 
-        posted.Should().Equal(older, current, current);
-        (await RowAsync()).PostedProposalId.Should().Be(current, "a typed word in the thread now names the card it was shown again");
+        pushed.Should().Equal(older, current, current);
         Filed().Should().Be(0);
     }
 
@@ -376,9 +310,6 @@ public sealed class ProposalDecisionTests : IDisposable
     }
 
     private int Filed() => _sink.Invocations.Count(i => i.Method.Name == nameof(IOutcomeSink.AcceptAsync));
-
-    private async Task<SpecDialogSession> RowAsync() =>
-        await Context().Set<SpecDialogSession>().SingleAsync(s => s.ThreadId == Thread && s.IsOpen);
 
     private async Task<IReadOnlyList<TranscriptTurn>> TranscriptAsync() =>
         (await Harness().Sessions.GetOpenByThreadAsync(Platform, Thread, default))!.Transcript;

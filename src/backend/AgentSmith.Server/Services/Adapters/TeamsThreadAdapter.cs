@@ -23,11 +23,10 @@ public sealed class TeamsThreadAdapter(
     public Task PostAsync(ChatThread thread, string text, CancellationToken cancellationToken) =>
         SendAsync(thread, new JsonObject { ["type"] = "message", ["text"] = text }, cancellationToken);
 
-    // 2026-11-11-205fh: the Bot Framework answers a send with an id and no time, so a Teams card binds no typed word.
     public async Task<PostedMessage> PostQuestionAsync(ChatThread thread, DialogQuestion question, CancellationToken cancellationToken) =>
         new(await SendAsync(thread,
             TeamsApiClient.WrapCardInActivity(cards.BuildQuestionCard(question), $"Question: {question.Text}"),
-            cancellationToken), null);
+            cancellationToken));
 
     public async Task ClearQuestionAsync(
         ChatThread thread, string messageId, string questionText, string outcome, CancellationToken cancellationToken)

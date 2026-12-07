@@ -43,7 +43,6 @@ public sealed class FiledWorkPermissionTests : IDisposable
     private readonly SpecDialogSessionManager _sessions;
     private readonly SpecDialogRouter _router;
     private readonly Mock<IOutcomeSink> _sink = new();
-    private readonly TestSupport.ChatRunHarness _chat = new();
     private readonly Mock<ISpecDialogTurnRunner> _turnRunner = new();
     private readonly SpecDialogTurnGate _turnGate = new(TimeProvider.System);
     private readonly SpecDialogPendingQuestions _pending = new(new SpecDialogTurnGate(TimeProvider.System));
@@ -112,41 +111,17 @@ public sealed class FiledWorkPermissionTests : IDisposable
     }
 
     /// <summary>
-    /// Slack and Teams reach the router through one call, and it passes false: a chat message
-    /// carries no permission this process can check, so approving there files the work and leaves
-    /// the ticket exactly where the tracker created it.
-    /// </summary>
-    [Fact]
-    public async Task ChatDispatch_NeverMovesATicket()
-    {
-        var dispatcher = new SlackMessageDispatcher(
-            null!, null!, null!, null!, null!, null!, null!, null!, _router,
-            _chat.Get<AgentSmith.Server.Services.ChatRuns.ChatRunAnswerRouter>(), null!,
-            NullLogger<SlackMessageDispatcher>.Instance, Mock.Of<AgentSmith.Server.Contracts.IChatLinkOffer>());
-
-        await dispatcher.DispatchAsync("/spec", "U1", "C1", CancellationToken.None, "th-1", "slack");
-        await dispatcher.DispatchAsync("draft it", "U1", "C1", CancellationToken.None, "th-1", "slack");
-        // 2026-11-10-ccd9: a chat click routes as the clicker's message with the card's id, and carries false.
-        await _router.TryRouteAsync("approve", "U1", "C1", "th-1", "slack", false, CancellationToken.None,
-            proposalId: await IdAsync("slack", "th-1"));
-
-        _sink.Verify(s => s.AcceptAsync(
-            It.IsAny<ConversationState>(), It.IsAny<OutcomeProposal>(), false,
-            It.IsAny<CancellationToken>(), It.IsAny<string?>()), Times.Once);
-    }
-
-    /// <summary>
     /// 2026-11-10-ccd9: nothing waits any more, so the approving message IS the decision, and the right it carries
     /// is the one that moves the ticket — the DECIDER's, sampled when they approve, not the proposing turn's.
     /// </summary>
     [Fact]
     public async Task Approval_TheDecidersPermission_ReachesTheFiler()
     {
-        await _router.TryRouteAsync("/spec", "U1", "C1", "th-2", "slack", false, CancellationToken.None);
-        await _router.TryRouteAsync("draft it", "U1", "C1", "th-2", "slack", false, CancellationToken.None);
+        await _router.TryRouteAsync("/spec", "U1", "C1", "th-2", Dashboard, false, CancellationToken.None);
+        await _router.TryRouteAsync("draft it", "U1", "C1", "th-2", Dashboard, false, CancellationToken.None);
 
-        var handled = await _router.TryRouteAsync("approve", "U1", "C1", "th-2", "slack", true, CancellationToken.None,
-            proposalId: await IdAsync("slack", "th-2"));
+        var handled = await _router.TryRouteAsync("approve", "U1", "C1", "th-2", Dashboard, true, CancellationToken.None,
+            proposalId: await IdAsync(Dashboard, "th-2"));
 
         handled.Should().BeTrue();
         _turnRunner.Verify(r => r.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()),
@@ -210,7 +185,7 @@ public sealed class FiledWorkPermissionTests : IDisposable
         turnRunner
             .Setup(r => r.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ConversationState state, TurnPoster ___, CancellationToken _) =>
-                SpecDialogTurnResult.On(state.Platform, "drafted", new SpecOutcome(
+                SpecDialogTurnResult.On("drafted", new SpecOutcome(
                     new SpecDraft("p9000a", "a slice",
                         "spec: p9000a\ngoal: \"a slice\"\ndone:\n  - \"done\"", [])
                     { Done = ["done"] })));
@@ -237,7 +212,6 @@ public sealed class FiledWorkPermissionTests : IDisposable
 
     public void Dispose()
     {
-        _chat.Dispose();
         _context.Dispose();
         _connection.Dispose();
     }

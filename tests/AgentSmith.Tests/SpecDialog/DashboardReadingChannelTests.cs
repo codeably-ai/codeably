@@ -37,22 +37,6 @@ public sealed class DashboardReadingChannelTests
         await act.Should().NotThrowAsync("only the caller's own cancellation may end the read");
     }
 
-    [Fact]
-    public void Observe_ChatPlatformSession_SetsNoObserver()
-    {
-        var observers = new AsyncLocalSourceScopeObserverAccessor();
-        var sut = new DashboardReadingChannel(observers, NullLogger<DashboardReadingChannel>.Instance);
-
-        using var observing = sut.Observe(new ConversationState
-        {
-            JobId = "s-1", ChannelId = "C-1", UserId = "U-1", Platform = "slack",
-            Project = "p", TicketId = string.Empty, StartedAt = DateTimeOffset.UtcNow,
-        });
-
-        observing.Should().BeNull();
-        observers.Current.Should().BeNull();
-    }
-
     private static DashboardReadingChannel Channel(Exception thrown)
     {
         var hub = new Mock<IHubContext<JobsHub>>();

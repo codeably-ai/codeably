@@ -55,7 +55,7 @@ public sealed class ChatRunInteractionTests : IDisposable
         var value = JsonNode.Parse("""{"questionId":"q-6","answer":"approve","comment":"ship it"}""")!;
 
         await new TeamsInteractionHandler(
-                _chat.Get<ChatRunAnswerRouter>(), null!, null!, TeamsAdapter(), NoDialog(),
+                _chat.Get<ChatRunAnswerRouter>(), null!, null!, TeamsAdapter(),
                 NullLogger<TeamsInteractionHandler>.Instance)
             .HandleAsync("19:conv", "A2", value, default);
 
@@ -80,10 +80,7 @@ public sealed class ChatRunInteractionTests : IDisposable
                 NullLogger<SlackApiClient>.Instance),
             new SlackTypedQuestionBlockBuilder(), new SlackMessageBlockBuilder(),
             NullLogger<SlackAdapter>.Instance),
-        NoDialog(), NullLogger<SlackInteractionHandler>.Instance);
-
-    private SpecDialogChatClick NoDialog() =>
-        SpecDialogButtons.Over(_chat.Connection);
+        NullLogger<SlackInteractionHandler>.Instance);
 
     private static TeamsAdapter TeamsAdapter() => new(
         null!, new TeamsTypedQuestionTracker(), null!, NullLogger<TeamsAdapter>.Instance);

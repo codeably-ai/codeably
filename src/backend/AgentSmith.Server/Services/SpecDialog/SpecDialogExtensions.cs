@@ -48,7 +48,7 @@ internal static class SpecDialogExtensions
         // tracker (renderer + filer), replacing the session-store default.
         services.AddTransient<SpecDialogOutcomeComposer>();
         // 2026-11-10-ccd9: no wait — the awaiting proposal lives on the row and a decision names it by id.
-        services.AddScoped<SpecDialogProposalState>().AddScoped<SpecDialogDecisionPath>().AddScoped<SpecDialogChatClick>()
+        services.AddScoped<SpecDialogProposalState>().AddScoped<SpecDialogDecisionPath>()
             .AddScoped<SpecDialogDecisionOutcome>() // 2026-11-11-205fe
             .AddScoped<SpecDialogChatCard>().AddScoped<SpecDialogNotices>();
         // 2026-11-17-5701b: filing is the 'file' pipeline — its steps and the services the remaining server acts share

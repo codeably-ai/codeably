@@ -30,29 +30,6 @@ public sealed class SpecDialogDashboardWordingTests
     private readonly SpecDialogOutcomeComposer _outcomes = new();
 
     [Fact]
-    public void SpecDialogReply_Opened_OnTheDashboard_NamesNoCommandOrThread()
-    {
-        var opened = _replies.ComposeOpened(State()).In(SpecDialogMarkup.CommonMark);
-
-        opened.Should().NotContain(Command).And.NotContain(Thread);
-        opened.Should().Contain("New conversation",
-            "the page's own affordance replaces the command it cannot type");
-        opened.Should().Contain("**sample**", "the dialect is still the browser's");
-    }
-
-    [Fact]
-    public void SpecDialogReply_Opened_OnSlack_IsUnchanged()
-    {
-        var opened = _replies.ComposeOpened(State()).In(SpecDialogMarkup.ChatMrkdwn);
-
-        opened.Should().Be(
-            "Spec dialog `s-1` opened — scope *sample* (repo-a). Describe what you want to "
-            + "build; a new thread starts a separate spec dialog.",
-            "2026-09-22-2a86: the fork is gone, so the sentence offers a thread rather than a "
-            + "command the parser no longer reads");
-    }
-
-    [Fact]
     public void SpecDialogReply_ChoiceRequired_OnTheDashboard_NamesNoCommand()
     {
         var choice = _replies.ComposeChoiceRequired(["alpha", "beta"]);
@@ -163,7 +140,6 @@ public sealed class SpecDialogDashboardWordingTests
     /// </summary>
     private IEnumerable<(string Name, ComposedReply Reply)> PageReachable() =>
     [
-        ("opened", _replies.ComposeOpened(State())),
         ("already open", _replies.ComposeAlreadyOpen(State())),
         ("choice required", _replies.ComposeChoiceRequired(["alpha", "beta"])),
         ("unknown project", _replies.ComposeUnknownProject("gamma", ["alpha"])),
@@ -172,7 +148,6 @@ public sealed class SpecDialogDashboardWordingTests
         ("question", _replies.ComposeQuestion("Which repository holds the ledger?")),
         ("confirmation", _outcomes.ComposeConfirmation(Epic())),
         ("rejected", _outcomes.ComposeRejected()),
-        ("superseded", _outcomes.ComposeSuperseded()),
         ("replaced", _outcomes.ComposeReplaced(another: true)),
         ("no longer open", _outcomes.ComposeReplaced(another: false)),
         ("filed", _outcomes.ComposeFiled(Epic(), new FilingReport([new FiledTicket("T-1", "t")], null))),

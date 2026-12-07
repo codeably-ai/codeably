@@ -47,18 +47,11 @@ public sealed class SpecDialogDraftBlocksTests
     [Fact]
     public void On_TheDashboard_ShowsTheReplyWithoutItsDraftAndKeepsItWhole()
     {
-        var result = SpecDialogTurnResult.On("dashboard", "Here.\n" + SpecDraft, new AnswerOutcome());
+        var result = SpecDialogTurnResult.On("Here.\n" + SpecDraft, new AnswerOutcome());
 
         result.Shown.Should().Be("Here.");
         result.Reply.Should().Be("Here.\n" + SpecDraft);
     }
-
-    [Theory]
-    [InlineData("slack")]
-    [InlineData("teams")]
-    public void On_AChatPlatform_ShowsTheReplyUnchanged(string platform) =>
-        SpecDialogTurnResult.On(platform, "Here.\n" + SpecDraft, new AnswerOutcome())
-            .Shown.Should().Be("Here.\n" + SpecDraft);
 
     [Fact]
     public void SpecDialogDraftBlocks_HasUnclosedOutcome_FalseForAClosedBlockAndForAFenceQuotedInADocument()

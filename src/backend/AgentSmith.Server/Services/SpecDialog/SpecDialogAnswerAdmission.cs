@@ -44,11 +44,11 @@ public sealed class SpecDialogAnswerAdmission(
         var asked = pendingQuestions.TryPeek(open.JobId, out var peeked) ? peeked : null;
         var decision = asked is null ? SpecDialogAnswerWords.DecisionIn(text) : SpecDialogAnswerWords.DecisionOn(asked.Question, text);
         var named = decision is null || asked is not null ? null // an answer to a live question names no proposal
-            : proposalId ?? (proposals is null ? null : (await proposals.ReadAsync(open, ct)).AwaitingId);
+            : proposalId ?? (proposals is null ? null : await proposals.AwaitingIdAsync(open, ct));
         var state = await sessions.AppendTurnAsync(
             platform, threadId, TranscriptRole.User, text, null, decision, ct, author, decisionProposalId: named, origin: origin);
         if (state is null) return null;
-        if (mirror is not null && platform == DispatcherDefaults.PlatformDashboard)
+        if (mirror is not null)
             await mirror.UserTurnAsync(threadId, author, origin, text, ct); // never throws
         if (edits is not null) await edits.AnsweredAsync(state.Project, state.Tracker, state.TicketKey, ct); // never throws
         if (asked is null) return new(state, Answered: false, decision);

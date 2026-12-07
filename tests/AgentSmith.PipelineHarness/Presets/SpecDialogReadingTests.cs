@@ -62,21 +62,6 @@ public sealed class SpecDialogReadingTests
             ($"spec-dialog:{Dialog}", Dialog, $"{TemplateRepo}@v1.4.0", "ready"));
     }
 
-    [Fact]
-    public async Task DialogTurn_OnSlack_PushesNothing()
-    {
-        await using var harness = BuildHarness();
-        harness.ChatClient
-            .EnqueueToolCall("read_file", $$"""{"path": "{{Repo}}/src/Router.cs"}""")
-            .EnqueueText("Dispatch flows through the intent engine.");
-        var state = await OpenAsync(harness, "slack", PlainProject, "th-reading");
-
-        await RunTurnAsync(harness, state);
-
-        harness.StubSandboxFactory!.Spawned.Should().ContainSingle("the turn did open the repository");
-        _hub.Pushes.Should().BeEmpty("a chat thread is a dialog id nobody has joined");
-    }
-
     private IReadOnlyList<(string Group, string DialogId, string Repo, string State)> Readings() =>
         [.. _hub.Pushes
             .Where(p => p.Method == "SpecDialogReading")

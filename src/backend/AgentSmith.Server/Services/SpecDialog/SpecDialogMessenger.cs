@@ -31,7 +31,7 @@ public sealed class SpecDialogMessenger(
     {
         ArgumentNullException.ThrowIfNull(reply);
         await DeliverAsync(platform, channelId, threadId, reply.In(SpecDialogMarkup.For(platform)), cancellationToken);
-        await MirrorAsync(platform, channelId, threadId, reply.In(SpecDialogMarkup.ChatMrkdwn), cancellationToken);
+        await MirrorAsync(channelId, threadId, reply.In(SpecDialogMarkup.ChatMrkdwn), cancellationToken);
     }
 
     public async Task SendAsync(
@@ -39,13 +39,12 @@ public sealed class SpecDialogMessenger(
         CancellationToken cancellationToken)
     {
         await DeliverAsync(platform, channelId, threadId, text, cancellationToken);
-        await MirrorAsync(platform, channelId, threadId, text, cancellationToken);
+        await MirrorAsync(channelId, threadId, text, cancellationToken);
     }
 
     // The dialog id is the thread; a session with none is addressed by its channel (DialogTarget's rule).
-    private Task MirrorAsync(string platform, string channelId, string threadId, string text, CancellationToken ct) =>
+    private Task MirrorAsync(string channelId, string threadId, string text, CancellationToken ct) =>
         mirror is not null && text.Length > 0
-            && string.Equals(platform, DispatcherDefaults.PlatformDashboard, StringComparison.OrdinalIgnoreCase)
             ? mirror.TextAsync(string.IsNullOrEmpty(threadId) ? channelId : threadId, text, ct)
             : Task.CompletedTask;
 

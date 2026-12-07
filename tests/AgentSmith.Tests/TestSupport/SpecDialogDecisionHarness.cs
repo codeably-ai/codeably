@@ -4,7 +4,6 @@ using AgentSmith.Infrastructure.Persistence;
 using AgentSmith.Infrastructure.Persistence.Repositories;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Models;
-using AgentSmith.Server.Services.Adapters;
 using AgentSmith.Server.Services.References;
 using AgentSmith.Server.Services.SpecDialog;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -18,8 +17,7 @@ namespace AgentSmith.Tests.TestSupport;
 /// </summary>
 internal sealed class SpecDialogDecisionHarness(
     AgentSmithDbContext context, DashboardOutcomeChannel? channel = null, IOutcomeSink? sink = null,
-    SpecDialogMessenger? messenger = null, IEnumerable<IChatThreadAdapter>? threads = null,
-    IChatThreadCards? threadCards = null)
+    SpecDialogMessenger? messenger = null, IChatThreadCards? threadCards = null)
 {
     public SpecDialogSessionRepository Repository { get; } = new(context);
     public SpecDialogSessionManager Sessions => new(Repository, BoundSessionNudges.Quiet(Repository),
@@ -33,8 +31,7 @@ internal sealed class SpecDialogDecisionHarness(
     public SpecDialogLatestOutcomeStore Outcomes =>
         new(Repository, BoundSessionNudges.Quiet(Repository), NullLogger<SpecDialogLatestOutcomeStore>.Instance);
 
-    public SpecDialogChatCard Cards => new(new ChatThreadAdapters(threads ?? [], NullLogger<ChatThreadAdapters>.Instance),
-        Messenger, new SpecDialogOutcomeComposer(), Proposals, NullLogger<SpecDialogChatCard>.Instance);
+    public SpecDialogChatCard Cards => new(Messenger, new SpecDialogOutcomeComposer());
 
     public SpecDialogNotices Notices => new(Messenger, Sessions);
 
@@ -46,7 +43,7 @@ internal sealed class SpecDialogDecisionHarness(
     public Task WriteTurnAsync(ConversationState state, string runId, OutcomeProposal proposal) =>
         new SpecDialogProposalRepository(context).WriteAsync(state.JobId, runId, OutcomeProposalJson.Write(proposal), default);
 
-    public SpecDialogOutcomeFlow Flow() => new(Proposals, new SpecDialogOutcomeComposer(), new SpecDialogReplyComposer(),
+    public SpecDialogOutcomeFlow Flow() => new(Proposals, new SpecDialogReplyComposer(),
         Notices, Channel, Cards, NullLogger<SpecDialogOutcomeFlow>.Instance, threadCards);
 
     public SpecDialogDecisionPath Decisions() => new(Proposals, Outcomes, Sink, RatifiedMockStamps.Over(Repository),

@@ -19,7 +19,6 @@ public sealed class TeamsInteractionHandler(
     ClarificationTaker clarifications,
     SlackMessageDispatcher messageDispatcher,
     TeamsAdapter adapter,
-    SpecDialogChatClick dialogClicks, // 2026-11-10-ccd9: a submit on a conversation's card, decided by its id
     ILogger<TeamsInteractionHandler> logger,
     Contracts.IChatThreadWindow? window = null) // 2026-12-06-d153b: a submit on a linked thread's card, as the clicker
 {
@@ -83,8 +82,8 @@ public sealed class TeamsInteractionHandler(
         string conversationId, string userId, string questionId,
         string answer, string? comment, CancellationToken ct)
     {
-        // A typed question this replica asked completes its own wait; a conversation's card is decided by its
-        // id (2026-11-10-ccd9); a run started from this conversation takes its answer; an older card is told so.
+        // A typed question this replica asked completes its own wait; a run started from this conversation takes
+        // its answer.
         var dialogAnswer = new DialogAnswer(questionId, answer, comment, DateTimeOffset.UtcNow, userId);
         var teams = DispatcherDefaults.PlatformTeams;
         var typed = adapter.TryCompleteTypedQuestion(questionId, dialogAnswer);
@@ -92,9 +91,7 @@ public sealed class TeamsInteractionHandler(
                 new ChatThreadClick(teams, conversationId, conversationId, userId, questionId, answer), ct))
             return; // 2026-12-06-d153b: a linked thread's card answers its proposal through Work it out
         if (typed
-            || await dialogClicks.TryCurrentAsync(teams, conversationId, conversationId, dialogAnswer, ct) != SpecDialogRouted.No
-            || await answers.TryAnswerAsync(new ChatThread(teams, conversationId, conversationId, userId), questionId, answer, comment, ct)
-            || await dialogClicks.TryStaleAsync(teams, conversationId, conversationId, dialogAnswer, ct) != SpecDialogRouted.No)
+            || await answers.TryAnswerAsync(new ChatThread(teams, conversationId, conversationId, userId), questionId, answer, comment, ct))
         {
             logger.LogInformation("Teams question '{QuestionId}' answered with '{Answer}' by {User}", questionId, answer, userId);
             return;

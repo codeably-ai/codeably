@@ -19,7 +19,6 @@ public sealed class SlackInteractionHandler(
     ClarificationTaker clarifications,
     SlackMessageDispatcher dispatcher,
     SlackAdapter adapter,
-    SpecDialogChatClick dialogClicks, // 2026-11-10-ccd9: a click on a conversation's card, decided by its id
     ILogger<SlackInteractionHandler> logger,
     Contracts.IChatThreadWindow? window = null) // 2026-12-06-d153b: a click on a linked thread's card, as the clicker
 {
@@ -66,29 +65,25 @@ public sealed class SlackInteractionHandler(
     private async Task HandleJobQuestionAsync(
         string channelId, string questionId, string answer, JsonNode payload, CancellationToken ct)
     {
-        // A typed question this replica asked completes its own wait; a conversation's card is decided by its
-        // id (2026-11-10-ccd9); a run started from this thread takes its answer; an older card is told so.
+        // A typed question this replica asked completes its own wait; a linked thread's card answers its proposal
+        // through Work it out (2026-12-06-d153b); a run started from this thread takes its answer.
         // 2026-12-06-d153a: the id alone — a username is no account key, and a chat link is keyed by the id.
         var userId = payload["user"]?["id"]?.GetValue<string>() ?? "unknown";
         var dialogAnswer = new DialogAnswer(questionId, answer, Comment: null, DateTimeOffset.UtcNow, userId);
         var thread = ThreadOf(payload);
         var slack = DispatcherDefaults.PlatformSlack;
         var typed = adapter.TryCompleteTypedQuestion(questionId, dialogAnswer);
-        // 2026-12-06-d153b: a linked thread's card answers its proposal through Work it out; the decision clears it.
+        // The linked thread's decision clears its card itself.
         if (!typed && window is not null
             && await window.TryClickAsync(new ChatThreadClick(slack, channelId, thread, userId, questionId, answer), ct))
             return;
-        // A conversation's card is marked answered only when a decision was taken on it.
-        var click = typed ? SpecDialogRouted.Decided
-            : await dialogClicks.TryCurrentAsync(slack, channelId, thread, dialogAnswer, ct);
-        if (click == SpecDialogRouted.No
-            && await answers.TryAnswerAsync(new ChatThread(slack, channelId, thread, userId), questionId, answer, null, ct))
-            click = SpecDialogRouted.Decided;
-        if (click == SpecDialogRouted.No) click = await dialogClicks.TryStaleAsync(slack, channelId, thread, dialogAnswer, ct);
-        if (click == SpecDialogRouted.Decided) await UpdateQuestionMessageAsync(channelId, questionId, answer, payload, ct);
-        if (click == SpecDialogRouted.No)
+        if (!typed && !await answers.TryAnswerAsync(new ChatThread(slack, channelId, thread, userId), questionId, answer, null, ct))
+        {
             logger.LogWarning("Answer for {QuestionId} in {ChannelId} matches no open run", questionId, channelId);
-        else logger.LogInformation("Question '{QuestionId}' clicked '{Answer}' by {User}: {Click}", questionId, answer, userId, click);
+            return;
+        }
+        await UpdateQuestionMessageAsync(channelId, questionId, answer, payload, ct);
+        logger.LogInformation("Question '{QuestionId}' clicked '{Answer}' by {User}", questionId, answer, userId);
     }
 
     // A question posted inside a thread carries the thread's ts; one posted at the top has none.

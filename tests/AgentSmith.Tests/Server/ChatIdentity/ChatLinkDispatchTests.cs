@@ -2,8 +2,6 @@ using AgentSmith.Server.Models;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Services.Adapters;
 using AgentSmith.Server.Services.ChatRuns;
-using AgentSmith.Server.Services.SpecDialog;
-using AgentSmith.Tests.SpecDialog.MidTurn;
 using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -13,18 +11,21 @@ namespace AgentSmith.Tests.Server.ChatIdentity;
 
 /// <summary>
 /// 2026-12-06-d153a: a direct message from an unlinked account carries the link and is then handled as before; a
-/// channel message, or an installation that cannot link, sends no link.
+/// channel message, or an installation that cannot link, sends no link. 2026-12-06-d153c: "as before" is the thread
+/// window, the only spec-dialog route a chat message has left.
 /// </summary>
 public sealed class ChatLinkDispatchTests : IDisposable
 {
     private readonly ChatLinkRig _link = new();
-    private readonly MidTurnRig _mid = new();
     private readonly ChatRunHarness _chat = new();
+    private readonly Mock<IChatThreadWindow> _window = new();
+
+    public ChatLinkDispatchTests() =>
+        _window.Setup(w => w.TryMessageAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
     public void Dispose()
     {
         _chat.Dispose();
-        _mid.Dispose();
         _link.Dispose();
     }
 
@@ -71,17 +72,17 @@ public sealed class ChatLinkDispatchTests : IDisposable
 
     private async Task DispatchAsync(bool isDirectMessage)
     {
-        await _mid.OpenAsync();
-        _mid.Turns();
-        var dispatcher = new SlackMessageDispatcher(null!, null!, null!, null!, null!, null!, null!, null!, _mid.Router,
+        var dispatcher = new SlackMessageDispatcher(null!, null!, null!, null!, null!, null!, null!, null!,
             _chat.Get<ChatRunAnswerRouter>(), new PlatformAdapters([_link.Adapter.Object], NullLogger<PlatformAdapters>.Instance),
-            NullLogger<SlackMessageDispatcher>.Instance, _link.Offer());
+            NullLogger<SlackMessageDispatcher>.Instance, _link.Offer(), _window.Object);
 
-        await dispatcher.DispatchAsync("what about the parser?", "U1", "C1", CancellationToken.None, MidTurnRig.Thread,
-            MidTurnRig.Platform, isDirectMessage: isDirectMessage);
+        await dispatcher.DispatchAsync("what about the parser?", "U1", "C1", CancellationToken.None, Thread,
+            AgentSmith.Server.Services.DispatcherDefaults.PlatformSlack, isDirectMessage: isDirectMessage);
     }
 
-    private void Handled() => _mid.Runner.Verify(r => r.RunTurnAsync(
-        It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()),
-        Times.Once, "the message reaches its conversation as before");
+    private const string Thread = "th-d153a";
+
+    private void Handled() => _window.Verify(w => w.TryMessageAsync(
+        It.Is<ChatThreadMessage>(m => m.Text == "what about the parser?"), It.IsAny<CancellationToken>()),
+        Times.Once, "the message reaches the thread window as before");
 }

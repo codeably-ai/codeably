@@ -10,10 +10,6 @@ namespace AgentSmith.Server.Services.SpecDialog;
 /// Tells the dashboard which repositories a design turn opens and how each fared, so the
 /// minute a turn takes names what the agent is reading instead of showing a spinner.
 /// <para>
-/// The dashboard platform only. A chat platform shows its own delivery and expects the answer
-/// later, and its thread id is a dialog id nobody has joined.
-/// </para>
-/// <para>
 /// The dialog is taken from the turn's state, as the outcome channel takes it: a resume is
 /// refused while a turn runs, so the conversation cannot move to another dialog mid-turn.
 /// </para>
@@ -25,14 +21,9 @@ public sealed class DashboardReadingChannel(
 {
     private const string ReadingMethod = "SpecDialogReading";
 
-    /// <summary>
-    /// Sets the turn's observer until the handle is disposed; null — nothing set — for a
-    /// session on any other platform.
-    /// </summary>
-    public IDisposable? Observe(ConversationState state) =>
-        DialogTarget.IsDashboard(state)
-            ? observers.Observe(new DialogReadingObserver(this, DialogTarget.Of(state)))
-            : null;
+    /// <summary>Sets the turn's observer until the handle is disposed.</summary>
+    public IDisposable Observe(ConversationState state) =>
+        observers.Observe(new DialogReadingObserver(this, DialogTarget.Of(state)));
 
     /// <summary>
     /// Pushes one report to the dialog. Never throws unless the caller cancelled: a progress

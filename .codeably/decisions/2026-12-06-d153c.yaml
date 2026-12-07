@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-d153c
+
+decisions:
+  - category: Scope
+    chose: "The router's typed-decision branch goes too: a decision word that names no card is taken back and runs an ordinary turn, with no call into the decision path"
+    over: "Keeping DecideAsync(null) inside the turn gate"
+    reason: "With the chat clock gone, a call naming no card always answered No on every platform, so the branch decided nothing; the dashboard already behaved exactly like this."
+  - category: Implementation
+    chose: "SpecDialogTurnResult.On loses its platform parameter and always strips the draft from what is shown, unless the steward led the turn"
+    over: "Leaving the platform comparison in the Models type outside Services/SpecDialog"
+    reason: "The done criterion says no spec-dialog class branches on the session's platform; chat sessions were the only readers of the unstripped reply."
+  - category: Implementation
+    chose: "The composer lines only chat could reach are deleted: the opened line, the superseded notice and the unshown notice"
+    over: "Keeping them for a later surface"
+    reason: "Nothing calls them; the dashboard shows the card's state itself (spec decision). Their wording tests go with them."
+  - category: Implementation
+    chose: "The chat send time is removed end to end: SlackPayloadExtractor.ExtractEventSentAt, TeamsActivityTime, SlackTimestamp.ToTime and PostedMessage.At go with the sentAt parameters"
+    over: "Removing only the dispatcher's sentAt argument"
+    reason: "Their one reader was the typed-decision timing; left behind they are dead code with tests pinning them."
+  - category: Implementation
+    chose: "The activity observer's chat fallback (no channel, handing steps on to the outer observer) is removed with the platform branch"
+    over: "Keeping the optional outer observer"
+    reason: "Only a chat session's turn was observed that way; every session now gets the dialog observer."
+  - category: Implementation
+    chose: "Tests that pinned a chat session's own behaviour are deleted; tests that used slack only as a convenient platform move to dashboard sessions"
+    over: "Rewriting every chat test onto a linked thread"
+    reason: "The linked-thread path is d153b's and is pinned there (ChatThreadWindowTests, ChatThreadCardTests, ChatThreadMirrorTests); a second copy would pin the same behaviour twice."

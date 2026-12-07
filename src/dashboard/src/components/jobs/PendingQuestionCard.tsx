@@ -12,7 +12,7 @@ import type { PendingQuestionInfo } from "@/types/hub-events";
 // with the green "Send & resume run" button. Used inline on the home screen's
 // .need cards AND inside the run viewer's dialogue drawer.
 
-import { apiFetch } from "@/lib/apiResponse";
+import { apiFetch, statedReason } from "@/lib/apiResponse";
 import { SecretAnswerField } from "./SecretAnswerField";
 import { useDateLocale, useT } from "@/hooks/useT";
 
@@ -45,20 +45,20 @@ export function PendingQuestionCard({ runId, question, answered, onAnswered, lab
       const res = await apiFetch(`/api/runs/${encodeURIComponent(runId)}/answer`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answer: answer.trim() }),
+        // 2026-12-07-dce3a: names the question it answers, so a run that moved on refuses it instead of taking it.
+        body: JSON.stringify({ answer: answer.trim(), questionId: question.questionId }),
       });
       if (res.ok || res.status === 202) {
         setPosted(true);
         onAnswered?.();
       } else {
         // 2026-11-30-9f35d: the route's sentence, when it says one (a secret question not stored yet answers 409 with it).
-        const said = typeof res.text === "function" ? (await res.text().catch(() => "")).trim() : "";
-        setError(said || `HTTP ${res.status}`);
+        setError((await statedReason(res)) ?? `HTTP ${res.status}`);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : t("runs.common2.requestFailed"));
     }
-  }, [runId, sent, onAnswered, t]);
+  }, [runId, question.questionId, sent, onAnswered, t]);
 
   // 2026-11-30-9f35d: a question asking for a project secret is answered by storing it; no text field, no quick replies.
   const secret = question.secretName && question.project ? { name: question.secretName, project: question.project } : null;

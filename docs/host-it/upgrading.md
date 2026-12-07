@@ -113,6 +113,8 @@ The keys `pocs.targets[].argo.namespace`, `destination_server`, `repo_url`, `ins
 
 **Work it out for another agent over MCP.** A third MCP endpoint, `/api/mcp/work-it-out` (2026-12-06-9801c), offers one tool, `talk`, so another agent can hold a Work it out conversation in plain language. It needs `dialog.write` in at least one project; each call is checked by the conversation route it reaches, like the dashboard's. New key `dialogue.mcp_talk_wait_seconds` (40): how long `talk` waits for a turn before it answers that the turn still runs, kept below the 60-second tool-call timeout common in MCP clients. It is in the Dialogue settings. No migration; the endpoint is under `/api`, which the ingress already routes. See [Connect an agent over MCP](../connect-your-stuff/mcp.md#work-it-out-for-another-agent).
 
+**A run's answer names its question.** `POST /api/runs/{runId}/answer` takes an optional `questionId` (2026-12-07-dce3a). When it names a question the run no longer asks, the route answers `409` and passes nothing on. A call without it works as before. The MCP `answer` tool has a new `question_id` argument for `kind: run_question`, so its pinned hash changes. Chat buttons and the dashboard's question card now send it. No migration, permission or configuration key.
+
 ## 0.236.1
 
 - **Migrations:** none.

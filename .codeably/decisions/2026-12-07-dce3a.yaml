@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-dce3a
+
+decisions:
+  - category: Architecture
+    chose: "The question id is optional on POST /api/runs/{runId}/answer"
+    over: "Making it required"
+    reason: "Every existing MCP client and script answers by run id alone; required would break them all."
+  - category: Implementation
+    chose: "A question id the checkpoint no longer asks is 409 Conflict, checked after not-found and already-resuming and before the series and secret checks"
+    over: "400 Bad Request"
+    reason: "The request is well formed; the run moved on, like the route's other stale-state refusals."
+  - category: TradeOff
+    chose: "question_id carries no description and the answer tool's description and comment text are trimmed to pay for it"
+    over: "Raising the 12000-character tools/list ceiling"
+    reason: "The ceiling's test forbids raising it without a trim; the name says what the parameter is."
+  - category: Implementation
+    chose: "The card reads its refusal through apiResponse's exported statedReason"
+    over: "Unwrapping the JSON string in the card"
+    reason: "statedReason already reads a JSON string, problem details or text; a second reader would drift from it."

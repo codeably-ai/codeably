@@ -58,8 +58,8 @@
 /api/mcp	read_conversation	filed_work	GET	/api/spec-dialog/{dialogId}/filed-work	dialog_id>path:dialogId
 /api/mcp	send_message	66367cdba23d87ce09a116d035adad42fbe93f372cf1e94df80adbc8e53bf69f
 /api/mcp	send_message	-	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text source>body:source
-/api/mcp	answer	a3c611a37317d053510eef9ed29f2469f693ae3ff0eacbc1ec158b0a2aa8ec7b
-/api/mcp	answer	run_question	POST	/api/runs/{runId}/answer	run_id>path:runId text>body:answer comment>body:comment
+/api/mcp	answer	4501715faffd9193c444e2d6e5148af3420f585a59a1f1da57b83fbe490ed6e8
+/api/mcp	answer	run_question	POST	/api/runs/{runId}/answer	run_id>path:runId text>body:answer comment>body:comment question_id>body:questionId
 /api/mcp	answer	proposal	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text proposal_id>body:proposalId source>body:source
 /api/mcp	answer	series_question	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text
 /api/mcp	work_it_out	47cdc1db0380b44570d5881a58fad6f574918e400227bba40f3f96de3321e2ac

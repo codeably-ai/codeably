@@ -46,6 +46,17 @@ public sealed class ChatRunInteractionTests : IDisposable
     }
 
     [Fact]
+    public async Task ChatRunQuestionClick_SendsTheButtonsQuestionId()
+    {
+        await ParkAsync("run-1", "q-5");
+
+        await Clicks().ClickAsync(Click("run-1", "q-5", "yes"), null, default);
+
+        _rig.Tools.Calls.Should().ContainSingle().Which.Arguments.Should().Contain("question_id", "q-5",
+            "the route refuses the click when the run parks on a new question after the check (2026-12-07-dce3a)");
+    }
+
+    [Fact]
     public async Task ChatRunQuestionClick_OlderOfTwoRuns_AnswersThatRun()
     {
         await ParkAsync("run-1", "q-5");

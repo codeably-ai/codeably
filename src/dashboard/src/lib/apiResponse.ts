@@ -106,7 +106,8 @@ export async function refused(res: Response, path: string): Promise<Error> {
 // as a JSON string, as problem details, or as text. A 5xx or a proxy's page is not a reason.
 const MaxReasonChars = 500;
 
-async function statedReason(res: Response): Promise<string | null> {
+// 2026-12-07-dce3a: exported so a card that reads its own response shows a JSON-string refusal without quotes.
+export async function statedReason(res: Response): Promise<string | null> {
   if (res.status < 400 || res.status >= 500) return null;
   try {
     const text = (await res.text()).trim();

@@ -42,7 +42,7 @@ describe("PendingQuestionCard", () => {
       "/api/runs/run-1/answer",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ answer: "approve" }),
+        body: JSON.stringify({ answer: "approve", questionId: "q-1" }),
       }),
     );
   });
@@ -66,9 +66,19 @@ describe("PendingQuestionCard", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/runs/run-1/answer",
       expect.objectContaining({
-        body: JSON.stringify({ answer: "use the staging config" }),
+        body: JSON.stringify({ answer: "use the staging config", questionId: "q-1" }),
       }),
     );
+  });
+
+  it("PendingQuestionCard_QuestionMovedOn_ShowsTheRoutesSentenceWithoutQuotes", async () => {
+    const sentence = "The run asks a different question now; reload it and answer that one.";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(sentence), { status: 409 })));
+
+    render(<PendingQuestionCard runId="run-1" question={question} />);
+    fireEvent.click(screen.getByTestId("pending-question-choice-approve"));
+
+    await waitFor(() => expect(screen.getByText(sentence)).toBeInTheDocument());
   });
 
   it("PendingQuestionCard_ServerError_SurfacesStatus", async () => {

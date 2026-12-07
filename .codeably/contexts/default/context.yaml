@@ -92,7 +92,6 @@ integrations:
 state:
   active: {}
   planned:
-    2026-12-07-dce3a: "RUN ANSWER NAMES ITS QUESTION (answer route, MCP answer tool, chat clicks, question card). An optional questionId; the route refuses one the run no longer asks (409); chat buttons and the dashboard send it. requires d153e. -> .codeably/specs/planned/2026-12-07-dce3a-run-answer-question-id.yaml"
     2026-12-07-dce3b: "FRONT DESK REPLIES PRIVATELY IN A CHANNEL (front desk, thread adapters, dispatcher errors). Slack ephemeral, Teams 1:1 with a pointer; errors reach the writer in the message's thread. Two operator questions open. requires d153d. -> .codeably/specs/planned/2026-12-07-dce3b-chat-front-desk-private-replies.yaml"
     2026-12-07-dce3c: "SLACK RETRIES DISPATCHED ONCE (Slack event endpoint). A Redis claim on event_id with a one-hour TTL; a retry is skipped as retry-duplicate; fails open. requires d153d. -> .codeably/specs/planned/2026-12-07-dce3c-chat-slack-event-dedup.yaml"
     2026-12-07-dce3d: "FRONT DESK EXCHANGES AGE OUT (front desk persistence, retention pass, Settings). dialogue.front_desk_retention_days (30) removes idle unclaimed FrontDeskThreads rows in the daily retention pass. requires d153d. -> .codeably/specs/planned/2026-12-07-dce3d-chat-front-desk-retention.yaml"

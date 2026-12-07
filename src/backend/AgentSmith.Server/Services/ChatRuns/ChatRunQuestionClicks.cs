@@ -8,9 +8,9 @@ namespace AgentSmith.Server.Services.ChatRuns;
 
 /// <summary>
 /// 2026-12-06-d153e: answers the run question a button names, as the clicker's linked person, through
-/// <c>answer kind=run_question</c>. A question the run no longer waits on is not answered: the route answers whatever
-/// the run's checkpoint asks now, so a late click is checked against it first. The route takes no question id, so a run
-/// that parks on a new question between that check and the call would still take the click as its answer.
+/// <c>answer kind=run_question</c>. A question the run no longer waits on is not answered: a late click is checked
+/// against the run's checkpoint first, for the friendlier reply, and the call names the button's question
+/// (2026-12-07-dce3a), so a run that parks on a new question between that check and the call refuses it.
 /// </summary>
 internal sealed class ChatRunQuestionClicks(
     IChatToolCalls tools, ChatThreadPerson persons, IRunCheckpointStore checkpoints, ChatThreadAdapters threads,
@@ -30,6 +30,7 @@ internal sealed class ChatRunQuestionClicks(
         var answer = await tools.CallAsync(person, "answer", new Dictionary<string, string?>
         {
             ["kind"] = "run_question", ["run_id"] = key.RunId, ["text"] = click.Answer, ["comment"] = comment,
+            ["question_id"] = key.QuestionId,
         }, ct);
         return answer.Outcome == ChatToolOutcome.Done
             ? ChatRunClickOutcome.Answered

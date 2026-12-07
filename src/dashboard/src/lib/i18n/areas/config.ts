@@ -1886,7 +1886,7 @@ export const configMessages = {
   "config.overview.group.pocSetup": { en: "PoC setup", de: "PoC-Einrichtung" },
   "config.overview.focus.field.machine": { en: "Machine identity", de: "Maschinenidentität" },
   "config.overview.focus.field.token": { en: "Token", de: "Token" },
-  "config.overview.focus.stackAgain": { en: "Stack again", de: "Wieder stapeln" },
-  "config.overview.focus.stackAgainLabel": { en: "Stack the opened neighbours again", de: "Die geöffneten Nachbarn wieder stapeln" },
+  "config.overview.focus.stackFold": { en: "Fold {what} again", de: "{what} wieder zuklappen" }, // 2026-12-07-2af9
+  "config.overview.focus.stackFoldHint": { en: "▴ Click to fold again", de: "▴ Klicken zum Zuklappen" },
   "config.overview.focus.count.secret": { en: { one: "{count} secret", other: "{count} secrets" }, de: { one: "{count} Secret", other: "{count} Secrets" } },
 } satisfies Record<string, MessageEntry>;

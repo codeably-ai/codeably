@@ -62,7 +62,10 @@ describe("overviewFocusView", () => {
     const stacked = stackColumn(usedBy, "in", new Set());
     expect(stacked.map((e) => (e.type === "stack" ? `stack:${e.kind}:${e.members.length}` : e.neighbour.object.id)))
       .toEqual(["stack:project:7", "poc-settings:pocs"]);
-    expect(stackColumn(usedBy, "in", new Set(["in:project"])).every((e) => e.type === "one")).toBe(true);
+    // Opened, the stack keeps its card (which folds it again) above its members, and only the members are wired.
+    const opened = stackColumn(usedBy, "in", new Set(["in:project"]));
+    expect(opened[0]).toMatchObject({ type: "stack", kind: "project", open: true });
+    expect(opened.slice(1).filter((e) => e.type === "one")).toHaveLength(8);
     // Three of a kind stay single.
     expect(stackColumn(focusNeighbours(graphOf(), "connection:gh").usedBy, "in", new Set()).every((e) => e.type === "one")).toBe(true);
   });

@@ -64,7 +64,10 @@ internal static class SlackPayloadExtractor
         if (separatorIndex < 0) return (channelId, null, string.Empty);
 
         var questionId = actionId[..separatorIndex];
-        var answer = actionId[(separatorIndex + 1)..];
+        // 2026-12-06-d153e: the button's value is its answer; the action id's tail stands in where a button has none.
+        var answer = json["actions"]?[0]?["value"] is JsonValue value && value.TryGetValue<string>(out var given)
+            ? given
+            : actionId[(separatorIndex + 1)..];
 
         return (channelId, questionId, answer);
     }

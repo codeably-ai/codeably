@@ -213,6 +213,8 @@ When you want something done (discuss, change, build, fix or file it), the front
 [Work it out conversation](../../how-it-works/spec-dialogue.md) as you, with what you wrote as its first message. The
 thread then shows that conversation: its replies appear there and your next messages go to it. Starting a run,
 merging, cancelling, closing or deploying happens inside that conversation or on the dashboard, never at the front desk.
+Runs on the tickets that conversation files post their questions and their end into the thread (see
+[What the thread hears after filing](../../how-it-works/spec-dialogue.md#what-the-thread-hears-after-filing)).
 
 The front desk needs a linked account (Step 9), the dashboard API and `dialogue.admin_agent`, the agent it runs on.
 Without an agent it says so in the thread and names the key. Each answer is a run on the installation with its own run

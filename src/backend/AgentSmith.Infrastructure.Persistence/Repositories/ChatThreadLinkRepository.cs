@@ -1,5 +1,6 @@
 using AgentSmith.Infrastructure.Persistence.Contracts;
 using AgentSmith.Infrastructure.Persistence.Entities;
+using AgentSmith.Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace AgentSmith.Infrastructure.Persistence.Repositories;
@@ -64,6 +65,19 @@ public sealed class ChatThreadLinkRepository(IUnitOfWork unitOfWork, IUniqueViol
         await Rows.Where(r => r.Id == id && r.CardProposalId == proposalId)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.CardMessageId, (string?)null)
                 .SetProperty(r => r.CardProposalId, (string?)null), ct) == 1;
+
+    /// <summary>2026-12-06-d153e: every link whose conversation is open, with that session's project, bound ticket key and
+    /// latest filing — no transcript is read, since the chat-run follower asks this on every pass.</summary>
+    public async Task<IReadOnlyList<ChatThreadLinkSession>> ListOpenAsync(CancellationToken ct) =>
+        await (from link in Rows.AsNoTracking()
+               join session in unitOfWork.Set<SpecDialogSession>() on link.SessionId equals session.SessionId
+               where session.IsOpen
+               orderby link.Id
+               select new ChatThreadLinkSession(link, new SpecDialogSession
+               {
+                   SessionId = session.SessionId, ThreadId = session.ThreadId, Project = session.Project,
+                   TicketKey = session.TicketKey, LatestFilingJson = session.LatestFilingJson,
+               })).ToListAsync(ct);
 
     private IQueryable<ChatThreadLink> Rows => unitOfWork.Set<ChatThreadLink>();
 }

@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AgentSmith.Server.Extensions;
 
 /// <summary>
-/// Following a chat-started run back to its thread: the durable binding, the reads of a run's
+/// Following a run back to the chat thread whose conversation follows its ticket (2026-12-06-d153e): the durable binding, the reads of a run's
 /// standing and of its current question, the posters by platform, and the watcher that runs
 /// on every replica.
 /// </summary>
@@ -22,9 +22,9 @@ internal static class ChatRunBindingExtensions
         services.AddTransient<ChatRunLink>();
         services.AddTransient<ChatRunOutcomeText>();
         services.AddTransient<ChatRunOutcomeNotifier>();
-        services.AddTransient<ChatRunQuestionRelay>();
+        services.AddTransient<ChatRunQuestionPost>().AddTransient<ChatRunQuestionRelay>();
+        services.AddScoped<ChatRunFollowedTickets>().AddTransient<ChatRunBinder>(); // 2026-12-06-d153e
         services.AddTransient<ChatRunFollower>();
-        services.AddTransient<ChatRunAnswerRouter>();
         services.AddWorker<ChatRunBindingWatcher>();
         return services;
     }

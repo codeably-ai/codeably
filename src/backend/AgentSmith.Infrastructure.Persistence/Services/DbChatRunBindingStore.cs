@@ -11,28 +11,22 @@ namespace AgentSmith.Infrastructure.Persistence.Services;
 /// </summary>
 public sealed class DbChatRunBindingStore(IServiceScopeFactory scopeFactory) : IChatRunBindingStore
 {
-    public Task BindAsync(ChatRunBindingFact binding, CancellationToken cancellationToken) =>
-        InScope(r => r.BindAsync(binding, cancellationToken));
+    public Task<bool> TryBindAsync(ChatRunBindingFact binding, CancellationToken cancellationToken) =>
+        InScope(r => r.TryBindAsync(binding, cancellationToken));
 
     public Task<IReadOnlyList<ChatRunBindingFact>> ListOpenAsync(CancellationToken cancellationToken) =>
         InScope(r => r.ListOpenAsync(cancellationToken));
 
-    public Task<ChatRunBindingFact?> FindOpenInThreadAsync(
-        string platform, string channelId, string? threadId, CancellationToken cancellationToken) =>
-        InScope(r => r.FindOpenInThreadAsync(platform, channelId, threadId, cancellationToken));
+    public Task<IReadOnlyList<ChatRunCandidate>> ListUnboundRunsAsync(
+        IReadOnlyCollection<string> projects, IReadOnlyCollection<string> ticketIds, CancellationToken cancellationToken) =>
+        InScope(r => r.ListUnboundRunsAsync(projects, ticketIds, cancellationToken));
 
     public Task<bool> TryRecordQuestionAsync(
-        string runId, string questionId, string questionJson, CancellationToken cancellationToken) =>
-        InScope(r => r.TryRecordQuestionAsync(runId, questionId, questionJson, cancellationToken));
+        string runId, string questionId, string? answerableJson, CancellationToken cancellationToken) =>
+        InScope(r => r.TryRecordQuestionAsync(runId, questionId, answerableJson, cancellationToken));
 
     public Task<bool> TryCloseAsync(string runId, CancellationToken cancellationToken) =>
         InScope(r => r.TryCloseAsync(runId, cancellationToken));
-
-    private async Task InScope(Func<ChatRunBindingRepository, Task> operation)
-    {
-        using var scope = scopeFactory.CreateScope();
-        await operation(scope.ServiceProvider.GetRequiredService<ChatRunBindingRepository>());
-    }
 
     private async Task<T> InScope<T>(Func<ChatRunBindingRepository, Task<T>> operation)
     {

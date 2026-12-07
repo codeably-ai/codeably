@@ -68,6 +68,12 @@ A bug is filed the same way without labels and without an approved set: the tick
 
 A run on a filed spec or epic works the approved set as it stands. It doesn't derive a spec of its own. If no spec set is stored for the ticket, the ticket is parked, and the park says whether an approval for it exists. A person can still type the `spec` label (or `phase`) onto a ticket to route it the same way.
 
+### What the thread hears after filing
+
+A thread that shows a conversation also follows the work it filed: the tickets of its latest filing or, when it filed nothing, the ticket it is about. Each run on one of those tickets that starts after the thread was linked reports to the thread. When the run asks a question, the thread gets the question with a link to the run in codeably. When the run ends, the thread gets how it ended, with its pull requests or the reason it failed.
+
+A question has buttons when a click can answer it: the run has parked on it, no series leads the ticket, and it is a choice, a yes-or-no confirmation or an approve-or-reject approval. A click answers as the person who clicked, through the MCP `answer` tool under their linked token, so it may do what their sign-in may do and nothing more. A question that is still live, that a series master answers, that asks for free text or a secret, or that only informs comes without buttons; answer it in codeably. When the run parks on a live question later, the thread gets the buttons then. Typing in the thread never answers a run: the text goes to the conversation. A thread can follow several runs at once; each button names its own run. Progress between question and end is not posted, and tickets from the conversation's earlier filings are not followed. To ask how things stand, mention the bot (see the [front desk](../reference/setup/slack.md)).
+
 ## Changing what was approved
 
 Comments and edits on the ticket never re-cut an approved set. There are three deliberate ways to change it:

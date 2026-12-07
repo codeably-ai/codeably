@@ -3,7 +3,6 @@ using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Contracts.Models;
 using AgentSmith.Contracts.Services;
 using AgentSmith.Server.Models;
-using AgentSmith.Server.Services.Adapters;
 using AgentSmith.Server.Services.Events;
 using Microsoft.Extensions.Logging;
 
@@ -14,41 +13,39 @@ namespace AgentSmith.Server.Services.ChatRuns;
 /// run left it: the parked checkpoint (durable — it outlives the hot stream and every restart),
 /// else the run's live dialogue stream. A question already answered, or already posted, is not
 /// posted again; recording it on the binding is conditional, so one replica posts it.
-/// Chat-started runs run in this server, so a run's dialogue identity is its run id.
+/// 2026-12-06-d153e: a question first posted as information — live, before its checkpoint was written — is posted once
+/// more with its buttons when the checkpoint appears.
 /// </summary>
 public sealed class ChatRunQuestionRelay(
     IRunCheckpointStore checkpoints,
     IDialogueQuestionReader liveQuestions,
     IDialogueAnswerInbox inbox,
     IChatRunBindingStore bindings,
-    ChatThreadAdapters adapters,
+    ChatRunQuestionPost post,
     ILogger<ChatRunQuestionRelay> logger)
 {
     public async Task<bool> RelayAsync(ChatRunBindingFact binding, CancellationToken ct)
     {
-        var question = await PendingAsync(binding.RunId, ct);
-        if (question is null || question.QuestionId == binding.QuestionId) return false;
+        var (question, parked) = await PendingAsync(binding.RunId, ct);
+        if (question is null || (question.QuestionId == binding.QuestionId && binding.QuestionJson is not null)) return false;
+        var answerable = await post.IsAnswerableAsync(question, parked, ct);
+        if (question.QuestionId == binding.QuestionId && !answerable) return false;
         if (await inbox.GetAsync(binding.RunId, question.QuestionId, ct) is not null) return false;
         if (!await bindings.TryRecordQuestionAsync(
-                binding.RunId, question.QuestionId, JsonSerializer.Serialize(question), ct))
+                binding.RunId, question.QuestionId, answerable ? JsonSerializer.Serialize(question) : null, ct))
             return false;
 
-        await PostAsync(ChatThread.Of(binding), question, ct);
-        logger.LogInformation(
-            "Question '{QuestionId}' of run {RunId} posted to its chat thread", question.QuestionId, binding.RunId);
+        await post.PostAsync(ChatThread.Of(binding), binding.RunId, question, answerable, ct);
+        logger.LogInformation("Question '{QuestionId}' of run {RunId} posted to its chat thread{Buttons}",
+            question.QuestionId, binding.RunId, answerable ? " with buttons" : string.Empty);
         return true;
     }
 
-    private async Task<DialogQuestion?> PendingAsync(string runId, CancellationToken ct)
+    private async Task<(DialogQuestion? Question, RunCheckpointRecord? Parked)> PendingAsync(string runId, CancellationToken ct)
     {
         var checkpoint = await checkpoints.GetByRunIdAsync(runId, ct);
         if (PendingQuestionInfo.FromCheckpoint(checkpoint, logger) is not null)
-            return JsonSerializer.Deserialize<DialogQuestion>(checkpoint!.QuestionJson);
-        return await liveQuestions.LatestAsync(runId, ct);
+            return (JsonSerializer.Deserialize<DialogQuestion>(checkpoint!.QuestionJson), checkpoint);
+        return (await liveQuestions.LatestAsync(runId, ct), null);
     }
-
-    private Task PostAsync(ChatThread thread, DialogQuestion question, CancellationToken ct) =>
-        question.Type == QuestionType.Info || question.SecretName is not null // 2026-11-30-9f35d: stored on its card, never typed
-            ? adapters.PostAsync(thread, $":information_source: {question.Text}", ct)
-            : adapters.PostQuestionAsync(thread, question, ct);
 }

@@ -6,11 +6,13 @@ namespace AgentSmith.Server.Services.ChatRuns;
 
 /// <summary>
 /// One pass over the open chat-run bindings, read from the database — which is why a replica
-/// that just started, or one that never saw the launch, follows every bound run all the same.
+/// that just started follows every bound run all the same. 2026-12-06-d153e: the pass first binds the runs on the
+/// tickets chat-linked conversations follow, so a run that already ended has its end posted in the same pass.
 /// A run whose record says it ended is reported and its thread freed; so is a run that left no
 /// record long after it was bound. Any other run has its current question relayed.
 /// </summary>
 public sealed class ChatRunFollower(
+    ChatRunBinder binder,
     IChatRunBindingStore bindings,
     IRunOutcomeReader outcomes,
     ChatRunOutcomeNotifier notifier,
@@ -24,6 +26,11 @@ public sealed class ChatRunFollower(
 
     public async Task FollowOnceAsync(CancellationToken ct)
     {
+        try { await binder.BindAsync(ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Binding runs to chat threads failed this pass");
+        }
         foreach (var binding in await bindings.ListOpenAsync(ct))
         {
             try { await FollowAsync(binding, ct); }

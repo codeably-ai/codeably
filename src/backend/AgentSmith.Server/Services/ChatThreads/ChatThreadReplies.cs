@@ -27,6 +27,10 @@ internal sealed class ChatThreadReplies
 
     public string Refused(string detail) => $"codeably refused that: {detail}";
 
+    /// <summary>2026-12-06-d153e: a click on a run question the run no longer waits on.</summary>
+    public string RunQuestionGone(string runId) =>
+        $"Run `{runId}` no longer waits on that question: it was answered, or the run moved on.";
+
     public string Closed() => "The conversation this thread showed is closed. Send /spec to start a new one.";
 
     public string OnTheDashboard(string url) => $"This conversation is on the dashboard too: {Chat.Link("open it in codeably", url)}";

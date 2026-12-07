@@ -1,6 +1,5 @@
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Models;
-using AgentSmith.Server.Services.ChatRuns;
 using Microsoft.Extensions.Logging;
 
 namespace AgentSmith.Server.Services.Adapters;
@@ -9,10 +8,10 @@ namespace AgentSmith.Server.Services.Adapters;
 /// Routes an incoming chat message. Named for Slack, serving every channel — Teams resolves this same class — so every
 /// reply below answers on the platform it was handed. 2026-12-06-d153d: a thread that shows a conversation takes its
 /// messages; a mention or a direct message anywhere else goes to the front desk; a plain channel message there is not
-/// answered. No command is parsed out of the text any more.
+/// answered. No command is parsed out of the text any more. 2026-12-06-d153e: nor is a run's answer — a run question
+/// is answered by its buttons or on the dashboard.
 /// </summary>
 public sealed class SlackMessageDispatcher(
-    ChatRunAnswerRouter runAnswers,
     IChatFrontDesk frontDesk,
     PlatformAdapters adapters,
     ILogger<SlackMessageDispatcher> logger,
@@ -31,10 +30,6 @@ public sealed class SlackMessageDispatcher(
             if (isDirectMessage && await linkOffer.InDirectMessageAsync(
                     new ChatAccount(platform, userId, userName), channelId, text, cancellationToken))
                 return; // 2026-12-07-8c7f: the code that finishes the account's link is that and nothing else
-            // A run of this thread asking for free text takes the message as its answer.
-            if (await runAnswers.TryAnswerFromMessageAsync(
-                    new ChatThread(platform, channelId, threadId, userId), text, cancellationToken))
-                return;
             var message = new ChatThreadMessage(platform, channelId, threadId, userId, text, isDirectMessage, userName);
             if (window is not null && await window.TryMessageAsync(message, cancellationToken)) return; // 2026-12-06-d153b
             if (kind != ChatEventKind.ChannelMessage) await frontDesk.TakeAsync(message, cancellationToken);

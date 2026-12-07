@@ -6,9 +6,9 @@ namespace AgentSmith.Server.Services.Adapters;
 /// Builds Slack Block Kit payloads for typed dialogue questions. Registered as Transient in DI.
 /// <para>
 /// 2026-09-22-355b: an approval's action block carries the approve/reject pair and, beside it,
-/// one button per offered shape. The label travels in the ACTION ID, because the tail of the
-/// action id after the LAST colon is the only part of a clicked button this platform sends
-/// back — the value is never read — which is why a shape label may never contain a colon.
+/// one button per offered shape. The label travels in the ACTION ID, after the LAST colon.
+/// 2026-12-06-d153e: every button carries its answer as the value too, and the value is what a click reads; a choice
+/// carries only its index in the action id, so a long label or one with a colon answers as written.
 /// </para>
 /// </summary>
 public sealed class SlackTypedQuestionBlockBuilder
@@ -31,18 +31,14 @@ public sealed class SlackTypedQuestionBlockBuilder
     private static object[] ChoiceBlocks(DialogQuestion question)
     {
         var blocks = Headed(question, ":thought_balloon:");
-        var buttons = new List<object>();
-        for (var i = 0; i < (question.Choices?.Count ?? 0); i++)
+        // 2026-12-06-d153e: a choice answers by LABEL, carried in the value; the action id stays unique by index.
+        var buttons = (question.Choices ?? []).Select((choice, i) => (object)new
         {
-            // The choice branch answers by INDEX, not by label.
-            buttons.Add(new
-            {
-                type = "button",
-                text = new { type = "plain_text", text = question.Choices![i] },
-                value = question.Choices[i],
-                action_id = $"{question.QuestionId}:{i}"
-            });
-        }
+            type = "button",
+            text = new { type = "plain_text", text = choice.Label },
+            value = choice.Label,
+            action_id = $"{question.QuestionId}:{i}",
+        }).ToList();
 
         blocks.Add(ActionsBlock(question, buttons));
         return [.. blocks];
@@ -60,6 +56,8 @@ public sealed class SlackTypedQuestionBlockBuilder
             elements.Add(Button(question, shape.Label, shape.Label));
 
         blocks.Add(ActionsBlock(question, elements));
+        // 2026-12-06-d153e: a run's approval takes no comment from the thread; its next message goes to the conversation.
+        if (Models.ChatRunQuestionKey.Parse(question.QuestionId) is not null) return [.. blocks];
         // A button that quietly buys a whole design turn has to say so beside the one that files.
         blocks.Add(ContextBlock((question.Choices?.Count ?? 0) == 0
             ? "_You can reply with an optional comment as the next message._"

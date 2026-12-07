@@ -1,8 +1,6 @@
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Services.Adapters;
-using AgentSmith.Server.Services.ChatRuns;
-using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -17,7 +15,6 @@ namespace AgentSmith.Tests.Server.ChatIdentity;
 public sealed class ChatLinkDispatchTests : IDisposable
 {
     private readonly ChatLinkRig _link = new();
-    private readonly ChatRunHarness _chat = new();
     private readonly Mock<IChatThreadWindow> _window = new();
 
     public ChatLinkDispatchTests() =>
@@ -25,7 +22,6 @@ public sealed class ChatLinkDispatchTests : IDisposable
 
     public void Dispose()
     {
-        _chat.Dispose();
         _link.Dispose();
     }
 
@@ -88,7 +84,7 @@ public sealed class ChatLinkDispatchTests : IDisposable
     private async Task DispatchAsync(ChatEventKind kind, string text = "what about the parser?")
     {
         var dispatcher = new SlackMessageDispatcher(
-            _chat.Get<ChatRunAnswerRouter>(), Mock.Of<IChatFrontDesk>(),
+            Mock.Of<IChatFrontDesk>(),
             new PlatformAdapters([_link.Adapter.Object], NullLogger<PlatformAdapters>.Instance),
             NullLogger<SlackMessageDispatcher>.Instance, _link.Offer(), _window.Object);
 

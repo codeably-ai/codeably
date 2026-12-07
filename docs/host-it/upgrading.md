@@ -105,6 +105,8 @@ The keys `pocs.targets[].argo.namespace`, `destination_server`, `repo_url`, `ins
 
 **The CLI's free-text run is gone (breaking).** The hidden `run "<text>"` command is removed (2026-12-06-d153f). To run the code pipeline on a ticket, use `code --ticket <id> --project <name>`; `fix` and `feature` still work as aliases. Other pipelines on a ticket, which `run --pipeline` started, have no CLI command: start them from the dashboard or an MCP client. Comment commands on pull requests work as before. Nothing to migrate.
 
+**Chat threads hear their conversation's runs (breaking).** A run on a ticket that a chat-linked conversation filed, or is about, now posts its question and its end into that thread (2026-12-06-d153e). A question has buttons only when the run has parked on it and no series leads the ticket; a click answers through the MCP `answer` tool as the linked person who clicked, so it needs `runs.control` like the dashboard's answer. Typing in a thread no longer answers a run's free-text question; that text goes to the conversation. A Slack choice button now carries its label as its value. The migration `CloseLegacyChatRunBindings` closes every chat-run binding still open: those runs' questions and ends are on the dashboard. No new key.
+
 ## 0.236.1
 
 - **Migrations:** none.

@@ -41,6 +41,7 @@ public sealed class TestMigrationRuleTests
         "PocBranchMigrationTests.cs", // 2026-12-01-9351a: an existing PoC keeps the branch and folder it lives on
         "PocUndeployedMigrationTests.cs", // 2026-12-02-765fb: deleted PoCs become undeployed and take a free address back
         "ChatSessionCloseMigrationTests.cs", // 2026-12-06-d153b: open Slack and Teams sessions are closed
+        "ChatRunBindingCloseMigrationTests.cs", // 2026-12-06-d153e: open chat-run bindings from before the upgrade are closed
     ];
 
     [Fact]

@@ -4,8 +4,6 @@ using AgentSmith.Server.Extensions;
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Services;
 using AgentSmith.Server.Services.Adapters;
-using AgentSmith.Server.Services.ChatRuns;
-using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -16,13 +14,11 @@ namespace AgentSmith.Tests.Server.FrontDesk;
 /// 2026-12-06-d153d: which chat message reaches the front desk — a mention or a direct message outside a thread that
 /// shows a conversation, once each; a plain channel message never does.
 /// </summary>
-public sealed class FrontDeskDispatchTests : IDisposable
+public sealed class FrontDeskDispatchTests
 {
-    private readonly ChatRunHarness _chat = new();
     private readonly Mock<IChatThreadWindow> _window = new();
     private readonly Mock<IChatFrontDesk> _desk = new();
 
-    public void Dispose() => _chat.Dispose();
 
     [Fact]
     public async Task SlackMessageDispatcher_UnlinkedThreadMessage_ReachesFrontDesk()
@@ -38,6 +34,18 @@ public sealed class FrontDeskDispatchTests : IDisposable
     {
         await DispatchAsync(ChatEventKind.Mention, linked: true);
 
+        _desk.VerifyNoOtherCalls();
+    }
+
+    // 2026-12-06-d153e: no run takes a thread's text as its answer any more — a linked thread's message is the
+    // conversation's, whatever a bound run asks.
+    [Fact]
+    public async Task SlackMessageDispatcher_FreeTextInLinkedThread_GoesToConversation()
+    {
+        await DispatchAsync(ChatEventKind.ChannelMessage, linked: true);
+
+        _window.Verify(w => w.TryMessageAsync(It.Is<ChatThreadMessage>(m => m.Text == "what's open?" && m.ThreadId == "T1"),
+            It.IsAny<CancellationToken>()), Times.Once);
         _desk.VerifyNoOtherCalls();
     }
 
@@ -71,7 +79,7 @@ public sealed class FrontDeskDispatchTests : IDisposable
     private async Task DispatchAsync(ChatEventKind kind, bool linked)
     {
         _window.Setup(w => w.TryMessageAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>())).ReturnsAsync(linked);
-        var dispatcher = new SlackMessageDispatcher(_chat.Get<ChatRunAnswerRouter>(), _desk.Object,
+        var dispatcher = new SlackMessageDispatcher(_desk.Object,
             new PlatformAdapters([], NullLogger<PlatformAdapters>.Instance), NullLogger<SlackMessageDispatcher>.Instance,
             Mock.Of<IChatLinkOffer>(), _window.Object);
 

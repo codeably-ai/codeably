@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-07-b471c: two suite flakes fixed at the root: shared JsonSchema instances (JsonSchema.Net 7 races) are evaluated one call at a time via EvaluateSerially, guarded by an architecture test; SubAgentTeam.WaitAsync waits for open passes so no answer is missed; team-loop tests read the answer from any tool result -> .codeably/specs/done/2026-12-07-b471c-tests-flaky-schema-subagent.yaml
 - 2026-12-07-0861: Work it out bar splits Mine from From tickets by a stored session Origin (series-opened vs person), per-origin window and totals, resizable bar, rows lead with the ticket -> .codeably/specs/done/2026-12-07-0861-dialog-origin-split.yaml
 - 2026-12-07-023dc: APPROVAL ADMISSION CLOSED TICKETS (ApprovedSeriesRepository.ListOutstandingAsync). A ticket a person closed in codeably is no longer named by the poll's approved-ticket clause while its close mark stands; Reopen admits it again; read in the query, no data repair. -> .codeably/specs/done/2026-12-07-023dc-approval-admission-closed-tickets.yaml
 - 2026-12-07-023db: MEMORY RECALL REMOTE SCOPES (MemorySources.RepositoryStore, MemorySourceSearch, BranchFiles, MemoryCitationResolver). A design turn's recall and dispute read unopened scopes' .codeably/memory through the host API instead of opening them; stores are searched at once, an unreadable one named. -> .codeably/specs/done/2026-12-07-023db-memory-recall-remote-scopes.yaml

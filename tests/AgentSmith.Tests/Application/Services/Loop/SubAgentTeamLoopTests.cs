@@ -20,6 +20,8 @@ namespace AgentSmith.Tests.SubAgents;
 /// 2026-11-18-c8e2a: a master and its children through the real loop runner and chat-client factory, each agent
 /// scripted on its own: a background child is written to mid-way and reads it with its next tool result, a finished
 /// child's answer reaches the master with its next tool result, and a continued child keeps its conversation.
+/// 2026-12-07-b471c: a continued child that finishes before send_message returns hands its answer on with THAT result,
+/// not the following wait's, so a lead reads the answer from all its tool results.
 /// </summary>
 public sealed class SubAgentTeamLoopTests
 {
@@ -59,7 +61,7 @@ public sealed class SubAgentTeamLoopTests
                 ? Call("send_message", new() { ["agent_id"] = childId, ["text"] = "the done list wants a test too" })
                 : Text("no notice arrived"),
             _ => Call("send_message", new() { ["wait"] = true }),
-            messages => Text(LastToolResult(messages).Contains("test added") ? "lead satisfied" : "no second notice"));
+            messages => Text(ToolResults(messages).Contains("test added") ? "lead satisfied" : "no second notice"));
         provider.Script(Child,
             _ => Text("built the endpoint"),
             messages => Text(messages.Any(m => m.Text.Contains("built the endpoint"))
@@ -91,7 +93,7 @@ public sealed class SubAgentTeamLoopTests
                 ? Text("sent nothing back")
                 : Call("send_message", new() { ["agent_id"] = childId, ["text"] = "the done list wants the 404 tested" }),
             _ => Call("send_message", new() { ["wait"] = true }),
-            messages => LastToolResult(messages).Contains("404 test added")
+            messages => ToolResults(messages).Contains("404 test added")
                 ? Text(report)
                 : Text("the child never fixed it"),
             _ => Text(""));

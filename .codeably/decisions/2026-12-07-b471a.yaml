@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-b471a
+
+decisions:
+  - category: Architecture
+    chose: "An in-process PollOutcomeMemory field on each TrackerPoller, keeping only the last completed cycle's candidates"
+    over: "A Redis-shared memory; a time-to-live cache; dedupe inside the system-event ring"
+    reason: "decider: claude. A TrackerPoller lives for a config epoch on the replica holding the agentsmith:leader:poller lease, so one process polls and a field survives cycles. A rebuild (epoch or leader change) publishes each skip once more, which is the honest restart. Replacing the map each cycle bounds it by the candidate count without a new limit or config key; the ring stays a plain record."
+  - category: Behaviour
+    chose: "The dedupe key per ticket is its full skip signature (reason and detail of every skip it took this cycle, empty when none); TicketScanned is suppressed only when the ticket was nothing but skipped and the signature repeats"
+    over: "Deduping scans for every ticket; a key of reason alone"
+    reason: "decider: claude. The detail carries labels, status, trigger statuses and project, so any change republishes. A ticket that spawns or is lease-held is not a skip outcome and keeps its scan every cycle (out of scope). Recording an empty signature for non-skipped tickets makes skip -> spawn -> skip publish again."
+  - category: Observability
+    chose: "poll-claimable and polling-status-filter log at Information when new or changed and at Debug when they repeat, from the same per-ticket memory entry"
+    over: "Leaving them at Information every cycle; dropping poll-claimable to Debug outright"
+    reason: "decider: claude. The p0238 diagnostics still show at Information what a ticket looks like when it first appears or changes, which is what explains a re-trigger loop; the 60 s repeat is the flood. One entry per ticket holds both, no second store."
+  - category: Behaviour
+    chose: "A cycle that throws or times out leaves the last completed cycle's memory; an empty pull is a completed cycle and clears it"
+    over: "Ending the cycle in a finally"
+    reason: "decider: claude. A partial cycle would drop every ticket it did not reach and republish them next time for no change; keeping the last full cycle only ever costs a repeat, never a lost event."
+  - category: Product
+    chose: "No periodic re-announce of an unchanged skip; the /system 24h 'Tickets scanned' and 'Tickets skipped' counters keep counting published events"
+    over: "A re-announce interval (a new limit); recomputing those counters from PollCycleFinished"
+    reason: "decider: claude. An unchanged skip ages out of the 24h window and the 10000-event ring; PollCycleFinished keeps the exact per-cycle counts. The counters now count changes, not ticket-cycles; reported to the operator rather than reworked here."

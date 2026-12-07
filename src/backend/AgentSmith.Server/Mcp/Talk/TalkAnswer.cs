@@ -23,9 +23,23 @@ internal sealed class TalkAnswer
         return text.ToString();
     }
 
-    /// <summary>Past the wait: the turn is still running, or ended without a word talk can read.</summary>
+    /// <summary>Past the wait, in an open conversation where nothing has answered the message yet.</summary>
     public string StillRunning(string conversation, int waitSeconds) =>
         $"No reply yet: the turn is still running. talk waited {waitSeconds} seconds ({WaitKey}), so that it answers "
         + "within a common MCP client's tool-call timeout; a turn can take a few minutes. Call talk again with "
         + $"conversation \"{conversation}\" alone, no message, for the reply.\n\nconversation: {conversation}";
+
+    /// <summary>2026-12-07-b471b: the conversation was open and is not any more — closed, deleted or continued under
+    /// another id — so no turn runs for the message.</summary>
+    public string Closed(string conversation) =>
+        $"Conversation {conversation} is not open any more, so no turn runs for this message: it was closed, deleted or "
+        + "continued under another id. Open a new conversation with a project and a message."
+        + $"\n\nconversation: {conversation}";
+
+    /// <summary>2026-12-07-b471b: a first call whose conversation the wait never saw open, so no turn runs in it yet.</summary>
+    public string NotOpenYet(string conversation, int waitSeconds) =>
+        $"Conversation {conversation} has not opened yet, so no turn runs in it so far. talk waited {waitSeconds} seconds "
+        + $"({WaitKey}). Call talk again with conversation \"{conversation}\" alone: it answers the reply once the "
+        + "conversation opened, or that there is no open conversation when it was refused."
+        + $"\n\nconversation: {conversation}";
 }

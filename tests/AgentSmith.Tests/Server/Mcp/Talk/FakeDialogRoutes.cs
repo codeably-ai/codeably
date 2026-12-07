@@ -16,6 +16,12 @@ internal sealed class FakeDialogRoutes : HttpMessageHandler
 
     public bool Open { get; set; }
 
+    /// <summary>2026-12-07-b471b: the transcript indexes the framework said — a notice or a filing line.</summary>
+    public HashSet<int> Framework { get; } = [];
+
+    /// <summary>2026-12-07-b471b: the dispatch neither stores the message nor opens the conversation.</summary>
+    public bool NeverOpens { get; set; }
+
     public bool Computing { get; set; }
 
     public JsonObject? Question { get; set; }
@@ -71,8 +77,16 @@ internal sealed class FakeDialogRoutes : HttpMessageHandler
         return new HttpResponseMessage(HttpStatusCode.Accepted);
     }
 
+    /// <summary>A line the framework keeps, as SpecDialogNotices does.</summary>
+    public void Notice(string text)
+    {
+        Framework.Add(Transcript.Count);
+        Transcript.Add(("assistant", text));
+    }
+
     private void Store(JsonObject body)
     {
+        if (NeverOpens) return;
         Open = true;
         Transcript.Add(("user", body["text"]!.GetValue<string>()));
         OnPost?.Invoke(this, body);
@@ -90,7 +104,10 @@ internal sealed class FakeDialogRoutes : HttpMessageHandler
     private JsonObject Session() => new()
     {
         ["sessionId"] = "s1",
-        ["transcript"] = new JsonArray([.. Transcript.Select(t => (JsonNode)new JsonObject { ["role"] = t.Role, ["text"] = t.Text })]),
+        ["transcript"] = new JsonArray([.. Transcript.Select((t, index) => (JsonNode)new JsonObject
+        {
+            ["role"] = t.Role, ["text"] = t.Text, ["frameworkLine"] = Framework.Contains(index) ? true : null,
+        })]),
         ["proposal"] = ProposalQuestions is null ? null : new JsonObject { ["questions"] = ProposalQuestions.DeepClone() },
     };
 

@@ -219,6 +219,113 @@ public sealed class TalkToolTests
         text.Should().Be("The route answered 403: refused");
     }
 
+    // 2026-12-07-b471b: one test per outcome class. A turn that failed, hit its cost cap or was cancelled leaves its line
+    // in the transcript, and talk answered it already (recorded here); a refusal pushed alone left talk waiting, kept now.
+    [Fact]
+    public async Task Talk_RefusedBeforeStart_WhileAnotherTurnComputes_AnswersTheKeptRefusalAtOnce()
+    {
+        Opened();
+        _rig.Routes.Computing = true;
+        _rig.Routes.OnPost = (routes, _) => routes.Notice(InProgress);
+
+        var (text, isError) = await _rig.TalkAsync(new { message = "and the export too", conversation = "d-1" });
+
+        isError.Should().BeFalse();
+        text.Should().Be($"{InProgress}\n\nconversation: d-1", "the steward's turn still computes, yet nothing runs for this message");
+    }
+
+    [Fact]
+    public async Task Talk_AFailedTurn_AnswersTheFailure()
+    {
+        Opened();
+        Replies("This design turn failed before an answer was produced: the sandbox did not start");
+
+        var (text, isError) = await _rig.TalkAsync(new { message = "Go", conversation = "d-1" });
+
+        isError.Should().BeFalse();
+        text.Should().Be("This design turn failed before an answer was produced: the sandbox did not start\n\nconversation: d-1");
+    }
+
+    [Fact]
+    public async Task Talk_ATurnThatHitItsCostCap_AnswersTheCapSentence()
+    {
+        Opened();
+        var failure = "This design turn failed before an answer was produced: "
+            + AgentSmith.Application.Services.CostCapStop.Describe(new AgentSmith.Contracts.Models.Configuration.CostCapValues(), 5.2m, 510_000);
+        Replies(failure);
+
+        var (text, _) = await _rig.TalkAsync(new { message = "Go", conversation = "d-1" });
+
+        text.Should().Be($"{failure}\n\nconversation: d-1").And.Contain("pipeline_cost_cap");
+    }
+
+    [Fact]
+    public async Task Talk_ACancelledTurn_AnswersThatItWasCancelled()
+    {
+        Opened();
+        _rig.Routes.OnPost = (routes, _) => routes.Notice(AgentSmith.Server.Services.SpecDialog.SpecDialogTurnEnding.CancelledNotice);
+
+        var (text, _) = await _rig.TalkAsync(new { message = "Go", conversation = "d-1" });
+
+        text.Should().Be("This design turn was cancelled before it answered.\n\nconversation: d-1");
+    }
+
+    [Fact]
+    public async Task Talk_ADecisionWhileATurnComputes_AnswersTheKeptDecisionLine()
+    {
+        Opened();
+        _rig.Routes.Computing = true;
+        _rig.Routes.OnPost = (routes, _) => routes.Notice("The draft was rejected.");
+
+        var (text, _) = await _rig.TalkAsync(new { conversation = "d-1", decide = new { proposal_id = "p-7", decision = "reject" } });
+
+        text.Should().Be("The draft was rejected.\n\nconversation: d-1");
+    }
+
+    [Fact]
+    public async Task Talk_AConversationClosedAfterTheSend_SaysNoTurnRunsAtOnce()
+    {
+        _rig.WaitSeconds = 30;
+        Opened();
+        _rig.Routes.OnPost = (routes, _) => routes.Open = false;
+
+        var (text, isError) = await _rig.TalkAsync(new { message = "hi", conversation = "d-1" });
+
+        isError.Should().BeFalse("the message was accepted");
+        text.Should().StartWith("Conversation d-1 is not open any more, so no turn runs for this message")
+            .And.NotContain("still running");
+        _rig.Routes.Reads.Should().BeLessThan(5, "a closed conversation ends the wait at once");
+    }
+
+    [Fact]
+    public async Task Talk_AFirstCallThatNeverOpens_SaysItHasNotOpenedNotThatATurnRuns()
+    {
+        _rig.WaitSeconds = 1;
+        _rig.Routes.NeverOpens = true;
+
+        var (text, isError) = await _rig.TalkAsync(new { message = "Add a dark mode", project = "alpha" });
+
+        isError.Should().BeFalse();
+        text.Should().MatchRegex("^Conversation d-[0-9a-f]{16} has not opened yet, so no turn runs in it so far")
+            .And.Contain("(dialogue.mcp_talk_wait_seconds)").And.NotContain("still running");
+    }
+
+    [Fact]
+    public async Task Talk_AnOpenConversationWhoseTurnComputes_IsStillRunningEvenAfterAnEarlierNotice()
+    {
+        _rig.WaitSeconds = 1;
+        Opened();
+        _rig.Routes.Notice("Filed ALPHA-12.");
+        _rig.Routes.OnPost = (routes, _) => routes.Computing = true;
+
+        var (text, _) = await _rig.TalkAsync(new { message = "Go on", conversation = "d-1" });
+
+        text.Should().StartWith("No reply yet: the turn is still running.", "a line from before the message answers nothing");
+    }
+
+    private const string InProgress =
+        "Still working on the previous turn (scope **alpha**). Your message is recorded in the transcript and will inform the next turn.";
+
     private void Opened()
     {
         _rig.Routes.Open = true;

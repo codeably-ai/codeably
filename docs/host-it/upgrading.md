@@ -13,6 +13,8 @@ How you upgrade depends on where the server runs: see Updating on [Docker Compos
 
 **Rename to codeably.** This release renames the product. In each project repository the `.agentsmith/` directory becomes `.codeably/`. New work gets `codeably/<ticket>` branches and the git identity `codeably <codeably@noreply.local>`, and new trackers get `codeably:<state>` labels. Posted comments, pull request texts, Slack, the CLI and the dashboard say codeably, and the texts that name a comment command name `/codeably`. codeably composes a ticket's branch from the ticket every time it reads it and never stores it, so work started before the upgrade can't continue after it. Upgrade with nothing in flight.
 
+**Conversation origin.** A migration adds `Origin` to `SpecDialogSessions` (default `person`). Work it out lists the conversations a series opened on a ticket under From tickets; conversations from before the upgrade stay under Mine.
+
 **Before you upgrade.**
 
 - Every run has finished, and none is parked waiting for an answer.

@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-0861
+goal: "Work it out lists the conversations a person opened apart from those a series opened in their name, in a resizable column whose rows show the ticket."
+
+applies_to: "default (SpecDialogSession, SpecDialogConversationList, the open path from DashboardDialogDispatcher to SpecDialogSessionManager, DialogConversations, DialogPaneHandle)"
+
+upgrade_impact: >
+  One migration per provider (SQLite, SQL Server, PostgreSQL): SpecDialogSessions.Origin (string(16), default 'person'). Existing conversations stay under Mine. No permission or config key.
+
+facts:
+  - claim: "A series message to a ticket with no open conversation opens one, owned by the principal the series acts for, through the same dispatcher a person's message takes."
+    evidence: "src/backend/AgentSmith.Server/Services/Series/SeriesTicketMessage.cs:25-29,40"
+  - claim: "Nothing records who opened a conversation; the list is every session the caller owns, the 50 most recently created."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/SpecDialogSession.cs; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogConversationList.cs:36,56-58"
+  - claim: "The bar is a fixed 236px column; a row is one ellipsised line of title and one of project, ticket, turns and time, so a long project name hides the ticket."
+    evidence: "src/dashboard/src/styles/spec-dialog.css:4,13,26-30; src/dashboard/src/components/dialog/DialogConversations.tsx"
+  - claim: "The proposal pane already has a drag handle with a remembered width."
+    evidence: "src/dashboard/src/components/dialog/DialogPaneHandle.tsx"
+
+scope:
+  in: >
+    An origin (person | series) stored on a session when it is opened, never changed afterwards; the series message
+    opens with series, every other opener (typed message, MCP talk, PoC transfer, uploads) with person. The bar's list
+    read (byOrigin) splits its window evenly between the origins, so a flood of series conversations cannot push a
+    person's out of it and the read parses no more transcripts than before; the All conversations read keeps one window.
+    Every read carries each origin's total. The bar
+    gets two tabs, Mine and From tickets, each with its total; Mine is the start, and the tab of the conversation open
+    here is shown when it is a series one. The bar's width is dragged by the handle the pane already uses, generalised
+    to either edge and remembered per browser. A row's title wraps to two lines; its second line leads with the
+    ticket; the project is named once above the rows when every row shares it.
+  out: >
+    Backfilling existing conversations (operator: they stay under Mine). The All conversations page beyond reading the
+    new field. Who wrote last on a row (the summary does not carry it).
+
+steps:
+  - id: origin
+    action: "Origin column + migration; threaded from DashboardDialogDispatcher through DashboardDialogOpening, SpecDialogConversationResolver and SpecOpenCommand to SpecDialogSessionManager.OpenAsync; SeriesTicketMessage passes series."
+  - id: list
+    action: "ListByOwnerAsync/CountByOwnerAsync filter by origin; SpecDialogConversationList splits the bar's window by origin and counts each; summary and page carry them; TS mirror."
+  - id: bar
+    action: "DialogConversations: tabs, per-tab drawn rows, two-line title, ticket first, project header; DialogPaneHandle serves pane and bar, the pane's share taken from the bar's real width; CSS var --dl-bar-w; upgrading.md line."
+
+tests:
+  - "SpecDialogSessionManager: OpenAsync stores the origin it is given, person by default"
+  - "SeriesTicketMessage path: a series message opens a series conversation; a person's message opens a person's"
+  - "SpecDialogConversationList: a person's conversation stays listed under a window full of series ones; per-origin totals; the unsplit read is one window"
+  - "DashboardDialogChannel: the opening message's origin is kept on the conversation"
+  - "DialogConversations: tabs filter, counts, start on Mine, follow the open conversation's origin, ticket leads the row"
+  - "DialogPaneHandle: bar width clamped and remembered under its own key; a wider bar leaves the pane less to take"
+
+definition_of_done:
+  - "A series-opened conversation is listed under From tickets, a person's under Mine, and existing ones under Mine"
+  - "The bar is resizable and keeps its width across reloads"
+  - "Build, full suite and dashboard tests green"

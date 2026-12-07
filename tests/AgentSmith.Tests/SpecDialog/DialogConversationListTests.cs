@@ -211,6 +211,7 @@ public sealed class DialogConversationListTests : IDisposable
 
         var result = await SpecDialogViewEndpoints.ListAsync(
             null,
+            null,
             new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", Owner)], "test")),
             new SpecDialogOwnership(_repository),
             new SpecDialogConversationList(_repository, new SpecDialogLatestOutcomeStore(_repository, AgentSmith.Tests.TestSupport.BoundSessionNudges.Quiet(_repository), Microsoft.Extensions.Logging.Abstractions.NullLogger<AgentSmith.Server.Services.SpecDialog.SpecDialogLatestOutcomeStore>.Instance), new SpecDialogTicketTextRepository(_context)), AgentSmith.Tests.Server.Auth.ProjectScopeUnderTest.Unenforced(), CancellationToken.None);
@@ -412,6 +413,59 @@ public sealed class DialogConversationListTests : IDisposable
         new SpecDraft("p1", "parent", "spec: p1", []),
         [new SpecDraft("p1a", "first", "spec: p1a", []), new SpecDraft("p1b", "second", "spec: p1b", [])]);
 
+    /// <summary>2026-12-07-0861: who opened a conversation is kept on it, a person unless the opener says otherwise.</summary>
+    [Fact]
+    public async Task OpenAsync_StoresTheOriginItIsGiven_APersonByDefault()
+    {
+        var person = await OpenAsync("d-1");
+        var series = (await OpenSeriesAsync("d-2")).JobId;
+
+        var listed = await ListAsync();
+
+        listed.Single(row => row.SessionId == person).Origin.Should().Be(SpecDialogOrigin.Person);
+        listed.Single(row => row.SessionId == series).Origin.Should().Be(SpecDialogOrigin.Series);
+    }
+
+    /// <summary>
+    /// 2026-12-07-0861: the bar's read splits its window between the origins, so a series that opened more
+    /// conversations than the window holds cannot push the person's own out of it — and each origin is counted.
+    /// </summary>
+    [Fact]
+    public async Task ListByOrigin_AWindowFullOfSeriesConversations_StillListsThePersonsOwn()
+    {
+        var mine = await OpenAsync("d-mine");
+        for (var i = 0; i < 6; i++) await OpenSeriesAsync($"d-series-{i}");
+
+        var page = await PageAsync(limit: 4, byOrigin: true);
+
+        page.Conversations.Should().Contain(row => row.SessionId == mine);
+        page.Conversations.Count(row => row.Origin == SpecDialogOrigin.Series).Should().Be(2);
+        page.Totals.Should().BeEquivalentTo(new Dictionary<string, int>
+        {
+            [SpecDialogOrigin.Person] = 1,
+            [SpecDialogOrigin.Series] = 6,
+        });
+        page.Total.Should().Be(7);
+    }
+
+    /// <summary>2026-12-07-0861: the All conversations page's read stays one window over both origins, newest first.</summary>
+    [Fact]
+    public async Task List_WithoutByOrigin_IsOneWindowOverBothOrigins()
+    {
+        await OpenAsync("d-mine");
+        for (var i = 0; i < 3; i++) await OpenSeriesAsync($"d-series-{i}");
+
+        var page = await PageAsync(limit: 3);
+
+        page.Conversations.Should().HaveCount(3).And.OnlyContain(row => row.Origin == SpecDialogOrigin.Series,
+            "the newest three are the series'");
+    }
+
+    private Task<ConversationState> OpenSeriesAsync(string dialogId) =>
+        _sessions.OpenAsync(Platform, dialogId, dialogId, Owner,
+            new ActiveScope { Project = "sample", Repos = ["repo-a"] }, CancellationToken.None,
+            origin: SpecDialogOrigin.Series);
+
     private async Task<string> OpenAsync(string dialogId, string owner = Owner) =>
         (await StateAsync(dialogId, owner)).JobId;
 
@@ -427,8 +481,8 @@ public sealed class DialogConversationListTests : IDisposable
 
     /// <summary>2026-09-21-f237b: the rows AND the owner's whole count, which is what the
     /// conversations page says "the 20 most recent of 63" from.</summary>
-    private Task<SpecDialogConversationPage> PageAsync(int? limit = null, AgentSmith.Infrastructure.Persistence.Contracts.ProjectScope? scope = null) =>
-        new SpecDialogConversationList(_repository, new SpecDialogLatestOutcomeStore(_repository, AgentSmith.Tests.TestSupport.BoundSessionNudges.Quiet(_repository), Microsoft.Extensions.Logging.Abstractions.NullLogger<AgentSmith.Server.Services.SpecDialog.SpecDialogLatestOutcomeStore>.Instance), new SpecDialogTicketTextRepository(_context)).ListAsync(Owner, scope ?? AgentSmith.Infrastructure.Persistence.Contracts.ProjectScope.Everything, limit, CancellationToken.None);
+    private Task<SpecDialogConversationPage> PageAsync(int? limit = null, AgentSmith.Infrastructure.Persistence.Contracts.ProjectScope? scope = null, bool byOrigin = false) =>
+        new SpecDialogConversationList(_repository, new SpecDialogLatestOutcomeStore(_repository, AgentSmith.Tests.TestSupport.BoundSessionNudges.Quiet(_repository), Microsoft.Extensions.Logging.Abstractions.NullLogger<AgentSmith.Server.Services.SpecDialog.SpecDialogLatestOutcomeStore>.Instance), new SpecDialogTicketTextRepository(_context)).ListAsync(Owner, scope ?? AgentSmith.Infrastructure.Persistence.Contracts.ProjectScope.Everything, limit, CancellationToken.None, byOrigin);
 
     public void Dispose()
     {

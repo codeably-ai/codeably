@@ -87,11 +87,13 @@ internal static class SpecDialogViewEndpoints
     /// </summary>
     internal static async Task<IResult> ListAsync(
         int? limit,
+        bool? byOrigin,
         ClaimsPrincipal user,
         SpecDialogOwnership ownership,
         SpecDialogConversationList conversations,
         CallerProjectScope scopes,
         CancellationToken cancellationToken) =>
         Results.Ok(await conversations.ListAsync(
-            ownership.OwnerOf(user), scopes.For(user, Security.Permissions.DialogWrite), limit, cancellationToken));
+            ownership.OwnerOf(user), scopes.For(user, Security.Permissions.DialogWrite), limit, cancellationToken,
+            byOrigin == true));
 }

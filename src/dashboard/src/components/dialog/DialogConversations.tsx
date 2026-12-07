@@ -5,8 +5,9 @@ import { projectLabel } from "@/lib/installation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { T } from "@/lib/i18n/translate";
-import type { SpecDialogSessionSummary } from "@/types/spec-dialog";
+import type { SpecDialogConversationPage, SpecDialogOrigin, SpecDialogSessionSummary } from "@/types/spec-dialog";
 import { lastActive, outcomeLabel, outcomeTone } from "./conversationRows";
+import { DialogPaneHandle } from "./DialogPaneHandle";
 
 // 2026-09-15-cb3e: "/spec" and "/spec new <project>" are a project picker and a button, and
 // the caller's conversations are a list — open and closed, each opened by clicking it.
@@ -26,21 +27,29 @@ import { lastActive, outcomeLabel, outcomeTone } from "./conversationRows";
 // to pick one thing is how a select at the top of this column came to sit half a page away from
 // the box it was silently disabling.
 // 2026-11-17-d762a: the card became the page's section bar; the rows are text, not chips.
+// 2026-12-07-0861: two tabs — the conversations a person opened, and those a series opened writing to a ticket in
+// their name — each counted by the server. Mine is the start; the tab of the conversation open here is shown when it
+// is listed. A row's title takes two lines and its facts lead with the ticket; the project is said once above the
+// rows when they all share it. The bar's right edge is a handle.
 
 export function DialogConversations({
   dialogId,
   sessionHere,
   conversations,
+  totals,
   onStartNew,
   onOpen,
   onDelete,
+  onResize,
 }: {
   dialogId: string | null;
   sessionHere: string | null;
   conversations: SpecDialogSessionSummary[];
+  totals?: SpecDialogConversationPage["totals"];
   onStartNew: () => void;
   onOpen: (sessionId: string, openDialogId: string | null) => void;
   onDelete: (sessionId: string) => void;
+  onResize?: (width: number | null, remember?: boolean) => void;
 }) {
   // Minting a dialog id and opening a session on it are two steps, and a second click
   // between them mints a second id: the first session opens on an id nothing is watching
@@ -49,12 +58,24 @@ export function DialogConversations({
   const t = useT();
   const [starting, setStarting] = useState(false);
   useEffect(() => setStarting(false), [dialogId]);
+  const [tab, setTab] = useState<SpecDialogOrigin>("person");
+  // A series conversation open here shows its tab once the list holds it. Only that way round: Mine is the start, so
+  // following a person's conversation back to it would undo a tab the reader picked before the list landed.
+  const openRow = conversations.find((row) => row.sessionId === sessionHere);
+  const openIsSeries = openRow !== undefined && originOf(openRow) === "series";
+  useEffect(() => {
+    if (openIsSeries) setTab("series");
+  }, [sessionHere, openIsSeries]);
+  const rows = drawn(conversations.filter((row) => originOf(row) === tab), sessionHere);
+  const project = sharedProject(rows);
 
   return (
     // 2026-11-17-d762a: the page's own bar beside the icon-only app sidebar, in the ticket bar's look (8d1ca): the
     // page's name, New conversation as a row, a row per conversation and All conversations at its foot. Text and
     // hairlines only; the open conversation is the bright row.
     <aside data-testid="dialog-controls" className="dl-bar" aria-label={t("dialog.conversations.label")}>
+      {/* 2026-12-07-0861: the bar's right edge, placed absolutely; first so All conversations stays the foot. */}
+      {onResize && <DialogPaneHandle edge="bar" onResize={onResize} />}
       <div className="dl-bar-id">Work it out</div>
       <button
         type="button"
@@ -69,17 +90,43 @@ export function DialogConversations({
         {t("dialog.conversations.new")}
       </button>
       {conversations.length > 0 && (
-        <nav data-testid="dialog-conversations" className="dl-bar-rows" aria-label={t("dialog.conversations.recent")}>
-          {drawn(conversations, sessionHere).map((conversation) => (
-            <Conversation
-              key={conversation.sessionId}
-              conversation={conversation}
-              current={conversation.sessionId === sessionHere}
-              onOpen={onOpen}
-              onDelete={onDelete}
-            />
-          ))}
-        </nav>
+        <>
+          <div role="tablist" aria-label={t("dialog.conversations.origin")} className="dl-tabs">
+            {ORIGINS.map((origin) => (
+              <button
+                key={origin}
+                type="button"
+                role="tab"
+                aria-selected={tab === origin}
+                aria-controls="dialog-conversation-rows"
+                data-testid={`dialog-tab-${origin}`}
+                className="dl-tab"
+                onClick={() => setTab(origin)}
+              >
+                {t(origin === "person" ? "dialog.conversations.mine" : "dialog.conversations.fromTickets")}
+                <span className="dl-tab-n">{count(conversations, totals, origin)}</span>
+              </button>
+            ))}
+          </div>
+          {project !== null && <div className="dl-bar-group" data-testid="dialog-conversations-project">{projectLabel(project)}</div>}
+          <nav id="dialog-conversation-rows" data-testid="dialog-conversations" className="dl-bar-rows" aria-label={t("dialog.conversations.recent")}>
+            {rows.length === 0 && (
+              <p className="dl-bar-empty">
+                {t(tab === "person" ? "dialog.conversations.emptyMine" : "dialog.conversations.emptyTickets")}
+              </p>
+            )}
+            {rows.map((conversation) => (
+              <Conversation
+                key={conversation.sessionId}
+                conversation={conversation}
+                current={conversation.sessionId === sessionHere}
+                showProject={project === null}
+                onOpen={onOpen}
+                onDelete={onDelete}
+              />
+            ))}
+          </nav>
+        </>
       )}
       {/* 2026-09-21-f237b: the panel is not the only way to a conversation any more. */}
       <Link href="/spec-dialog/conversations" className="dl-bar-all" data-testid="dialog-see-all">
@@ -87,6 +134,28 @@ export function DialogConversations({
       </Link>
     </aside>
   );
+}
+
+const ORIGINS: SpecDialogOrigin[] = ["person", "series"];
+
+/** 2026-12-07-0861: a row's origin; a server older than the field lists only a person's. */
+export function originOf(row: SpecDialogSessionSummary): SpecDialogOrigin {
+  return row.origin === "series" ? "series" : "person";
+}
+
+/** The tab's count: the server's, or what the list holds when the server sent none. */
+function count(
+  conversations: SpecDialogSessionSummary[],
+  totals: SpecDialogConversationPage["totals"],
+  origin: SpecDialogOrigin,
+): number {
+  return totals?.[origin] ?? conversations.filter((row) => originOf(row) === origin).length;
+}
+
+/** 2026-12-07-0861: the project every drawn row shares, said once above them; null when they differ or none show. */
+export function sharedProject(rows: SpecDialogSessionSummary[]): string | null {
+  const first = rows[0]?.project;
+  return first !== undefined && rows.every((row) => row.project === first) ? first : null;
 }
 
 /** How many rows the panel draws. Not how many it HOLDS — see `drawn`. */
@@ -126,11 +195,13 @@ function untitled(t: T, { sessionId }: SpecDialogSessionSummary): string {
 function Conversation({
   conversation,
   current,
+  showProject,
   onOpen,
   onDelete,
 }: {
   conversation: SpecDialogSessionSummary;
   current: boolean;
+  showProject: boolean;
   onOpen: (sessionId: string, openDialogId: string | null) => void;
   onDelete: (sessionId: string) => void;
 }) {
@@ -155,17 +226,19 @@ function Conversation({
         onClick={() => onOpen(conversation.sessionId, conversation.openDialogId)}
         className="dl-conv"
       >
-        {/* 2026-11-17-d762a: one line, then the ellipsis; the full subject is the tooltip. */}
+        {/* 2026-11-17-d762a: the full subject is the tooltip. 2026-12-07-0861: two lines, then the ellipsis. */}
         <span className="dl-conv-title" title={title}>{title}</span>
         {/* The facts as one muted line of text, the outcome in its colour — no chips. */}
         <span className="dl-conv-meta">
-          <span data-testid={`dialog-conversation-project-${conversation.sessionId}`}>{projectLabel(conversation.project)}</span>
           {/* 2026-09-27-5c1eb: a conversation bound to a ticket says which one, the way the
-              tracker spells it. */}
+              tracker spells it. 2026-12-07-0861: first, where no project name can push it out of view. */}
           {conversation.ticket && (
             <span data-testid={`dialog-conversation-ticket-${conversation.sessionId}`} className="mono">
               {conversation.ticket}
             </span>
+          )}
+          {showProject && (
+            <span data-testid={`dialog-conversation-project-${conversation.sessionId}`}>{projectLabel(conversation.project)}</span>
           )}
           <span>{t("dialog.conversations.turns", { count: conversation.turns })}</span>
           <span>{time}</span>

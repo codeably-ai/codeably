@@ -509,6 +509,28 @@ public sealed class DashboardDialogChannelTests : IDisposable
     }
 
     /// <summary>
+    /// 2026-12-07-0861: the message that opens a conversation says who opens it, and the row keeps it — a series'
+    /// message opens a series conversation, a person's typed message a person's.
+    /// </summary>
+    [Fact]
+    public async Task SpecDialogDispatch_TheOpeningMessage_KeepsItsOriginOnTheConversation()
+    {
+        var before = _hub.Pushes.Count;
+        await Ingest(FirstSentence, Owner, Dialog, "sample");
+        await Settle(before + 1);
+        await _dispatched.SettleAsync();
+        await _services.GetRequiredService<DashboardDialogDispatcher>().DispatchAsync(
+            FreshDialog, FirstSentence, Owner, mayStartRuns: false, "sample", CancellationToken.None,
+            origin: AgentSmith.Infrastructure.Persistence.Entities.SpecDialogOrigin.Series);
+        await _dispatched.SettleAsync();
+
+        var person = await _sessions.GetOpenByThreadAsync(Platform, Dialog, CancellationToken.None);
+        var series = await _sessions.GetOpenByThreadAsync(Platform, FreshDialog, CancellationToken.None);
+        (await _repository.GetBySessionIdAsync(person!.JobId, CancellationToken.None))!.Origin.Should().Be("person");
+        (await _repository.GetBySessionIdAsync(series!.JobId, CancellationToken.None))!.Origin.Should().Be("series");
+    }
+
+    /// <summary>
     /// The order is what this proves: admitting a message needs an open session for the thread and
     /// returns null when there is none, so a sentence routed before the open is never stored — and
     /// no later read brings it back.

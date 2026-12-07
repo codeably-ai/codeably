@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using AgentSmith.Infrastructure.Persistence.Entities;
 
 namespace AgentSmith.Server.Services.SpecDialog;
 
@@ -37,9 +38,10 @@ public sealed class SpecDialogConversationResolver(
     /// For a caller that already holds the owner — a dispatched task, which runs after the
     /// request that resolved the principal has ended.
     /// </summary>
+    /// <param name="origin">2026-12-07-0861: who opens it when none is open; a person unless a series writes.</param>
     public async Task<SpecDialogConversationTarget> ResolveOrOpenAsync(
         string dialogId, string? project, string owner, CancellationToken ct,
-        TicketBinding? ticket = null)
+        TicketBinding? ticket = null, string origin = SpecDialogOrigin.Person)
     {
         var open = await sessions.GetOpenByThreadAsync(Platform, dialogId, ct);
         if (open is not null)
@@ -50,7 +52,7 @@ public sealed class SpecDialogConversationResolver(
         // The dialog id is both channel and thread here, as it is for every message the page
         // sends: a browser page holds one conversation and has no channel above it.
         await commands.HandleAsync(
-            new SpecOpenCommand(project, ticket), owner, dialogId, dialogId, Platform, ct);
+            new SpecOpenCommand(project, ticket, origin), owner, dialogId, dialogId, Platform, ct);
         var opened = await sessions.GetOpenByThreadAsync(Platform, dialogId, ct);
         return opened is null
             ? SpecDialogConversationTarget.Unopened

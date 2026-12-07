@@ -17,6 +17,9 @@ public static class PersistenceLimits
     /// </summary>
     public const int ConversationSubject = global::AgentSmith.Contracts.Models.ConversationSubjectLimits.Length;
 
+    /// <summary>2026-12-07-0861: who opened a conversation — one of SpecDialogOrigin's short words.</summary>
+    public const int ConversationOrigin = 16; // not a limit: the column holds one of two fixed words
+
     /// <summary>2026-11-05-862ea: a stored work picture's JSON, bounded in Contracts where the store checks it.</summary>
     public const int WorkPicture = global::AgentSmith.Contracts.Models.WorkPictureLimits.Stored;
 

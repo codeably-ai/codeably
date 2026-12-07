@@ -21,13 +21,13 @@ public sealed class SpecDialogCommandHandler(
         string platform, CancellationToken ct) => command switch
     {
         SpecOpenCommand open => HandleOpenAsync(
-            open.Project, userId, channelId, threadId, platform, ct, open.Ticket),
+            open.Project, userId, channelId, threadId, platform, ct, open.Ticket, open.Origin),
         _ => throw new InvalidOperationException($"Unhandled spec command {command.GetType().Name}"),
     };
 
     private async Task HandleOpenAsync(
         string? project, string userId, string channelId, string threadId,
-        string platform, CancellationToken ct, TicketBinding? ticket = null)
+        string platform, CancellationToken ct, TicketBinding? ticket, string origin)
     {
         var existing = await sessions.GetOpenByThreadAsync(platform, threadId, ct);
         if (existing is not null)
@@ -47,7 +47,7 @@ public sealed class SpecDialogCommandHandler(
         if (resolution is ScopeResolved resolved)
         {
             var opened = await sessions.OpenAsync(
-                platform, channelId, threadId, userId, resolved.Scope, ct, ticket);
+                platform, channelId, threadId, userId, resolved.Scope, ct, ticket, origin);
             if (platform != DispatcherDefaults.PlatformDashboard)
                 await messenger.SendAsync(
                     platform, channelId, threadId, composer.ComposeOpened(opened), ct);

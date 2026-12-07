@@ -3372,6 +3372,13 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                     b.Property<string>("LatestFilingJson")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("person");
+
                     b.Property<string>("Platform")
                         .IsRequired()
                         .HasMaxLength(191)

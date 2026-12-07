@@ -30,3 +30,7 @@ decisions:
     chose: "One person writes in a PoC's conversation at a time: a message claims it, others get 409 naming the holder and read along until the claim lapses"
     over: "Several makers writing into one conversation, their turns queued"
     reason: "decider: operator (2026-12-07: simpler to build; no reason yet for two people to work on one app at once). Two writers would push over each other on one branch."
+  - category: Architecture
+    chose: "The writer claim is its own key pocs.chat.claim_idle_seconds and never lapses while the conversation's turn runs; no leave route"
+    over: "Reusing pocs.preview.idle_seconds; an explicit leave"
+    reason: "decider: claude, after the third review. A turn longer than the preview idle would let a second writer into the running turn's inbox; a leave route is UI for a case the idle covers."

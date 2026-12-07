@@ -30,3 +30,7 @@ decisions:
     chose: "pocs.preview.max_awake bounds the previews awake or waking at once; a wake beyond it is refused naming value, reason and key"
     over: "Only the per-person PoC limit and the cluster's own quotas"
     reason: "decider: operator (2026-12-07). Many people chatting at once means as many dev pods; a full cluster should say so, not leave pods pending."
+  - category: Architecture
+    chose: "The preview renders from codeably's own embedded template over the chart Install writes on every target"
+    over: "The operator's template with typed setters on Deployment app, which 77d3c's chart starter no longer renders"
+    reason: "decider: claude, after the third review. The dev image, its /work and its env are codeably's; the operator's own chart knows none of them. One template for every target, so the follow always has poc-<name>-preview."

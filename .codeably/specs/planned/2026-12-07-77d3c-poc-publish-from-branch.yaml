@@ -6,7 +6,7 @@ applies_to: "default (Application PocIntakeHandler + Pocs/Scan/PocRevisionFiles,
 
 requires: [2026-11-23-933da, 2026-12-01-b518a, 2026-12-01-7adea, 2026-12-07-77d3b]
 
-upgrade_impact: "Nullable column PocRevisions.Source (upload|branch; null = upload) on three providers. New preset poc-publish; route POST /api/pocs/{pocId}/publish (pocs.write on the PoC). The starter app template Install writes becomes one Argo CD Application poc-{app} over a small chart Install writes beside it; a target already on the plain starter keeps it until its operator replaces it (pocs-platform.md)."
+upgrade_impact: "Nullable column PocRevisions.Source (upload|branch; null = upload) on three providers. New preset poc-publish; route POST /api/pocs/{pocId}/publish (pocs.write on the PoC). The starter app template Install writes becomes one Argo CD Application poc-{app} over a chart Install writes beside it (also for a target with its own template), new keys pocs.targets[].argo.namespace and argo.repo_url, new placeholder {readiness_path}; a target already on the plain starter keeps it until its operator replaces it (pocs-platform.md)."
 
 facts:
   - claim: "Intake reads the stored archive itself; code scan and source commit read files through PocRevisionFiles, which reads only the upload."
@@ -18,7 +18,7 @@ facts:
   - claim: "An update import checks expiry, asks when the app looks different, refuses while a run is under way; a new PoC checks the per-person limit."
     evidence: "src/backend/AgentSmith.Server/Services/Pocs/Import/PocImportChoice.cs:37-41,53-55"
   - claim: "Each PoC has its own branch poc/<target>/<key>; the folder on it holds the revision's files."
-    evidence: "src/backend/AgentSmith.Contracts/Pocs/PocBranch.cs:11; src/backend/AgentSmith.Application/Services/Pocs/Commit/PocFolderWrite.cs:18"
+    evidence: "src/backend/AgentSmith.Contracts/Pocs/PocBranch.cs:5-6; src/backend/AgentSmith.Application/Services/Pocs/Commit/PocFolderWrite.cs:18"
 
 scope:
   in: >
@@ -32,16 +32,22 @@ scope:
     ROUTE POST /api/pocs/{pocId}/publish {commit?, address?} (default: branch head): refuses a commit whose diff against
     the PoC's last published commit (or the branch's base) touches anything outside the PoC's folder — except the
     pipeline file when its content equals the default branch head's copy (PocFolderWrite stages it on every write); 409 while a run is
-    under way or when the head equals the running revision's commit; expiry as an update import. A drafting PoC (77d3f)
-    gets its address and first revision here. The different-app question is not asked: the PoC's own conversation wrote
+    under way or when the head equals the running revision's commit; expiry as an update import. A drafting PoC (77d3f, which
+    took its address at shape) gets its first revision here; the route's address field is refused for it. The different-app question is not asked: the PoC's own conversation wrote
     the commit. Writes an admitted revision, queues poc-publish through the PoC's run gate.
-    STARTER: every PoC is its own Argo CD Application, whatever the template. The plain starter (Namespace, Deployment,
-    Service, HTTPRoute) makes none, so PocRolloutFollow, which reads poc-{app}, waits out its deadline on it today. Install
-    now writes the starter as one Application poc-{app} in the target's argo.project over a chart it writes beside the
-    template (<template_path>/chart: the same four objects, readOnlyRootFilesystem, the limits, envFrom poc-config and
-    poc-secrets), with the GitOps repo URL written in at install. The parent that syncs the deploy root creates the child;
-    codeably refreshes only poc-{app}, with the AppProject token it already has. No parent Application is configured or
-    read. A template folder that is not empty is left alone, as today.
+    STARTER: every PoC is its own Argo CD Application. The plain starter makes none, so PocRolloutFollow, which reads
+    poc-{app}, waits out its deadline on it today. Install now writes into an empty template folder a poc.yaml of two
+    documents — the Namespace {namespace} (kept here so the parent creates it before poc-config and the sealed secret land
+    in it, as PocTemplateChecklist already warns) and an Application poc-{app} in argo.namespace, project argo.project,
+    finalizer resources-finalizer.argocd.argoproj.io, source argo.repo_url at <template_path>/chart — and writes the chart
+    (when absent, also for a target whose template is its own): Deployment, Service and HTTPRoute app with the starter's
+    security context and limits, envFrom poc-config and poc-secrets (optional: true), the gateway from
+    pocs.targets[].gateway written in as values. The Application's helm values carry {image}, {replicas}, {port}, {host},
+    {variables_checksum} and a new placeholder {readiness_path} (Desired.ReadinessPath), so nothing the Deployment
+    setters set today is lost; PocAppRender keeps rendering ConfigMap poc-config as its own document. New keys
+    pocs.targets[].argo.namespace (default argocd) and argo.repo_url (the GitOps repo as Argo knows it; default the
+    GitOps clone URL). codeably refreshes only poc-{app}, with the AppProject token it already has; no parent is
+    configured or read. A non-empty template folder is left alone.
   out: "The chat that writes the branch (77d3f); the Publish popover (77d3g)."
 
 steps:
@@ -64,7 +70,7 @@ tests:
   - "PocPublishLauncherTests: 409 unchanged or under way; a change outside the folder refused; numbering continues after ZIP revisions"
   - "PocPublishPresetTests: no PocSourceCommit; build gets the branch sha"
   - "PocAppTemplateWriteTests: an empty folder gets the Application starter and its chart, the repo URL filled in; a non-empty folder untouched"
-  - "PocAppRenderTests: the starter renders to one valid Application poc-{app} in the target's project"
+  - "PocAppRenderTests: the starter renders to the Namespace and one Application poc-{app} with finalizer, project, namespace and repo URL from config; {readiness_path} filled; poc-config rendered beside them"
   - "PocPublishLauncherTests: a commit whose only outside change is the unchanged pipeline file is accepted"
 
 definition_of_done:

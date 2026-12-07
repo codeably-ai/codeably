@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.260.0](https://github.com/codeably-ai/codeably/compare/v0.259.1...v0.260.0) (2026-12-07)
+
+
+### Features
+
+* **dialog:** an agent's design turn is told where it writes its reply that its counterpart reads it, in the language its last message shows, and names the conversation in it (2026-12-07-023da) ([6e7d921](https://github.com/codeably-ai/codeably/commit/6e7d921930944d491cbea60dc06f0a91a5d71e73))
+* **dialog:** an agent's design turn writes its reply and names the conversation in its counterpart's language (2026-12-07-023da) ([9fb3a9a](https://github.com/codeably-ai/codeably/commit/9fb3a9ada0ad658280fe1e189860da77d7b5a1d2))
+
+
+### Bug Fixes
+
+* **memory:** recall reads unopened design-turn scopes through the host API and searches every store at once (2026-12-07-023db) ([6cfd1c5](https://github.com/codeably-ai/codeably/commit/6cfd1c59bdaae07147b37978f0a03f0f2ac56933))
+* **memory:** recall reads unopened design-turn scopes through the host API, all stores at once (2026-12-07-023db) ([d3e33af](https://github.com/codeably-ai/codeably/commit/d3e33afca230ec9ba7c3107f379abbfdb8326ca6))
+* **polling:** a ticket closed in codeably is no longer admitted to the poll by its approval record (2026-12-07-023dc) ([7473cbc](https://github.com/codeably-ai/codeably/commit/7473cbc39d55a3d8b85c17d9e30f4a717e4f216b))
+* **polling:** a ticket closed in codeably is no longer admitted to the poll by its approval record (2026-12-07-023dc) ([1a8f199](https://github.com/codeably-ai/codeably/commit/1a8f199b9b8d21d0bfbec684abbc62b316b6d6dc))
+
 ## [0.259.1](https://github.com/codeably-ai/codeably/compare/v0.259.0...v0.259.1) (2026-12-07)
 
 

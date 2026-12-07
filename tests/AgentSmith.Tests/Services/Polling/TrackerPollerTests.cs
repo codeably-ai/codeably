@@ -217,7 +217,7 @@ public sealed class TrackerPollerTests
 
     // ---------- helpers ----------
 
-    private static Ticket MakeTicket(string id, string[] labels, string status = "open")
+    internal static Ticket MakeTicket(string id, string[] labels, string status = "open")
         => new(new TicketId(id), $"title-{id}", "desc", null, status, "GitHub", labels);
 
     // 2026-10-08-101b: a poller serves its own entry's projects; another entry's is not a zero match.
@@ -236,7 +236,7 @@ public sealed class TrackerPollerTests
         result.ZeroMatched.Should().Be(0);
     }
 
-    private sealed class Harness
+    internal sealed class Harness
     {
         public TrackerConnection Tracker { get; private set; } = new()
         {
@@ -266,6 +266,9 @@ public sealed class TrackerPollerTests
         /// <summary>2026-09-25-3c7aa: the approval probe the poller asks per discovered ticket.
         /// Unset means an empty store, which is what every ticket saw before this spec.</summary>
         public ApprovedRecordProbe? Approvals { get; set; }
+
+        /// <summary>2026-12-07-b471a: every system event the poller published, across cycles.</summary>
+        public AgentSmith.Tests.Events.RecordingSystemEventPublisher Events { get; } = new();
 
         public Harness WithSharedTracker(TrackerType type)
         {
@@ -381,7 +384,7 @@ public sealed class TrackerPollerTests
             return new TrackerPoller(
                 Tracker, config, factory.Object, envelopeResolver, Spawn.Object,
                 Lease.Object,
-                new NoOpSystemEventPublisher(),
+                Events,
                 new TrackerDiscoveryQueryBuilder(NullLogger<TrackerDiscoveryQueryBuilder>.Instance),
                 new PolledTicketEnvelope(Approvals ?? ApprovedRecordProbes.None()),
                 NullLogger<TrackerPoller>.Instance);

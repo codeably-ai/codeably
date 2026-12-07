@@ -34,8 +34,9 @@ scope:
     conversation (no PoC yet); POST /api/pocs/{pocId}/chat opens or returns the PoC's one conversation (owner, co-makers,
     pocs.admin). ONE AT A TIME: a message claims the conversation for its sender
     (SpecDialogSession.HolderId, HeldAtTicks): UPDATE … SET HolderId=@me, HeldAtTicks=@now WHERE Id=@id AND (HolderId IS
-    NULL OR HolderId=@me OR (RunningRunId IS NULL AND HeldAtTicks<@cutoff)), cutoff = now − pocs.chat.claim_idle_seconds
-    (default 300). A claim never lapses while the conversation's turn runs. Zero rows: 409 naming the holder; the others
+    NULL OR HolderId=@me OR (HeldAtTicks<@cutoff AND NOT EXISTS (a live run with Id = RunningRunId, live as
+    PocRunGateRepository.IsLiveAsync judges it: unfinished and not orphaned)), cutoff = now − pocs.chat.claim_idle_seconds
+    (default 300); RunningRunId is never cleared, so liveness is read from the run, never from the column being null. A claim never lapses while the conversation's turn runs. Zero rows: 409 naming the holder; the others
     read along. No leave route: the claim lapses with the idle time. Its turns run preset poc-build = LoadCatalog, PocBuildCheckout, AgenticMaster(poc-builder-master),
     PocBuildPublishChanges, CollectSpecDialogReply. RunKindOf classes poc-build as DesignTurn (not held to the PoC wall
     time or the PoC run gate); every SpecDialogName branch is checked and named in the decisions.
@@ -51,7 +52,7 @@ scope:
     none — offered only when pocs.targets[].sign_in_proxy is set), look (installation design.md | plain), plus what the
     description leaves open, in one batch; nothing for a small change.
     shape_poc {title, address, data, sign_in, look}: before the PoC exists — the NewAsync checks (title, address free,
-    per-person limit), PoC row in state drafting (live: holds its name and counts; lifetime starts now), DatabaseKind, branch seeded from the template (77d3a, DESIGN.md per look) through
+    per-person limit), PoC row in state drafting (joins PocStates.All; live: holds its name and counts; lifetime starts now; never read as a pending delete by PocActSubject or PocGitOpsSubject), DatabaseKind, branch seeded from the template (77d3a, DESIGN.md per look) through
     PocFolderWrite, then a preview wake. Afterwards it may change data and sign-in only.
     PocBuildPublishChanges (also the mid-turn tool show_changes): diff /work/poc against the snapshot; when changed, write
     the folder through PocFolderWrite in its own fresh git sandbox (the existing writer; the model's sandbox never sees a

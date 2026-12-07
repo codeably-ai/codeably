@@ -39,11 +39,14 @@ scope:
     poc-{app}, waits out its deadline on it today. Install now writes into an empty template folder a poc.yaml of two
     documents — the Namespace {namespace} (kept here so the parent creates it before poc-config and the sealed secret land
     in it, as PocTemplateChecklist already warns) and an Application poc-{app} in argo.namespace, project argo.project,
-    finalizer resources-finalizer.argocd.argoproj.io, source argo.repo_url at <template_path>/chart — and writes the chart
-    (when absent, also for a target whose template is its own): Deployment, Service and HTTPRoute app with the starter's
+    finalizer resources-finalizer.argocd.argoproj.io, the sync wave the Deployment carries today (PocManifestNames, "1") so
+    it syncs after the SealedSecret, source argo.repo_url at <template_path>/chart and targetRevision the GitOps branch —
+    and writes the chart whenever <template_path>/chart is empty, whatever app/ holds (PocAppTemplateWrite checks out and
+    lists app/ and chart/ separately; its refusal names a missing gateway when chart/ is absent): Deployment, Service and HTTPRoute app with the starter's
     security context and limits, envFrom poc-config and poc-secrets (optional: true), the gateway from
     pocs.targets[].gateway written in as values. The Application's helm values carry {image}, {replicas}, {port}, {host},
-    {variables_checksum} and a new placeholder {readiness_path} (Desired.ReadinessPath), so nothing the Deployment
+    {variables_checksum} and a new placeholder {readiness_path} (Desired.ReadinessPath; empty means the chart probes
+    tcpSocket on the port, as a null ReadinessPath does today), so nothing the Deployment
     setters set today is lost; PocAppRender keeps rendering ConfigMap poc-config as its own document. New keys
     pocs.targets[].argo.namespace (default argocd) and argo.repo_url (the GitOps repo as Argo knows it; default the
     GitOps clone URL). codeably refreshes only poc-{app}, with the AppProject token it already has; no parent is
@@ -60,7 +63,7 @@ steps:
   - id: route
     action: "PocPublishLauncher + endpoint, reusing PocImportLauncher's revision numbering and run gate; folder-only diff check."
   - id: argo
-    action: "Starter template as an Application over an installed chart; PocAppTemplateDefaults + PocAppTemplateWrite write both; docs."
+    action: "Starter template as an Application over an installed chart; PocAppTemplateDefaults + PocAppTemplateWrite write app/ and chart/ independently; {readiness_path}; docs."
   - id: tests
     action: "Reader, intake, launcher, preset and follow tests; a harness poc-publish on a local bare repo."
 
@@ -69,7 +72,7 @@ tests:
   - "PocIntakeHandlerTests: a branch revision with a forbidden file or a bad Dockerfile is refused as a ZIP would be"
   - "PocPublishLauncherTests: 409 unchanged or under way; a change outside the folder refused; numbering continues after ZIP revisions"
   - "PocPublishPresetTests: no PocSourceCommit; build gets the branch sha"
-  - "PocAppTemplateWriteTests: an empty folder gets the Application starter and its chart, the repo URL filled in; a non-empty folder untouched"
+  - "PocAppTemplateWriteTests: an empty folder gets the Application starter and its chart, the repo URL filled in; a non-empty app/ untouched while an empty chart/ is still written; an empty readiness path renders a tcpSocket probe"
   - "PocAppRenderTests: the starter renders to the Namespace and one Application poc-{app} with finalizer, project, namespace and repo URL from config; {readiness_path} filled; poc-config rendered beside them"
   - "PocPublishLauncherTests: a commit whose only outside change is the unchanged pipeline file is accepted"
 

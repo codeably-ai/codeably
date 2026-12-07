@@ -34,3 +34,7 @@ decisions:
     chose: "The preview renders from codeably's own embedded template over the chart Install writes on every target"
     over: "The operator's template with typed setters on Deployment app, which 77d3c's chart starter no longer renders"
     reason: "decider: claude, after the third review. The dev image, its /work and its env are codeably's; the operator's own chart knows none of them. One template for every target, so the follow always has poc-<name>-preview."
+  - category: Architecture
+    chose: "The preview's chart is <template_path>/preview-chart, owned by codeably and rewritten by every Install; a counter row PocPreviewSlots bounds max_awake"
+    over: "Dev values in the operator's chart/ (written once, then theirs to edit); counting Poc rows inside the claim transaction"
+    reason: "decider: claude, after the fourth review. An operator's edit could drop the dev values; a count under READ COMMITTED lets two wakes pass."

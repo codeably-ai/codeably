@@ -6,7 +6,7 @@ applies_to: "default (Contracts PocPreviewConfig + PipelinePresets.PocPreview, A
 
 requires: [2026-12-07-77d3a, 2026-12-07-77d3b, 2026-12-07-77d3c, 2026-11-23-c81ea, 2026-12-01-f674, 2026-12-02-d5ff, 2026-12-02-765fb]
 
-upgrade_impact: "New keys pocs.preview {idle_seconds 300, wake_deadline_seconds 120, max_awake, sync_max_bytes, memory_limit, storage_limit}; nullable columns Pocs.PreviewState, PreviewActiveAtTicks, PreviewTemplateVersion, PreviewRunId (three providers). Presets poc-preview-wake, poc-preview-sleep. Addresses ending in -preview are refused for new PoCs. The preview renders from codeably's own template over the chart 77d3c's Install writes on every target: re-run Install on an existing target. Nothing is created in Kubernetes outside the GitOps repo."
+upgrade_impact: "New keys pocs.preview {idle_seconds 300, wake_deadline_seconds 120, max_awake, sync_max_bytes, memory_limit, storage_limit}; table PocPreviewSlots (one row); nullable columns Pocs.PreviewState, PreviewActiveAtTicks, PreviewTemplateVersion, PreviewRunId (three providers). Presets poc-preview-wake, poc-preview-sleep. Addresses ending in -preview are refused for new PoCs. The preview renders from codeably's own template over the chart 77d3c's Install writes on every target: re-run Install on an existing target. Nothing is created in Kubernetes outside the GitOps repo."
 
 facts:
   - claim: "GitOpsCommit renders from a committed revision (port, commit sha) into the PoC's own deploy file and records desired state and seal fingerprint on the PoC row."
@@ -25,7 +25,7 @@ facts:
   - claim: "The PoC run gate is a compare-and-swap on Poc.LastRunId."
     evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocRunGateRepository.cs:21-30"
   - claim: "An address change re-applies only the PoC's own deployment."
-    evidence: "src/backend/AgentSmith.Server/Services/Pocs/PocAddressChange.cs:33-35"
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Naming/PocAddressChange.cs:33-35"
 
 scope:
   in: >
@@ -35,12 +35,13 @@ scope:
     compare-and-swap as LastRunId, so a running Publish never blocks the preview.
     OWN NAMESPACE PocNamespace.For(name)+"-preview" (refused over 63 characters), so the template's fixed names (Namespace,
     app, poc-config, poc-secrets) never meet the PoC's. RENDER from codeably's own embedded preview template, never the
-    operator's: the starter shape of 77d3c (Namespace + Application over <template_path>/chart, which Install writes on
-    every target; a target check names a missing chart and Install writes it). Placeholders filled from the PoC row and
-    config (no revision): Application poc-{app}-preview (the template text says so, nothing renamed), image = the dev image
+    operator's: the starter shape of 77d3c (Namespace + Application) over <template_path>/preview-chart, a chart codeably
+    owns: Install rewrites it on every run (the operator's chart/ is never read for a preview); a target check names a
+    missing or outdated preview-chart. PocPreviewRender builds PocRenderInput itself (no revision, no PocRenderInputs:
+    revision 0, port 8080, the digest from dev-images.json), filled: Application poc-{app}-preview (the template text says so, nothing renamed), image = the dev image
     of the branch's TEMPLATE_VERSION by the digest the release wrote (77d3a), port 8080, host from domain_pattern with
-    <address>-preview, replicas 1|0, and the chart's dev values: dev.enabled (emptyDir /work, readOnlyRootFilesystem kept,
-    everything writable in /work and /tmp), dev.memoryLimit and dev.storageLimit from pocs.preview. The env POC_DEV=1,
+    <address>-preview, replicas 1|0, and the preview chart's values: emptyDir /work, readOnlyRootFilesystem kept (everything
+    writable in /work and /tmp), memoryLimit and storageLimit from pocs.preview. The env POC_DEV=1,
     POC_FRAME_ANCESTORS (dashboard origin), POC_SYNC_MAX_BYTES, DB_PROVIDER goes into the preview's poc-config. File
     <deploy_root>/<poc>-preview.yaml with its own ownership marker, so PocDeployFile.IsOurs never takes it for the PoC's.
     SEAL poc-secrets in the preview namespace from the preview's own secret scope: POC_SYNC_TOKEN, POC_VIEW_KEY (generated
@@ -57,9 +58,11 @@ scope:
     a failure is reported to the caller and the next push sends the whole folder.
     SLEEP: PocPreviewSleeper queues poc-preview-sleep when PreviewActiveAtTicks is older than idle_seconds. Touch(pocId)
     on a chat message, a sync and POST /api/pocs/{id}/preview/touch (workspace heartbeat); POST
-    /api/pocs/{id}/preview/wake queues a wake when asleep. MAX AWAKE (per installation, all targets): the count
-    of previews awake or waking is taken inside the PreviewRunId claim's transaction, so two wakes cannot both pass; a
-    preview waking longer than wake_deadline_seconds without a live run counts as asleep. A wake beyond
+    /api/pocs/{id}/preview/wake queues a wake when asleep. MAX AWAKE (per installation, all targets): one
+    installation-wide counter row (PocPreviewSlots.Awake) is taken first with UPDATE … SET Awake = Awake + 1 WHERE Awake <
+    @max (one row changed = a slot, on all three providers); sleep, a failed wake and a removed preview give it back; the
+    sleeper recounts it from the Poc rows each pass, where a preview waking longer than wake_deadline_seconds without a
+    live run counts as asleep. A wake beyond
     pocs.preview.max_awake is refused with a sentence naming the value, the reason (cluster room) and the key; null = no bound.
     ADDRESS: new addresses ending in -preview are refused and the length leaves room for the suffix; a wake whose
     preview host belongs to another PoC (an old address ending in -preview) is refused naming it; an address change
@@ -70,7 +73,7 @@ steps:
   - id: config
     action: "PocPreviewConfig incl. max_awake, Problems(), settings fields (i18n)."
   - id: render
-    action: "PocPreviewRender + typed setters for /work, limits and env; own namespace; PocPreviewCommit on its own file and columns; PreviewRunId gate."
+    action: "Preview chart (Install-owned) + PocPreviewRender filling helm values on Application poc-{app}-preview; env via poc-config; own namespace; PocPreviewCommit on its own file and columns; PreviewRunId gate; PocPreviewSlots counter."
   - id: seal
     action: "PocPreviewSeal with its own secret name and scope; preview schema provisioning."
   - id: follow

@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-a771d
+goal: "/spec in chat reads a project, an optional ticket shaped like one (12, #12, ABC-12) and the rest as the conversation's first message; no typed word is dropped."
+
+applies_to: "default (spec command parser, chat conversation opener)"
+
+requires: [2026-12-06-d153b]
+
+upgrade_impact: >
+  Behaviour: in Slack and Teams, `/spec <project> [ticket] [text]` takes a ticket only when the second word looks like
+  one (a number, #number or KEY-number); any other words become the conversation's first message, which opens it at
+  once. `/spec my-project #12` now binds ticket 12 instead of opening an unbound conversation. No migration,
+  permission or config key.
+
+facts:
+  - claim: "The parser splits on the space character only, takes the first word as the project, the second as the ticket whatever it is, and drops the rest."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecCommandParser.cs:16-31"
+  - claim: "A test pins '/spec new backend' as project 'new' (its ticket 'backend' unasserted); another pins '/spec shop 4711' as project and ticket."
+    evidence: "tests/AgentSmith.Tests/Dispatcher/SpecCommandParserTests.cs:23-35"
+  - claim: "In a chat thread a /spec goes to ChatConversationOpener.OpenAsync, which links the thread and says the next message opens it; OpenNowAsync already links and opens with a given first message."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadWindow.cs:16-24, src/backend/AgentSmith.Server/Services/ChatThreads/ChatConversationOpener.cs:20-46"
+  - claim: "The ticket is stored on the link as typed and sent to work_it_out open; the front desk's open_conversation passes the model's ticket_id the same way."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatConversationOpener.cs:67-72, src/backend/AgentSmith.Server/Services/ChatThreads/ChatConversationCalls.cs:17-23, src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskToolSurface.cs:32-35"
+  - claim: "A ticket the tracker does not return opens the conversation unbound, logged only; GitHub reads '#12' as no issue number, so the documented '/spec my-project #12' opens unbound."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/DashboardDialogOpening.cs:36-41, src/backend/AgentSmith.Server/Services/SpecDialog/TicketConversationBinder.cs:35-53, src/backend/AgentSmith.Infrastructure/Services/Providers/Tickets/GitHubTicketProvider.cs:68-70,177, docs/reference/setup/slack.md:233"
+  - claim: "Every open with a ticket goes through TicketConversationBinder.BindingForAsync, which only trims; the MCP work_it_out open passes ticket_id through unchanged. Other ticket paths strip a leading '#'."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/TicketConversationBinder.cs:42, src/backend/AgentSmith.Server/Extensions/TicketConversationEndpoints.cs:82, src/backend/AgentSmith.Server/Services/Series/SeriesTicketMessage.cs:23, src/backend/AgentSmith.Server/Mcp/Tools/WorkItOutTool.cs:18,26, src/backend/AgentSmith.Server/Services/Derivation/SpecDerivationLauncher.cs:44, src/backend/AgentSmith.Server/Services/Deployment/DeployLauncher.cs:55"
+  - claim: "The parser also serves the dashboard's routing and the dialog admission, which read only the project."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogRouter.cs:59-67, src/backend/AgentSmith.Server/Security/DialogMessageScope.cs:24, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogCommandHandler.cs:19-25"
+  - claim: "The docs and the Teams manifest describe /spec <project> [ticket] and the next message opening it."
+    evidence: "docs/reference/host-it/chat-gateway.md:21,75, docs/how-it-works/spec-dialogue.md:10, docs/reference/setup/teams/manifest.json:35"
+
+scope:
+  in: >
+    RULE `/spec [project [ticket] [text]]`: words are split on any whitespace, newlines included; the first word is
+    always the project (as today); the second word is the ticket when it matches #?(digits | letter, then letters,
+    digits or '_', '-', digits) — 12, #12, ABC-12; the rest of the message after them, as written (newlines kept,
+    trimmed), is Text. A ticket-shaped word right after the project is a ticket even when meant as text
+    ('/spec shop 3 tests fail' binds ticket 3). PARSER
+    SpecOpenCommand gains Text (string?, null when empty); SpecCommandParser fills TicketId only on that shape and Text
+    with the rest. OPENER ChatConversationOpener.OpenAsync: with Text it calls OpenNowAsync(thread, person, project,
+    ticket, Text) and posts its line; without, as today. BINDER TicketConversationBinder.BindingForAsync removes a
+    leading '#' after trimming, so /spec, the front desk's ticket_id, the ticket page and an MCP client all bind
+    '#12' as 12. DASHBOARD SpecDialogCommandHandler, the router and the admission keep
+    reading the project only; the page sends its own first message. DOCS slack.md, chat-gateway.md, spec-dialogue.md,
+    the Teams manifest description: `/spec <project> [ticket] [what you want]`, and that a number or KEY-123 right after
+    the project is read as the ticket.
+  out: >
+    Refusing a ticket the tracker does not have: today the open goes ahead unbound on the dashboard and in chat alike
+    (DashboardDialogOpening), which is one rule for both surfaces and asked of the operator below. Changing what the
+    dashboard does with a typed /spec.
+
+decisions:
+  - "A ticket is recognised by shape and anything else starts the first message — alternative: refusing text after /spec (the words would still be lost, now with a line), or a ticket only with '#' (breaks the documented '/spec shop 4711' and a Jira key)."
+  - "Text opens the conversation at once through the existing OpenNowAsync — alternative: storing it until the next message (a second way to open)."
+  - "'#' is removed in TicketConversationBinder, the one place every open with a ticket passes — alternative: in the parser or the chat link (an MCP work_it_out open with '#12' would still open unbound)."
+  - "OPERATOR QUESTION — open, does not block this build: should a ticket the tracker does not return refuse the open with a line, on the dashboard and in chat, instead of opening an unbound conversation? If yes it becomes a spec of its own on DashboardDialogOpening and TicketConversationBinder."
+
+steps:
+  - id: parser
+    action: "SpecOpenCommand.Text; SpecCommandParser ticket shape and text."
+  - id: opener
+    action: "ChatConversationOpener.OpenAsync opens with Text; TicketConversationBinder strips a leading '#'."
+  - id: tests
+    action: "SpecCommandParserTests extended; opener tests in ChatThreadWindowTests."
+  - id: docs
+    action: "docs/reference/setup/slack.md, docs/reference/host-it/chat-gateway.md, docs/how-it-works/spec-dialogue.md, docs/reference/setup/teams/manifest.json; docs/host-it/upgrading.md under ## Unreleased."
+
+tests:
+  - "Parse_SecondWordNotATicket_StartsTheText ('/spec new backend' is project new, no ticket, text backend)"
+  - "Parse_ProjectTicketAndText_CarriesAllThree ('/spec shop #4711 the login fails')"
+  - "Parse_JiraKey_IsATicket ('/spec shop ABC-12')"
+  - "Parse_NewlineAfterProjectOrTicket_SplitsThereAndKeepsTheText"
+  - "ChatThreadWindow_SpecWithText_OpensTheConversationWithIt"
+  - "TicketConversationBinder_HashTicket_AsksTheTrackerForTheBareNumber"
+
+done:
+  - "'/spec my-project #12 the login fails' opens a conversation bound to ticket 12 with that sentence as its first message"
+  - "'/spec new backend' answers that project 'new' is unknown, and no word is read as a ticket"
+  - "Backend tests green"

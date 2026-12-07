@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-b471a
+goal: "A polled ticket whose skip outcome did not change since the last cycle is not published or logged at Information again; cycle counts stay exact."
+
+applies_to: "default (TrackerPoller, a new PollOutcomeMemory beside it, TrackerPollerTests)"
+
+upgrade_impact: >
+  None: no migration, permission or config key. The /system "Tickets scanned" and "Tickets skipped" 24h counters
+  count published events, so they drop to the changes instead of one per ticket per cycle; PollCycleFinished
+  keeps the exact per-cycle counts.
+
+facts:
+  - claim: "Every poll cycle publishes TicketScanned for every candidate before routing, and TicketSkipped for a zero match or a status filter, with no memory of the previous cycle."
+    evidence: "src/backend/AgentSmith.Application/Services/Polling/TrackerPoller.cs:107-130,136-153"
+  - claim: "poll-claimable is logged at Information for every candidate every cycle; polling-status-filter likewise."
+    evidence: "src/backend/AgentSmith.Application/Services/Polling/TrackerPoller.cs:83-93,149"
+  - claim: "A TrackerPoller lives across cycles: PollerFactory builds one per polling-enabled tracker per config epoch, and PollerHostedService loops over those instances."
+    evidence: "src/backend/AgentSmith.Server/Services/PollerFactory.cs:36-45; src/backend/AgentSmith.Server/Services/Hosting/PollerLeaderHostedService.cs:35-42; src/backend/AgentSmith.Application/Services/Polling/PollerHostedService.cs:25,35-39"
+  - claim: "Only the replica holding the Redis lease agentsmith:leader:poller polls; the pollers are rebuilt when the lease or the config epoch changes."
+    evidence: "src/backend/AgentSmith.Server/Services/Hosting/PollerLeaderHostedService.cs:22,32-33; src/backend/AgentSmith.Application/Services/Polling/LeaderElectedHostedService.cs:23-37; src/backend/AgentSmith.Server/Services/Hosting/LeaderEpochLoop.cs:23-46"
+  - claim: "Cycle counts travel on PollCycleFinished from the PollResult, independent of the per-ticket events."
+    evidence: "src/backend/AgentSmith.Application/Services/Polling/PollerHostedService.cs:73-79"
+  - claim: "The per-ticket events are read by the 24h activity counters, the tracker subsystem stream and the admin health page; none counts repetitions per cycle except the scanned/skipped counters."
+    evidence: "src/backend/AgentSmith.Server/Services/Events/SystemActivitySnapshot.cs:47-49; src/dashboard/src/hooks/useSubsystemActivity.ts:33-34,136-139; src/dashboard/src/components/system/SubsystemDetail.tsx:91-92; src/dashboard/src/components/system/SystemView.tsx:148-150; src/backend/AgentSmith.Server/Services/Admin/Read/AdminHealthTools.cs:22"
+  - claim: "TrackerPoller.cs is listed at 210 lines in the file-length ratchet and may only get shorter."
+    evidence: "tests/AgentSmith.Tests/Architecture/file-length-baseline.tsv:41"
+
+scope:
+  in: >
+    An in-process memory per TrackerPoller holding, for every candidate of the last completed cycle, its skip
+    signature (reason and detail of every skip it took; empty when it took none) and its poll-claimable line, in one
+    entry per ticket. A ticket's TicketSkipped events are published only
+    when its signature differs from the previous cycle's (first sighting, changed labels/status/trigger, or back after
+    it left the candidates); its TicketScanned is suppressed only when the ticket was nothing but skipped and the
+    signature repeats. Repeats of poll-claimable and polling-status-filter log at Debug. The memory keeps only the
+    tickets of the last completed cycle, so it is bounded by the candidate count; a cycle that throws or times out
+    leaves the previous cycle's memory in place (repeats, never lost events), and an empty pull is a completed cycle
+    that clears it. One poller never runs two cycles at once, so the memory takes no lock. Skips are worked out up
+    front with the pure status check, so TicketScanned stays the ticket's first event. Counts are untouched.
+  out: >
+    Scanned events for tickets that are matched and spawned or lease-held (not skip outcomes). Sharing the memory
+    across replicas or restarts: one leader polls, and a rebuilt poller publishes each skip once more. A periodic
+    re-announce: an unchanged skip ages out of the 24h window and the ring, accepted rather than adding a limit.
+    Recomputing the /system scanned/skipped counters from PollCycleFinished (reported to the operator instead).
+
+steps:
+  - id: memory
+    action: "PollOutcomeMemory (Application/Services/Polling): BeginCycle, SkipsUnchanged(ticket, signature), ClaimableUnchanged(ticket, line), EndCycle; TrackerPollCounts moves to its own file so TrackerPoller.cs gets shorter."
+  - id: poller
+    action: "TrackerPoller computes the ticket's skips before publishing (zero match, status filter per match), publishes scanned/skip through the memory, logs repeats at Debug, begins and ends the cycle around dispatch."
+  - id: tests
+    action: "TrackerPollerTests with a RecordingSystemEventPublisher: today's single-cycle events pinned, then same skip twice publishes once, changed labels republish, gone and back republishes, counts equal every cycle, a spawned ticket still scans every cycle."
+
+tests:
+  - "One cycle: a zero-match ticket publishes TicketScanned and TicketSkipped(ZeroMatch); a status-filtered one TicketScanned and TicketSkipped(StatusFilter)"
+  - "Two cycles, same zero-match ticket: one TicketScanned and one TicketSkipped in total; both PollResults count ZeroMatched 1"
+  - "Two cycles, same status-filtered ticket: one TicketSkipped; StatusFiltered 1 each cycle"
+  - "Labels change between cycles: a second TicketSkipped with the new detail"
+  - "Ticket absent for one cycle (or an empty pull) then back: published again"
+  - "Skip, then spawn, then the same skip: published again"
+  - "A matched, spawned ticket publishes TicketScanned every cycle"
+  - "PollOutcomeMemory: unchanged only after a completed cycle with the same signature; absent tickets dropped"
+
+definition_of_done:
+  - "A ticket stuck in a zero match publishes its skip once, not every 60 s"
+  - "PollCycleFinished counts are the same as before"
+  - "Build, full suite and dashboard tests green"

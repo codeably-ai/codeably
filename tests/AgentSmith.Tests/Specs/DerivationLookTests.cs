@@ -269,6 +269,7 @@ public sealed class DerivationLookTests
         public string RepoName => Repo;
         public bool IsMaterialized => true;
         public string? ResolvedSha => "sha";
+        public string? Revision => null;
         public string JobId => "refusing";
 
         public Task<string> MaterializeAsync(CancellationToken ct) => Task.FromResult("sha");

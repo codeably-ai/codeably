@@ -30,7 +30,9 @@ public sealed class PipelineRunRepositories(
     }
 
     public ISandboxFileReader? FilesOf(string repository) =>
-        Owned(repository).FirstOrDefault().Value is { } sandbox ? readerFactory.Create(sandbox) : null;
+        SandboxOf(repository) is { } sandbox ? readerFactory.Create(sandbox) : null;
+
+    public ISandbox? SandboxOf(string repository) => Owned(repository).FirstOrDefault().Value;
 
     public async Task<bool> HasCodeChangeAsync(string repository, CancellationToken cancellationToken)
     {

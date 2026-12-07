@@ -241,6 +241,7 @@ public sealed class TemplateOwnershipTests
         public string RepoName => Repo;
         public bool IsMaterialized => true;
         public string? ResolvedSha => "abc123";
+        public string? Revision => null;
         public string JobId => "template-scope";
 
         public Task<string> MaterializeAsync(CancellationToken ct) =>

@@ -358,6 +358,7 @@ public sealed class CodingMasterTemplateTests
         public string RepoName => "reference-project";
         public bool IsMaterialized => Materialized;
         public string? ResolvedSha => Materialized ? "abc123" : null;
+        public string? Revision => null;
         public string JobId => "template-scope";
 
         public Task<string> MaterializeAsync(CancellationToken ct)
@@ -387,6 +388,7 @@ public sealed class CodingMasterTemplateTests
         public string RepoName => "reference-project";
         public bool IsMaterialized => false;
         public string? ResolvedSha => null;
+        public string? Revision => null;
         public string JobId => "template-scope";
 
         public Task<string> MaterializeAsync(CancellationToken ct) =>

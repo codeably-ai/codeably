@@ -4,9 +4,9 @@ goal: "A chat-built PoC gets a preview app of its own via the GitOps repo and Ar
 
 applies_to: "default (Contracts PocPreviewConfig + PipelinePresets.PocPreview, Application Pocs/Preview, Server PocPreviewSleeper + preview routes, Persistence Poc.Preview* columns, three migrations)"
 
-requires: [2026-12-07-77d3a, 2026-12-07-77d3b, 2026-11-23-c81ea, 2026-12-01-f674, 2026-12-02-d5ff, 2026-12-02-765fb]
+requires: [2026-12-07-77d3a, 2026-12-07-77d3b, 2026-12-07-77d3c, 2026-11-23-c81ea, 2026-12-01-f674, 2026-12-02-d5ff, 2026-12-02-765fb]
 
-upgrade_impact: "New keys pocs.preview {image (repository of poc-template-dev), idle_seconds 300, wake_deadline_seconds 120, sync_max_bytes} and optional pocs.targets[].argo.parent_application; nullable columns Pocs.PreviewState, PreviewActiveAtTicks, PreviewTemplateVersion (three providers). Presets poc-preview-wake, poc-preview-sleep. Nothing is created in Kubernetes outside the GitOps repo."
+upgrade_impact: "New keys pocs.preview {idle_seconds 300, wake_deadline_seconds 120, sync_max_bytes, memory_limit, storage_limit}; nullable columns Pocs.PreviewState, PreviewActiveAtTicks, PreviewTemplateVersion, PreviewRunId (three providers). Presets poc-preview-wake, poc-preview-sleep. Addresses ending in -preview are refused for new PoCs. Nothing is created in Kubernetes outside the GitOps repo."
 
 facts:
   - claim: "GitOpsCommit renders from a committed revision (port, commit sha) into the PoC's own deploy file and records desired state and seal fingerprint on the PoC row."
@@ -20,53 +20,66 @@ facts:
   - claim: "Without Argo, liveness is confirmed by asking the PoC's address."
     evidence: ".codeably/specs/done/2026-12-02-d5ff-pocs-argo-optional.yaml"
 
+  - claim: "The starter template names its objects fixed: Namespace {namespace}, Deployment, Service and HTTPRoute app; the render adds ConfigMap poc-config and envFrom poc-config/poc-secrets."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocAppTemplate/poc.yaml:5-7,16,87,103; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocAppRender.cs:36,71,79; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocContainerFields.cs:25-26"
+  - claim: "The template sets readOnlyRootFilesystem, a 512Mi memory and a 256Mi ephemeral-storage limit."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocAppTemplate/poc.yaml:64,74-75"
+  - claim: "The PoC run gate is a compare-and-swap on Poc.LastRunId."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocRunGateRepository.cs:21-30"
+  - claim: "An address change re-applies only the PoC's own deployment."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/PocAddressChange.cs:33-35"
+
 scope:
   in: >
-    OWN PIPELINE, nothing of the PoC's own deployment reused for writing: preset poc-preview-wake = LoadCatalog,
+    OWN PIPELINE, nothing of the PoC's own deployment reused for writing: poc-preview-wake = LoadCatalog,
     PocPreviewRender, PocPreviewSeal, PocPreviewCommit, PocPreviewFollow, PocPreviewSync; poc-preview-sleep = LoadCatalog,
-    PocPreviewRender(replicas 0), PocPreviewCommit. Both claim the run gate under the key preview:<pocId>, so a running
-    Publish never blocks the preview.
-    RENDER with the existing PocAppRender and the operator's template, from the PoC row and config (no revision needed):
-    app poc-<name>-preview in the PoC's namespace, image pocs.preview.image:<PreviewTemplateVersion> (the version in the
-    branch's TEMPLATE_VERSION at wake) by digest, port 8080, host from domain_pattern with <address>-preview (one DNS label:
-    the existing wildcard record and certificate cover it), replicas 1|0; typed setters add an emptyDir /work and the
-    env POC_DEV=1, POC_FRAME_ANCESTORS (dashboard origin), POC_SYNC_MAX_BYTES, DB_PROVIDER. File <deploy_root>/<poc>-preview.yaml.
-    SEAL: its own secret poc-preview-secrets in the PoC's namespace: POC_SYNC_TOKEN and POC_VIEW_KEY (generated once), the
-    preview schema's DB_URL/DB_SCHEMA (provisioned here through 77d3b's provisioner), from the preview's own secret scope.
-    FOLLOW: refresh pocs.targets[].argo.parent_application (the Application syncing the deploy root) or poc-<name>-preview
-    when the template makes one; ready when its tracked Deployment for the preview reports ready replicas; without Argo,
-    when https://<preview-host>/healthz answers 2xx; fails after wake_deadline_seconds with that sentence. The target check
-    refreshes the parent with the token, so a 403 is named in settings, not in a chat.
-    ACCESS: the preview route does not go through the PoC sign-in proxy; the dev server guards it: the iframe src carries a
-    short-lived token signed with POC_VIEW_KEY for the PoC's makers (route GET /api/pocs/{id}/preview/url), exchanged
-    for a Partitioned SameSite=None Secure cookie; /__codeably/sync takes POC_SYNC_TOKEN.
-    SYNC: PocPreviewSync.PushAsync(poc, changed, deleted) from the server; after a wake the whole folder at the branch
-    head; a failure is reported to the caller, the next push sends the whole folder.
+    PocPreviewRender(replicas 0), PocPreviewCommit. Both claim a gate of their own: Pocs.PreviewRunId with the same
+    compare-and-swap as LastRunId, so a running Publish never blocks the preview.
+    OWN NAMESPACE PocNamespace.For(name)+"-preview" (refused over 63 characters), so the template's fixed names (Namespace,
+    app, poc-config, poc-secrets) never meet the PoC's. RENDER with PocAppRender and the operator's template from the PoC
+    row and config (no revision): image = the dev image of the branch's TEMPLATE_VERSION, by the digest the release wrote
+    into the template (77d3a), port 8080, host from domain_pattern with <address>-preview (one DNS label, the wildcard
+    record and certificate cover it), replicas 1|0; typed setters add an emptyDir /work, keep readOnlyRootFilesystem
+    (everything writable lives in /work and /tmp), set memory and ephemeral-storage limits from pocs.preview, and the env
+    POC_DEV=1, POC_FRAME_ANCESTORS (dashboard origin), POC_SYNC_MAX_BYTES, DB_PROVIDER. File <deploy_root>/<poc>-preview.yaml.
+    SEAL poc-secrets in the preview namespace from the preview's own secret scope: POC_SYNC_TOKEN, POC_VIEW_KEY (generated
+    once), the preview schema's DB_URL/DB_SCHEMA (77d3b's provisioner, login poc_<key>_preview).
+    FOLLOW: refresh parent_application (77d3c) or poc-<name>-preview when the template makes one; ready when
+    GetLiveDeploymentAsync(parent, preview namespace, app) reports ready replicas; without Argo, when
+    https://<preview-host>/healthz answers 2xx; after wake_deadline_seconds it fails with that sentence.
+    ACCESS: the preview's route skips the PoC sign-in proxy; the dev server guards it: GET /api/pocs/{id}/preview/url
+    (the PoC's makers) gives an iframe src with a short-lived token signed with POC_VIEW_KEY, exchanged for a Partitioned
+    SameSite=None Secure cookie; /__codeably/sync takes POC_SYNC_TOKEN.
+    SYNC PocPreviewSync.PushAsync(poc, changed, deleted) from the server; after a wake the whole folder at the branch head;
+    a failure is reported to the caller and the next push sends the whole folder.
     SLEEP: PocPreviewSleeper queues poc-preview-sleep when PreviewActiveAtTicks is older than idle_seconds. Touch(pocId)
-    on a chat message, a sync and POST /api/pocs/{id}/preview/touch (the workspace's heartbeat while visible). POST
-    /api/pocs/{id}/preview/wake queues a wake when asleep. poc-delete and poc-remove remove the preview file as well.
+    on a chat message, a sync and POST /api/pocs/{id}/preview/touch (workspace heartbeat); POST
+    /api/pocs/{id}/preview/wake queues a wake when asleep.
+    ADDRESS: new addresses ending in -preview are refused and the length leaves room for the suffix; an address change
+    re-renders the preview too; poc-delete and poc-remove remove the preview file and namespace with the PoC's.
   out: "Previews for PoCs not built from the template; one preview per conversation."
 
 steps:
   - id: config
     action: "PocPreviewConfig, parent_application, Problems(), settings fields, target-check refresh (i18n)."
   - id: render
-    action: "PocPreviewRender + typed setters for /work and env; PocPreviewCommit on its own file and columns."
+    action: "PocPreviewRender + typed setters for /work, limits and env; own namespace; PocPreviewCommit on its own file and columns; PreviewRunId gate."
   - id: seal
     action: "PocPreviewSeal with its own secret name and scope; preview schema provisioning."
   - id: follow
-    action: "PocPreviewFollow (parent or own Application, address fallback)."
+    action: "PocPreviewFollow on 77d3c's parent read, own Application or address fallback."
   - id: access
     action: "Preview URL route with signed token; sync client; touch and wake routes."
   - id: sleeper
-    action: "PocPreviewSleeper; delete and remove take the preview file."
+    action: "PocPreviewSleeper; address rules; address change, delete and remove take the preview."
   - id: tests
     action: "Unit tests per piece; harness wake against a fake Argo and a local GitOps bare repo; the PoC's own file untouched."
 
 tests:
-  - "PocPreviewRenderTests: host <address>-preview, dev image tag from the branch's version, /work emptyDir, POC_DEV=1"
+  - "PocPreviewRenderTests: own namespace, host <address>-preview, dev image digest of the branch's version, /work emptyDir, limits from config, POC_DEV=1"
+  - "PocAddressRulesTests: -preview suffix refused; the preview host stays within 63 characters"
   - "PocPreviewCommitTests: writes only <poc>-preview.yaml; the PoC row's desired state and seal fingerprint unchanged"
-  - "PocPreviewFollowTests: parent refreshed; ready from tracked Deployment; address fallback without Argo; deadline sentence"
+  - "PocPreviewFollowTests: parent refreshed; ready from the preview Deployment read by namespace and name; address fallback without Argo; deadline sentence"
   - "PocPreviewGateTests: a wake runs while the PoC's publish holds its own gate"
   - "PocPreviewSleeperTests: idle past idle_seconds queues one sleep; touched previews left alone"
 

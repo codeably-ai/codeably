@@ -6,7 +6,7 @@ applies_to: "default (Application Pocs/Chat + ShapePocToolHost + PocBuild steps,
 
 requires: [2026-12-07-77d3a, 2026-12-07-77d3b, 2026-12-07-77d3c, 2026-12-07-77d3d, 2026-12-07-77d3e, 2026-12-01-9351a]
 
-upgrade_impact: "Nullable column SpecDialogSessions.PocId (three providers); routes POST /api/pocs/chat, POST /api/pocs/{pocId}/chat (pocs.write); preset poc-build; skills release with poc-builder-master, pinned."
+upgrade_impact: "Nullable column SpecDialogSessions.PocId (three providers); new optional key pocs.targets[].sign_in_proxy (whether a proxy in front of PoCs strips and sets the user headers); routes POST /api/pocs/chat, POST /api/pocs/{pocId}/chat (pocs.write); presets poc-build and poc-draft-remove; skills release with poc-builder-master, pinned."
 
 facts:
   - claim: "A design turn runs spec-dialog in process; RunKindOf and 14 non-test files branch on SpecDialogName."
@@ -21,8 +21,12 @@ facts:
     evidence: "src/backend/AgentSmith.Application/Services/Pocs/Commit/PocFolderWrite.cs:18; src/backend/AgentSmith.Application/Services/Pocs/Commit/PocFolderPush.cs:18,55"
   - claim: "Every state but refused is live: counted by the per-person limit and holding its name; a new PoC is checked for title, address and limit."
     evidence: "src/backend/AgentSmith.Contracts/Pocs/PocStates.cs:7,27; src/backend/AgentSmith.Server/Services/Pocs/Import/PocImportChoice.cs:44-58"
-  - claim: "The lifetime plan skips a PoC with no revision."
-    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Lifetime/PocLifetimePlan.cs:22"
+  - claim: "The lifetime plan skips a PoC with no revision; the expiry recheck and the delete act refuse a PoC without a deployment."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Lifetime/PocLifetimePlan.cs:22; src/backend/AgentSmith.Application/Services/Pocs/Lifetime/PocLifetimeRecheck.cs:18; src/backend/AgentSmith.Application/Services/Pocs/Acts/PocActPlan.cs:28"
+  - claim: "The design turn's preset is fixed, and its only shell tool runs in a work clone destroyed every turn, with feed credentials staged."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogTurnRunner.cs:83; src/backend/AgentSmith.Application/Services/Tools/DesignWorkToolHost.cs:13-32"
+  - claim: "HeldConversations only spares a conversation's sandbox from the reaper for hold_seconds; the source-scope factory takes no image."
+    evidence: "src/backend/AgentSmith.Server/Services/Sandbox/HeldConversations.cs:13-26; src/backend/AgentSmith.Server/Services/Sandbox/HeldConversationReader.cs:61-65; src/backend/AgentSmith.Contracts/Sandbox/ISourceScopeSandboxFactory.cs:25-27"
 
 scope:
   in: >
@@ -31,21 +35,28 @@ scope:
     pocs.admin). Its turns run preset poc-build = LoadCatalog, PocBuildCheckout, AgenticMaster(poc-builder-master),
     PocBuildPublishChanges, CollectSpecDialogReply. RunKindOf classes poc-build as DesignTurn (not held to the PoC wall
     time or the PoC run gate); every SpecDialogName branch is checked and named in the decisions.
-    SANDBOX: image poc-template-dev:<version> (dependencies installed); held across turns by HeldConversations for
-    pocs.preview.idle_seconds when the conversation has a PoC. PocBuildCheckout writes the PoC folder at the branch head
-    into /work/poc when the held sandbox has none (files only, no .git, no credential in the sandbox), remembers the
-    snapshot, touches and wakes the preview (77d3e) when asleep.
+    BUILD SANDBOX (new, beside the source-scope sandboxes): IPocBuildSandboxes.GetOrCreateAsync(conversation, poc) creates
+    a sandbox from the dev image of the PoC's TEMPLATE_VERSION (an image from the release's dev-images.json only, so no
+    arbitrary image), labelled with the conversation, and reuses it on the next turn; it stays held while the PoC's
+    preview is active (PreviewActiveAtTicks within pocs.preview.idle_seconds) — a reaper leg of its own beside
+    HeldConversations. PocBuildCheckout writes the PoC folder at the branch head into /work/poc when the sandbox has none
+    (files only, no .git, no credential, no feed credentials), remembers the snapshot, touches and wakes the preview.
+    TOOLS for poc-build: PocBuildToolHost (read_file, write_file, edit_file, delete_file, run_command — all in /work/poc of
+    the build sandbox) replaces DesignWorkToolHost and the draft-file tools for this preset.
     QUESTIONS (77d3d batch): the skill asks, on a new PoC, name, data (database | browser only), sign-in (company sign-in |
-    none — offered only when the target has a sign-in proxy), look (installation design.md | plain), plus what the
+    none — offered only when pocs.targets[].sign_in_proxy is set), look (installation design.md | plain), plus what the
     description leaves open, in one batch; nothing for a small change.
     shape_poc {title, address, data, sign_in, look}: before the PoC exists — the NewAsync checks (title, address free,
-    per-person limit), PoC row in state drafting (live: holds its name and counts; lifetime starts now, so the lifetime
-    plan expires an abandoned draft), DatabaseKind, branch seeded from the template (77d3a, DESIGN.md per look) through
+    per-person limit), PoC row in state drafting (live: holds its name and counts; lifetime starts now), DatabaseKind, branch seeded from the template (77d3a, DESIGN.md per look) through
     PocFolderWrite, then a preview wake. Afterwards it may change data and sign-in only.
     PocBuildPublishChanges (also the mid-turn tool show_changes): diff /work/poc against the snapshot; when changed, write
     the folder through PocFolderWrite in its own fresh git sandbox (the existing writer; the model's sandbox never sees a
     token), then PocPreviewSync with the changed paths, Touch. A failure is said in the reply, never fails the turn.
-    ZIP PoC (no TEMPLATE_VERSION in its folder): chat and push work; no preview (see decisions).
+    ZIP PoC (no TEMPLATE_VERSION in its folder): chat and push work in a sandbox from the plain template dev image; no
+    preview (see decisions).
+    DRAFT EXPIRY: an expired drafting PoC (never published) runs poc-draft-remove = LoadCatalog, PocPreviewRender(remove),
+    PocPreviewCommit, PocRemove — preview file and namespace, schemas and logins, branch, conversation's build sandbox and
+    the row; PocLifetimePlan, PocLifetimeRecheck and PocActPlan take this case instead of the delete act.
     SKILL poc-builder-master (agent-smith-skills): what it can do and what the template gives (store module, sign-in
     headers, DESIGN.md tokens, npm install on package.json change); short answers; Publish is the person's button.
   out: "Workspace UI (77d3g); filing tickets from a PoC conversation."
@@ -56,9 +67,11 @@ steps:
   - id: routes
     action: "Pocs/Chat routes; the turn runner picks poc-build for a session with PocId; RunKindOf and the SpecDialogName branches."
   - id: sandbox
-    action: "HeldConversations hold for PoC conversations; PocBuildCheckout."
+    action: "IPocBuildSandboxes with its reaper leg; PocBuildCheckout."
   - id: tools
-    action: "ShapePocToolHost; PocBuildPublishChanges step and show_changes tool."
+    action: "PocBuildToolHost; ShapePocToolHost; PocBuildPublishChanges step and show_changes tool; sign_in_proxy key."
+  - id: expiry
+    action: "poc-draft-remove preset; lifetime plan, recheck and act plan for drafts."
   - id: skill
     action: "poc-builder-master in agent-smith-skills, release, pin."
   - id: tests
@@ -69,7 +82,9 @@ tests:
   - "PocBuildCheckoutTests: folder written without .git; a held sandbox reused; asleep preview woken"
   - "PocBuildPublishChangesTests: nothing changed pushes nothing; changes go through PocFolderWrite and the sync; a sync failure ends the turn normally"
   - "PocChatEndpointsTests: 403 for a non-maker; the same conversation returned twice"
-  - "PocLifetimePlanTests: a draft with no revision expires"
+  - "PocLifetimePlanTests: an expired draft queues poc-draft-remove, not the delete act"
+  - "PocBuildSandboxesTests: an image outside dev-images.json refused; the sandbox reused across turns and reaped after the preview went idle"
+  - "PocBuildToolHostTests: paths outside /work/poc refused; no credential in the sandbox environment"
 
 definition_of_done:
   - "From an empty conversation a person answers one batch and sees the first version in the preview; a follow-up change shows there seconds after the turn's push"

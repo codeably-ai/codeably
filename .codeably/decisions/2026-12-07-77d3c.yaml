@@ -14,3 +14,7 @@ decisions:
     chose: "Publish from the branch never asks whether it is a different app, and refuses a commit touching anything outside the PoC's folder"
     over: "The ZIP import's different-app question; scanning only the folder while the commit could change pipeline files"
     reason: "decider: claude, after review. The PoC's own conversation wrote the commit; the scan only covers the folder, so the folder is all a publish may change."
+  - category: Architecture
+    chose: "parent_application lives with the publish spec and the rollout follow reads the PoC's Deployment through it"
+    over: "Adding it only for the preview"
+    reason: "decider: claude, after the second review: on a plain-manifests template a publish would wait out its rollout deadline for a missing poc-{app}."

@@ -22,3 +22,7 @@ decisions:
     chose: "No live preview for a PoC not built from the template"
     over: "A generic dev mode for any stack"
     reason: "decider: claude, to be confirmed by the operator. The dev image only knows the template's stack."
+  - category: Architecture
+    chose: "The preview lives in its own namespace <poc namespace>-preview with its own gate column PreviewRunId"
+    over: "The PoC's namespace; a keyed gate"
+    reason: "decider: claude, after the second review: the template's object names are fixed (app, poc-config, poc-secrets), and the run gate is a compare-and-swap on one column."

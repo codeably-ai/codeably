@@ -6,7 +6,7 @@ applies_to: "default (Application PocIntakeHandler + Pocs/Scan/PocRevisionFiles,
 
 requires: [2026-11-23-933da, 2026-12-01-b518a, 2026-12-01-7adea, 2026-12-07-77d3b]
 
-upgrade_impact: "Nullable column PocRevisions.Source (upload|branch; null = upload) on three providers. New preset poc-publish; route POST /api/pocs/{pocId}/publish (pocs.write on the PoC)."
+upgrade_impact: "Nullable column PocRevisions.Source (upload|branch; null = upload) on three providers. New preset poc-publish; route POST /api/pocs/{pocId}/publish (pocs.write on the PoC). New optional key pocs.targets[].argo.parent_application."
 
 facts:
   - claim: "Intake reads the stored archive itself; code scan and source commit read files through PocRevisionFiles, which reads only the upload."
@@ -24,15 +24,22 @@ scope:
   in: >
     SOURCE: PocRevision.Source branch means CommitSha is set at admission and the files come from git at that sha. One
     reader, PocRevisionFiles, answers both sources (git: sparse blob-less fetch of the PoC's folder at the sha, same count
-    and size bounds as an upload). Intake gets the same files as an archive view, so PocArchiveReader.Intake applies every
-    rule it applies to a ZIP (forbidden names, binaries, layout, Dockerfile).
+    and size bounds as an upload). Intake gets the same files as an archive view, built as an in-memory zip of the fetched files, so
+    PocArchiveReader.Intake(byte[], limits) applies every rule it applies to a ZIP (forbidden names, binaries, layout,
+    Dockerfile) unchanged.
     PRESET poc-publish: LoadCatalog, PocIntake, PocCodeScan, EnsurePocDatabase, PocPipelineBuild, SealPocVariables,
     GitOpsCommit, PocRolloutFollow — no PocSourceCommit, the commit exists.
     ROUTE POST /api/pocs/{pocId}/publish {commit?, address?} (default: branch head): refuses a commit whose diff against
-    the PoC's last published commit (or the branch's base) touches anything outside the PoC's folder; 409 while a run is
+    the PoC's last published commit (or the branch's base) touches anything outside the PoC's folder — except the
+    pipeline file when its content equals the default branch head's copy (PocFolderWrite stages it on every write); 409 while a run is
     under way or when the head equals the running revision's commit; expiry as an update import. A drafting PoC (77d3f)
     gets its address and first revision here. The different-app question is not asked: the PoC's own conversation wrote
     the commit. Writes an admitted revision, queues poc-publish through the PoC's run gate.
+    ROLLOUT on a target whose template is plain manifests: pocs.targets[].argo.parent_application names the Application
+    that syncs the deploy root; PocRolloutFollow refreshes it and reads the PoC's Deployment through a new single-resource
+    read GetLiveDeploymentAsync(application, namespace, name) (ArgoLiveDeployment gains Namespace), so it no longer
+    waits out its deadline for a missing poc-{app}. The target check reads the parent with the token; the docs require the
+    parent to be visible to the PoC AppProject role, and a null answer is named in settings.
   out: "The chat that writes the branch (77d3f); the Publish popover (77d3g)."
 
 steps:
@@ -44,14 +51,18 @@ steps:
     action: "poc-publish preset, run-kind Poc."
   - id: route
     action: "PocPublishLauncher + endpoint, reusing PocImportLauncher's revision numbering and run gate; folder-only diff check."
+  - id: argo
+    action: "parent_application config + check; GetLiveDeploymentAsync; ArgoLiveDeployment.Namespace; PocRolloutFollow uses the parent when set."
   - id: tests
-    action: "Reader, intake, launcher and preset tests; a harness poc-publish on a local bare repo."
+    action: "Reader, intake, launcher, preset and follow tests; a harness poc-publish on a local bare repo."
 
 tests:
   - "PocRevisionFilesTests: a branch revision reads the folder at its sha; bounds refuse an oversized tree"
   - "PocIntakeHandlerTests: a branch revision with a forbidden file or a bad Dockerfile is refused as a ZIP would be"
   - "PocPublishLauncherTests: 409 unchanged or under way; a change outside the folder refused; numbering continues after ZIP revisions"
   - "PocPublishPresetTests: no PocSourceCommit; build gets the branch sha"
+  - "PocRolloutWatchTests: with parent_application the parent is refreshed and the PoC Deployment read by namespace and name"
+  - "PocPublishLauncherTests: a commit whose only outside change is the unchanged pipeline file is accepted"
 
 definition_of_done:
   - "A commit on a PoC branch publishes through intake, scans and build to a live revision, as a ZIP would"

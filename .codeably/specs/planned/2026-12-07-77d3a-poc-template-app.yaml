@@ -27,18 +27,19 @@ scope:
     rules (one image, port 8080, no secrets in code, where data and sign-in come from), /healthz. Data: TypeORM reads
     DB_PROVIDER (mssql|postgres|none), DB_URL, DB_SCHEMA; none keeps data in localStorage through one store module.
     Sign-in: with POC_SIGN_IN=proxy the api trusts the user headers of the auth proxy in front (header names in one config
-    file) — a PoC is published with it only when its target has a proxy that strips them (77d3f checks); none otherwise.
+    file) — offered only on a target whose pocs.targets[].sign_in_proxy says it has one that strips them (77d3f); none otherwise.
     PROD IMAGE: multi-stage Dockerfile at the root (api serves the built web, EXPOSE 8080, USER 10001); no dev code in it.
     DEV IMAGE (Dockerfile.dev, separate tag): vite dev server + nest --watch behind one port, working tree copied to a
-    writable /work at start (the preview mounts an emptyDir, 77d3e), dependencies preinstalled for the template's
-    package set; POST /__codeably/sync (bearer POC_SYNC_TOKEN, constant-time compare) takes a tar of changed paths and a
+    writable /work at start (the preview mounts an emptyDir, 77d3e) — node_modules and the Vite cacheDir live under /work
+    too — dependencies preinstalled for the template's package set; POST /__codeably/sync (bearer POC_SYNC_TOKEN, constant-time compare) takes a tar of changed paths and a
     delete list: size bound from POC_SYNC_MAX_BYTES, symlink/hardlink/absolute/.. entries refused, writes under /work only;
     a changed package.json runs npm install (see decisions). Vite server.fs.strict with /proc, /etc and dotfiles denied.
     Content-Security-Policy frame-ancestors from POC_FRAME_ANCESTORS.
     DOWNLOAD GET /api/pocs/template-app (pocs.read): the tree as a zip, DESIGN.md = theme.design_md when set. Dashboard:
     "Download template app" beside Import ZIP; the target strip names the template version.
-    RELEASE builds and pushes both images tagged TEMPLATE_VERSION; old tags stay so a PoC seeded on an older version keeps
-    a matching dev image.
+    RELEASE builds and pushes both images tagged TEMPLATE_VERSION and writes the dev image's digest per version into the
+    embedded template (dev-images.json), so a preview pins it by digest without a registry read; old tags stay so a PoC
+    seeded on an older version keeps a matching dev image.
   out: "Seeding a branch (77d3f); the preview deployment (77d3e); other stacks."
 
 steps:
@@ -56,6 +57,7 @@ steps:
 tests:
   - "PocTemplateAppFilesTests: Dockerfile passes DockerfileRules.Check; DESIGN.md is theme.design_md when set"
   - "PocTemplateAppRouteTests: 403 without pocs.read; zip with Dockerfile at its root"
+  - "PocTemplateAppImportTests: the zip passes PocArchiveReader.Intake and the code scan (Dockerfile.dev, layout, no binaries refused)"
   - "template sync tests (jest): wrong token, oversized tar, symlink and ../ entries refused; delete list applied"
   - "PocList.test.tsx: Download template app link"
 

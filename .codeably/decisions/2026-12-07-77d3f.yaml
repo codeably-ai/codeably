@@ -18,3 +18,11 @@ decisions:
     chose: "A draft is a live PoC: it holds its address, counts toward the per-person limit and expires by the PoC lifetime from creation"
     over: "Uncounted drafts with no expiry"
     reason: "decider: claude, to be confirmed by the operator. IsLive is the one definition; abandoned drafts would otherwise keep branch, schema and preview forever."
+  - category: Architecture
+    chose: "A build sandbox of its own per PoC conversation, from the template's dev image, held while the preview is active, with PocBuildToolHost in place of DesignWorkToolHost"
+    over: "Extending HeldConversations and the source-scope factory; a fresh clone and npm install per turn"
+    reason: "decider: claude, after the second review: HeldConversations only spares a sandbox from the reaper and the source-scope factory takes no image; a fresh sandbox per turn breaks seconds per change. The image is limited to the release's dev images."
+  - category: Scope
+    chose: "The sign-in question is offered only on a target with pocs.targets[].sign_in_proxy set"
+    over: "Always offering sign-in"
+    reason: "decider: claude. Trusting forwarded user headers is safe only behind a proxy that strips them; nothing in the target settings said so before."

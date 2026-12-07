@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-ccdf
+goal: "A force-stage stages its files on git 2.54: the reference-directory exclude goes into the add only when a staged path contains that directory."
+
+applies_to: "default (SandboxGitOperations.ForceStagePathsAsync)"
+
+requires: []
+
+facts:
+  - claim: "Every force-stage appends ':(exclude).codeably/reference' to the paths it adds."
+    evidence: "src/backend/AgentSmith.Application/Services/SandboxGitOperations.cs:56-61"
+  - claim: "git 2.54 (Apple Git-157) answers 0 to `git add -f -- <new file> ':(exclude).codeably/reference'` in a repository with commits and stages nothing; without the exclude, or with a positive path that contains the excluded directory, it stages. git 2.43 (the dotnet/sdk:10.0 image) stages in every form."
+    evidence: "observed 2026-12-07 on macOS with git 2.54.0 (Apple Git-157): the series writer's spec files stayed untracked, and SeriesLayoutGitTests, SpecDoneRecordGitTests, SeriesWriteRollbackGitTests and the harness SeriesWriteRollbackTests failed on an unchanged main"
+
+scope:
+  in: "ForceStagePathsAsync: paths inside the reference directory are dropped (the exclude dropped them before); the exclude pathspec is added only when a remaining path is the repository root or an ancestor of the reference directory."
+  out: "Any other git command's pathspecs."
+
+decisions:
+  - key: "Send the exclude only where it can match. For a path outside the reference directory it excluded nothing, so leaving it out changes no result on any git version, and it is exactly the form git 2.54 mishandles. A path that contains the directory (the run record's whole .codeably) keeps the exclude, which git 2.54 handles."
+  - key: "Drop paths inside the reference directory before the add, rather than keep the exclude for them: mixed with an ordinary file they would bring back the exclude and the bug; on their own the add would have staged nothing anyway."
+
+steps:
+  - id: pathspec
+    action: "ForceStagePathspec.For(paths): the add's arguments under the rule above; ForceStagePathsAsync uses it and stages nothing when no path remains."
+  - id: tests
+    action: "Unit tests for ForceStagePathspec; the git series tests pass on git 2.54."
+
+tests:
+  - "ForceStagePathspec_FilesOutsideReference_CarryNoExclude"
+  - "ForceStagePathspec_AncestorOfReference_KeepsExclude"
+  - "ForceStagePathspec_PathInsideReference_IsDropped"
+
+done:
+  - "SeriesLayoutGitTests, SpecDoneRecordGitTests, SeriesWriteRollbackGitTests and the harness SeriesWriteRollbackTests pass on git 2.54"
+  - "Full backend suite green through the spec gate"

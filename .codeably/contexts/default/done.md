@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-07-ccdf: FORCE-STAGE EXCLUDE (SandboxGitOperations, ForceStagePathspec). A force-stage adds the reference-directory exclude only when a staged path contains that directory; git 2.54 answered 0 and staged nothing for files paired with it, so series commits came out empty. -> .codeably/specs/done/2026-12-07-ccdf-force-stage-exclude.yaml
 - 2026-12-07-0861: Work it out bar splits Mine from From tickets by a stored session Origin (series-opened vs person), per-origin window and totals, resizable bar, rows lead with the ticket -> .codeably/specs/done/2026-12-07-0861-dialog-origin-split.yaml
 - 2026-12-07-023dc: APPROVAL ADMISSION CLOSED TICKETS (ApprovedSeriesRepository.ListOutstandingAsync). A ticket a person closed in codeably is no longer named by the poll's approved-ticket clause while its close mark stands; Reopen admits it again; read in the query, no data repair. -> .codeably/specs/done/2026-12-07-023dc-approval-admission-closed-tickets.yaml
 - 2026-12-07-023db: MEMORY RECALL REMOTE SCOPES (MemorySources.RepositoryStore, MemorySourceSearch, BranchFiles, MemoryCitationResolver). A design turn's recall and dispute read unopened scopes' .codeably/memory through the host API instead of opening them; stores are searched at once, an unreadable one named. -> .codeably/specs/done/2026-12-07-023db-memory-recall-remote-scopes.yaml

@@ -47,13 +47,17 @@ public sealed class ApprovedSeriesRepository(IUnitOfWork unitOfWork)
     /// wrong set. The id is the insertion order, so the two agree except on a record whose second
     /// approval upserted in place, which keeps the position its first approval gave it.
     /// </para>
+    /// <para>2026-12-07-023dc: a ticket a person CLOSED here is not outstanding — closed means no new work until a
+    /// Reopen deletes the mark, so the rule is read in the query and an already-closed ticket needs no repair.</para>
     /// </summary>
     public async Task<OutstandingApprovals> ListOutstandingAsync(
         string tracker, int limit, CancellationToken ct)
     {
         if (limit <= 0) return OutstandingApprovals.None;
+        var closed = unitOfWork.Set<ClosedTicket>();
         var outstanding = unitOfWork.Set<ApprovedSeries>().AsNoTracking()
             .Where(a => a.Tracker == tracker && a.SatisfiedAt == null && a.TicketId != "")
+            .Where(a => !closed.Any(c => c.Tracker == a.Tracker && c.TicketKey == a.TicketKey))
             .OrderBy(a => a.Id);
         var total = await outstanding.CountAsync(ct);
         var ids = await outstanding.Take(limit).Select(a => a.TicketId).ToListAsync(ct);

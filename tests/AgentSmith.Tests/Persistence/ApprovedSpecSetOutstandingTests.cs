@@ -103,6 +103,58 @@ public sealed class ApprovedSpecSetOutstandingTests : IDisposable
             .TicketIds.Should().Equal("A-1");
     }
 
+    /// <summary>
+    /// 2026-12-07-023dc: a ticket a person closed here gets no new work until it is reopened, so its approval
+    /// stops admitting it to the poll — without any write to the record, so a ticket closed before this rule
+    /// drops out too.
+    /// </summary>
+    [Fact]
+    public async Task ListOutstanding_ATicketClosedByHand_IsNotNamed()
+    {
+        await SaveAsync("jira-a", "A-1", ApprovedSets.Noon);
+        await SaveAsync("jira-b", "B-2", ApprovedSets.Noon.AddMinutes(1));
+        await CloseAsync("jira-a", "A-1");
+
+        (await _repository.ListOutstandingAsync(Tracker, 10, CancellationToken.None))
+            .TicketIds.Should().Equal(["B-2"], "the closed ticket drops out and the open approved one stays");
+    }
+
+    [Fact]
+    public async Task ListOutstanding_AClosedTicket_IsNotCountedAsOmitted()
+    {
+        await SaveAsync("jira-a", "A-1", ApprovedSets.Noon);
+        await SaveAsync("jira-b", "B-2", ApprovedSets.Noon.AddMinutes(1));
+        await SaveAsync("jira-c", "C-3", ApprovedSets.Noon.AddMinutes(2));
+        await CloseAsync("jira-a", "A-1");
+
+        var outstanding = await _repository.ListOutstandingAsync(Tracker, 2, CancellationToken.None);
+
+        outstanding.TicketIds.Should().Equal("B-2", "C-3");
+        outstanding.Omitted.Should().Be(0, "a closed ticket does not spend the cap");
+    }
+
+    [Fact]
+    public async Task ListOutstanding_AReopenedTicket_IsNamedAgain()
+    {
+        await SaveAsync("jira-a", "A-1", ApprovedSets.Noon);
+        await CloseAsync("jira-a", "A-1");
+
+        await _context.Set<ClosedTicket>().Where(c => c.TicketKey == "jira-a").ExecuteDeleteAsync();
+
+        (await _repository.ListOutstandingAsync(Tracker, 10, CancellationToken.None))
+            .TicketIds.Should().Equal(["A-1"], "a Reopen deletes the mark");
+    }
+
+    [Fact]
+    public async Task ListOutstanding_ACloseMarkOnAnotherTracker_DoesNotHideTheRecord()
+    {
+        await SaveAsync("jira-a", "A-1", ApprovedSets.Noon);
+        await CloseAsync("jira-a", "A-1", tracker: "another-jira");
+
+        (await _repository.ListOutstandingAsync(Tracker, 10, CancellationToken.None))
+            .TicketIds.Should().Equal(["A-1"], "two tracker connections numbering a ticket alike are different work");
+    }
+
     [Fact]
     public async Task Get_ARecordWrittenWithATicketId_ReadsItBack()
     {
@@ -124,6 +176,16 @@ public sealed class ApprovedSpecSetOutstandingTests : IDisposable
         _repository.SaveAsync(
             ApprovedSets.Record(key, at, tracker: tracker, ticketId: ticketId),
             CancellationToken.None);
+
+    private async Task CloseAsync(string key, string ticketId, string tracker = Tracker)
+    {
+        _context.Add(new ClosedTicket
+        {
+            Tracker = tracker, TicketKey = key, TicketId = ticketId, Project = "p",
+            ClosedAt = ApprovedSets.Noon.AddHours(1), By = "operator",
+        });
+        await _context.SaveChangesAsync();
+    }
 
     private async Task<ApprovedSeries> RowAsync(string key)
     {

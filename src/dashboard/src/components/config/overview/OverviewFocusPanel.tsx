@@ -28,9 +28,8 @@ export function OverviewFocusPanel({ graph, focused, onFocus }: {
   // Opened stacks, per focused object: a stack opened for one object stays a stack for the next.
   const [opened, setOpened] = useState<{ focus: string; keys: ReadonlySet<string> }>({ focus: "", keys: new Set() });
   const open = useMemo(() => (opened.focus === focused.id ? opened.keys : NONE), [opened, focused.id]);
-  const openStack = (key: string) => setOpened({ focus: focused.id, keys: new Set([...open, key]) });
-  const stackAgain = (side: "in" | "out") =>
-    setOpened({ focus: focused.id, keys: new Set([...open].filter((key) => !key.startsWith(`${side}:`))) });
+  const toggleStack = (key: string) =>
+    setOpened({ focus: focused.id, keys: open.has(key) ? new Set([...open].filter((k) => k !== key)) : new Set([...open, key]) });
 
   // A click on a neighbour moves the keyboard focus to the new centre card once it is drawn.
   const centre = useRef<HTMLDivElement>(null);
@@ -58,7 +57,7 @@ export function OverviewFocusPanel({ graph, focused, onFocus }: {
   const neighbour = (p: PlacedEntry) => {
     const style = { left: p.x, top: p.y, width: p.w, height: NEIGHBOUR_H };
     if (p.entry.type === "stack") {
-      const { kind, key, members } = p.entry;
+      const { kind, key, members, open: isOpen } = p.entry;
       const problems = members.filter((m) => m.object.tone === "bad" || m.object.tone === "warn").length;
       const status = problems > 0 ? t("config.overview.glance.toLook", { count: problems }) : t("config.overview.glance.allOk");
       const what = kindCount(t, kind, members.length);
@@ -66,16 +65,19 @@ export function OverviewFocusPanel({ graph, focused, onFocus }: {
         <button
           key={key}
           type="button"
-          className={`co-nb stack kind-${kind} tone-${p.tone}`}
+          className={`co-nb stack${isOpen ? " open" : ""} kind-${kind} tone-${p.tone}`}
           style={style}
-          aria-label={t("config.overview.focus.stackShow", { what })}
-          onClick={() => openStack(key)}
+          aria-label={isOpen ? t("config.overview.focus.stackFold", { what }) : t("config.overview.focus.stackShow", { what })}
+          aria-expanded={isOpen}
+          onClick={() => toggleStack(key)}
           data-testid={`co-nb-stack-${key}`}
         >
           <span className="co-nb-k"><span className="co-kind-dot" aria-hidden="true" /><span className="co-nb-kind">{kindTitle(t, kind)}</span><span className="co-nb-status">{status}</span></span>
           <span className="co-nb-name">{what}</span>
           <span className="co-nb-sub">
-            {members.length > STACK_OVER
+            {isOpen
+              ? t("config.overview.focus.stackFoldHint")
+              : members.length > STACK_OVER
               ? t("config.overview.focus.stackMore", {
                 names: members.slice(0, STACK_OVER).map((m) => m.object.name).join(", "), count: members.length - STACK_OVER,
               })
@@ -119,17 +121,6 @@ export function OverviewFocusPanel({ graph, focused, onFocus }: {
                   ? t("config.overview.focus.usedBy", { count: usedBy.length })
                   : t("config.overview.focus.uses", { count: uses.length })}
               </span>
-              {[...open].some((key) => key.startsWith(`${side}:`)) && (
-                <button
-                  type="button"
-                  className="co-col-fold"
-                  aria-label={t("config.overview.focus.stackAgainLabel")}
-                  onClick={() => stackAgain(side)}
-                  data-testid={`co-stack-again-${side}`}
-                >
-                  {t("config.overview.focus.stackAgain")}
-                </button>
-              )}
             </div>
           ))}
           <svg className="co-focus-wires" width={layout.width} height={layout.height} aria-hidden="true">

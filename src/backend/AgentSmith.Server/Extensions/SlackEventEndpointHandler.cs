@@ -62,6 +62,14 @@ internal static class SlackEventEndpointHandler
             return Results.Ok();
         }
 
+        if (json["event_id"]?.GetValue<string>() is { Length: > 0 } eventId // 2026-12-07-dce3c: a Slack retry is dispatched once
+            && !await ctx.RequestServices.GetRequiredService<SlackEventReceipts>().FirstAsync(eventId))
+        {
+            logger.LogInformation("Skipping Slack event {EventId}, already taken (retry {RetryNum})", eventId, ctx.Request.Headers[DispatcherDefaults.SlackRetryNumHeader].ToString());
+            await EmitChatAsync(ctx, channel: channelId ?? "?", messageType: innerType, actioned: false, skipReason: "retry-duplicate");
+            return Results.Ok();
+        }
+
         logger.LogInformation("Dispatching Slack message: text={Text}, user={UserId}, channel={ChannelId}", text.WithoutChatLinkCodes(), userId, channelId);
         await EmitChatAsync(ctx, channel: channelId ?? "?", messageType: innerType,
             actioned: true, skipReason: null);

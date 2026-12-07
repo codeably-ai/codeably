@@ -28,6 +28,7 @@ internal static class DispatcherDefaults
     // --- Slack API ---
     public const string SlackTimestampHeader = "X-Slack-Request-Timestamp";
     public const string SlackSignatureHeader = "X-Slack-Signature";
+    public const string SlackRetryNumHeader = "X-Slack-Retry-Num"; // 2026-12-07-dce3c
     public const string SlackSignaturePrefix = "v0=";
     public const int SlackReplayWindowSeconds = 300;
 }

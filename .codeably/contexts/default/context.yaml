@@ -93,7 +93,6 @@ state:
   active: {}
   planned:
     2026-12-07-dce3b: "FRONT DESK REPLIES PRIVATELY IN A CHANNEL (front desk, thread adapters, dispatcher errors). Slack ephemeral, Teams 1:1 with a pointer; errors reach the writer in the message's thread. Two operator questions open. requires d153d. -> .codeably/specs/planned/2026-12-07-dce3b-chat-front-desk-private-replies.yaml"
-    2026-12-07-dce3c: "SLACK RETRIES DISPATCHED ONCE (Slack event endpoint). A Redis claim on event_id with a one-hour TTL; a retry is skipped as retry-duplicate; fails open. requires d153d. -> .codeably/specs/planned/2026-12-07-dce3c-chat-slack-event-dedup.yaml"
     2026-12-07-dce3d: "FRONT DESK EXCHANGES AGE OUT (front desk persistence, retention pass, Settings). dialogue.front_desk_retention_days (30) removes idle unclaimed FrontDeskThreads rows in the daily retention pass. requires d153d. -> .codeably/specs/planned/2026-12-07-dce3d-chat-front-desk-retention.yaml"
     2026-11-29-8070: "MCP CLIENT TOOL PINS (p0342 client, mcp-servers entity). An external server's tool is used only while its hash matches the admin-approved pin; drift withheld and shown. p0306's client half. requires p0342. -> .codeably/specs/planned/2026-11-29-8070-mcp-client-tool-pins.yaml"
     2026-11-28-5e0b: "SPEC SET LEGACY IMPORT RETIRED (StoredSeriesReader, TicketBranchSeries, SeriesReader). Once no TicketSeries row lacks a stored set, the one-time branch import and every manifest-reading class go. requires db88a. -> .codeably/specs/planned/2026-11-28-5e0b-spec-set-legacy-import-retired.yaml"

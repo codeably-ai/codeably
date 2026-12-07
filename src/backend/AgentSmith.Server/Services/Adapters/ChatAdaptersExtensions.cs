@@ -62,6 +62,7 @@ internal static class ChatAdaptersExtensions
         services.AddTransient<SlackTypedQuestionBlockBuilder>();
         services.AddTransient<SlackMessageBlockBuilder>();
         services.AddSingleton<SlackAdapter>();
+        services.AddSingleton<SlackEventReceipts>(); // 2026-12-07-dce3c: a retried event is dispatched once
         services.AddSingleton<IPlatformAdapter>(sp => sp.GetRequiredService<SlackAdapter>());
         services.AddTransient<IChatThreadAdapter, SlackThreadAdapter>();
         return services;

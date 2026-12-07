@@ -74,6 +74,8 @@ Nothing extra to deploy: the server from [docker-compose](../../host-it/docker-c
 | `@codeably let's talk about #12 in my-api` | It opens a Work it out conversation on ticket 12 in this thread |
 | `@codeably /spec my-api #12` | Links the thread to a new conversation; the next message there opens it |
 
+When Slack does not get an answer in time, it delivers the same event again. codeably starts one reply, on whichever replica takes the event first, and reports the repeat as `retry-duplicate`. While Redis is unreachable, a repeat is let through and may be answered twice.
+
 There are no chat commands besides `/spec`, and no Slack slash command or modal. Runs are started inside a conversation or on the dashboard, and they run like any other run: admitted against capacity, queued, and executed in the server's sandboxes.
 
 ## Environment variables
@@ -87,4 +89,4 @@ There are no chat commands besides `/spec`, and no Slack slash command or modal.
 | `TEAMS_TENANT_ID` | Azure AD tenant ID | Teams |
 | `REDIS_URL` | Redis connection, `host:port` | Yes |
 
-The front desk's history and claims are rows in the server's database (`FrontDeskThreads`); nothing chat-specific is held in Redis.
+The front desk's history and claims are rows in the server's database (`FrontDeskThreads`). The only chat data in Redis is the id of each Slack event, kept for an hour.

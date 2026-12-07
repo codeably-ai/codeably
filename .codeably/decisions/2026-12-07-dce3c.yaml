@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-dce3c
+
+decisions:
+  - category: Architecture
+    chose: "A Redis SET NX key per event_id with a one-hour TTL, never released"
+    over: "A ChatEventReceipts table with a unique key"
+    reason: "A table needs migrations on three providers, the archive's table count, the restore reset and a retention sweep; the TTL is the retention."
+  - category: TradeOff
+    chose: "A RedisException or TimeoutException lets the event through, logged at Warning; cancellation propagates"
+    over: "Refusing the event"
+    reason: "Slack retries a refusal into the same error and the person never gets an answer; a duplicate turn is better than a dropped message."
+  - category: Implementation
+    chose: "The one-hour hold is a constant with a not-a-limit comment"
+    over: "A config key"
+    reason: "It only has to outlast Slack's three retries within minutes; no operator would change it."
+  - category: Implementation
+    chose: "Every event carrying an event_id is claimed after the cheap drops and before the Dispatching log and the actioned emit"
+    over: "Ignoring any request with X-Slack-Retry-Num"
+    reason: "A retry whose first delivery failed before it was claimed must still be dispatched; the header is only logged. A replica that dies between the claim and the dispatch loses that message, a window of one Redis emit."
+  - category: Implementation
+    chose: "The check is inlined in SlackEventEndpointHandler.HandleAsync"
+    over: "A private helper method"
+    reason: "The file sits at the 120-line ceiling FileLengthRatchetTests holds."

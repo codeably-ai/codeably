@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-d153a
+
+decisions:
+  - category: Architecture
+    chose: "One link click in a direct message for both Slack and Teams"
+    over: "Teams SSO token exchange without a click (Teams only, a second path); matching by e-mail (a guess)"
+    reason: "One path for both platforms; the operator ratified it on 2026-12-07."
+    decider: operator

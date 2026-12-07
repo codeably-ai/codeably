@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-d153b
+
+decisions:
+  - category: Security
+    chose: "A new authentication scheme: a bearer assertion of at most 60 seconds, naming the linked personal token id, signed with a key derived from the master key ring, for chat's internal MCP tool calls"
+    over: "A stored sealed bearer (breaks hash-only personal tokens); an in-process endpoint invocation (none exists)"
+    reason: "Personal tokens stay hash-only and the principal is built from the stored token record, so revocation and expiry hold. The operator ratified the new scheme on 2026-12-07."
+    decider: operator

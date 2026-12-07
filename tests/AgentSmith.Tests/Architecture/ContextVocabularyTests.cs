@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using AgentSmith.Application.Services.Validation;
 using AgentSmith.Tests.TestHelpers;
 using FluentAssertions;
 using Json.Schema;
@@ -58,7 +59,7 @@ public sealed class ContextVocabularyTests
             var subschema = JsonSchema.FromText(node.ToJsonString());
             foreach (var example in node["examples"]!.AsArray())
             {
-                var result = subschema.Evaluate(example, Options);
+                var result = subschema.EvaluateSerially(example, Options);
                 if (!result.IsValid) offenders.Add($"{pointer}: {example?.ToJsonString()}");
             }
         }

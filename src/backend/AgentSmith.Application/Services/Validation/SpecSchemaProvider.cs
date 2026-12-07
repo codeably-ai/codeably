@@ -50,7 +50,7 @@ public sealed class SpecSchemaProvider
         try
         {
             using var doc = JsonDocument.Parse(text);
-            var result = MetaSchemas.Draft7.Evaluate(doc.RootElement,
+            var result = MetaSchemas.Draft7.EvaluateSerially(doc.RootElement,
                 new EvaluationOptions { OutputFormat = OutputFormat.List });
             if (!result.IsValid)
                 throw new JsonSchemaLoadException(ResourceName, "schema fails the Draft-07 meta-schema");

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using AgentSmith.Application.Services.Validation;
 using Json.Schema;
 
 namespace AgentSmith.Tests.Architecture;
@@ -40,7 +41,7 @@ internal static class SpecSchemaFile
     /// </summary>
     public static IReadOnlyList<string> Validate(JsonNode document)
     {
-        var result = Schema.Evaluate(
+        var result = Schema.EvaluateSerially(
             document, new EvaluationOptions { OutputFormat = OutputFormat.Hierarchical });
         return result.IsValid ? [] : [.. Errors(result).Distinct()];
     }

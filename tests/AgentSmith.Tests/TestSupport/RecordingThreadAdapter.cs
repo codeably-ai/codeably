@@ -35,6 +35,22 @@ internal sealed class RecordingThreadAdapter(string platform, string? replyEndpo
         return Task.CompletedTask;
     }
 
+    /// <summary>2026-12-07-dce3b: what went to a person privately; the pointer also lands in <see cref="Posts"/>, as the
+    /// platforms post it to the thread once the text arrived.</summary>
+    public List<(ChatThread Thread, ChatPrivateAddress To, string Text, string Pointer)> Private { get; } = [];
+
+    /// <summary>2026-12-07-dce3b: a private post the platform could not deliver.</summary>
+    public bool RefusesPrivate { get; set; }
+
+    public async Task<bool> PostPrivatelyAsync(
+        ChatThread thread, ChatPrivateAddress to, string text, string pointer, CancellationToken cancellationToken)
+    {
+        if (RefusesPrivate) return false;
+        lock (Private) Private.Add((thread, to, text, pointer));
+        await PostAsync(thread, pointer, cancellationToken);
+        return true;
+    }
+
     public Task<PostedMessage> PostQuestionAsync(ChatThread thread, DialogQuestion question, CancellationToken cancellationToken)
     {
         if (Fails) throw new HttpRequestException("the platform is down");

@@ -12,7 +12,9 @@ namespace AgentSmith.Server.Services.FrontDesk;
 /// 2026-12-06-d153d: the chat front desk. A message outside a linked thread is admitted, the thread is held (a message
 /// during a turn waits for it), the turn runs on the installation with the thread's earlier exchange, and its reply is
 /// posted to the thread. Each writer's exchange is kept for their next message, or dropped once the thread shows a conversation —
-/// and a message that waited for the turn that opened one goes to that conversation instead.
+/// and a message that waited for the turn that opened one goes to that conversation instead. 2026-12-07-dce3b: outside a
+/// direct message the reply goes to the asker privately, the thread gets a pointer — or, when that fails, a line asking
+/// for a direct message, which is then the desk's line of the exchange; the answer is never posted to the channel.
 /// </summary>
 internal sealed class FrontDeskTurnRunner(
     FrontDeskAdmission admission, FrontDeskThreads store, FrontDeskTurn turn, ChatThreadLinks links,
@@ -35,9 +37,25 @@ internal sealed class FrontDeskTurnRunner(
         var earlier = stored.Where(l => l.With == message.UserId).ToList();
         var reply = await turn.AnswerAsync(new FrontDeskCaller(person, thread, Words(earlier, message.Text)),
             new FrontDeskExchange(earlier, message.Text));
-        await threads.PostAsync(thread, reply.Defused(thread.Platform), ct); // 2026-12-07-8c7f: no broadcast or mention
+        var said = await AnswerAsync(thread, message, reply, ct);
         if (await IsLinkedAsync(thread, ct)) await hold.DropAsync(ct);
-        else await hold.ReleaseAsync([.. stored, new(true, message.Text, message.UserId), new(false, reply, message.UserId)], admission.HistoryChars, ct);
+        else await hold.ReleaseAsync([.. stored, new(true, message.Text, message.UserId), new(false, said, message.UserId)], admission.HistoryChars, ct);
+    }
+
+    internal const string NotPrivately = "I could not answer you privately here. Send me a direct message and ask there.";
+
+    // What the desk said to the person: the reply, or the line saying it could not be delivered privately.
+    private async Task<string> AnswerAsync(ChatThread thread, ChatThreadMessage message, string reply, CancellationToken ct)
+    {
+        var defused = reply.Defused(thread.Platform); // 2026-12-07-8c7f: no broadcast or mention
+        if (message.IsDirectMessage) await threads.PostAsync(thread, defused, ct);
+        else if (!await threads.PostPrivatelyAsync(thread, message.Writer, defused,
+                     message.Writer.Pointer("I replied to you in our direct chat."), ct))
+        {
+            await threads.PostAsync(thread, NotPrivately, ct);
+            return NotPrivately;
+        }
+        return reply;
     }
 
     private async Task<bool> IsLinkedAsync(ChatThread thread, CancellationToken ct) =>

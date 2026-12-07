@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-dce3b
+
+decisions:
+  - category: Architecture
+    chose: "On Slack the private reply is a direct message to the asker (conversations.open, then chat.postMessage) with a one-line pointer in the channel thread, the same shape as Teams"
+    over: "An ephemeral reply in the thread (chat.postEphemeral)"
+    reason: "An ephemeral message vanishes on a client reload, cannot be searched and reaches only a member active in the channel. The installed app already holds im:write, which conversations.open needs. decider: operator (ruled 2026-12-07)."
+  - category: Scope
+    chose: "A conversation the front desk opens from a channel mention stays linked to that channel thread, so its replies are mirrored to the channel"
+    over: "Opening the conversation in the asker's direct message and pointing to it from the channel"
+    reason: "Keeps today's behaviour; the alternative would be a spec of its own. decider: operator (ruled 2026-12-07)."
+  - category: Security
+    chose: "A private reply that fails gives a fixed line asking for a direct message, and that line is stored as the desk's line of the exchange"
+    over: "Falling back to the answer in public"
+    reason: "The public answer is the leak this spec removes; storing the line the person saw keeps the next turn's exchange true to what was said."
+  - category: Implementation
+    chose: "The caller passes the pointer line to PostPrivatelyAsync"
+    over: "A fixed pointer in each adapter"
+    reason: "An error and an answer each point with words that fit; a fixed pointer would tell an error's reader they were answered."
+  - category: Implementation
+    chose: "Teams creates (or reopens; the call is idempotent per bot and user) the 1:1 conversation through POST /v3/conversations with the activity's tenant, falling back to TEAMS_TENANT_ID"
+    over: "Storing each linked person's 1:1 conversation id at link time"
+    reason: "Links made before the upgrade have none, and the call needs no store."
+  - category: Implementation
+    chose: "Both adapters' private paths catch every exception except a cancellation of the caller's token and return false"
+    over: "Relying on the API clients' HttpRequestException catch"
+    reason: "An HttpClient timeout surfaces as a TaskCanceledException that escapes both clients; the dispatch runs with CancellationToken.None, so a timeout must count as a failure, not an exception."

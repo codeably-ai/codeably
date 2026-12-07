@@ -123,6 +123,8 @@ The keys `pocs.targets[].argo.namespace`, `destination_server`, `repo_url`, `ins
 
 **The dashboard renews its sign-in before it sends.** A tab whose access token ran out while the computer slept or the tab sat in the background renews it before its next call instead of sending the expired one (2026-12-07-a771c), and again when the tab comes back into view. A call refused with `401` is renewed and repeated once. A session whose renewal fails shows "Not signed in" with its reason, and on an installation that enforces sign-in, the signed-out panel. Without `offline_access` the renewal is the hidden-frame sign-in, so the first call after the renewal point waits for it. No migration, permission or configuration key.
 
+**The front desk answers privately in a channel.** A front-desk answer to a mention in a Slack or Teams channel, or a Teams group chat, now goes to the asker's direct chat with the bot, and the thread gets one line pointing there (2026-12-07-dce3b). An error handling a chat message reaches its writer the same way instead of the channel's top level (Slack) or the thread (Teams). Direct messages are unchanged. Slack opens the direct message with `im:write`, which the setup's scope list already holds; reinstall the app if yours lacks it. Teams creates the one-to-one chat in the tenant the message came from, else `TEAMS_TENANT_ID`; where the bot cannot write to a person, the thread gets a line asking for a direct message, never the answer. No migration or config key.
+
 ## 0.236.1
 
 - **Migrations:** none.

@@ -18,7 +18,7 @@ namespace AgentSmith.PipelineHarness.Presets;
 /// <summary>
 /// 2026-12-06-d153d: a chat front-desk turn through the REAL server composition — the message is admitted for a linked
 /// person, the front-desk-turn pipeline runs on the installation with the embedded front-desk master, the model reads
-/// through the person's MCP read tools, and its reply is posted to the thread. Only the chat platform, the person's
+/// through the person's MCP read tools, and its reply is posted to the asker privately (2026-12-07-dce3b). Only the chat platform, the person's
 /// link and the MCP host are doubles.
 /// </summary>
 [Trait("Category", "PipelineHarness")]
@@ -31,7 +31,7 @@ public sealed class FrontDeskTurnTests : IDisposable
     public void Dispose() => _link.Dispose();
 
     [Fact]
-    public async Task FrontDeskTurn_ReplyPostedToThread()
+    public async Task FrontDeskTurn_ReplyPostedToTheAskerPrivately()
     {
         _tools.ReadTools.Add(new ChatReadTool("find", "Finds tickets, runs and projects.",
             JsonDocument.Parse("""{"type":"object","properties":{"query":{"type":"string"}}}""").RootElement));
@@ -44,7 +44,8 @@ public sealed class FrontDeskTurnTests : IDisposable
             await scope.ServiceProvider.GetRequiredService<IChatFrontDesk>().TakeAsync(
                 new ChatThreadMessage("slack", "C1", "T1", "U1", "anything open about the parser?"), CancellationToken.None);
 
-        _slack.Posts.Should().ContainSingle().Which.Text.Should().Contain("#12");
+        _slack.Private.Should().ContainSingle().Which.Text.Should().Contain("#12"); // 2026-12-07-dce3b: to the asker only
+        _slack.Posts.Should().ContainSingle().Which.Text.Should().NotContain("#12");
         _tools.Reads.Should().ContainSingle().Which.Tool.Should().Be("find");
         harness.ChatClient.CallMessages[0].First(m => m.Role == ChatRole.System).Text
             .Should().Contain(PipelinePresets.FrontDeskMaster, "the harness stubs every prompt by the name the turn asked for");

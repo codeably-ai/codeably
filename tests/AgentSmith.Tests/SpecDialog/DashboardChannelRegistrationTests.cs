@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Extensions;
 using AgentSmith.Server.Services;
@@ -7,6 +6,7 @@ using AgentSmith.Server.Security;
 using AgentSmith.Tests.Architecture;
 using AgentSmith.Tests.TestHelpers;
 using FluentAssertions;
+using Moq;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -52,6 +52,7 @@ public sealed class DashboardChannelRegistrationTests
     /// TeamsEndpoints both resolve it, and TeamsInteractionHandler takes it directly. A
     /// concrete adapter in its constructor is therefore a reply on the wrong channel — and
     /// nothing went red when one was put there, because no test covered the Teams path.
+    /// 2026-12-07-dce3b: it replies through ChatThreadAdapters, which routes by the thread's platform.
     /// </summary>
     [Fact]
     public void Registration_TheSharedDispatcher_TakesNoFixedAdapter()
@@ -62,31 +63,32 @@ public sealed class DashboardChannelRegistrationTests
         parameters.Should().NotContain(typeof(SlackAdapter));
         parameters.Should().NotContain(typeof(TeamsAdapter));
         parameters.Should().NotContain(typeof(IPlatformAdapter));
-        parameters.Should().Contain(typeof(PlatformAdapters),
+        parameters.Should().Contain(typeof(ChatThreadAdapters),
             "it is handed the platform on every call and answers on that one");
     }
 
     /// <summary>
-    /// A SOURCE GUARD, and named as one. The dispatcher's collaborators are eight concrete
-    /// classes deep, so calling DispatchAsync in a test is not affordable — which is exactly
-    /// why the regression it guards went unnoticed: no test touches that method at all. What
-    /// can be afforded is reading the two reply sites and insisting they pass the platform
-    /// they were handed. Revert either to the Slack default and this goes red; that is the
-    /// whole claim, and it is less than a behavioural test.
+    /// 2026-12-07-dce3b: once a source guard, now behavioural — the dispatcher's collaborators are mockable, so the
+    /// catch-all error reply is driven on Teams and must reach Teams, never Slack.
     /// </summary>
     [Fact]
-    public void Dispatcher_BothReplySites_AnswerOnThePlatformTheyWereHanded()
+    public async Task Dispatcher_ErrorReply_AnswersOnThePlatformItWasHanded()
     {
-        var source = File.ReadAllText(Path.Combine(
-            ArchitectureSources.BackendRoot,
-            "AgentSmith.Server/Services/Adapters/SlackMessageDispatcher.cs"));
+        var slack = new TestSupport.RecordingThreadAdapter(DispatcherDefaults.PlatformSlack);
+        var teams = new TestSupport.RecordingThreadAdapter(DispatcherDefaults.PlatformTeams);
+        var desk = new Mock<IChatFrontDesk>();
+        desk.Setup(d => d.TakeAsync(It.IsAny<AgentSmith.Server.Models.ChatThreadMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("it broke"));
+        var dispatcher = new SlackMessageDispatcher(desk.Object,
+            new ChatThreadAdapters([slack, teams], NullLogger<ChatThreadAdapters>.Instance),
+            NullLogger<SlackMessageDispatcher>.Instance, Mock.Of<IChatLinkOffer>());
 
-        var calls = Regex.Matches(source, @"adapters\.SendMessageAsync\(\s*");
-        calls.Should().HaveCount(1, "the catch-all error reply");
-        foreach (Match call in calls)
-            source[(call.Index + call.Length)..].Should().StartWith("platform,",
-                "a fixed platform here answers Teams on Slack and Slack on Teams — the class "
-                + "serves both, and DispatchAsync is handed the right one on every call");
+        await dispatcher.DispatchAsync("hi", "29:a", "19:conv", default, "19:conv", DispatcherDefaults.PlatformTeams,
+            AgentSmith.Server.Models.ChatEventKind.Mention);
+
+        teams.Private.Should().ContainSingle().Which.Text.Should().Be(":x: it broke");
+        slack.Posts.Should().BeEmpty("an error on Teams is not an error Slack should hear about");
+        slack.Private.Should().BeEmpty();
     }
 
     [Fact]

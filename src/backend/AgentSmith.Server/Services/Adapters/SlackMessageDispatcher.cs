@@ -9,11 +9,12 @@ namespace AgentSmith.Server.Services.Adapters;
 /// reply below answers on the platform it was handed. 2026-12-06-d153d: a thread that shows a conversation takes its
 /// messages; a mention or a direct message anywhere else goes to the front desk; a plain channel message there is not
 /// answered. No command is parsed out of the text any more. 2026-12-06-d153e: nor is a run's answer — a run question
-/// is answered by its buttons or on the dashboard.
+/// is answered by its buttons or on the dashboard. 2026-12-07-dce3b: an error goes to the message's writer — in a
+/// direct message there, anywhere else privately with a pointer in the message's thread, never at the channel's top.
 /// </summary>
 public sealed class SlackMessageDispatcher(
     IChatFrontDesk frontDesk,
-    PlatformAdapters adapters,
+    ChatThreadAdapters threads,
     ILogger<SlackMessageDispatcher> logger,
     IChatLinkOffer linkOffer, // 2026-12-06-d153a: a direct message from an unlinked account carries the link
     IChatThreadWindow? window = null) // 2026-12-06-d153b: /spec and a linked thread reach Work it out as the person
@@ -22,35 +23,38 @@ public sealed class SlackMessageDispatcher(
         string text, string userId, string channelId, CancellationToken cancellationToken, string? threadId = null,
         string platform = DispatcherDefaults.PlatformSlack,
         ChatEventKind kind = ChatEventKind.ChannelMessage, // 2026-12-06-d153d: Slack's event, Teams' conversation type
-        string? userName = null)
+        string? userName = null, string? tenant = null) // 2026-12-07-dce3b: Teams' channelData.tenant.id
     {
+        var message = new ChatThreadMessage(
+            platform, channelId, threadId, userId, text, kind == ChatEventKind.DirectMessage, userName, tenant);
         try
         {
-            var isDirectMessage = kind == ChatEventKind.DirectMessage;
-            if (isDirectMessage && await linkOffer.InDirectMessageAsync(
-                    new ChatAccount(platform, userId, userName), channelId, text, cancellationToken))
+            if (message.IsDirectMessage && await linkOffer.InDirectMessageAsync(message.Account, channelId, text, cancellationToken))
                 return; // 2026-12-07-8c7f: the code that finishes the account's link is that and nothing else
-            var message = new ChatThreadMessage(platform, channelId, threadId, userId, text, isDirectMessage, userName);
             if (window is not null && await window.TryMessageAsync(message, cancellationToken)) return; // 2026-12-06-d153b
             if (kind != ChatEventKind.ChannelMessage) await frontDesk.TakeAsync(message, cancellationToken);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error dispatching message from {UserId} in {ChannelId}", userId, channelId);
-            await SendErrorSafeAsync(channelId, platform, ex.Message, cancellationToken);
+            await SendErrorSafeAsync(message, ex.Message, cancellationToken);
         }
     }
 
-    private async Task SendErrorSafeAsync(
-        string channelId, string platform, string message, CancellationToken ct)
+    private async Task SendErrorSafeAsync(ChatThreadMessage message, string error, CancellationToken ct)
     {
         try
         {
-            await adapters.SendMessageAsync(platform, channelId, $":x: {message}", ct);
+            var thread = new ChatThread(message.Platform, message.ChannelId, message.ThreadId ?? message.ChannelId,
+                message.UserId, threads.ReplyEndpointFor(message.Platform, message.ChannelId));
+            if (message.IsDirectMessage) await threads.PostAsync(thread, $":x: {error}", ct);
+            else if (!await threads.PostPrivatelyAsync(thread, message.Writer, $":x: {error}", message.Writer.Pointer(
+                         "something went wrong with your message; I wrote the details to you in our direct chat."), ct))
+                logger.LogWarning("The error for {UserId} in {ChannelId} reached nobody", message.UserId, message.ChannelId);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to send error to channel {ChannelId}", channelId);
+            logger.LogError(ex, "Failed to send error to channel {ChannelId}", message.ChannelId);
         }
     }
 }

@@ -25,7 +25,7 @@ facts:
   - claim: "The PoC run gate is a compare-and-swap on Poc.LastRunId."
     evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocRunGateRepository.cs:21-30"
   - claim: "An address change re-applies only the PoC's own deployment."
-    evidence: "src/backend/AgentSmith.Server/Services/Pocs/PocAddressChange.cs:33-35"
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Naming/PocAddressChange.cs:33-35"
 
 scope:
   in: >

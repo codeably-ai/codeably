@@ -2111,6 +2111,32 @@ export const coreMessages = {
     en: "checks the values in this form: the token's secret and expiry, the host, and whether Argo CD takes the token; over http off the cluster it says the token travels unencrypted. Nothing is saved",
     de: "prüft die Werte in diesem Formular: Secret und Ablauf des Tokens, den Host und ob Argo CD das Token annimmt; über http außerhalb des Clusters sagt es, dass das Token unverschlüsselt geht. Nichts wird gespeichert",
   },
+  // --- PoC database (2026-12-07-77d3b) ---
+  "config.pocs.database.title": { en: "Database (optional)", de: "Datenbank (optional)" },
+  "config.pocs.database.help": {
+    en: "One shared database for this target's PoCs. A PoC that asks for data gets its own schema and login in it, and its app receives DB_URL, DB_SCHEMA and DB_PROVIDER. The codeably server creates and drops them itself, so it must reach the database, and so must the PoC namespaces. Leave it empty and no PoC on this target can ask for a database.",
+    de: "Eine gemeinsame Datenbank für die PoCs dieses Ziels. Ein PoC, der Daten braucht, bekommt darin ein eigenes Schema und einen eigenen Login, seine App bekommt DB_URL, DB_SCHEMA und DB_PROVIDER. Der codeably-Server legt sie selbst an und löscht sie, er muss die Datenbank also erreichen, die PoC-Namespaces ebenso. Bleibt das leer, kann kein PoC auf diesem Ziel eine Datenbank bekommen.",
+  },
+  "config.pocs.database.provider": { en: "Database type", de: "Datenbanktyp" },
+  "config.pocs.database.provider.none": { en: "none: no database", de: "keiner: keine Datenbank" },
+  "config.pocs.database.provider.info": {
+    en: "sqlserver or postgres, the two databases codeably runs on itself. Example: postgres",
+    de: "sqlserver oder postgres, die zwei Datenbanken, auf denen codeably selbst läuft. Beispiel: postgres",
+  },
+  "config.pocs.database.adminSecret": { en: "Admin connection string", de: "Admin-Verbindungszeichenfolge" },
+  "config.pocs.database.adminSecret.help": {
+    en: "the secret holding the connection string of a login that may create schemas and logins; it never leaves codeably",
+    de: "das Secret mit der Verbindungszeichenfolge eines Logins, der Schemas und Logins anlegen darf; es verlässt codeably nie",
+  },
+  "config.pocs.database.adminSecret.info": {
+    en: "A secrets-catalog entry. SQL Server: Server=tcp:sql.example.internal,1433;Database=pocs;User Id=poc_admin;Password=…. Postgres: Host=pg.example.internal;Database=pocs;Username=poc_admin;Password=…; the login should own the database. Example: poc_db_admin",
+    de: "Ein Eintrag im Secrets-Katalog. SQL Server: Server=tcp:sql.example.internal,1433;Database=pocs;User Id=poc_admin;Password=…. Postgres: Host=pg.example.internal;Database=pocs;Username=poc_admin;Password=…; der Login sollte die Datenbank besitzen. Beispiel: poc_db_admin",
+  },
+  "config.pocs.database.test": { en: "Test connection", de: "Verbindung testen" },
+  "config.pocs.database.test.help": {
+    en: "checks the values in this form: the admin secret, and whether the codeably server reaches the database with it, showing its version. Nothing is created or saved",
+    de: "prüft die Werte in diesem Formular: das Admin-Secret und ob der codeably-Server die Datenbank damit erreicht, mit ihrer Version. Nichts wird angelegt oder gespeichert",
+  },
   "config.pocs.rollout.title": { en: "Rollout", de: "Rollout" },
   "config.pocs.rollout.help": {
     en: "how a PoC run follows Argo CD until the live Deployment matches what it committed, and the time every PoC run may take",

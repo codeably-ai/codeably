@@ -1,6 +1,7 @@
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Pocs;
 using AgentSmith.Application.Services.Pocs.Commit;
+using AgentSmith.Application.Services.Pocs.Database;
 using AgentSmith.Application.Services.Pocs.Pipeline;
 using AgentSmith.Application.Services.Pocs.Removal;
 using AgentSmith.Contracts.Commands;
@@ -15,17 +16,21 @@ namespace AgentSmith.Application.Services.Handlers;
 /// (<see cref="PocSecretRemoval"/>) — a refusal fails the run and keeps the row, so a retry finds everything; then its
 /// source branch (<see cref="PocSourceBranchDelete"/>, never failing: the folder lives only on that branch); then its
 /// uploads, picture, audit, revisions, makers and row in one transaction (<see cref="IPocRemovalStore"/>). Its name and
-/// address are free afterwards. Registry images are left to the registry's retention.
+/// address are free afterwards. 2026-12-07-77d3b: first of all, a PoC that kept data in its target's database loses its and
+/// its preview's schema and login (<see cref="PocDatabaseRemoval"/>); a refusal fails the run before anything is deleted. Registry images are left to the registry's retention.
 /// </summary>
 public sealed class PocRemoveHandler(
     IPocGitOpsStore pocs, IPocRemovalStore removal, PocSecretRemoval secrets, PocsConfigSource config, PocTargetRepos repos,
-    PocSourceBranchDelete branches, ILogger<PocRemoveHandler> logger) : ICommandHandler<PocRemoveContext>
+    PocSourceBranchDelete branches, PocDatabaseRemoval databases, ILogger<PocRemoveHandler> logger) : ICommandHandler<PocRemoveContext>
 {
     public async Task<CommandResult> ExecuteAsync(PocRemoveContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (context.Seeds.PocId is not { } pocId || await pocs.ReadAsync(pocId, cancellationToken) is not { } poc)
             return CommandResult.Fail("A poc-remove run needs the PoC it was seeded with; none was found.");
+        var (schemas, notDropped) = await databases.DropAsync(pocId, cancellationToken); // 2026-12-07-77d3b
+        if (notDropped is not null)
+            return CommandResult.Fail($"'{poc.Name}' is not deleted: {notDropped}. Its data stays, so a retry can delete it.");
         var runId = context.Pipeline.TryGet<string>(ContextKeys.RunId, out var id) ? id ?? string.Empty : string.Empty;
         var (values, refused) = await secrets.DeleteAsync(pocId, runId, cancellationToken);
         if (refused is not null)
@@ -34,7 +39,7 @@ public sealed class PocRemoveHandler(
         await removal.RemoveAsync(pocId, cancellationToken);
         logger.LogInformation("PoC {PocId} ({Name}) is deleted with its data", pocId, poc.Name);
         return CommandResult.Ok($"'{poc.Name}' is deleted: {values} secret value(s), its uploads, picture, audit, revisions and row. "
-            + $"{branch} Its name and address are free.");
+            + $"{branch}{(schemas is null ? string.Empty : " " + schemas)} Its name and address are free.");
     }
 
     private async Task<string> BranchAsync(PocGitOpsSubject poc, CancellationToken ct)

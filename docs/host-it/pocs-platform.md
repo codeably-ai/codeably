@@ -63,9 +63,16 @@ codeably holds as little as it can. The cluster pulls images by itself (for exam
 | GitOps push token | The target's `gitops_push_secret`, a secrets-catalog entry | GitLab `write_repository` on that one project, with a role that may push to the protected default branch: Maintainer, or an entry in the branch's "Allowed to push and merge". Install checks it with a dry-run push before writing anything. Leave it empty and the connection's token pushes too. |
 | Registry push user and password | The target's registry block; the password is a secrets-catalog entry | Push to the PoC repository path only: on ACR, a repository-scoped token with push on `<repository>/*`. On Azure DevOps, Install writes both into the pipeline as the secret variables `POC_REGISTRY_USER` and `POC_REGISTRY_PASSWORD`, and only the push step maps them; run Install again after you rotate the password. On GitHub and GitLab you store them yourself (an environment `poc-push`, or protected variables). |
 | Argo CD read token | An installation secret named in `argo.token_secret` | A role on the AppProject the PoC Applications live in, with the single policy `applications, get, <project>/*`. codeably never syncs, rolls back or deletes through Argo CD. Mint it with `--expires-in`, so the settings warn before it runs out. |
+| Database admin connection string | The target's `database.admin_secret`, a secrets-catalog entry | A login in the one shared PoC database that may create schemas and logins. On Postgres it should own the database, because codeably revokes `CREATE` on `public` and `CONNECT` and `TEMP` on the database from `PUBLIC`. On SQL Server it needs `CREATE SCHEMA`, `ALTER ANY USER` and, outside Azure SQL Database, `ALTER ANY LOGIN`. It never leaves codeably. |
 | Sealed Secrets certificate | The target's secrets block, as a plain field | Nothing: it is the controller's public certificate (`kubeseal --fetch-cert`). Check its fingerprint if you fetch it over http. |
 
 Install, the commits and the builds all run under the machine identity in `pocs.machine`, not under the person who clicked.
+
+### The PoC database
+
+A target can name one shared database in `database` (`provider` `sqlserver` or `postgres`, and `admin_secret`). A PoC that asks for data gets its own schema `poc_<key>` with a login of the same name that owns only that schema. Its preview gets a second pair, `poc_<key>_preview`. The deploy run's step EnsurePocDatabase creates them and hands the app `DB_URL` and `DB_SCHEMA` as sealed secrets and `DB_PROVIDER` (`mssql` or `postgres`) as a plain variable. Deleting the PoC drops both schemas and their logins.
+
+The codeably server creates and drops them itself, so **the server must reach the database**. Test connection in the target's Database section connects from the server and shows the version. **The PoC namespaces must reach it too**: allow egress from `poc-*` namespaces to the database's host and port in their network policy, or the app can't connect. On Postgres the catalogs stay readable to every login, so a PoC can see another schema's table names in `pg_class`, but not read them or list them through `information_schema`.
 
 ## Build agents
 

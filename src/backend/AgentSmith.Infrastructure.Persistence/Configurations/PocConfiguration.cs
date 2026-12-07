@@ -39,6 +39,7 @@ public sealed class PocConfiguration : IEntityTypeConfiguration<Poc>
         builder.Property(p => p.LastRunId).HasMaxLength(PersistenceLimits.IndexedString);
         builder.Property(p => p.SealFingerprint).HasMaxLength(SealFingerprintLength);
         builder.Property(p => p.ImageSetId).HasMaxLength(PersistenceLimits.IndexedString); // 2026-12-01-b518c
+        builder.Property(p => p.DatabaseKind).HasMaxLength(16); // 2026-12-07-77d3b: not a limit, one of two fixed words
         builder.HasIndex(p => new { p.Target, p.LiveName }).IsUnique();
         builder.HasIndex(p => p.Project);
         builder.HasMany(p => p.Makers).WithOne().HasForeignKey(m => m.PocId).OnDelete(DeleteBehavior.Cascade); // 2026-12-01-9351b

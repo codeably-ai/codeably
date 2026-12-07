@@ -12,6 +12,7 @@ import { PocBuildFields } from "./PocBuildFields";
 import { newPocSecrets, PocSecretsFields } from "./PocSecretsFields";
 import { PocTemplateCheckPanel } from "./PocTemplateCheckPanel";
 import { PocArgoFields } from "./PocArgoFields";
+import { PocDatabaseFields } from "./PocDatabaseFields";
 import { SourceRepoPicker } from "./SourceRepoPicker";
 import { pocSourceHost } from "./pocSourceHost";
 import { PocsFieldNotes } from "./PocsFieldNotes";
@@ -350,6 +351,8 @@ function PocTargetFields({ target, index, catalog, enabled, problems, onChange }
       <PocSecretsFields secrets={target.secrets} testId={`${id}-secrets`} onChange={(secrets) => onChange({ secrets })} />
       <PocTemplateCheckPanel target={target} testId={`${id}-template`} />
       <PocArgoFields argo={target.argo} target={target.name} secrets={catalog.secrets} testId={id} onChange={(argo) => onChange({ argo })} />
+      <PocDatabaseFields database={target.database} target={target.name} secrets={catalog.secrets} testId={id}
+        onChange={(database) => onChange({ database })} />
     </>
   );
 }

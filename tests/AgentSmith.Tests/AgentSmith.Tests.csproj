@@ -19,6 +19,9 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.7" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="Moq" Version="4.20.72" />
+    <!-- 2026-12-07-77d3b: the PoC schema isolation tests (Category NeedsDocker) on both providers; 3.10.0 as the sandbox tests: 4.x brings a Docker.DotNet fork whose types clash with the server's Docker.DotNet. -->
+    <PackageReference Include="Testcontainers.MsSql" Version="3.10.0" />
+    <PackageReference Include="Testcontainers.PostgreSql" Version="3.10.0" />
     <PackageReference Include="xunit" Version="2.5.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
   </ItemGroup>

@@ -44,6 +44,7 @@ public sealed class SourceScopeSandbox(
     /// and an evidence read reaches the refusal and mints a look that could not run.</summary>
     public bool IsMaterialized => _steps.Slot.Current is not null || _steps.Slot.Unavailable is not null;
     public string? ResolvedSha { get; private set; }
+    public string? Revision => revision;
     public string JobId => _steps.Slot.Current?.JobId ?? $"source-scope-{repo.Name}";
 
     public Task<StepResult> RunStepAsync(

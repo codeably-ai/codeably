@@ -15,6 +15,8 @@ public sealed class FixedRunRepositories(IReadOnlyDictionary<string, ISandboxFil
     public ISandboxFileReader? FilesOf(string repository) =>
         files.TryGetValue(repository, out var reader) ? reader : null;
 
+    public ISandbox? SandboxOf(string repository) => null;
+
     public Task<bool> HasCodeChangeAsync(string repository, CancellationToken cancellationToken) =>
         Task.FromResult(files.ContainsKey(repository));
 }

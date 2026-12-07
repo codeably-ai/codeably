@@ -15,6 +15,7 @@ internal sealed class EvidenceTreeSandbox(
     public string RepoName => "tree";
     public bool IsMaterialized => materialized;
     public string? ResolvedSha => "sha";
+    public string? Revision => null;
     public string JobId => "tree";
 
     public Task<string> MaterializeAsync(CancellationToken ct) => Task.FromResult("sha");

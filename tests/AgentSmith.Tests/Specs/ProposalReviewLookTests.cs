@@ -319,6 +319,7 @@ public sealed class ProposalReviewLookTests
         public string RepoName => Repo;
         public bool IsMaterialized => OpenFailure is null;
         public string? ResolvedSha => "sha";
+        public string? Revision => null;
         public string JobId => "scope";
 
         public Task<string> MaterializeAsync(CancellationToken ct) => OpenFailure is null

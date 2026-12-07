@@ -58,6 +58,9 @@ public sealed class ReferenceSetSandbox(
 
     /// <summary>The set's content hash once it is in the sandbox.</summary>
     public string? ResolvedSha { get; private set; }
+
+    /// <summary>2026-12-07-023db: an upload is no repository and names no revision.</summary>
+    public string? Revision => null;
     public string JobId => _steps.Slot.Current?.JobId ?? $"reference-{setId}";
 
     public async Task<StepResult> RunStepAsync(

@@ -11,14 +11,13 @@ using AgentSmith.Domain.Exceptions;
 using AgentSmith.Domain.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
-using AgentSmith.Contracts.Naming;
 
 namespace AgentSmith.Application.Services;
 
 /// <summary>
-/// Parses free-text user input (Slack, Teams) into a PipelineRequest via LLM.
+/// Parses the free text of a PR/MR comment command into a PipelineRequest via LLM.
 /// Uses the configured Reasoning task type (typically Haiku) for cheap intent
-/// classification. Also implements IIntentParser for backward compatibility.
+/// classification. CommentIntentParser is its one caller (2026-12-06-d153f).
 /// </summary>
 public sealed class LlmIntentParser(
     IChatClientFactory chatClientFactory,
@@ -71,20 +70,6 @@ public sealed class LlmIntentParser(
             new ChatOptions { MaxOutputTokens = maxTokens }, cancellationToken);
 
         return ParseResponse(response.Text ?? string.Empty, userInput);
-    }
-
-    /// <summary>
-    /// Legacy IIntentParser implementation. Extracts ticket + project only.
-    /// </summary>
-    public async Task<ParsedIntent> ParseAsync(
-        string userInput, CancellationToken cancellationToken)
-    {
-        var request = await ParseToPipelineRequestAsync(userInput, ProductConfigFile.RelativeDefault, cancellationToken);
-
-        var ticketId = request.TicketId ?? throw new ConfigurationException(
-            $"Could not extract ticket ID from input: '{userInput}'");
-
-        return new ParsedIntent(ticketId, new ProjectName(request.ProjectName));
     }
 
     private PipelineRequest ParseResponse(string response, string originalInput)

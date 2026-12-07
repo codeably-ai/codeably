@@ -41,9 +41,6 @@ internal static class CliRootCommand
         var configOption = new Option<string>("--" + ConfigOptionName, ConfigDiscovery.Resolve, "Path to configuration file");
         var verboseOption = new Option<bool>("--verbose", "Enable verbose logging");
 
-        var runCommand = RunCommand.Create(configOption, verboseOption);
-        runCommand.IsHidden = true;
-
         return new RootCommand("codeably — self-hosted AI orchestration")
         {
             DoctorCommand.Create(configOption, verboseOption),
@@ -65,7 +62,6 @@ internal static class CliRootCommand
             DatabaseCommand.Create(configOption, verboseOption),
             ConfigCommand.Create(configOption, verboseOption),
             ArchiveCommand.Create(configOption, verboseOption),
-            runCommand,
         };
     }
 }

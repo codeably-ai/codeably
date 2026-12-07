@@ -105,7 +105,6 @@
 133	AgentSmith.Application/Services/Handlers/SecuritySnapshotWriter.cs
 129	AgentSmith.Infrastructure/Services/SensitiveToolHistoryScrubChatClient.cs
 128	AgentSmith.Application/Services/Handlers/TryCheckoutSourceHandler.cs
-127	AgentSmith.Application/Services/LlmIntentParser.cs
 125	AgentSmith.Application/Services/Tools/WebToolHost.cs
 125	AgentSmith.Infrastructure/Services/Spectral/SpectralSpawner.cs
 121	AgentSmith.Application/Services/Handlers/ObservationParser.cs

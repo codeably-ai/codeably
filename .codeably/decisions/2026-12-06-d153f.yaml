@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-d153f
+
+decisions:
+  - category: Scope
+    chose: "The CLI stays a console tool with explicit commands; talking to codeably from a terminal goes through any MCP client"
+    over: "A chat REPL in the CLI (a second window beside MCP)"
+    reason: "MCP already gives every terminal agent the dashboard's routes under the caller's credential; a CLI conversation would be a second path to the same thing."
+    decider: operator
+  - category: Architecture
+    chose: "IIntentParser keeps only ParseToPipelineRequestAsync; ParseAsync, ParsedIntent and the use case's IIntentParser dependency go"
+    over: "Keeping ParseAsync as an unused legacy member"
+    reason: "With the run command and the string overload gone, nothing calls ParseAsync; PR comment commands use only the rich parse."
+    decider: agent
+  - category: Scope
+    chose: "IPipelineConfigResolver.ResolveDefaultPipelineName stays although its last production caller (the string overload) is gone"
+    over: "Removing it together with its PipelineConfigResolverTests and MultiPipelineBehaviorPreservationTests cases"
+    reason: "The spec's scope does not name it, and it carries the default_pipeline chain that its own tests pin; dropping it would widen this spec beyond the free-text entry."
+    decider: agent

@@ -139,7 +139,7 @@ public sealed class ExecutePipelineModelPlaceTests
         var lease = leaseMock ?? new Mock<IActiveRunLease>();
         var events = new AgentSmith.Tests.TestHelpers.RecordingEventPublisher();
         return new ExecutePipelineUseCase(
-            _config.Object, Mock.Of<IIntentParser>(), _pipeline.Object,
+            _config.Object, _pipeline.Object,
             new ResumeRequestReader(new PipelineContextSerializer(NullLogger<PipelineContextSerializer>.Instance),
                 Mock.Of<ICommandContextFactory>(f => f.Knows(It.IsAny<string>())), NullLogger<ResumeRequestReader>.Instance),
             new ResumedCapRecompute(new StubConfigResolver(), events, NullLogger<ResumedCapRecompute>.Instance),

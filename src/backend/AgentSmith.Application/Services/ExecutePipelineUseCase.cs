@@ -14,11 +14,9 @@ namespace AgentSmith.Application.Services;
 /// <summary>
 /// Central entry point: takes a PipelineRequest, loads config,
 /// resolves the pipeline, and executes it end-to-end.
-/// Also supports legacy string-based input for backward compatibility.
 /// </summary>
 public sealed class ExecutePipelineUseCase(
     IConfigurationLoader configLoader,
-    IIntentParser intentParser,
     IPipelineExecutor pipelineExecutor,
     Resume.ResumeRequestReader resumeReader,
     Resume.ResumedCapRecompute capRecompute,
@@ -486,51 +484,6 @@ public sealed class ExecutePipelineUseCase(
         throw new InvalidOperationException(
             $"Project '{project.Name}' has {project.Repos.Count} repos — `--source-*` requires `--repo NAME` "
             + $"to disambiguate. Known repos: [{string.Join(", ", project.Repos.Select(r => r.Name))}].");
-    }
-
-    /// <summary>
-    /// Legacy entry point for backward compatibility with string-based input.
-    /// Parses intent from free text, builds a PipelineRequest, and delegates.
-    /// </summary>
-    public async Task<CommandResult> ExecuteAsync(
-        string userInput,
-        string configPath,
-        bool headless,
-        string? pipelineOverride,
-        CancellationToken cancellationToken,
-        Dictionary<string, object>? initialContext = null)
-    {
-        logger.LogInformation("Processing input: {Input}", userInput);
-
-        var request = await BuildRequestFromLegacyInput(
-            userInput, configPath, headless, pipelineOverride, initialContext, cancellationToken);
-
-        return await ExecuteAsync(request, configPath, cancellationToken);
-    }
-
-    private async Task<PipelineRequest> BuildRequestFromLegacyInput(
-        string userInput, string configPath, bool headless,
-        string? pipelineOverride, Dictionary<string, object>? initialContext,
-        CancellationToken cancellationToken)
-    {
-        var intent = await intentParser.ParseAsync(userInput, cancellationToken);
-        var config = configLoader.LoadConfig(configPath);
-        var projectName = intent.ProjectName.Value;
-        var pipelineName = ResolvePipelineName(pipelineOverride, config, projectName, fallback: PipelinePresets.CodeName);
-
-        return new PipelineRequest(
-            projectName, pipelineName,
-            TicketId: intent.TicketId,
-            Headless: headless, Context: initialContext);
-    }
-
-    private string ResolvePipelineName(
-        string? pipelineOverride, AgentSmithConfig config, string projectName, string fallback)
-    {
-        if (!string.IsNullOrWhiteSpace(pipelineOverride)) return pipelineOverride;
-        if (!config.Projects.TryGetValue(projectName, out var project)) return fallback;
-        try { return pipelineConfigResolver.ResolveDefaultPipelineName(project); }
-        catch (InvalidOperationException) { return fallback; }
     }
 
     private Task PublishRunStartedAsync(

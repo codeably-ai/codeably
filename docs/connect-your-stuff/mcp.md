@@ -7,6 +7,12 @@ Work it out conversations.
 Every tool calls one of the dashboard's own routes, with your credential. What an agent sees is what you
 would see in the dashboard: the same permissions, the same project scope, the same refusals.
 
+## Talking to codeably from a terminal
+
+To talk to codeably from a terminal, use an MCP client such as Claude Code, connected as described below.
+The `codeably` CLI only takes explicit commands, such as `code --ticket <id> --project <name>`, and it does
+not read free text.
+
 ## Add the server
 
 With a personal access token (create one on **Your identity**, see

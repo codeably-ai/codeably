@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { AccessTokenStore, getAccessToken, getAccessTokenStore } from "../AccessTokenStore";
+import {
+  AccessTokenStore,
+  __resetAccessTokenStoreForTests,
+  getAccessToken,
+  getAccessTokenStore,
+} from "../AccessTokenStore";
 
 // 2026-08-25-2de1: a tab open longer than a token lives has to keep working, and
 // a store that keeps serving a token the server refuses turns every call into
@@ -170,5 +175,145 @@ describe("getAccessTokenStore", () => {
     expect(getAccessToken()).toBe("t-9");
 
     getAccessTokenStore().clear();
+  });
+});
+
+// 2026-12-07-a771c: a tab that slept fired its renewal timer late and kept
+// sending the expired token. The store checks the expiry at use and on wake, and
+// every caller shares one renewal in flight.
+describe("AccessTokenStore renewal at use", () => {
+  /** A renewal answering a fresh ten-minute grant with this token. */
+  function renewingTo(token: string) {
+    return vi.fn(async () => ({ accessToken: token, expiresAt: Date.now() + 10 * MINUTE }));
+  }
+
+  /** A store holding t-1, its timer not yet fired, the clock past its renewal point — a tab woken from sleep. */
+  function wokenStore(renewal: () => Promise<{ accessToken: string; expiresAt: number } | null>) {
+    const store = new AccessTokenStore();
+    store.renewsWith(renewal);
+    store.hold({ accessToken: "t-1", expiresAt: Date.now() + 10 * MINUTE });
+    vi.setSystemTime(Date.now() + 20 * MINUTE);
+    return store;
+  }
+
+  afterEach(() => {
+    __resetAccessTokenStoreForTests();
+  });
+
+  it("Store_HeldTokenPastRenewPoint_CurrentRenewsBeforeAnswering", async () => {
+    const renewal = renewingTo("t-2");
+    const store = wokenStore(renewal);
+
+    expect(await store.current()).toBe("t-2");
+    expect(renewal).toHaveBeenCalledTimes(1);
+  });
+
+  it("Store_HeldTokenBeforeRenewPoint_CurrentAnswersItWithoutRenewing", async () => {
+    const renewal = renewingTo("t-2");
+    const store = new AccessTokenStore();
+    store.renewsWith(renewal);
+    store.hold({ accessToken: "t-1", expiresAt: Date.now() + 10 * MINUTE });
+
+    expect(await store.current()).toBe("t-1");
+    expect(renewal).not.toHaveBeenCalled();
+  });
+
+  it("Store_RenewalFailsOnUse_CurrentAnswersNullAndTheStoreEnds", async () => {
+    const store = wokenStore(async () => null);
+
+    expect(await store.current()).toBeNull();
+    expect(store.state()).toEqual({ token: null, ended: "renewal-refused" });
+  });
+
+  it("Store_RenewalsAskedTogether_RunOnce", async () => {
+    let answer: (grant: { accessToken: string; expiresAt: number }) => void = () => {};
+    const renewal = vi.fn(
+      () => new Promise<{ accessToken: string; expiresAt: number }>((resolve) => (answer = resolve)),
+    );
+    const store = wokenStore(renewal);
+
+    const asked = [store.current(), store.current(), store.renewNow()];
+    answer({ accessToken: "t-2", expiresAt: Date.now() + 10 * MINUTE });
+
+    expect(await Promise.all(asked)).toEqual(["t-2", "t-2", "t-2"]);
+    expect(renewal).toHaveBeenCalledTimes(1);
+  });
+
+  it("Store_ClearedDuringRenewal_DropsTheRenewedGrant", async () => {
+    let answer: (grant: { accessToken: string; expiresAt: number }) => void = () => {};
+    const store = wokenStore(() => new Promise((resolve) => (answer = resolve)));
+
+    const asked = store.current();
+    store.clear();
+    answer({ accessToken: "t-2", expiresAt: Date.now() + 10 * MINUTE });
+
+    expect(await asked).toBeNull();
+    expect(store.state()).toEqual({ token: null, ended: null });
+  });
+
+  it("Store_SignedInAgainDuringRenewal_KeepsTheNewerGrantWhenTheRenewalFails", async () => {
+    let answer: (grant: null) => void = () => {};
+    const store = wokenStore(() => new Promise((resolve) => (answer = resolve)));
+
+    const asked = store.current();
+    store.hold({ accessToken: "t-3", expiresAt: Date.now() + 10 * MINUTE });
+    answer(null);
+
+    expect(await asked).toBe("t-3");
+    expect(store.state()).toEqual({ token: "t-3", ended: null });
+  });
+
+  it("Store_TimerFiresDuringARenewalOnUse_JoinsIt", async () => {
+    let answer: (grant: { accessToken: string; expiresAt: number }) => void = () => {};
+    const renewal = vi.fn(
+      () => new Promise<{ accessToken: string; expiresAt: number }>((resolve) => (answer = resolve)),
+    );
+    const store = wokenStore(renewal);
+
+    const asked = store.current();
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+    answer({ accessToken: "t-2", expiresAt: Date.now() + 10 * MINUTE });
+
+    expect(await asked).toBe("t-2");
+    expect(renewal).toHaveBeenCalledTimes(1);
+  });
+
+  it("Store_NothingHeld_RenewNowAsksNoOne", async () => {
+    const renewal = renewingTo("t-2");
+    const store = new AccessTokenStore();
+    store.renewsWith(renewal);
+
+    expect(await store.renewNow()).toBeNull();
+    expect(renewal).not.toHaveBeenCalled();
+  });
+
+  it("Store_TabBecomesVisiblePastRenewPoint_Renews", async () => {
+    const renewal = renewingTo("t-2");
+    const store = getAccessTokenStore();
+    store.renewsWith(renewal);
+    store.hold({ accessToken: "t-1", expiresAt: Date.now() + 10 * MINUTE });
+    vi.setSystemTime(Date.now() + 20 * MINUTE);
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(renewal).toHaveBeenCalledTimes(1);
+    expect(store.read()).toBe("t-2");
+  });
+
+  it("Store_ResetForTests_StopsWatchingTheTab", async () => {
+    const renewal = renewingTo("t-2");
+    const store = getAccessTokenStore();
+    store.renewsWith(renewal);
+    store.hold({ accessToken: "t-1", expiresAt: Date.now() + 10 * MINUTE });
+    vi.setSystemTime(Date.now() + 20 * MINUTE);
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+
+    __resetAccessTokenStoreForTests();
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(renewal).not.toHaveBeenCalled();
   });
 });

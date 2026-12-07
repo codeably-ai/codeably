@@ -121,6 +121,8 @@ The keys `pocs.targets[].argo.namespace`, `destination_server`, `repo_url`, `ins
 
 **`/spec` reads a ticket by its shape.** In Slack and Teams, `/spec <project> [ticket] [what you want]` takes the word after the project as the ticket only when it is a number, `#number` or a key such as `ABC-12` (2026-12-07-a771d); any other words become the conversation's first message, which opens it at once, where before they were dropped. `/spec my-project #12` now binds ticket 12: a leading `#` is dropped wherever a conversation is opened on a ticket, the dashboard and MCP included. No migration, permission or configuration key.
 
+**The dashboard renews its sign-in before it sends.** A tab whose access token ran out while the computer slept or the tab sat in the background renews it before its next call instead of sending the expired one (2026-12-07-a771c), and again when the tab comes back into view. A call refused with `401` is renewed and repeated once. A session whose renewal fails shows "Not signed in" with its reason, and on an installation that enforces sign-in, the signed-out panel. Without `offline_access` the renewal is the hidden-frame sign-in, so the first call after the renewal point waits for it. No migration, permission or configuration key.
+
 ## 0.236.1
 
 - **Migrations:** none.

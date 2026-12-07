@@ -10,6 +10,7 @@
 // interface. What it does is give that check somewhere to go once the REST
 // contract is generated from the server: one function, one edit.
 
+import { getAccessTokenStore } from "@/lib/auth/AccessTokenStore";
 import { currentAccessToken } from "@/lib/auth/session";
 
 /** The API origin every request is composed against. Empty means same-origin. */
@@ -154,15 +155,32 @@ function sentenceFor(kind: RefusalKind, missing: readonly string[]): string {
 /** One fetch, composed against the API origin. No status check — the caller
  *  that branches on 404/409 needs the response, not an exception. */
 export async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
-  return fetch(apiUrl(path), await authorized(init));
+  const token = await currentAccessToken();
+  const res = await fetch(apiUrl(path), authorized(init, token));
+  if (res.status !== 401 || !token) return res;
+  const renewed = await tokenAfterRefusal(token);
+  return renewed ? fetch(apiUrl(path), authorized(init, renewed)) : res;
+}
+
+// 2026-12-07-a771c: a refused token is renewed and the call repeated ONCE. A
+// call that raced another one's renewal takes the token that renewal left; the
+// answer to the repeat is returned as it is, a second 401 too, and the store is
+// left alone — a server that cannot reach its authority answers 401 to valid
+// tokens, and ending the session there would blank the dashboard for nothing.
+async function tokenAfterRefusal(refused: string): Promise<string | null> {
+  const store = getAccessTokenStore();
+  const held = store.read();
+  if (held === null) return null;
+  if (held !== refused) return held;
+  const renewed = await store.renewNow();
+  return renewed !== refused ? renewed : null;
 }
 
 // 2026-08-25-2de1: this being the ONE outgoing point is what makes the bearer one
 // line rather than fifteen. No token held returns the caller's init untouched, so
 // an installation with no authority sends the request it has always sent, header
 // for header.
-async function authorized(init?: RequestInit): Promise<RequestInit | undefined> {
-  const token = await currentAccessToken();
+function authorized(init: RequestInit | undefined, token: string | null): RequestInit | undefined {
   if (!token) return init;
   const headers = new Headers(init?.headers);
   headers.set("Authorization", `Bearer ${token}`);

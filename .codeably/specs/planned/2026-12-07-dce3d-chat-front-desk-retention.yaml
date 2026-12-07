@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-dce3d
+goal: "A front-desk thread exchange idle longer than dialogue.front_desk_retention_days (default 30, Settings field) is deleted by the existing daily retention pass; 0 keeps them."
+
+applies_to: "default (front desk persistence, retention pass, dialogue config) + dashboard (Settings > Workflow > Dialogue)"
+
+requires: [2026-12-06-d153d]
+
+upgrade_impact: >
+  New config key dialogue.front_desk_retention_days (default 30) with a Settings field: a chat thread's exchange with
+  the front desk that has seen no message for that many days is deleted, so the next message there starts without it.
+  0 keeps exchanges until their thread is linked, as before. No migration or permission.
+
+facts:
+  - claim: "A FrontDeskThreads row is written on a thread's first claim and keeps the person's words; LastActivityAt is set on insert and on every release."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/FrontDeskThread.cs:3-26, src/backend/AgentSmith.Infrastructure.Persistence/Repositories/FrontDeskThreadRepository.cs:15-38,50-54"
+  - claim: "Rows are deleted only when the thread links to a conversation (the holder's DeleteAsync) and by the restore reset; nothing ages them out."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/FrontDeskThreadRepository.cs:56-58, src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskTurnRunner.cs:28-40, src/backend/AgentSmith.Server/Services/Archive/ServerBookkeepingReset.cs:29-30"
+  - claim: "RunRetentionHostedService runs a daily, idempotent retention pass on every replica wherever relational persistence is registered, which the front desk's table needs."
+    evidence: "src/backend/AgentSmith.Server/Services/Hosting/RunRetentionHostedService.cs:8-38, src/backend/AgentSmith.Server/Extensions/RelationalPersistenceExtensions.cs:168,178"
+  - claim: "The chat gateway docs name FrontDeskThreads as where the desk's history and claims live."
+    evidence: "docs/reference/host-it/chat-gateway.md:90"
+  - claim: "SQLite cannot compare a DateTimeOffset in SQL, so the run retention filters timestamps client-side and deletes the chosen ids; the front-desk claim is compared as ticks for the same reason."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Services/RunRetentionService.cs:27-34, src/backend/AgentSmith.Infrastructure.Persistence/Entities/FrontDeskThread.cs:21-23"
+  - claim: "The existing config-driven retention reads its window on every pass and treats 0 or less as off."
+    evidence: "src/backend/AgentSmith.Server/Services/Hosting/ObservedCallerRetentionHostedService.cs:29-38"
+  - claim: "The dialogue keys added with the chat series each have a DialogueGlobalConfig property, a Settings NumberField with en/de help naming value and key, a configApi field, a schema entry and docs lines."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/DialogueGlobalConfig.cs:93-100, src/dashboard/src/components/config/SettingsForm.tsx:528-534, src/dashboard/src/lib/configApi.ts:1123-1125, src/dashboard/src/lib/i18n/areas/config.ts:1617-1625, config/agentsmith.schema.json:539-540, docs/configure-it/settings.md:72, docs/reference/configuration/agentsmith-yml.md:426"
+
+scope:
+  in: >
+    CONFIG DialogueGlobalConfig.FrontDeskRetentionDays (front_desk_retention_days), default 30; the doc comment gives
+    the reason: an exchange holds a person's own words and is only useful while a conversation at the desk might go
+    on. REPOSITORY FrontDeskThreadRepository.RemoveIdleAsync(cutoff, nowTicks, ct) reads (Platform, ThreadId,
+    LastActivityAt, ClaimedUntilTicks), keeps client-side those with LastActivityAt before the cutoff, and deletes each
+    with a statement conditioned on ClaimedUntilTicks below nowTicks, so a thread a turn holds is never removed;
+    returns the count. PASS RunRetentionHostedService's loop body moves into an internal PassAsync(ct) (as
+    ObservedCallerRetentionHostedService.SweepAsync is testable); after the run prune's try, in a scope and a try of
+    its own outside it, so a failing run prune never skips it, reads dialogue.front_desk_retention_days through IConfigurationLoader and ServerContext; at 0 or less it
+    does nothing; otherwise it removes idle exchanges and, when any were removed, logs "Dropped {Count} front-desk
+    thread exchange(s) idle more than {Days} day(s) (dialogue.front_desk_retention_days): an exchange is kept only
+    while the conversation at the desk might go on." A failure is logged and retried next pass. SETTINGS a NumberField
+    under Dialogue beside front_desk_history_chars, testId setting-dialogue-frontdeskretentiondays, help en/de: "30 by
+    default. Days a Slack or Teams thread's exchange with the front desk is kept after its last message; afterwards the
+    next message there starts fresh. 0 keeps it until the thread links to a conversation. Key:
+    dialogue.front_desk_retention_days"; configApi field; schema entry (integer, minimum 0); settings.md,
+    agentsmith-yml.md lines; chat-gateway.md's FrontDeskThreads storage line (90) says rows age out after the key;
+    FrontDeskThread's class comment names the retention beside the link drop; upgrading.md Unreleased.
+  out: "A separate hosted service or cadence for this table. Other chat tables (ChatLinkCodes and notices expire by their own timestamps)."
+
+decisions:
+  - "The existing daily RunRetentionHostedService pass deletes the rows — alternative: a new BackgroundService or the housekeeping leader (a second retention loop; the delete is idempotent and needs no leader)."
+  - "dialogue.front_desk_retention_days is config with a Settings field, per the new-limit rule — alternative: a constant."
+  - "Each row is deleted conditioned on no live claim — alternative: one bulk delete by key list (could remove a thread a turn took between the read and the delete). A row released in that gap after 30 idle days loses its exchange; accepted, as the next message works without it."
+  - "Default 30 days — alternative: keeping them forever (the person's words outlive any use) or 7 (a thread a person returns to after a holiday starts over)."
+
+steps:
+  - id: config
+    action: "FrontDeskRetentionDays on DialogueGlobalConfig; schema entry."
+  - id: repository
+    action: "FrontDeskThreadRepository.RemoveIdleAsync."
+  - id: pass
+    action: "RunRetentionHostedService.PassAsync extracted; the front-desk removal in its own scope and try after the run prune's; FrontDeskThread class comment."
+  - id: settings
+    action: "Settings NumberField, configApi field, en/de help."
+  - id: docs
+    action: "settings.md, agentsmith-yml.md, chat-gateway.md:90; upgrading.md Unreleased."
+
+tests:
+  - "FrontDeskRetention_IdleExchange_IsRemoved"
+  - "FrontDeskRetention_RecentExchange_IsKept"
+  - "FrontDeskRetention_ClaimedThread_IsKeptWhateverItsAge"
+  - "FrontDeskRetention_ZeroDays_RemovesNothing"
+  - "RunRetentionPass_RunPruneFailure_StillRemovesIdleExchanges"
+  - "DialogueSettingsForm: front desk retention field writes frontDeskRetentionDays and names the key"
+
+done:
+  - "An exchange idle past the configured days is gone after the next daily pass; a held thread never is"
+  - "The key has a Settings field whose help names its default, reason and key"
+  - "Backend and dashboard tests green"

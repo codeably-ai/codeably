@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-dce3a
+goal: "A run question's answer can name the question it answers; the answer route refuses one that names a question the run no longer asks, and chat buttons and the dashboard send it."
+
+applies_to: "default (run answer route, MCP answer tool, chat run question clicks) + dashboard (pending question card)"
+
+requires: [2026-12-06-d153e]
+
+upgrade_impact: >
+  POST /api/runs/{runId}/answer takes an optional questionId in its body and answers 409 when it names a question the
+  run no longer asks; a call without it behaves as before. The MCP answer tool gains question_id for kind=run_question;
+  its published hash changes (mcp-tool-pins.tsv). No migration, permission or config key.
+
+facts:
+  - claim: "The answer route takes the answer and a comment only, reads the run's checkpoint and publishes the answer under the checkpoint's question id, whatever question the caller saw."
+    evidence: "src/backend/AgentSmith.Server/Extensions/RunControlEndpoints.cs:33,38,44-55,61-66"
+  - claim: "The MCP answer tool binds run_question to that route with run_id, text and comment only."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Tools/AnswerTool.cs:8-11,18,23-24"
+  - claim: "A chat button click checks the run's checkpoint question against the button's, then calls the answer tool without the question id — the gap its own comment names."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunQuestionClicks.cs:9-14,28-33"
+  - claim: "The dashboard card posts only the answer, though the question it renders carries its questionId; a refusal's text is shown to the person."
+    evidence: "src/dashboard/src/components/jobs/PendingQuestionCard.tsx:41-56, src/dashboard/src/types/hub-events.ts:1026-1027"
+  - claim: "Results.Conflict(string) sends a JSON string, which the card shows with its quotes; apiResponse's private statedReason/reasonIn already unwrap a JSON string or problem details."
+    evidence: "src/backend/AgentSmith.Server/Extensions/RunControlEndpoints.cs:55, src/dashboard/src/components/jobs/PendingQuestionCard.tsx:55, src/dashboard/src/lib/apiResponse.ts:109-130"
+  - claim: "Three dashboard tests pin the request body as {answer} exactly."
+    evidence: "src/dashboard/src/components/jobs/__tests__/PendingQuestionCard.test.tsx:45,69, src/dashboard/src/components/jobs/__tests__/SecretAnswerField.test.tsx:51"
+  - claim: "The operator tools/list is pinned below 12000 model-facing characters, and measured 11999 on this branch (2026-12-07); a parameter with no description renders as its name and type only."
+    evidence: "tests/AgentSmith.Tests/Server/Mcp/McpEndpointTests.cs:184-191, src/backend/AgentSmith.Server/Mcp/McpToolSchema.cs:36-41, src/backend/AgentSmith.Server/Mcp/Tools/McpToolParameters.cs:24-26"
+  - claim: "Every tool's text and binding is pinned in mcp-tool-pins.tsv, regenerated with CODEABLY_WRITE_MCP_PINS=1."
+    evidence: "tests/AgentSmith.Tests/Server/Mcp/McpToolPinTests.cs:7-25, tests/AgentSmith.Tests/Server/mcp-tool-pins.tsv:61-62"
+
+scope:
+  in: >
+    ROUTE AnswerRequest gains an optional QuestionId (JSON questionId). When it is given and differs from the
+    checkpoint's QuestionId, AnswerAsync answers 409 Conflict with the sentence "The run asks a different question now;
+    reload it and answer that one." before anything is published; checked after the not-found and already-resuming
+    checks, before the series and secret checks. Absent or empty, the route behaves as today. TOOL AnswerTool gains
+    the parameter question_id (no description, as source has none) bound to the body key questionId for run_question
+    only. The operator tools/list stays under its unchanged ceiling: the added property costs 32 characters, paid for
+    in the same tool — its description drops "what waits on you: " (19) and comment's description becomes "A note." (from
+    "run_question: a note.", 14). mcp-tool-pins.tsv is regenerated. CHAT ChatRunQuestionClicks passes the button's
+    question id as question_id; its early checkpoint check stays (it gives the friendlier reply) and its summary no
+    longer names the gap. DASHBOARD PendingQuestionCard sends questionId from the question it renders; its refusal text is read
+    through apiResponse's reason reader (exported), so a JSON-string body such as the 409 sentence, or the existing
+    secret-question 409, shows without quotes. The three tests that pin the body {answer} and their fixtures gain
+    questionId.
+  out: "Answers to proposals and series questions (they name their own ids). The series master's internal answer path (SeriesTell)."
+
+decisions:
+  - "The question id is optional on the route — alternative: required (breaks every existing MCP client and script that answers by run id alone)."
+  - "A mismatch is 409 Conflict, as the route's other stale-state refusals are — alternative: 400 (the request is well formed; the run moved on)."
+  - "The budget is paid inside the answer tool — alternative: raising the 12000 ceiling, which its test forbids without a trim."
+
+steps:
+  - id: route
+    action: "AnswerRequest.QuestionId and the mismatch refusal in RunControlEndpoints.AnswerAsync."
+  - id: tool
+    action: "AnswerTool question_id parameter and binding, the description trims; regenerate mcp-tool-pins.tsv."
+  - id: chat
+    action: "ChatRunQuestionClicks sends question_id; summary updated."
+  - id: dashboard
+    action: "PendingQuestionCard sends questionId and reads its refusal through the exported apiResponse reason reader; PendingQuestionCard.test.tsx:45,69 and SecretAnswerField.test.tsx:51 expect questionId."
+  - id: docs
+    action: "docs/connect-your-stuff/mcp.md answer row and docs/how-it-works/operator-playbook.md run_question line name question_id; docs/host-it/upgrading.md line under ## Unreleased."
+
+tests:
+  - "RunAnswer_QuestionIdOfAnotherQuestion_Is409AndPublishesNothing"
+  - "RunAnswer_MatchingQuestionId_IsAccepted"
+  - "RunAnswer_NoQuestionId_AnswersTheCurrentQuestion"
+  - "McpAnswer_RunQuestionWithQuestionId_SendsItInTheBody"
+  - "McpToolsList_Operator_StaysUnderItsCeiling (unchanged ceiling)"
+  - "ChatRunQuestionClick_SendsTheButtonsQuestionId"
+  - "PendingQuestionCard: posts questionId with the answer; a 409 whose body is a JSON string (as the route sends it) shows the sentence without quotes"
+
+done:
+  - "An answer naming a question the run no longer asks is refused and changes nothing; chat buttons and the dashboard name the question they answer"
+  - "The operator tools/list stays under 12000 characters with the ceiling unchanged"
+  - "Backend and dashboard tests green"

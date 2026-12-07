@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-dce3c
+goal: "A Slack event delivered again (a retry with the same event_id) is dispatched once across replicas, through a Redis claim that expires on its own."
+
+applies_to: "default (Slack event endpoint)"
+
+requires: [2026-12-06-d153d]
+
+upgrade_impact: "None: no migration, permission or config key. Uses the Redis the server already requires."
+
+facts:
+  - claim: "The Slack event endpoint verifies the signature, answers url_verification's challenge, skips non-callbacks, mention copies and empty text, logs and emits the event as actioned, then dispatches in the background and answers 200 — it never reads event_id or X-Slack-Retry-Num."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SlackEventEndpointHandler.cs:11-87"
+  - claim: "Every dispatched mention or direct message outside a linked thread starts a front-desk turn, a model run."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/SlackMessageDispatcher.cs:29-35, src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskTurn.cs:16-26"
+  - claim: "Skipped events are reported as ChatMessageReceivedEvent with a skip reason."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SlackEventEndpointHandler.cs:44-49,90-111"
+  - claim: "The server always registers Redis and IRedisClaimLock, a SET NX with a TTL that returns null while the key is held."
+    evidence: "src/backend/AgentSmith.Server/Services/ServerCompositionBuilder.cs:41, src/backend/AgentSmith.Server/Services/RedisExtensions.cs:26-40, src/backend/AgentSmith.Infrastructure/Services/Queue/RedisClaimLock.cs:19-33"
+  - claim: "TryAcquireAsync takes a cancellation token but never passes it to Redis."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Queue/RedisClaimLock.cs:19-24"
+  - claim: "The chat gateway docs say nothing chat-specific is held in Redis."
+    evidence: "docs/reference/host-it/chat-gateway.md:90"
+  - claim: "The front desk's per-thread claim is a database row because the row already holds the exchange; it was chosen over a Redis lock for that reason."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/FrontDeskThreadRepository.cs:7-38, .codeably/decisions/2026-12-06-d153d.yaml:28-30"
+
+scope:
+  in: >
+    A new singleton SlackEventReceipts.FirstAsync(eventId) (no token: the lock cannot be cancelled) takes IRedisClaimLock key
+    "agentsmith:chat:slack-event:<event_id>" with a TTL of one hour and never releases it, so the key expires on its
+    own; true when taken, false when another delivery took it. A RedisException or TimeoutException (a Redis timeout derives from
+    TimeoutException, not RedisException) is logged at Warning and returns true: a duplicate turn is better than a
+    dropped message; cancellation propagates. SlackEventEndpointHandler calls it right after the empty-text return and
+    before the "Dispatching" log and the actioned emit, for an event_callback carrying an event_id; a false answer emits ChatMessageReceivedEvent
+    with skipReason "retry-duplicate", logs the event id and X-Slack-Retry-Num at Information, and answers 200 without
+    dispatching. An event without event_id is dispatched as today. The one-hour TTL is a constant with a not-a-limit
+    comment: it only has to outlive Slack's retry schedule (three retries within minutes of the first delivery).
+  out: "Teams redeliveries (Bot Framework activity ids) — no observed duplicate. Interaction payloads (/slack/interact); a run question click is already checked against the run's question."
+
+decisions:
+  - "A Redis SET NX key with a TTL — alternative: a ChatEventReceipts table with a unique key (migrations on three providers, the archive's table count, the restore reset, and a sweep for retention). The TTL is the retention."
+  - "Fail open on a Redis error — alternative: refusing the event, which Slack retries into the same error and the person never gets an answer. With Redis down the claim may wait up to the client timeout, past Slack's 3-second window, so Slack retries and each retry is let through; the actioned emit already awaits Redis and has the same exposure today."
+  - "The one-hour TTL is a not-a-limit constant, like the front desk's lease timings — alternative: a config key for a value no operator would change, since it only has to outlast Slack's retries."
+  - "Every event is claimed after the cheap drops, before dispatch — alternative: ignoring any request with X-Slack-Retry-Num (drops the message when the first delivery really failed)."
+
+steps:
+  - id: receipts
+    action: "SlackEventReceipts over IRedisClaimLock, registered in the Slack adapter composition."
+  - id: endpoint
+    action: "SlackEventEndpointHandler reads event_id, asks SlackEventReceipts, skips a duplicate with retry-duplicate."
+  - id: docs
+    action: "docs/reference/host-it/chat-gateway.md: a new line that a Slack retry is answered once, and line 90 corrected (a Slack event id is held in Redis for an hour)."
+
+tests:
+  - "SlackEvents_SameEventIdTwice_DispatchesOnce"
+  - "SlackEvents_Duplicate_IsNotLoggedOrEmittedAsActioned"
+  - "SlackEvents_RetryAfterFirstAnswered_IsSkippedAsRetryDuplicate"
+  - "SlackEvents_NoEventId_IsDispatched"
+  - "SlackEventReceipts_RedisFails_LetsTheEventThrough"
+  - "SlackEventReceipts_TwoInstancesOverOneLock_OneTakesTheEvent (the cross-replica guarantee is RedisClaimLock's SET NX)"
+
+done:
+  - "A Slack retry of an event already taken starts no second front-desk turn, on any replica"
+  - "Backend tests green"

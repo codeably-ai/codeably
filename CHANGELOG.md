@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.259.1](https://github.com/codeably-ai/codeably/compare/v0.259.0...v0.259.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **dashboard:** overview stacks fold from their card, map wires flow on both sides (2026-12-07-2af9) ([#1118](https://github.com/codeably-ai/codeably/issues/1118)) ([0ed5754](https://github.com/codeably-ai/codeably/commit/0ed5754455de7e17c02165c98e203fa919d94e2f))
+
+## [0.259.0](https://github.com/codeably-ai/codeably/compare/v0.258.1...v0.259.0) (2026-12-06)
+
+
+### Features
+
+* **dialog:** a design turn an agent started is told it talks to an agent with no surface (2026-12-06-9801b) ([7f19251](https://github.com/codeably-ai/codeably/commit/7f192512e1caf0d1461f9e314bbbe2262e0a0dc6))
+* **dialog:** a design turn an agent started is told it talks to an agent with no surface (2026-12-06-9801b) ([f035089](https://github.com/codeably-ai/codeably/commit/f035089ffdf313fa1dfe91d76f9a2237c2fcec01))
+* **dialog:** golden pins of the design turn and the turn surface (2026-12-06-9801a) ([98dfc63](https://github.com/codeably-ai/codeably/commit/98dfc63d829202af7f12eac3e1f6b2ed5deb0e9e))
+* **dialog:** golden pins of the design turn and the turn surface (2026-12-06-9801a) ([3e67983](https://github.com/codeably-ai/codeably/commit/3e6798329374b4cada30a7049e0514bd44ffe104))
+* **mcp:** /api/mcp/work-it-out offers one tool, talk — a message in, codeably's reply as plain text out, a draft decided explicitly (2026-12-06-9801c) ([6006eb0](https://github.com/codeably-ai/codeably/commit/6006eb09630d1e9b39dc0e188700045b48b2e3c1))
+* **mcp:** /api/mcp/work-it-out offers one tool, talk (2026-12-06-9801c) ([570d1ef](https://github.com/codeably-ai/codeably/commit/570d1ef67096f4ae58eaf5efb2d3924727aaaee8))
+
 ## [0.258.1](https://github.com/codeably-ai/codeably/compare/v0.258.0...v0.258.1) (2026-12-06)
 
 

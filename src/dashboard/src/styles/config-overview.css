@@ -44,6 +44,8 @@
 .co-page .co-wire-end { fill: var(--idle); opacity: .75; transition: opacity .15s; }
 .co-page .co-wire.on { stroke: var(--brand); stroke-width: 2; opacity: 1; }
 .co-page .co-wire.dashed.on { stroke-dasharray: 8 3; animation: co-flow .7s linear infinite; }
+/* 2026-12-07-2af9: a lit wire held by the database flows too, its gaps too small to read as dashed. */
+.co-page .co-wire.solid.on { stroke-dasharray: 9 2; animation: co-flow .7s linear infinite; }
 .co-page .co-wire-g.on .co-wire-end { fill: var(--brand); opacity: 1; }
 .co-page .co-wire.dim, .co-page .co-wire-g.dim .co-wire-end { opacity: .07; }
 @keyframes co-flow { to { stroke-dashoffset: -11; } }
@@ -170,9 +172,8 @@
 .co-page .co-focus-fit { min-width: 0; }
 .co-page .co-focus-canvas { position: relative; margin: 0 auto; }
 .co-page .co-col-h { position: absolute; top: 0; height: 18px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
-.co-page .co-col-fold { padding: 0 4px; border: 0; border-radius: 4px; background: none; color: var(--ink-3); font: 500 11px/1.4 var(--sans); letter-spacing: 0; text-transform: none; cursor: pointer; }
-.co-page .co-col-fold:hover { color: var(--ink); text-decoration: underline; }
-.co-page .co-col-fold:focus-visible, .co-page .co-centre:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.co-page .co-nb.stack.open { border-style: dashed; }
+.co-page .co-centre:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .co-page .co-focus-wires { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .co-page .co-fw { --wire: var(--brand); }
 .co-page .co-fw.tone-warn, .co-page .co-fw.tone-bad { --wire: var(--tone); }
@@ -203,6 +204,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .co-page .co-wire, .co-page .co-wire-end, .co-page .co-card, .co-page .co-node { transition: none; }
-  .co-page .co-wire.dashed.on { animation: none; }
+  .co-page .co-wire.dashed.on, .co-page .co-wire.solid.on { animation: none; }
   .co-page .co-fw path { animation: none; }
 }

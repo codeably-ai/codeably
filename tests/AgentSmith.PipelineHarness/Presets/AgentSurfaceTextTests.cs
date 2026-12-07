@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using AgentSmith.Application.Prompts;
+using AgentSmith.Application.Services.SpecDialog.Surface;
 using AgentSmith.Application.Services.Tools;
 using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Contracts.Services;
@@ -34,6 +35,19 @@ public sealed partial class AgentSurfaceTextTests
         SurfaceWording().Matches(rendered).Select(m => m.Value).Should().BeEmpty();
         rendered.Should().Contain("an agent that acts for\nthe person these instructions call the operator")
             .And.Contain("=== tool " + OfferFilingToolHost.Name + " ===\n" + OfferFilingToolHost.AgentDescription);
+    }
+
+    // 2026-12-07-023da: where the reply is written, the agent's turn is told who reads it and in which language.
+    [Fact]
+    public async Task UnboundFirstTurn_AgentSurface_ReplySectionNamesTheLastMessagesLanguage()
+    {
+        var (messages, _) = await FirstCallAsync(DesignTurnGoldenFixture.UnboundAsync);
+
+        var user = string.Join("\n", messages.Where(m => m.Role == ChatRole.User).Select(m => m.Text));
+
+        user.Should().NotContain("verbatim to the chat thread")
+            .And.Contain("## Your reply\n" + ReplySurfaceLines.AgentReply)
+            .And.Contain(ReplySurfaceLines.AgentNameNote);
     }
 
     [Fact]

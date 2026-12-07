@@ -263,7 +263,7 @@ export function focusNeighbours(graph: FocusGraph, id: string): { usedBy: Neighb
 
 export type ColumnEntry =
   | { type: "one"; neighbour: Neighbour }
-  | { type: "stack"; kind: FocusKind; key: string; members: Neighbour[] };
+  | { type: "stack"; kind: FocusKind; key: string; members: Neighbour[]; open: boolean };
 
 /** More than three neighbours of one kind stack into one entry, unless that stack was opened. */
 export function stackColumn(list: Neighbour[], side: "in" | "out", open: ReadonlySet<string>): ColumnEntry[] {
@@ -271,8 +271,9 @@ export function stackColumn(list: Neighbour[], side: "in" | "out", open: Readonl
   for (const kind of FOCUS_KINDS) {
     const members = list.filter((n) => n.object.kind === kind);
     const key = `${side}:${kind}`;
-    if (members.length > STACK_OVER && !open.has(key)) out.push({ type: "stack", kind, key, members });
-    else out.push(...members.map((neighbour) => ({ type: "one" as const, neighbour })));
+    // 2026-12-07-2af9: an opened stack keeps its card above its members, and that card folds them again.
+    if (members.length > STACK_OVER) out.push({ type: "stack", kind, key, members, open: open.has(key) });
+    if (members.length <= STACK_OVER || open.has(key)) out.push(...members.map((neighbour) => ({ type: "one" as const, neighbour })));
   }
   return out;
 }
@@ -460,16 +461,17 @@ export function focusLayout(focused: FocusObject, left: ColumnEntry[], right: Co
     entries.map((entry, i) => ({ entry, x, y: FOCUS_TOP + i * step, w: nw, tone: entryTone(entry) }));
   const l = place(left, 0);
   const r = place(right, rightX);
+  const wired = (p: PlacedEntry) => p.entry.type === "one" || !p.entry.open; // an opened stack's members carry its wires
   const head = FOCUS_TOP + HEAD / 2;
   const rowY = (row: number | null) => (row === null ? head : FOCUS_TOP + HEAD + BODY_PAD + row * ROW + ROW / 2);
   const leftLane = (nw + cx) / 2;
   const rightLane = (cx + cw + rightX) / 2;
   const wires: FocusWire[] = [
-    ...l.map((p) => {
+    ...l.filter(wired).map((p) => {
       const y1 = p.y + NEIGHBOUR_H / 2;
       return { key: `in:${entryKey(p.entry)}`, d: orthogonalPath(nw, y1, cx, head, leftLane), x2: cx, y2: head, tone: p.tone, label: null };
     }),
-    ...r.map((p) => {
+    ...r.filter(wired).map((p) => {
       const first = p.entry.type === "one" ? p.entry.neighbour : p.entry.members[0];
       const y2 = p.y + NEIGHBOUR_H / 2;
       const fields = p.entry.type === "one" ? first.fields : [...new Set(p.entry.members.flatMap((m) => m.fields))];

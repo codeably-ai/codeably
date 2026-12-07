@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-023da
+goal: "A design turn an agent started is told, where it writes its reply, that the reply is what its counterpart reads, in the language its last message shows, and names the conversation in it."
+
+applies_to: "default (SpecDialogPromptFactory reply section, ConversationNameNote, SpecDialog/Surface)"
+
+requires: [2026-12-06-9801b, 2026-12-06-9801c]
+
+upgrade_impact: >
+  None. No migration, permission or config key. Dashboard turns are byte-identical (golden pins unchanged).
+
+facts:
+  - claim: "The user prompt's reply section tells every turn its reply is delivered verbatim to the chat thread; an agent's turn over /api/mcp/work-it-out has no chat thread."
+    evidence: "src/backend/AgentSmith.Application/Services/SpecDialogPromptFactory.cs:36-37; src/backend/AgentSmith.Server/Mcp/Talk/TalkRoutes.cs:29"
+  - claim: "The only language instruction an agent's turn gets sits in the system prompt's role paragraph; the name note says 'in the language of this reply', before any reply exists."
+    evidence: "src/backend/AgentSmith.Application/Services/SpecDialog/Surface/AgentSurfacePrompt.cs:17-18; 570d1ef67:src/backend/AgentSmith.Application/Services/SpecDialog/ConversationNameNote.cs:12-14 (before this spec)"
+  - claim: "Each transcript line carries its poster's name, which can suggest a language other than the one the message is written in."
+    evidence: "src/backend/AgentSmith.Application/Services/SpecDialog/TranscriptWindow.cs:18"
+  - claim: "An agent wrote in English and the turn answered in German; its first tool call, name_conversation, already named the conversation in German, before any read."
+    evidence: "observed: 2026-12-07, run 2026-12-07T08-59-41-c555 (design turn started over /api/mcp/work-it-out talk)"
+
+scope:
+  in: >
+    On the agent surface only: the reply section's first line says the reply text is what the counterpart reads and is
+    written in the language the counterpart writes in, as the text of its last message shows, whatever the poster's
+    name suggests; the name note asks for the name in that same language. Both texts live in one surface-valued class beside
+    AgentSurfacePrompt; a person's turn renders its two lines byte for byte as before.
+  out: >
+    Detecting the language in code (the model reads it from the text); the system prompt's paragraphs and the skill;
+    name_conversation's tool description (already 'in the language you answer in'); chat platforms.
+
+steps:
+  - id: texts
+    action: "SpecDialog/Surface/ReplySurfaceLines: Reply(surface) and NameNote(surface); the person values are today's strings."
+  - id: wire
+    action: "SpecDialogPromptFactory renders the reply line from the turn's surface; ConversationNameNote renders the surface's note."
+  - id: tests
+    action: "Unit tests for both lines on both surfaces; the harness's agent-surface first call carries the language line and not 'verbatim to the chat thread'; golden pins unchanged."
+
+tests:
+  - "DesignTurnGoldenPinTests unchanged and green"
+  - "ReplySurfaceLinesTests: agent line names the counterpart's language as its last message shows and no chat thread; person lines byte-identical"
+  - "AgentSurfaceTextTests: the first agent-surface call's user prompt carries the language line and the name note's language"
+
+definition_of_done:
+  - "An agent-surface user prompt says, in its reply section, which language the reply and the conversation's name are written in"
+  - "No 'delivered verbatim to the chat thread' on an agent's turn; a person's turn unchanged"
+  - "Affected test classes green; spec gate green"

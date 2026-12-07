@@ -89,4 +89,4 @@ There are no chat commands besides `/spec`, and no Slack slash command or modal.
 | `TEAMS_TENANT_ID` | Azure AD tenant ID | Teams |
 | `REDIS_URL` | Redis connection, `host:port` | Yes |
 
-The front desk's history and claims are rows in the server's database (`FrontDeskThreads`). The only chat data in Redis is the id of each Slack event, kept for an hour.
+The front desk's history and claims are rows in the server's database (`FrontDeskThreads`). The daily retention pass deletes a thread's row once it has seen no message for `dialogue.front_desk_retention_days` (30), so the next message there starts fresh; a thread a turn holds is never deleted. The only chat data in Redis is the id of each Slack event, kept for an hour.

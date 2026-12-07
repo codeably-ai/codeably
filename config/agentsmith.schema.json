@@ -537,7 +537,8 @@
         "question_default_enabled": { "type": "boolean", "description": "Whether a series question that names a recommendation is taken by default at all, after question_default_minutes. Off, every series question waits for the operator. Default true." },
         "chat_link_minutes": { "type": "integer", "minimum": 1, "description": "How long a chat link code works, in minutes, and then how long the six-digit code its confirmation shows waits for the chat account to type it. The link is sent in a Slack or Teams direct message, so a link left in a chat history stops working soon. Default 30." },
         "chat_link_attempts": { "type": "integer", "minimum": 1, "description": "How many codes a chat account may type to finish its link before the six-digit code stops working. Default 3." },
-        "front_desk_history_chars": { "type": "integer", "minimum": 0, "description": "The most characters of a Slack or Teams thread's exchange with the chat front desk that its next turn is seeded with, newest kept. Each turn carries the whole exchange in its prompt, so this bounds what a long thread costs per message. Default 8000." }
+        "front_desk_history_chars": { "type": "integer", "minimum": 0, "description": "The most characters of a Slack or Teams thread's exchange with the chat front desk that its next turn is seeded with, newest kept. Each turn carries the whole exchange in its prompt, so this bounds what a long thread costs per message. Default 8000." },
+        "front_desk_retention_days": { "type": "integer", "minimum": 0, "description": "Days a Slack or Teams thread's exchange with the chat front desk is kept after its last message; the daily retention pass deletes it afterwards, so the next message there starts fresh. 0 keeps it until the thread links to a conversation. Default 30." }
       }
     },
     "persistence": {

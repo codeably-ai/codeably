@@ -1624,6 +1624,11 @@ export const configMessages = {
     en: "8000 by default. How much of its earlier exchange in a Slack or Teams thread the front desk reads with each new message, newest first, so an answer to its own question reaches it with the question. More costs more model input per message; 0 makes every message stand alone. Key: dialogue.front_desk_history_chars",
     de: "Standard 8000. So viel vom bisherigen Austausch in einem Slack- oder Teams-Thread liest der Empfang bei jeder neuen Nachricht mit, das Neueste zuerst, damit eine Antwort auf seine eigene Rückfrage mit der Frage bei ihm ankommt. Mehr kostet mehr Modell-Eingabe pro Nachricht; 0 lässt jede Nachricht für sich stehen. Schlüssel: dialogue.front_desk_history_chars",
   },
+  "config.dialogue.frontDeskRetention.label": { en: "Front desk memory kept (days)", de: "Gedächtnis des Empfangs aufbewahrt (Tage)" },
+  "config.dialogue.frontDeskRetention.help": {
+    en: "30 by default. Days a Slack or Teams thread's exchange with the front desk is kept after its last message; afterwards the next message there starts fresh. 0 keeps it until the thread links to a conversation. Key: dialogue.front_desk_retention_days",
+    de: "Standard 30. So viele Tage bleibt der Austausch eines Slack- oder Teams-Threads mit dem Empfang nach seiner letzten Nachricht erhalten; danach beginnt die nächste Nachricht dort von vorn. 0 behält ihn, bis der Thread mit einem Gespräch verknüpft wird. Schlüssel: dialogue.front_desk_retention_days",
+  },
 
   // --- settings: skills ---
   "config.skills.source.label": { en: "Source", de: "Quelle" },

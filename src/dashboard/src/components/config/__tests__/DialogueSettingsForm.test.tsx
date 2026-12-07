@@ -82,6 +82,20 @@ describe("Dialogue settings — front desk memory", () => {
   });
 });
 
+// 2026-12-07-dce3d: how long a thread's exchange with the front desk is kept, with its value, reason and key.
+describe("Dialogue settings — front desk retention", () => {
+  it("reads an absent value as 30, writes frontDeskRetentionDays and names the key", () => {
+    const onChange = vi.fn();
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={onChange} capabilities={null} />);
+
+    const field = screen.getByTestId("setting-dialogue-frontdeskretentiondays") as HTMLInputElement;
+    expect(field.value).toBe("30");
+    fireEvent.change(field, { target: { value: "7" } });
+    expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ frontDeskRetentionDays: 7 });
+    expect(screen.getByText(/30 by default\..*Key: dialogue\.front_desk_retention_days/)).toBeTruthy();
+  });
+});
+
 // 2026-12-07-8c7f: how many codes a chat link's confirmation takes, with its value, reason and key.
 describe("Dialogue settings — chat link tries", () => {
   it("reads an absent value as 3 and stores the tries", () => {

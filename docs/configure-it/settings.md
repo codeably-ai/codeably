@@ -70,6 +70,7 @@ The same block carries:
 - **Chat link works for** (`chat_link_minutes`, 30). How long the link a Slack or Teams direct message carries to connect that chat account to a dashboard sign-in works, and then how long the six-digit code its confirmation shows waits for the chat account to type it. See [Spec dialogue](../how-it-works/spec-dialogue.md#the-start).
 - **Chat link code tries** (`chat_link_attempts`, 3). How many codes a chat account may type to finish its link before the code stops working. Six digits are a million candidates, so a few tries keep a guess out of reach.
 - **Front desk memory per thread** (`front_desk_history_chars`, 8000). How much of its earlier exchange in a Slack or Teams thread the front desk reads with each new message, newest first, so an answer to its own question reaches it with the question. More costs more model input per message; 0 makes every message stand alone.
+- **Front desk memory kept** (`front_desk_retention_days`, 30). Days a Slack or Teams thread's exchange with the front desk is kept after its last message; afterwards the next message there starts fresh. The exchange holds the person's own words and is only useful while the conversation at the desk might go on. 0 keeps it until the thread links to a conversation.
 
 ### Spec review
 

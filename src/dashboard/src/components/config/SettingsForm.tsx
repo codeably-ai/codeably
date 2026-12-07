@@ -528,6 +528,10 @@ function DialogueForm({ value, onChange }: { value: DialogueSetting; onChange: (
       <NumberField label={t("config.dialogue.frontDeskHistory.label")} value={value.frontDeskHistoryChars ?? 8000}
         onChange={(v) => set({ frontDeskHistoryChars: keep(v, value.frontDeskHistoryChars ?? 8000) })}
         testId="setting-dialogue-frontdeskhistory" help={t("config.dialogue.frontDeskHistory.help")} />
+      {/* 2026-12-07-dce3d: how long a thread's exchange with the chat front desk is kept after its last message. */}
+      <NumberField label={t("config.dialogue.frontDeskRetention.label")} value={value.frontDeskRetentionDays ?? 30}
+        onChange={(v) => set({ frontDeskRetentionDays: keep(v, value.frontDeskRetentionDays ?? 30) })}
+        testId="setting-dialogue-frontdeskretentiondays" help={t("config.dialogue.frontDeskRetention.help")} />
       {/* 2026-12-07-8c7f: how many codes a chat link's confirmation takes. */}
       <NumberField label={t("config.dialogue.chatLinkAttempts.label")} value={value.chatLinkAttempts ?? 3}
         onChange={(v) => set({ chatLinkAttempts: keep(v, value.chatLinkAttempts ?? 3) })} testId="setting-dialogue-chatlinkattempts"

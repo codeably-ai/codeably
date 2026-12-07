@@ -57,6 +57,21 @@ public sealed class FrontDeskThreadRepository(IUnitOfWork unitOfWork, IUniqueVio
     public Task DeleteAsync(string platform, string threadId, string token, CancellationToken ct) =>
         Rows(platform, threadId).Where(r => r.ClaimToken == token).ExecuteDeleteAsync(ct);
 
+    /// <summary>
+    /// 2026-12-07-dce3d: deletes the exchanges idle since before <paramref name="cutoff"/>, each only while no turn holds
+    /// its thread; the count removed. The idle time is compared client-side: SQLite cannot compare a DateTimeOffset in SQL.
+    /// </summary>
+    public async Task<int> RemoveIdleAsync(DateTimeOffset cutoff, long nowTicks, CancellationToken ct)
+    {
+        var idle = (await unitOfWork.Set<FrontDeskThread>()
+                .Select(r => new { r.Platform, r.ThreadId, r.LastActivityAt, r.ClaimedUntilTicks }).ToListAsync(ct))
+            .Where(r => r.LastActivityAt < cutoff && r.ClaimedUntilTicks < nowTicks);
+        var removed = 0;
+        foreach (var row in idle)
+            removed += await Rows(row.Platform, row.ThreadId).Where(r => r.ClaimedUntilTicks < nowTicks).ExecuteDeleteAsync(ct);
+        return removed;
+    }
+
     private IQueryable<FrontDeskThread> Rows(string platform, string threadId)
     {
         var key = platform.ToLowerInvariant();

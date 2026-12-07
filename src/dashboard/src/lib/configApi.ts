@@ -1121,6 +1121,8 @@ export interface DialogueSetting {
   chatLinkMinutes?: number;
   /** 2026-12-06-d153d: how many characters of a thread's earlier exchange the chat front desk reads; absent reads as 8000. */
   frontDeskHistoryChars?: number;
+  /** 2026-12-07-dce3d: days a thread's exchange with the chat front desk is kept after its last message; absent reads as 30. */
+  frontDeskRetentionDays?: number;
   /** 2026-12-07-8c7f: how many codes a chat link's confirmation takes before it stops working; absent reads as 3. */
   chatLinkAttempts?: number;
 }

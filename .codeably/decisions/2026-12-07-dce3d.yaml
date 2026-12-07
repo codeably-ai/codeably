@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-dce3d
+
+decisions:
+  - category: Architecture
+    chose: "The existing daily RunRetentionHostedService pass deletes idle front-desk exchanges, in a scope and a try of its own after the run prune"
+    over: "A new BackgroundService or the housekeeping leader"
+    reason: "A second retention loop would duplicate the cadence; the delete is idempotent and needs no leader, and its own try keeps a failed run prune from skipping it."
+  - category: Implementation
+    chose: "dialogue.front_desk_retention_days is configuration with a Settings field, read on every pass; 0 or less is off"
+    over: "A constant"
+    reason: "The new-limit rule puts a retention bound in config; reading it per pass applies a change without a restart, as the observed-caller retention does."
+  - category: TradeOff
+    chose: "Idle rows are chosen client-side and each is deleted by a statement conditioned on ClaimedUntilTicks below now"
+    over: "One bulk delete by key list"
+    reason: "A bulk delete could remove a thread a turn took between the read and the delete. A row released in that gap after the idle days loses its exchange; accepted, the next message works without it."
+  - category: Scope
+    chose: "Default 30 days"
+    over: "Keeping exchanges forever, or 7 days"
+    reason: "Forever keeps a person's words past any use; 7 makes a thread a person returns to after a holiday start over."

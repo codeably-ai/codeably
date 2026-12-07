@@ -95,6 +95,11 @@ public sealed class DialogueGlobalConfig
     /// per message. Default 8000.</summary>
     public int FrontDeskHistoryChars { get; set; } = 8_000;
 
+    /// <summary>2026-12-07-dce3d: how many days a chat thread's exchange with the front desk is kept after its last message.
+    /// An exchange holds a person's own words and is only useful while a conversation at the desk might go on; the daily
+    /// retention pass deletes it afterwards. 0 keeps it until the thread links to a conversation. Default 30.</summary>
+    public int FrontDeskRetentionDays { get; set; } = 30;
+
     /// <summary>2026-12-07-8c7f: how many codes a chat account may type against a link's confirmation before it stops
     /// working. Six digits are a million candidates; a few tries keep a guess out of reach. Default 3.</summary>
     public int ChatLinkAttempts { get; set; } = 3;

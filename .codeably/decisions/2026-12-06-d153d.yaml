@@ -7,7 +7,7 @@ decisions:
     over: "Keeping the regex intent commands beside the front desk (a second path)"
     reason: "Chat becomes a window onto Work it out; the old intent parsing goes. The operator ratified the loss on 2026-12-07."
     decider: operator
-  - category: Configuration
+  - category: Implementation
     chose: "dialogue.admin_agent also selects the front desk's agent"
     over: "A new config key for the front desk"
     reason: "No new key without need; the operator ratified it on 2026-12-07."

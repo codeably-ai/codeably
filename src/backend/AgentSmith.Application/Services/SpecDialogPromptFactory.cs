@@ -9,7 +9,8 @@ namespace AgentSmith.Application.Services;
 /// p0315b: renders the spec-dialog transcript into the design-partner
 /// master's user prompt. The reply contract is stated here (answer the last
 /// user turn; the reply text is delivered verbatim to the chat thread) so the
-/// SKILL.md stays about behaviour, not plumbing.
+/// SKILL.md stays about behaviour, not plumbing. 2026-12-07-023da: on a turn an agent started there is no chat
+/// thread; the reply line says what the counterpart reads and in which language (<see cref="SpecDialog.Surface.ReplySurfaceLines"/>).
 /// <para>
 /// 2026-09-22-deda: the contract also says what a conversation that has already filed work
 /// cannot do to it. A capability, not a state: it names no ticket and claims nothing about a
@@ -34,7 +35,7 @@ public sealed class SpecDialogPromptFactory : ISpecDialogPromptFactory
             {SpecDialog.Writes.ProposalDraftSection.Render(pipeline)}
 
             ## Your reply
-            Write the reply text now — it is delivered verbatim to the chat thread.
+            {SpecDialog.Surface.ReplySurfaceLines.Reply(SpecDialog.Surface.DesignTurnSurface.Of(pipeline))}
             {DialogReadingLine.Render(pipeline)}
             {DialogImageNote.Render(imagesExisting, imagesCarried)}
             {ConversationNameNote.Render(pipeline)}

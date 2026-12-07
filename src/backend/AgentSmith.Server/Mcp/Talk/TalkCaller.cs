@@ -46,8 +46,14 @@ internal sealed class TalkCaller(
             sent = before.Mark();
             await routes.SayAsync(conversation, text, ProjectOf(request, before), request.Decide?.ProposalId, authorization, ct);
         }
-        var settled = await CollectAsync(conversation, sent, authorization, seconds, ct);
-        return renderer.Plain(settled is null ? answers.StillRunning(conversation, seconds) : answers.Of(conversation, settled, sent));
+        var last = await CollectAsync(conversation, sent, authorization, seconds, ct);
+        return renderer.Plain(last switch
+        {
+            { } view when view.Closed(sent) => answers.Closed(conversation),
+            { } view when view.Settled(sent) => answers.Of(conversation, view, sent),
+            { Open: false } => answers.NotOpenYet(conversation, seconds), // 2026-12-07-b471b: a first call, never opened
+            _ => answers.StillRunning(conversation, seconds),
+        });
     }
 
     // Once the message is accepted, a failed read is not an error: the caller would send it again and start a second turn.

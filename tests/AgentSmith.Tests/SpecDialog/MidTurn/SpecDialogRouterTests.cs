@@ -41,6 +41,26 @@ public sealed class SpecDialogRouterTests : IDisposable
         _rig.Posters.Should().HaveCount(1, "the message waits for the operator's next one, as before");
     }
 
+    // 2026-12-07-b471b: the line answers a message no turn will take, so it is kept where the conversation is read.
+    [Fact]
+    public async Task SpecDialogRouter_Steward_KeepsTheInProgressReplyAsANotice()
+    {
+        await _rig.OpenAsync();
+        _rig.Turns(async (_, _, messages) =>
+        {
+            messages.Lead(stewarded: true);
+            await _rig.SendAsync("and the export too");
+        });
+
+        await _rig.SendAsync("what did the last run do?");
+
+        var state = await _rig.Harness.Sessions.GetOpenByThreadAsync(MidTurnRig.Platform, MidTurnRig.Thread, CancellationToken.None);
+        var message = state!.Transcript.ToList().FindIndex(t => t.Text == "and the export too");
+        state.Transcript[message + 1].Should().Match<AgentSmith.Server.Models.TranscriptTurn>(t =>
+            t.Kind == AgentSmith.Contracts.Models.SpecDialogTurnKind.Notice
+            && t.Text.StartsWith("Still working on the previous turn", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task SpecDialogRouter_MessageAfterLastToolCall_StartsNextTurnBeforeGateFree()
     {

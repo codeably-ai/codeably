@@ -9,5 +9,7 @@ internal static class TalkInstructions
         + "tickets, asks what it needs to know, and drafts a spec, an epic, tickets or a bug report. When it offers a draft, "
         + "talk answers with a proposal id; decide approve files the work in the project's tracker, where codeably can "
         + "build it. Start with a project and a message, then go on with the conversation id talk returns. A turn can take "
-        + "a few minutes: when talk says it is still running, call it again with the conversation id alone.";
+        + "a few minutes: when talk says it is still running, call it again with the conversation id alone. When no turn "
+        + "runs for a message, because one is already running, the conversation is closed or the turn failed, talk says "
+        + "so and why.";
 }

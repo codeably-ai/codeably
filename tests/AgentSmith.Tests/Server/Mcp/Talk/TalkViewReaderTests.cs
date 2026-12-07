@@ -39,6 +39,24 @@ public sealed class TalkViewReaderTests
         (view.Asked, view.ProposalId).Should().Be(("Which theme?", null));
     }
 
+    // 2026-12-07-b471b: a Notice or Filing turn as the view route shows it — the shown transcript marks it, talk reads the mark.
+    [Fact]
+    public void TalkViewReader_AFrameworkLineOfTheShownTranscript_IsReadAsOne()
+    {
+        TranscriptTurn[] stored =
+        [
+            new(TranscriptRole.User, "Go", At),
+            new(TranscriptRole.Assistant, "Still working on the previous turn.", At, SpecDialogTurnKind.Notice),
+            new(TranscriptRole.Assistant, "Filed ALPHA-1.", At, SpecDialogTurnKind.Filing),
+            new(TranscriptRole.Assistant, "A reply.", At, SpecDialogTurnKind.Answer),
+        ];
+        var shown = Offered() with { Session = Offered().Session! with { Transcript = AgentSmith.Server.Services.SpecDialog.SpecDialogShownTranscript.Turns(stored) } };
+
+        var view = new TalkViewReader().Read(JsonSerializer.Serialize(shown, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+
+        view.Transcript.Select(t => t.Framework).Should().Equal(false, true, true, false);
+    }
+
     private static SpecDialogView Offered()
     {
         var proposal = new SpecDialogProposalPush("d-1", "spec", null, null, null, [], At)

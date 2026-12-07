@@ -731,6 +731,9 @@ public sealed partial class SpecDialogOutcomeTests
         public Task UpdateQuestionAnsweredAsync(string channelId, string messageId, string questionText,
             string answer, CancellationToken cancellationToken) => Task.CompletedTask;
 
+        public Task ClearQuestionAsync(ChatThread thread, string messageId, string questionText, string outcome,
+            CancellationToken cancellationToken) => Task.CompletedTask; // 2026-12-06-d153b
+
         public Task SendClarificationAsync(string channelId, string suggestion,
             CancellationToken cancellationToken) => Task.CompletedTask;
     }

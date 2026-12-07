@@ -22,6 +22,10 @@ public interface IChatThreadAdapter
     /// <summary>2026-11-11-205fh: what the platform says it posted — its id, and its own time when it returns one (Slack's
     /// ts); Teams returns no time, so a card there is decided by its buttons.</summary>
     Task<PostedMessage> PostQuestionAsync(ChatThread thread, DialogQuestion question, CancellationToken cancellationToken);
+
+    /// <summary>2026-12-06-d153b: replaces a posted question's buttons with what became of it (Slack chat.update,
+    /// Teams UpdateActivityAsync), so a card nobody can decide any more no longer offers to.</summary>
+    Task ClearQuestionAsync(ChatThread thread, string messageId, string questionText, string outcome, CancellationToken cancellationToken);
 }
 
 /// <summary>2026-11-11-205fh: a posted message as the platform reported it; <paramref name="At"/> is the platform's own time.</summary>

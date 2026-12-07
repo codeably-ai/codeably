@@ -31,6 +31,7 @@ public static class ServerStateExtensions
         services.AddScoped<DeployRecordRepository>(); // 2026-11-18-3863f
         // 2026-12-06-d153a: chat accounts linked to a sign-in, their link codes and the channel lines sent.
         services.AddScoped<ChatIdentityLinkRepository>().AddScoped<ChatLinkCodeRepository>().AddScoped<ChatLinkNoticeRepository>();
+        services.AddScoped<ChatThreadLinkRepository>(); // 2026-12-06-d153b: chat threads as windows onto conversations
         services.AddScoped<PocRepository>().AddScoped<PocAuditRepository>().AddScoped<PocImageRepository>().AddScoped<PocNamingRepository>() // 2026-11-23-933da, b518c, b518d
             .AddScoped<PocMakerRepository>(); // 2026-12-01-9351b
         services.AddScoped<PocImportRepository>().AddScoped<PocGitOpsRepository>().AddScoped<PocRolloutRepository>().AddScoped<PocActRepository>().AddScoped<PocRunGateRepository>().AddScoped<PocIntakeRepository>().AddScoped<PocScanRepository>().AddScoped<PocBuildRepository>().AddScoped<PocVariableRepository>().AddScoped<PocLifetimeRepository>().AddScoped<PocUploadPurgeRepository>().AddScoped<PocRemovalRepository>().AddScoped<PocLifetimeRunRepository>().AddScoped<PocScanStepRepository>(); // 933db, 933dc, 933dd, 933dg, c81ee

@@ -20,7 +20,8 @@ public sealed class TeamsInteractionHandler(
     SlackMessageDispatcher messageDispatcher,
     TeamsAdapter adapter,
     SpecDialogChatClick dialogClicks, // 2026-11-10-ccd9: a submit on a conversation's card, decided by its id
-    ILogger<TeamsInteractionHandler> logger)
+    ILogger<TeamsInteractionHandler> logger,
+    Contracts.IChatThreadWindow? window = null) // 2026-12-06-d153b: a submit on a linked thread's card, as the clicker
 {
     private const string ClarificationPrefix = "clarification";
 
@@ -86,7 +87,11 @@ public sealed class TeamsInteractionHandler(
         // id (2026-11-10-ccd9); a run started from this conversation takes its answer; an older card is told so.
         var dialogAnswer = new DialogAnswer(questionId, answer, comment, DateTimeOffset.UtcNow, userId);
         var teams = DispatcherDefaults.PlatformTeams;
-        if (adapter.TryCompleteTypedQuestion(questionId, dialogAnswer)
+        var typed = adapter.TryCompleteTypedQuestion(questionId, dialogAnswer);
+        if (!typed && window is not null && await window.TryClickAsync(
+                new ChatThreadClick(teams, conversationId, conversationId, userId, questionId, answer), ct))
+            return; // 2026-12-06-d153b: a linked thread's card answers its proposal through Work it out
+        if (typed
             || await dialogClicks.TryCurrentAsync(teams, conversationId, conversationId, dialogAnswer, ct) != SpecDialogRouted.No
             || await answers.TryAnswerAsync(new ChatThread(teams, conversationId, conversationId, userId), questionId, answer, comment, ct)
             || await dialogClicks.TryStaleAsync(teams, conversationId, conversationId, dialogAnswer, ct) != SpecDialogRouted.No)

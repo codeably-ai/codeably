@@ -44,18 +44,19 @@ public sealed class SpecDialogRouter(
     public async Task<bool> TryRouteAsync(
         string text, string userId, string channelId, string? threadId,
         string platform, bool mayStartRuns, CancellationToken ct, string? author = null, string? proposalId = null,
-        DateTimeOffset? sentAt = null) =>
-        await RouteAsync(text, userId, channelId, threadId, platform, mayStartRuns, ct, author, proposalId, sentAt)
+        DateTimeOffset? sentAt = null, string? origin = null) =>
+        await RouteAsync(text, userId, channelId, threadId, platform, mayStartRuns, ct, author, proposalId, sentAt, origin)
             != SpecDialogRouted.No;
 
     /// <summary>The same routing, saying whether a card was decided — what a clicked button may mark answered.</summary>
     public async Task<SpecDialogRouted> RouteAsync(
         string text, string userId, string channelId, string? threadId, string platform, bool mayStartRuns,
-        CancellationToken ct, string? author = null, string? proposalId = null, DateTimeOffset? sentAt = null)
+        CancellationToken ct, string? author = null, string? proposalId = null, DateTimeOffset? sentAt = null,
+        string? origin = null) // 2026-12-06-d153b: where the message was written from, kept on its turn
     {
         if (parser.Parse(text) is not { } command)
             return await ContinueThreadAsync(text, userId, channelId, threadId, platform,
-                new TurnPoster(userId, mayStartRuns, author), author, proposalId, sentAt, ct);
+                new TurnPoster(userId, mayStartRuns, author), (author, origin), proposalId, sentAt, ct);
         if (threadId is null)
         {
             logger.LogWarning("/spec received without a thread context on {Platform}, ignoring", platform);
@@ -67,12 +68,12 @@ public sealed class SpecDialogRouter(
 
     private async Task<SpecDialogRouted> ContinueThreadAsync(
         string text, string userId, string channelId, string? threadId, string platform, TurnPoster poster,
-        string? author, string? proposalId, DateTimeOffset? sentAt, CancellationToken ct)
+        (string? Author, string? Origin) from, string? proposalId, DateTimeOffset? sentAt, CancellationToken ct)
     {
         if (threadId is null) return SpecDialogRouted.No;
         // Stored first, whatever happens next: a live question takes it as the answer, a busy gate
         // still keeps it in the transcript.
-        var admitted = await admission.AdmitAsync(text, userId, platform, threadId, ct, author, proposalId);
+        var admitted = await admission.AdmitAsync(text, userId, platform, threadId, ct, from.Author, proposalId, from.Origin);
         if (admitted is null) return SpecDialogRouted.No;
         if (admitted.Answered) return SpecDialogRouted.Handled;
         var state = admitted.State;

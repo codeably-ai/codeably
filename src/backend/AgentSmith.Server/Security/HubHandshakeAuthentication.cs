@@ -30,7 +30,7 @@ internal static class HubHandshakeAuthentication
     internal static Task Receive(MessageReceivedContext context)
     {
         var credential = PresentedCredential.Read(context.HttpContext);
-        if (credential?.IsPersonal == true) context.NoResult();
+        if (credential?.IsIssuedHere == true) context.NoResult(); // 2026-12-06-d153b: a chat act assertion too
         else if (credential is { FromHubQuery: true }) context.Token = credential.Token;
         return Task.CompletedTask;
     }

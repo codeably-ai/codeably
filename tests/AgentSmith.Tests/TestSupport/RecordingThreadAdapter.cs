@@ -29,6 +29,16 @@ internal sealed class RecordingThreadAdapter(string platform, string? replyEndpo
     /// <summary>2026-11-11-205fh: a post that throws, as a platform outage does.</summary>
     public bool Fails { get; set; }
 
+    /// <summary>2026-12-06-d153b: the posted questions whose buttons were cleared, with what became of them.</summary>
+    public List<(ChatThread Thread, string MessageId, string Outcome)> Cleared { get; } = [];
+
+    public Task ClearQuestionAsync(
+        ChatThread thread, string messageId, string questionText, string outcome, CancellationToken cancellationToken)
+    {
+        lock (Cleared) Cleared.Add((thread, messageId, outcome));
+        return Task.CompletedTask;
+    }
+
     public Task<PostedMessage> PostQuestionAsync(ChatThread thread, DialogQuestion question, CancellationToken cancellationToken)
     {
         if (Fails) throw new HttpRequestException("the platform is down");

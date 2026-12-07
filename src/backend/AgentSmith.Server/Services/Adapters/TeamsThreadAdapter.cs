@@ -29,6 +29,14 @@ public sealed class TeamsThreadAdapter(
             TeamsApiClient.WrapCardInActivity(cards.BuildQuestionCard(question), $"Question: {question.Text}"),
             cancellationToken), null);
 
+    public async Task ClearQuestionAsync(
+        ChatThread thread, string messageId, string questionText, string outcome, CancellationToken cancellationToken)
+    {
+        if (thread.ReplyEndpoint is { Length: > 0 } endpoint) serviceUrls.Register(thread.ChannelId, endpoint);
+        await api.UpdateActivityAsync(thread.ChannelId, messageId,
+            TeamsApiClient.WrapCardInActivity(cards.BuildAnsweredCard(questionText, outcome)), cancellationToken);
+    }
+
     private Task<string?> SendAsync(ChatThread thread, JsonObject activity, CancellationToken cancellationToken)
     {
         if (thread.ReplyEndpoint is { Length: > 0 } endpoint) serviceUrls.Register(thread.ChannelId, endpoint);

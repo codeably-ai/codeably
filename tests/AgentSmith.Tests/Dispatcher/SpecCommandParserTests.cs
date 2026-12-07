@@ -27,7 +27,12 @@ public sealed class SpecCommandParserTests
     [InlineData("/spec new", "new")]
     [InlineData("/spec new backend", "new")]
     public void Parse_TheListResumeAndForkSpellings_AreNoLongerParsed(string text, string project) =>
-        _parser.Parse(text).Should().Be(new SpecOpenCommand(project));
+        _parser.Parse(text).Should().BeOfType<SpecOpenCommand>().Which.Project.Should().Be(project);
+
+    /// <summary>2026-12-06-d153b: the word after the project names a ticket to work on.</summary>
+    [Fact]
+    public void Parse_AProjectAndATicket_CarriesBoth() =>
+        _parser.Parse("/spec shop 4711").Should().Be(new SpecOpenCommand("shop", TicketId: "4711"));
 
     /// <summary>The door chat still has, unchanged — including the case it is typed in.</summary>
     [Fact]

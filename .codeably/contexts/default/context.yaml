@@ -92,7 +92,6 @@ integrations:
 state:
   active: {}
   planned:
-    2026-12-06-d153b: "CHAT THREAD WINDOW (spec dialog, MCP). A thread is a second address of one dashboard Work it out conversation, driven through the MCP tools as the linked person, output mirrored. requires d153a. -> .codeably/specs/planned/2026-12-06-d153b-chat-thread-window.yaml"
     2026-12-06-d153c: "CHAT PLATFORM SESSIONS RETIRED (spec dialog). The unreachable slack/teams session branches, chat click and posted-card columns go with their tests. requires d153b. -> .codeably/specs/planned/2026-12-06-d153c-chat-platform-sessions-retired.yaml"
     2026-12-06-d153d: "CHAT FRONT DESK (chat dispatch). Mentions and DMs outside a linked thread reach a front-desk turn with read MCP tools; intent engine, regex commands, clarifications and Slack modals go. requires d153b. -> .codeably/specs/planned/2026-12-06-d153d-chat-front-desk.yaml"
     2026-12-06-d153e: "CHAT RUN NOTICES (chat runs). Runs on tickets a linked conversation filed post questions and ends into the thread; answers through the MCP answer tool. requires d153b, d153d. -> .codeably/specs/planned/2026-12-06-d153e-chat-run-notices.yaml"

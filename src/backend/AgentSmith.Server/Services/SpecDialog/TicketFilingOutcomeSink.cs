@@ -66,11 +66,12 @@ public sealed class TicketFilingOutcomeSink(
 
         // The notice is both sent and kept: the transcript is the master's own context, so
         // it holds the line in the dialect the reader of this conversation sees.
-        var notice = (report.Succeeded
+        // 2026-12-06-d153b: sent composed, so a chat thread showing the conversation reads it in chat markup.
+        var composed = report.Succeeded
             ? composer.ComposeFiled(proposal, report)
-            : composer.ComposeFilingFailure(report, proposal))
-            .In(SpecDialogMarkup.For(state.Platform));
-        await messenger.SendAsync(state.Platform, state.ChannelId, state.ThreadId!, notice, ct);
+            : composer.ComposeFilingFailure(report, proposal);
+        var notice = composed.In(SpecDialogMarkup.For(state.Platform));
+        await messenger.SendAsync(state.Platform, state.ChannelId, state.ThreadId!, composed, ct);
         await sessions.AppendTurnAsync(
             state.Platform, state.ThreadId!, TranscriptRole.Assistant, notice, SpecDialogTurnKind.Filing, null, ct);
         return OutcomeAcceptance.Acted;

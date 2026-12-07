@@ -22,9 +22,11 @@ internal static class SlackPayloadExtractor
         var text = StripMention(rawText);
         var userId = eventNode?["user"]?.GetValue<string>() ?? string.Empty;
         var channelId = eventNode?["channel"]?.GetValue<string>() ?? string.Empty;
-        // A reply carries thread_ts; a root message's own ts anchors a new thread.
-        var threadId = eventNode?["thread_ts"]?.GetValue<string>()
-            ?? eventNode?["ts"]?.GetValue<string>();
+        // A reply carries thread_ts; a root message's own ts anchors a new thread. 2026-12-06-d153b: a direct message is
+        // one thread keyed by its channel, answered at the top level — every message in it is one conversation.
+        var threadId = IsDirectMessage(json)
+            ? channelId
+            : eventNode?["thread_ts"]?.GetValue<string>() ?? eventNode?["ts"]?.GetValue<string>();
 
         return (text, userId, channelId, threadId);
     }

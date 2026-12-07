@@ -44,7 +44,7 @@ public sealed class SlackAdapter(
         var blocks = typedQuestionBlockBuilder.Build(question);
         var fallback = $":thought_balloon: *Question:* {question.Text}";
         await api.PostAsync("chat.postMessage",
-            new { channel = channelId, text = fallback, blocks, thread_ts = threadId }, ct);
+            new { channel = channelId, text = fallback, blocks, thread_ts = SlackTimestamp.ThreadOf(channelId, threadId) }, ct); // d153b: a DM at the top
         return await _typedQuestions.WaitAsync(question.QuestionId, question, ct);
     }
 
@@ -53,7 +53,7 @@ public sealed class SlackAdapter(
     {
         var (fallback, blocks) = messageBlockBuilder.BuildInfo(title, text);
         await api.PostAsync("chat.postMessage",
-            new { channel = channelId, text = fallback, blocks, thread_ts = threadId }, ct);
+            new { channel = channelId, text = fallback, blocks, thread_ts = SlackTimestamp.ThreadOf(channelId, threadId) }, ct); // d153b: a DM at the top
     }
     internal bool TryCompleteTypedQuestion(string questionId, DialogAnswer answer) =>
         _typedQuestions.TryComplete(questionId, answer);

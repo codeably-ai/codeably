@@ -24,8 +24,11 @@ internal static class SpecDialogEndpoints
     /// 2026-09-20-4b0aa — the project the page holds, so a FIRST message can open its own
     /// conversation. A caller that names none is answered exactly as it always was.</summary>
     /// <param name="ProposalId">2026-11-10-ccd9: the card the message was sent from, so an approve or reject decides that card.</param>
+    /// <param name="Origin">2026-12-06-d153b: where the message is written from — a chat thread, or what an outside
+    /// agent calls itself; shown beside the message in the conversation's other windows.</param>
     internal sealed record SpecDialogMessageRequest(
-        string DialogId, string Text, string? Project = null, string? TicketId = null, string? ProposalId = null);
+        string DialogId, string Text, string? Project = null, string? TicketId = null, string? ProposalId = null,
+        string? Origin = null);
 
     internal static async Task<IResult> IngestAsync(
         SpecDialogMessageRequest body, HttpContext ctx)
@@ -76,7 +79,7 @@ internal static class SpecDialogEndpoints
                 scope.ServiceProvider.GetRequiredService<DialogDeciderGrants>().Hold(mayWriteSecrets);
                 await scope.ServiceProvider.GetRequiredService<DashboardDialogDispatcher>()
                     .DispatchAsync(dialogId, text, owner, mayStartRuns, body.Project, CancellationToken.None,
-                        body.TicketId, author, body.ProposalId);
+                        body.TicketId, author, body.ProposalId, body.Origin);
             }
             catch (Exception ex)
             {

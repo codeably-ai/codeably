@@ -31,8 +31,12 @@ public sealed class SpecDialogDecisionPath(
     RatifiedMockStamp ratifiedMocks,
     SpecDialogOutcomeComposer composer,
     SpecDialogNotices notices,
-    SpecDialogChatCard chatCards)
+    SpecDialogChatCard chatCards,
+    Contracts.IChatThreadCards? threadCards = null) // 2026-12-06-d153b: a decided card loses its buttons in chat too
 {
+    internal const string Approved = "Approved";
+    internal const string Rejected = "Rejected";
+
     /// <summary><paramref name="mayStartRuns"/> is the DECIDER's right, never the turn starter's. <paramref name="sentAt"/>
     /// is the platform's own time of a typed chat message; null where the platform gives none.</summary>
     public async Task<SpecDialogDecided> DecideAsync(
@@ -78,6 +82,7 @@ public sealed class SpecDialogDecisionPath(
         {
             if (!await proposals.RejectAsync(state, id, ct)) return null;
             await notices.TellAsync(state, composer.ComposeRejected(), ct);
+            await ClearCardAsync(state, id, Rejected, ct);
             return SpecDialogDecided.Decided;
         }
         if (await proposals.AwaitingAsync(state, outcomes, ct) is { } awaiting && awaiting.Id == id
@@ -89,10 +94,16 @@ public sealed class SpecDialogDecisionPath(
         if (await proposals.ClaimAsync(state, id, ct) is not { } claimed) return null;
         // Only a person's ratification names a mock: stamped from the transcript as it stands now.
         if (await sink.AcceptAsync(state, await ratifiedMocks.StampAsync(state, claimed, ct), mayStartRuns, ct, id) == OutcomeAcceptance.Acted)
+        {
+            await ClearCardAsync(state, id, Approved, ct);
             return SpecDialogDecided.Decided;
+        }
         await proposals.ReleaseAsync(state, id, ct);
         return SpecDialogDecided.Refused;
     }
+
+    private Task ClearCardAsync(ConversationState state, string id, string outcome, CancellationToken ct) =>
+        threadCards is null || !DialogTarget.IsDashboard(state) ? Task.CompletedTask : threadCards.ClearAsync(state, id, outcome, ct);
 
     private async Task ReplacedAsync(ConversationState state, CancellationToken ct, bool unshown = false)
     {

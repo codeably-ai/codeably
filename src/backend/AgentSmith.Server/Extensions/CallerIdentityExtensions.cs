@@ -37,6 +37,7 @@ internal static class CallerIdentityExtensions
         services.AddSingleton<IStoredRoleMapping, StoredRoleMapping>();
         services.AddSingleton<RoleMappingSource>();
         services.AddChatIdentity(); // 2026-12-06-d153a: a chat account resolves to its person beside every other caller
+        services.AddChatThreads(); // 2026-12-06-d153b: a chat thread acts as that person in a Work it out conversation
         // 2026-08-26-7a51: the resolver notes the caller into an in-memory buffer and
         // returns — the write is somewhere else, so the authorization path never waits on
         // a database and never refuses anybody because a row could not be stored.

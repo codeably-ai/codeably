@@ -25,7 +25,8 @@ public sealed class SlackMessageDispatcher(
     ChatRunAnswerRouter runAnswers,
     PlatformAdapters adapters,
     ILogger<SlackMessageDispatcher> logger,
-    IChatLinkOffer linkOffer) // 2026-12-06-d153a: a direct message from an unlinked account carries the link
+    IChatLinkOffer linkOffer, // 2026-12-06-d153a: a direct message from an unlinked account carries the link
+    IChatThreadWindow? window = null) // 2026-12-06-d153b: /spec and a linked thread reach Work it out as the person
 {
     public async Task DispatchAsync(
         string text, string userId, string channelId, CancellationToken cancellationToken, string? threadId = null,
@@ -42,12 +43,11 @@ public sealed class SlackMessageDispatcher(
             if (await runAnswers.TryAnswerFromMessageAsync(
                     new ChatThread(platform, channelId, threadId, userId), text, cancellationToken))
                 return;
-            // Spec-dialog branch (p0315a). 2026-09-17-042eg: false — a chat message carries
-            // no permission, so approving here files the work and never moves a ticket.
-            if (await specDialogRouter.TryRouteAsync(
-                    text, userId, channelId, threadId, platform, false, cancellationToken, sentAt: sentAt))
+            var message = new ChatThreadMessage(platform, channelId, threadId, userId, text, isDirectMessage, userName);
+            if (window is not null && await window.TryMessageAsync(message, cancellationToken)) return; // 2026-12-06-d153b
+            // Spec-dialog branch (p0315a); 042eg: no permission. No chat session opens since d153b; d153c removes it.
+            if (await specDialogRouter.TryRouteAsync(text, userId, channelId, threadId, platform, false, cancellationToken, sentAt: sentAt))
                 return;
-
             var intent = await intentEngine.ParseAsync(text, userId, channelId, platform, cancellationToken);
             await RouteAsync(intent with { ThreadId = threadId }, channelId, platform, cancellationToken);
         }

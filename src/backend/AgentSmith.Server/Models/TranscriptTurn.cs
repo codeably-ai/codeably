@@ -13,9 +13,11 @@ namespace AgentSmith.Server.Models;
 /// <see cref="DecisionProposalId"/>; review fix: <see cref="DecisionApplied"/> is set once the decision path applied it, so
 /// a decision that names a proposal and carries no mark was never applied — whatever later happens to that proposal.
 /// 2026-11-17-0207b: an operator turn written while a series runs names the series it went to as <see cref="SeriesRunId"/>.
+/// 2026-12-06-d153b: an operator turn names where it was written from as <see cref="Origin"/> — a chat thread
+/// (<c>slack:{thread}</c>) or what an outside agent called itself; null for the dashboard and on older rows.
 /// </summary>
 public sealed record TranscriptTurn(
     TranscriptRole Role, string Text, DateTimeOffset At, SpecDialogTurnKind? Kind = null,
     SpecDialogDecision? Decision = null, MockRatificationTurn? Mock = null, string? Author = null,
     int? DigestThrough = null, string? RunId = null, string? DecisionProposalId = null, bool? DecisionApplied = null,
-    string? SeriesRunId = null);
+    string? SeriesRunId = null, string? Origin = null);

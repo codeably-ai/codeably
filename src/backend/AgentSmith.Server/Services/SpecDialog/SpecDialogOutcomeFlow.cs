@@ -25,8 +25,11 @@ public sealed class SpecDialogOutcomeFlow(
     SpecDialogNotices notices,
     DashboardOutcomeChannel outcomeChannel,
     SpecDialogChatCard chatCards,
-    ILogger<SpecDialogOutcomeFlow> logger)
+    ILogger<SpecDialogOutcomeFlow> logger,
+    Contracts.IChatThreadCards? threadCards = null) // 2026-12-06-d153b: a withdrawn card loses its buttons in chat
 {
+    internal const string Withdrawn = "Withdrawn";
+
     /// <summary>
     /// <paramref name="stewarded"/>: the ticket steward led the turn. A proposal awaiting before it took over is
     /// cleared, so the series changes through edit_series alone and no stale card can be approved beside it.
@@ -36,10 +39,11 @@ public sealed class SpecDialogOutcomeFlow(
         ConversationState state, OutcomeProposal proposal, CancellationToken cancellationToken, bool stewarded = false,
         string? runId = null)
     {
-        if (stewarded && await proposals.SupersedeAsync(state, cancellationToken) is not null)
+        if (stewarded && await proposals.SupersedeAsync(state, cancellationToken) is { } superseded)
         {
             logger.LogInformation("The ticket steward leads spec-dialog session {SessionId}; its awaiting proposal is cleared", state.JobId);
             if (!DialogTarget.IsDashboard(state)) await notices.TellAsync(state, composer.ComposeSuperseded(), cancellationToken);
+            else if (threadCards is not null) await threadCards.ClearAsync(state, superseded, Withdrawn, cancellationToken);
         }
         if (proposal is AnswerOutcome) return; // 2026-11-19-6b0bd: no draft is written mid-turn; a discard went first (7c42a)
         (string Id, string? Replaced) stored;
@@ -72,5 +76,6 @@ public sealed class SpecDialogOutcomeFlow(
         if (!await proposals.RejectAsync(state, id, cancellationToken)) return;
         logger.LogInformation("Spec-dialog session {SessionId} discarded its draft; proposal {ProposalId} is withdrawn", state.JobId, id);
         if (!DialogTarget.IsDashboard(state)) await notices.TellAsync(state, composer.ComposeRejected(), cancellationToken);
+        else if (threadCards is not null) await threadCards.ClearAsync(state, id, Withdrawn, cancellationToken);
     }
 }

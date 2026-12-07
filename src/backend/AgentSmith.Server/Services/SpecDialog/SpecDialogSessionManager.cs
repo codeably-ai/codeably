@@ -67,12 +67,12 @@ public sealed class SpecDialogSessionManager(
     public async Task<ConversationState?> AppendTurnAsync(
         string platform, string threadId, TranscriptRole role, string text,
         SpecDialogTurnKind? kind, SpecDialogDecision? decision, CancellationToken ct, string? author = null, string? runId = null,
-        string? decisionProposalId = null) // 2026-11-11-205fe: the proposal a decision names
+        string? decisionProposalId = null, string? origin = null) // 205fe: the proposal a decision names; d153b: written from
     {
         var session = await repository.GetOpenByThreadAsync(platform, threadId, ct);
         if (session is null) return null;
 
-        var turn = new TranscriptTurn(role, text, timeProvider.GetUtcNow(), kind, decision, Author: author, RunId: runId, DecisionProposalId: decision is null ? null : decisionProposalId);
+        var turn = new TranscriptTurn(role, text, timeProvider.GetUtcNow(), kind, decision, Author: author, RunId: runId, DecisionProposalId: decision is null ? null : decisionProposalId, Origin: origin);
         var transcript = SpecDialogSessionMapper.ReadTranscript(session.TranscriptJson);
         session.TranscriptJson = SpecDialogSessionMapper.WriteTranscript([.. transcript, turn]);
         session.LastActivityAt = turn.At;

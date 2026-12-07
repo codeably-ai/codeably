@@ -29,22 +29,25 @@ namespace AgentSmith.Tests.Server.ChatIdentity;
 /// </summary>
 internal sealed class ChatLinkRig : IDisposable
 {
-    private readonly SqliteConnection _connection = MigratedStoreTemplate.OpenCopy();
     private readonly ServiceProvider _provider;
 
     public ChatLinkRig()
     {
         var services = new ServiceCollection();
-        services.AddScoped<IUnitOfWork>(_ => MigratedStoreTemplate.Context(_connection));
+        services.AddScoped<IUnitOfWork>(_ => MigratedStoreTemplate.Context(Connection));
         services.AddSingleton<IUniqueViolationTranslator, SqliteUniqueViolationTranslator>();
         services.AddScoped<PersonalTokenRepository>().AddScoped<ChatIdentityLinkRepository>()
-            .AddScoped<ChatLinkCodeRepository>().AddScoped<ChatLinkNoticeRepository>();
+            .AddScoped<ChatLinkCodeRepository>().AddScoped<ChatLinkNoticeRepository>()
+            .AddScoped<ChatThreadLinkRepository>().AddScoped<SpecDialogSessionRepository>(); // 2026-12-06-d153b
         _provider = services.BuildServiceProvider();
         Adapter.SetupGet(a => a.Platform).Returns("slack");
         Adapter.Setup(a => a.SendMessageAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Callback((string channel, string text, CancellationToken _) => Sent.Add((channel, text)))
             .Returns(Task.CompletedTask);
     }
+
+    /// <summary>2026-12-06-d153b: the store, for a test that reads the conversations beside the links.</summary>
+    public SqliteConnection Connection { get; } = MigratedStoreTemplate.OpenCopy();
 
     public SettableClock Clock { get; } = new();
     public TokenAuthorityConfig Auth { get; } = new() { Authority = "https://login.example/realm", NameClaim = "sub" };
@@ -109,6 +112,6 @@ internal sealed class ChatLinkRig : IDisposable
     public void Dispose()
     {
         _provider.Dispose();
-        _connection.Dispose();
+        Connection.Dispose();
     }
 }

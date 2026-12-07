@@ -12,4 +12,9 @@ internal static class SlackTimestamp
         decimal.TryParse(ts, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var seconds)
             ? DateTimeOffset.UnixEpoch.AddTicks((long)(seconds * TimeSpan.TicksPerSecond))
             : null;
+
+    /// <summary>2026-12-06-d153b: the thread_ts a reply carries — none for a direct message, whose thread key is its
+    /// channel and which is answered at the top level.</summary>
+    internal static string? ThreadOf(string channelId, string? threadId) =>
+        string.Equals(threadId, channelId, StringComparison.Ordinal) ? null : threadId;
 }

@@ -69,7 +69,7 @@ the same button.
 
 | Tool | Changes |
 |---|---|
-| `send_message` | Sends a message into a Work it out conversation. |
+| `send_message` | Sends a message into a Work it out conversation. An optional `origin` names where you write from, and the conversation's other windows show it. |
 | `answer` | Answers by `kind`: a run's question (`run_question`), a proposal, a series master's question. |
 | `work_it_out` | A conversation by `action`: `open`, `resume`, `delete`, `ratify_mock`. |
 | `control_run` | A run by `action`: `cancel`, `retry`, `judge` a criterion, `withdraw_judgement`. |

@@ -7,10 +7,13 @@ namespace AgentSmith.Server.Services.SpecDialog;
 /// <summary>
 /// Sends spec-dialog replies threaded via the matching platform adapter's
 /// SendInfoAsync (Slack: thread_ts, Teams: thread-scoped conversation id).
+/// 2026-12-06-d153b: what a dashboard dialog is sent is mirrored into the chat thread linked to it — a composed line
+/// in chat markup, a plain string (the model's reply, a line nothing composed) as it stands.
 /// </summary>
 public sealed class SpecDialogMessenger(
     IEnumerable<IPlatformAdapter> adapters,
-    ILogger<SpecDialogMessenger> logger)
+    ILogger<SpecDialogMessenger> logger,
+    IChatThreadMirror? mirror = null)
 {
     private const string ReplyTitle = "Spec dialog";
 
@@ -22,18 +25,32 @@ public sealed class SpecDialogMessenger(
     /// channel reads. The overload below sends a string as it stands — which is how the
     /// design master's own reply reaches a reader unrewritten.
     /// </summary>
-    public Task SendAsync(
+    public async Task SendAsync(
         string platform, string channelId, string threadId, ComposedReply reply,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(reply);
-        return SendAsync(
-            platform, channelId, threadId, reply.In(SpecDialogMarkup.For(platform)), cancellationToken);
+        await DeliverAsync(platform, channelId, threadId, reply.In(SpecDialogMarkup.For(platform)), cancellationToken);
+        await MirrorAsync(platform, channelId, threadId, reply.In(SpecDialogMarkup.ChatMrkdwn), cancellationToken);
     }
 
     public async Task SendAsync(
         string platform, string channelId, string threadId, string text,
         CancellationToken cancellationToken)
+    {
+        await DeliverAsync(platform, channelId, threadId, text, cancellationToken);
+        await MirrorAsync(platform, channelId, threadId, text, cancellationToken);
+    }
+
+    // The dialog id is the thread; a session with none is addressed by its channel (DialogTarget's rule).
+    private Task MirrorAsync(string platform, string channelId, string threadId, string text, CancellationToken ct) =>
+        mirror is not null && text.Length > 0
+            && string.Equals(platform, DispatcherDefaults.PlatformDashboard, StringComparison.OrdinalIgnoreCase)
+            ? mirror.TextAsync(string.IsNullOrEmpty(threadId) ? channelId : threadId, text, ct)
+            : Task.CompletedTask;
+
+    private async Task DeliverAsync(
+        string platform, string channelId, string threadId, string text, CancellationToken cancellationToken)
     {
         if (!_adapters.TryGetValue(platform, out var adapter))
         {

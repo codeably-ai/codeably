@@ -30,6 +30,14 @@ public sealed class ChatThreadAdapters(
     public async Task<PostedMessage?> TryPostQuestionAsync(ChatThread thread, DialogQuestion question, CancellationToken cancellationToken) =>
         Resolve(thread) is { } adapter ? await adapter.PostQuestionAsync(thread, question, cancellationToken) : null;
 
+    /// <summary>2026-12-06-d153b: clears a posted question's buttons on the thread's platform.</summary>
+    public async Task ClearQuestionAsync(
+        ChatThread thread, string messageId, string questionText, string outcome, CancellationToken cancellationToken)
+    {
+        if (Resolve(thread) is { } adapter)
+            await adapter.ClearQuestionAsync(thread, messageId, questionText, outcome, cancellationToken);
+    }
+
     private IChatThreadAdapter? Resolve(ChatThread thread)
     {
         var adapter = Find(thread.Platform);

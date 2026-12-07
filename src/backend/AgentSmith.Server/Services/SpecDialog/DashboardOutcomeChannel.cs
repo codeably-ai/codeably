@@ -24,24 +24,25 @@ namespace AgentSmith.Server.Services.SpecDialog;
 public sealed class DashboardOutcomeChannel(
     SpecDialogProposalComposer composer,
     ILogger<DashboardOutcomeChannel> logger,
-    IHubContext<JobsHub>? hub = null)
+    IHubContext<JobsHub>? hub = null,
+    Contracts.IChatThreadCards? cards = null) // 2026-12-06-d153b: the card in a chat thread showing the conversation
 {
     private const string ProposalMethod = "SpecDialogProposal";
     private const string FiledMethod = "SpecDialogFiled";
 
-    /// <summary>What this turn would file, published before the person is asked.</summary>
+    /// <summary>What this turn would file, published before the person is asked — and, 2026-12-06-d153b, posted as
+    /// one card into a chat thread showing the conversation.</summary>
     /// <param name="proposalId">2026-11-10-ccd9: the awaiting proposal's id.</param>
-    public Task ProposeAsync(
+    public async Task ProposeAsync(
         ConversationState state, OutcomeProposal proposal, CancellationToken cancellationToken, string proposalId)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!DialogTarget.IsDashboard(state)) return Task.CompletedTask;
+        if (!DialogTarget.IsDashboard(state)) return;
         var dialogId = DialogTarget.Of(state);
         var push = composer.Compose(dialogId, proposal, DateTimeOffset.UtcNow);
-        return push is null
-            ? Task.CompletedTask
-            : PushAsync(ProposalMethod, dialogId, push with { ProposalId = proposalId },
-                cancellationToken);
+        if (push is null) return;
+        await PushAsync(ProposalMethod, dialogId, push with { ProposalId = proposalId }, cancellationToken);
+        if (cards is not null) await cards.ProposeAsync(state, proposal, proposalId, cancellationToken);
     }
 
     /// <summary>

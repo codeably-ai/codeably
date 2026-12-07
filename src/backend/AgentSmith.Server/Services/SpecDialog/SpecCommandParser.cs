@@ -25,6 +25,8 @@ public sealed class SpecCommandParser
         var args = match.Groups["args"].Value.Trim();
         if (args.Length == 0) return new SpecOpenCommand(Project: null);
 
-        return new SpecOpenCommand(args.Split(' ', 2, StringSplitOptions.TrimEntries)[0]);
+        // 2026-12-06-d153b: "/spec <project> [ticket]" — the second word names the ticket a chat thread opens on.
+        var words = args.Split(' ', 3, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return new SpecOpenCommand(words[0], TicketId: words.Length > 1 ? words[1] : null);
     }
 }

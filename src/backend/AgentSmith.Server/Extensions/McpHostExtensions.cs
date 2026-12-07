@@ -1,7 +1,9 @@
 using AgentSmith.Server.Mcp;
 using AgentSmith.Server.Mcp.Tools;
 using AgentSmith.Server.Security;
+using AgentSmith.Server.Contracts;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AgentSmith.Server.Extensions;
 
@@ -27,6 +29,8 @@ internal static class McpHostExtensions
             .AddSingleton<McpArrayPager>().AddSingleton<McpResultRenderer>().AddSingleton<McpToolCaller>()
             .AddSingleton<McpRouteShadow>().AddSingleton<McpSessionSetup>().AddSingleton<McpResourceMetadata>()
             .AddSingleton<McpResourceChallenge>().AddSingleton<McpBindingText>().AddSingleton<McpToolHash>().AddSingleton<McpManifest>();
+        // 2026-12-06-d153b: chat's acts, made through these tools as the linked person.
+        services.RemoveAll<IChatToolCalls>().AddSingleton<IChatToolCalls, Services.ChatThreads.McpChatToolCalls>();
         return services.AddOperatorTools().AddAdminTools();
     }
 

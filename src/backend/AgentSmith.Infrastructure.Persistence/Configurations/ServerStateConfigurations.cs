@@ -32,5 +32,6 @@ public sealed class ServerStateConfigurations
         modelBuilder.ApplyConfiguration(new PersonalAccessTokenConfiguration()); // 2026-11-29-6a82
         modelBuilder.ApplyConfiguration(new ChatIdentityLinkConfiguration()).ApplyConfiguration(new ChatLinkCodeConfiguration()) // 2026-12-06-d153a
             .ApplyConfiguration(new ChatLinkNoticeConfiguration());
+        modelBuilder.ApplyConfiguration(new ChatThreadLinkConfiguration()); // 2026-12-06-d153b
     }
 }

@@ -22,6 +22,7 @@ internal static class ChatIdentityExtensions
         services.TryAddSingleton<PersonalTokenPrincipal>();
         services.AddSingleton<IChatPrincipals, ChatPrincipals>();
         services.AddScoped<IChatLinkOffer, ChatLinkOffer>(); // scoped: it replies through the scoped PlatformAdapters
+        services.AddSingleton<ChatActAssertionIssuer>(); // 2026-12-06-d153b: the bearer of chat's own tool calls
         return services;
     }
 

@@ -20,7 +20,8 @@ public sealed class SlackInteractionHandler(
     SlackMessageDispatcher dispatcher,
     SlackAdapter adapter,
     SpecDialogChatClick dialogClicks, // 2026-11-10-ccd9: a click on a conversation's card, decided by its id
-    ILogger<SlackInteractionHandler> logger)
+    ILogger<SlackInteractionHandler> logger,
+    Contracts.IChatThreadWindow? window = null) // 2026-12-06-d153b: a click on a linked thread's card, as the clicker
 {
     private const string ClarificationPrefix = "clarification";
 
@@ -72,8 +73,13 @@ public sealed class SlackInteractionHandler(
         var dialogAnswer = new DialogAnswer(questionId, answer, Comment: null, DateTimeOffset.UtcNow, userId);
         var thread = ThreadOf(payload);
         var slack = DispatcherDefaults.PlatformSlack;
+        var typed = adapter.TryCompleteTypedQuestion(questionId, dialogAnswer);
+        // 2026-12-06-d153b: a linked thread's card answers its proposal through Work it out; the decision clears it.
+        if (!typed && window is not null
+            && await window.TryClickAsync(new ChatThreadClick(slack, channelId, thread, userId, questionId, answer), ct))
+            return;
         // A conversation's card is marked answered only when a decision was taken on it.
-        var click = adapter.TryCompleteTypedQuestion(questionId, dialogAnswer) ? SpecDialogRouted.Decided
+        var click = typed ? SpecDialogRouted.Decided
             : await dialogClicks.TryCurrentAsync(slack, channelId, thread, dialogAnswer, ct);
         if (click == SpecDialogRouted.No
             && await answers.TryAnswerAsync(new ChatThread(slack, channelId, thread, userId), questionId, answer, null, ct))

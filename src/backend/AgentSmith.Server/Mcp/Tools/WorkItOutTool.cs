@@ -7,8 +7,8 @@ internal sealed class WorkItOutTool : IMcpToolDefinition
 
     public McpTool Tool { get; } = new(
         "work_it_out",
-        "open: a conversation on a dialog id you mint. resume: moves a past one onto your dialog id, closing it where "
-        + "open, in a tab of a person too; refused while it waits for an answer or is mid-turn. delete. ratify_mock.",
+        "open: a conversation on a dialog id you mint. resume: moves a past one onto your dialog id, closing it "
+        + "elsewhere; refused while it waits for an answer or mid-turn. delete. ratify_mock.",
         "action",
         [
             McpToolParameters.Action,
@@ -19,10 +19,12 @@ internal sealed class WorkItOutTool : IMcpToolDefinition
             new("session_id", McpParameterType.String, "Session id, from find kind=conversation."),
             new("spec_id", McpParameterType.String, "ratify_mock: the spec."),
             new("version", McpParameterType.Integer, "ratify_mock: the version."),
+            McpToolParameters.Origin, // 2026-12-06-d153b
         ],
         [
             McpBinding.Post("open", "/api/spec-dialog/messages", McpArgument.Body("dialog_id", "dialogId"),
-                McpArgument.Body("text"), McpArgument.Body("project"), McpArgument.Body("ticket_id", "ticketId")),
+                McpArgument.Body("text"), McpArgument.Body("project"), McpArgument.Body("ticket_id", "ticketId"),
+                McpArgument.Body("origin")),
             McpBinding.Post("resume", $"{Conversation}/resume", Session, McpArgument.Body("dialog_id", "dialogId")),
             McpBinding.Delete("delete", Conversation, Session),
             McpBinding.Post("ratify_mock", $"{Conversation}/mocks/{{specId}}/ratify", Session,

@@ -1,0 +1,95 @@
+using AgentSmith.Infrastructure.Persistence.Entities;
+using AgentSmith.Server.Services;
+using AgentSmith.Server.Services.SpecDialog;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace AgentSmith.Tests.Server.ChatThreads;
+
+/// <summary>
+/// 2026-12-06-d153b: what the dashboard conversation says is posted into the thread that shows it — framework lines in
+/// chat markup, a person's turn from another window with its author, and nothing for a dialog no thread shows.
+/// </summary>
+public sealed class ChatThreadMirrorTests : IDisposable
+{
+    private readonly ChatThreadRig _rig = new();
+
+    public void Dispose() => _rig.Dispose();
+
+    [Fact]
+    public async Task ChatThreadMirror_FrameworkLine_PostedInChatMarkup()
+    {
+        var dialog = await OpenAsync();
+        var messenger = new SpecDialogMessenger([], NullLogger<SpecDialogMessenger>.Instance, _rig.Mirror());
+
+        await messenger.SendAsync(DispatcherDefaults.PlatformDashboard, dialog, dialog,
+            new ComposedReply(m => $"{m.Bold("Filed")} as ticket 7"), default);
+
+        _rig.Slack.Posts.Should().Contain(p => p.Text == "*Filed* as ticket 7");
+    }
+
+    [Fact]
+    public async Task ChatThreadMirror_DashboardUserTurn_PostedWithAuthor()
+    {
+        var dialog = await OpenAsync();
+
+        await _rig.Mirror().UserTurnAsync(dialog, "ada", origin: null, "make it weekly", default);
+        await _rig.Mirror().UserTurnAsync(dialog, "ada", "slack:T1", "typed in the thread", default);
+
+        _rig.Slack.Posts.Should().Contain(p => p.Text == "_ada on the dashboard:_ make it weekly");
+        _rig.Slack.Posts.Should().NotContain(p => p.Text.Contains("typed in the thread"),
+            "the thread's own message already stands in the thread");
+    }
+
+    [Fact]
+    public async Task ChatThreadMirror_FirstTurnAfterOpen_BindsSessionAndPosts()
+    {
+        var dialog = await OpenAsync();
+
+        await _rig.Mirror().TextAsync(dialog, "Here is a first draft.", default);
+        await _rig.Mirror().TextAsync(dialog, "And a second line.", default);
+
+        _rig.Slack.Posts.Select(p => p.Text).Should().ContainInOrder(
+            "Here is a first draft.", "And a second line.");
+        _rig.Slack.Posts.Should().ContainSingle(p => p.Text.Contains("https://codeably.example/spec-dialog?open="),
+            "the dashboard address is posted once, when the conversation is first found");
+        (await _rig.Links().ForThreadAsync("slack", "T1", default))!.SessionId.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task ChatThreadMirror_DialogWithoutLink_PostsNothing()
+    {
+        await _rig.OpenDashboardAsync("plain-dialog");
+
+        await _rig.Mirror().TextAsync("plain-dialog", "nobody reads this in chat", default);
+
+        _rig.Slack.Posts.Should().BeEmpty();
+        _rig.Teams.Posts.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Resume_LinkedConversationOntoNewDialogId_ThreadStillMirrors()
+    {
+        var dialog = await OpenAsync();
+        await _rig.Mirror().TextAsync(dialog, "before the resume", default);
+        await _rig.Context.Set<SpecDialogSession>().Where(s => s.ThreadId == dialog)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.ThreadId, "resumed").SetProperty(x => x.ChannelId, "resumed"));
+
+        await _rig.Mirror().TextAsync("resumed", "after the resume", default);
+        await _rig.Window().TryMessageAsync(new("slack", "C1", "T1", "U1", "carry on"), default);
+
+        _rig.Slack.Posts.Should().Contain(p => p.Text == "after the resume");
+        _rig.Tools.Calls.Should().ContainSingle().Which.Arguments
+            .Should().Contain(new KeyValuePair<string, string?>("dialog_id", "resumed"));
+    }
+
+    private async Task<string> OpenAsync()
+    {
+        _rig.Link("U1", "ada");
+        var dialog = await _rig.LinkThreadAsync();
+        await _rig.OpenDashboardAsync(dialog);
+        _rig.Slack.Posts.Clear();
+        return dialog;
+    }
+}

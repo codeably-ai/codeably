@@ -1,0 +1,155 @@
+using AgentSmith.Infrastructure.Persistence.Entities;
+using AgentSmith.Server.Models;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+
+namespace AgentSmith.Tests.Server.ChatThreads;
+
+/// <summary>
+/// 2026-12-06-d153b: /spec links a thread to a dialog id; the person's messages and clicks there reach the dashboard
+/// conversation through the operator tools, as that person, and what the tools refuse is said in the thread.
+/// </summary>
+public sealed class ChatThreadWindowTests : IDisposable
+{
+    private readonly ChatThreadRig _rig = new();
+
+    public void Dispose() => _rig.Dispose();
+
+    [Fact]
+    public async Task SpecCommand_LinkedUser_NextMessageOpensDashboardConversation()
+    {
+        var person = _rig.Link("U1", "ada");
+        var dialog = await _rig.LinkThreadAsync();
+
+        await MessageAsync("U1", "we need an export");
+
+        _rig.Slack.Posts.Should().ContainSingle(p => p.Text.Contains("next message here opens"));
+        var call = _rig.Tools.Calls.Should().ContainSingle().Subject;
+        call.Tool.Should().Be("work_it_out");
+        call.Person.Should().BeSameAs(person);
+        call.Arguments.Should().Contain(new KeyValuePair<string, string?>("action", "open"))
+            .And.Contain(new KeyValuePair<string, string?>("dialog_id", dialog))
+            .And.Contain(new KeyValuePair<string, string?>("project", "shop"))
+            .And.Contain(new KeyValuePair<string, string?>("origin", "slack:T1"));
+    }
+
+    [Fact]
+    public async Task SpecCommand_UnlinkedUser_GetsTheLinkLineAndNoLink()
+    {
+        await MessageAsync("U1", "/spec shop");
+
+        _rig.Slack.Posts.Should().ContainSingle(p => p.Text == ChatThreadRig.LinkLine);
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task LinkedThreadMessage_ReachesConversationAsPoster()
+    {
+        _rig.Link("U1", "ada");
+        var bob = _rig.Link("U2", "bob");
+        var dialog = await _rig.LinkThreadAsync();
+        await _rig.OpenDashboardAsync(dialog);
+
+        await MessageAsync("U2", "and a CSV too");
+
+        var call = _rig.Tools.Calls.Should().ContainSingle().Subject;
+        call.Tool.Should().Be("send_message");
+        call.Person.Should().BeSameAs(bob, "the tool runs as whoever wrote the message, never as the thread's opener");
+        call.Arguments.Should().Contain(new KeyValuePair<string, string?>("dialog_id", dialog));
+    }
+
+    [Fact]
+    public async Task LinkedThreadMessage_NonOwner_IsToldTheOwner()
+    {
+        _rig.Link("U1", "ada");
+        _rig.Link("U2", "bob");
+        await _rig.OpenDashboardAsync(await _rig.LinkThreadAsync());
+        _rig.Tools.Answer = new ChatToolAnswer(ChatToolOutcome.NotOwner);
+
+        await MessageAsync("U2", "let me in");
+
+        _rig.Slack.Posts.Should().Contain(p => p.Text == "This conversation belongs to someone else.");
+    }
+
+    [Fact]
+    public async Task ChatDispatch_DashboardApiOff_SaysSo()
+    {
+        _rig.Link("U1", "ada");
+        _rig.Tools.IsAvailable = false;
+
+        await MessageAsync("U1", "/spec shop");
+
+        _rig.Slack.Posts.Should().ContainSingle(p => p.Text.Contains("needs the dashboard API"));
+        _rig.Tools.Calls.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ChatCardClick_Approve_AnswersProposalAsClicker()
+    {
+        _rig.Link("U1", "ada");
+        var bob = _rig.Link("U2", "bob");
+        var dialog = await _rig.LinkThreadAsync();
+        await _rig.OpenDashboardAsync(dialog);
+        var link = (await _rig.Links().ForThreadAsync("slack", "T1", default))!;
+        await _rig.Links().SetCardAsync(link, "m-1", "prop-1", default);
+
+        var handled = await _rig.Window().TryClickAsync(new ChatThreadClick("slack", "C1", "T1", "U2", "prop-1", "approve"), default);
+        var stale = await _rig.Window().TryClickAsync(new ChatThreadClick("slack", "C1", "T1", "U2", "prop-0", "approve"), default);
+
+        handled.Should().BeTrue();
+        stale.Should().BeFalse("a click on a card the thread no longer shows is not this window's");
+        var call = _rig.Tools.Calls.Should().ContainSingle().Subject;
+        call.Tool.Should().Be("answer");
+        call.Person.Should().BeSameAs(bob);
+        call.Arguments.Should().Contain(new KeyValuePair<string, string?>("proposal_id", "prop-1"))
+            .And.Contain(new KeyValuePair<string, string?>("text", "approve"));
+    }
+
+    [Fact]
+    public async Task LinkedThreadMessage_FirstFromSomeoneElse_OpensNothing()
+    {
+        _rig.Link("U1", "ada");
+        _rig.Link("U2", "bob");
+        await _rig.LinkThreadAsync();
+
+        await MessageAsync("U2", "me first");
+
+        _rig.Tools.Calls.Should().BeEmpty("the conversation opens as the person who linked the thread");
+        _rig.Slack.Posts.Should().Contain(p => p.Text == "This conversation belongs to someone else.");
+    }
+
+    [Fact]
+    public async Task SpecCommand_ThreadWhoseConversationClosed_LinksAgain()
+    {
+        _rig.Link("U1", "ada");
+        var first = await _rig.LinkThreadAsync(thread: "D1");
+        await _rig.OpenDashboardAsync(first);
+        await _rig.Mirror().TextAsync(first, "bound now", default);
+        await _rig.Context.Set<SpecDialogSession>().Where(s => s.ThreadId == first)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsOpen, false));
+
+        var second = await _rig.LinkThreadAsync(thread: "D1");
+
+        second.Should().NotBe(first, "a direct message is one thread for good, so a closed conversation frees it");
+    }
+
+    [Fact]
+    public async Task SpecCommand_ThreadShowingAnOpenConversation_IsAlreadyLinked()
+    {
+        _rig.Link("U1", "ada");
+        var first = await _rig.LinkThreadAsync();
+        await _rig.OpenDashboardAsync(first);
+        await _rig.Mirror().TextAsync(first, "bound now", default);
+
+        (await _rig.LinkThreadAsync()).Should().Be(first);
+        _rig.Slack.Posts.Should().Contain(p => p.Text.Contains("already shows a Work it out conversation"));
+    }
+
+    [Fact]
+    public async Task TryMessage_ThreadWithoutLink_IsLeftToTheCaller() =>
+        (await _rig.Window().TryMessageAsync(new ChatThreadMessage("slack", "C1", "T9", "U1", "hello"), default))
+            .Should().BeFalse();
+
+    private Task<bool> MessageAsync(string user, string text) =>
+        _rig.Window().TryMessageAsync(new ChatThreadMessage("slack", "C1", "T1", user, text), default);
+}

@@ -15,10 +15,13 @@ internal static class BearerSchemes
 
     internal static void Select(PolicySchemeOptions options)
     {
-        options.ForwardDefaultSelector = context =>
-            PresentedCredential.Read(context)?.IsPersonal == true
-                ? PersonalTokenClaims.Scheme
-                : JwtBearerDefaults.AuthenticationScheme;
+        // 2026-12-06-d153b: a chat act assertion goes to its own handler, by its own prefix.
+        options.ForwardDefaultSelector = context => PresentedCredential.Read(context) switch
+        {
+            { IsPersonal: true } => PersonalTokenClaims.Scheme,
+            { IsChatAct: true } => ChatActAssertionText.Scheme,
+            _ => JwtBearerDefaults.AuthenticationScheme,
+        };
         options.ForwardChallenge = JwtBearerDefaults.AuthenticationScheme;
     }
 }

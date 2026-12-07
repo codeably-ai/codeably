@@ -18,7 +18,8 @@ namespace AgentSmith.Tests.TestSupport;
 /// </summary>
 internal sealed class SpecDialogDecisionHarness(
     AgentSmithDbContext context, DashboardOutcomeChannel? channel = null, IOutcomeSink? sink = null,
-    SpecDialogMessenger? messenger = null, IEnumerable<IChatThreadAdapter>? threads = null)
+    SpecDialogMessenger? messenger = null, IEnumerable<IChatThreadAdapter>? threads = null,
+    IChatThreadCards? threadCards = null)
 {
     public SpecDialogSessionRepository Repository { get; } = new(context);
     public SpecDialogSessionManager Sessions => new(Repository, BoundSessionNudges.Quiet(Repository),
@@ -46,10 +47,10 @@ internal sealed class SpecDialogDecisionHarness(
         new SpecDialogProposalRepository(context).WriteAsync(state.JobId, runId, OutcomeProposalJson.Write(proposal), default);
 
     public SpecDialogOutcomeFlow Flow() => new(Proposals, new SpecDialogOutcomeComposer(), new SpecDialogReplyComposer(),
-        Notices, Channel, Cards, NullLogger<SpecDialogOutcomeFlow>.Instance);
+        Notices, Channel, Cards, NullLogger<SpecDialogOutcomeFlow>.Instance, threadCards);
 
     public SpecDialogDecisionPath Decisions() => new(Proposals, Outcomes, Sink, RatifiedMockStamps.Over(Repository),
-        new SpecDialogOutcomeComposer(), Notices, Cards);
+        new SpecDialogOutcomeComposer(), Notices, Cards, threadCards);
 
     /// <summary>2026-11-12-a1fa: the inbox the router queues into shares the gate it is handed, unless a test hands one.</summary>
     public SpecDialogRouter Router(

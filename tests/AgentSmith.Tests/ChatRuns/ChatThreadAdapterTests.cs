@@ -21,7 +21,7 @@ public sealed class ChatThreadAdapterTests
     [Fact]
     public async Task SlackThreadAdapter_PostsTextAndQuestionsUnderTheThread()
     {
-        var adapter = new SlackThreadAdapter(Slack(), new SlackTypedQuestionBlockBuilder());
+        var adapter = new SlackThreadAdapter(Slack(), new SlackTypedQuestionBlockBuilder(), new SlackMessageBlockBuilder());
         var thread = new ChatThread("slack", "C1", "1700.01", "U1");
 
         await adapter.PostAsync(thread, "hello", default);

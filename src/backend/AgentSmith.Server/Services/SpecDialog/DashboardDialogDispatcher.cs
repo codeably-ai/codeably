@@ -21,9 +21,11 @@ public sealed class DashboardDialogDispatcher(
     // on the dashboard — so it is worded for the page directly. The page's affordances are the
     // New conversation button, the control labelled Project above it, and the conversation
     // list in the left column, which holds closed conversations as well as open ones.
-    private const string NoOpenDialog =
+    // 2026-12-06-d153b: composed after all, because a chat thread showing this dialog reads the chat wording.
+    private static readonly ComposedReply NoOpenDialog = new(m => m.Wording(
+        "No conversation is open here. Start one with /spec in a new thread.",
         "No spec dialog is open here. Start one with the New conversation button — pick a "
-        + "project first when several are configured. Your conversations are listed on the left.";
+        + "project first when several are configured. Your conversations are listed on the left."));
 
     /// <summary>2026-09-17-042eg: <paramref name="mayStartRuns"/> is whether the signed-in
     /// principal holds runs.control — the permission that moves a filed ticket into a trigger
@@ -44,7 +46,7 @@ public sealed class DashboardDialogDispatcher(
     public async Task DispatchAsync(
         string dialogId, string text, string userId, bool mayStartRuns,
         string? project, CancellationToken cancellationToken, string? ticketId = null, string? author = null,
-        string? proposalId = null)
+        string? proposalId = null, string? origin = null) // 2026-12-06-d153b: origin, kept on the turn
     {
         try
         {
@@ -52,21 +54,22 @@ public sealed class DashboardDialogDispatcher(
             // The dialog id is both channel and thread: a browser page holds exactly one
             // conversation and has no channel above it to group them by.
             if (await router.TryRouteAsync(
-                    text, userId, dialogId, dialogId, Platform, mayStartRuns, cancellationToken, author, proposalId))
+                    text, userId, dialogId, dialogId, Platform, mayStartRuns, cancellationToken, author, proposalId,
+                    origin: origin))
                 return;
             await TellAsync(dialogId, NoOpenDialog, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "The spec dialog {DialogId} could not continue", dialogId);
-            await TellAsync(dialogId, $"The spec dialog could not continue: {ex.Message}",
+            await TellAsync(dialogId, new ComposedReply(_ => $"The spec dialog could not continue: {ex.Message}"),
                 CancellationToken.None);
         }
     }
 
     // The page is the only place this conversation exists, so failing to reach it leaves
     // a person waiting on a reply that will never arrive — worth a warning of its own.
-    private async Task TellAsync(string dialogId, string text, CancellationToken cancellationToken)
+    private async Task TellAsync(string dialogId, ComposedReply text, CancellationToken cancellationToken)
     {
         try
         {

@@ -15,6 +15,8 @@ How you upgrade depends on where the server runs: see Updating on [Docker Compos
 
 **Conversation origin.** A migration adds `Origin` to `SpecDialogSessions` (default `person`). Work it out lists the conversations a series opened on a ticket under From tickets; conversations from before the upgrade stay under Mine.
 
+**Questions as option lists.** The `ask_human` tool can put up to four questions in one call, each with its choices, a hint per choice and the recommended one marked. Work it out shows them as one card of option lists with a "Something else…" line per question and one Send answers; Slack and Teams get the same questions as numbered text. New key `dialogue.question_batch_max` (4): the most questions asked together, in the Dialogue settings. No migration.
+
 **Before you upgrade.**
 
 - Every run has finished, and none is parked waiting for an answer.

@@ -289,6 +289,18 @@ export interface SpecDialogQuestionPush {
    *  pushed when one expires, so without this the card offers a button whose click has
    *  stopped being an answer and becomes a whole design turn on the word "approve". */
   expiresAt: string | null;
+  /** 2026-12-07-77d3d: the recommended choice's 0-based index, when one is. */
+  recommendedIndex?: number | null;
+  /** 2026-12-07-77d3d: the questions a turn asked together and that one message answers; `text` is then the line
+   *  above them. Null for a single question. */
+  batch?: SpecDialogBatchQuestion[] | null;
+}
+
+/** 2026-12-07-77d3d: one question of a batch — answered by a choice, or in words when it offers none. */
+export interface SpecDialogBatchQuestion {
+  text: string;
+  choices?: SpecDialogChoice[] | null;
+  recommendedIndex?: number | null;
 }
 
 /** How far a design turn got with opening one repository. */

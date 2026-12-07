@@ -528,6 +528,12 @@ export const coreMessages = {
   },
   "dialog.question.yes": { en: "Yes", de: "Ja" },
   "dialog.question.no": { en: "No", de: "Nein" },
+  // 2026-12-07-77d3d: a turn's questions as option lists, answered together.
+  "dialog.batch.label": { en: "Questions waiting on you", de: "Fragen, die auf dich warten" },
+  "dialog.batch.somethingElse": { en: "Something else…", de: "Etwas anderes …" },
+  "dialog.batch.yourAnswer": { en: "Your answer", de: "Deine Antwort" },
+  "dialog.batch.send": { en: "Send answers", de: "Antworten senden" },
+  "dialog.batch.sendOne": { en: "Send answer", de: "Antwort senden" },
 
   // --- dialog: choosing a project and a ticket ---
   "dialog.project.reading": { en: "Reading the configured projects…", de: "Die konfigurierten Projekte werden gelesen…" },

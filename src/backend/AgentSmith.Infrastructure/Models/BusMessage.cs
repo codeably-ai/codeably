@@ -1,3 +1,5 @@
+using AgentSmith.Contracts.Dialogue;
+
 namespace AgentSmith.Infrastructure.Models;
 
 /// <summary>
@@ -46,6 +48,15 @@ public sealed record BusMessage
 
     /// <summary>User's answer content. Only set for Answer messages.</summary>
     public string? Content { get; init; }
+
+    /// <summary>2026-12-07-77d3d: a Question's choices, label and description. Null when it offers none.</summary>
+    public IReadOnlyList<DialogChoice>? Choices { get; init; }
+
+    /// <summary>2026-12-07-77d3d: the 0-based index of the recommended choice, when one is.</summary>
+    public int? RecommendedIndex { get; init; }
+
+    /// <summary>2026-12-07-77d3d: the questions asked together; Text is then the line above them.</summary>
+    public IReadOnlyList<DialogBatchQuestion>? Batch { get; init; }
 
     // --- Factories ---
 

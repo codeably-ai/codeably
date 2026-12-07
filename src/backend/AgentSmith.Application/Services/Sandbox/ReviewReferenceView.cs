@@ -44,6 +44,7 @@ public sealed class ReviewReferenceView : ISourceScopeSandbox, ISandboxWorkDirec
     public bool IsMaterialized => _materialized();
 
     public string? ResolvedSha => null;
+    public string? Revision => null;
 
     public Task<string> MaterializeAsync(CancellationToken cancellationToken) => _materialize(cancellationToken);
 

@@ -3,7 +3,7 @@ namespace AgentSmith.Server.Extensions;
 /// <summary>
 /// Marker type for the Server composition root. The per-feature-set DI extension
 /// methods (AddRedis, AddCoreDispatcherServices, AddServerCompositionOverrides,
-/// AddLongRunningServices, AddIntentEngine / AddIntentHandlers, AddWebhookHandlers,
+/// AddLongRunningServices, AddChatDispatch / AddChatFrontDesk, AddWebhookHandlers,
 /// AddSlackAdapter / AddTeamsAdapter, AddSandbox / AddSandboxOptions /
 /// AddSandboxGlobalConfig) live next to the services
 /// they register — under <c>Services/&lt;feature&gt;/</c>. Program.cs composes them

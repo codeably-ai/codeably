@@ -11,5 +11,9 @@ internal static class TeamsActivitySender
     internal static bool IsPersonal(JsonNode activity) =>
         string.Equals(activity["conversation"]?["conversationType"]?.GetValue<string>(), "personal", StringComparison.Ordinal);
 
+    /// <summary>2026-12-06-d153d: a personal chat is a direct message; a bot hears a channel or group chat only when mentioned.</summary>
+    internal static AgentSmith.Server.Models.ChatEventKind KindOf(JsonNode activity) =>
+        IsPersonal(activity) ? AgentSmith.Server.Models.ChatEventKind.DirectMessage : AgentSmith.Server.Models.ChatEventKind.Mention;
+
     internal static string? Name(JsonNode activity) => activity["from"]?["name"]?.GetValue<string>();
 }

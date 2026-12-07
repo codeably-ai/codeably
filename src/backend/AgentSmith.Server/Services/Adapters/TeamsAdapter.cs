@@ -67,11 +67,6 @@ public sealed class TeamsAdapter(
             TeamsApiClient.WrapCardInActivity(cardBuilder.BuildAnsweredCard(questionText, answer)),
             cancellationToken);
 
-    public Task SendClarificationAsync(string channelId, string suggestion,
-        CancellationToken cancellationToken)
-        => SendCardAsync(channelId, cardBuilder.BuildClarificationCard(suggestion),
-            $"\ud83e\udd14 Did you mean: {suggestion}?", cancellationToken);
-
     internal bool TryCompleteTypedQuestion(string questionId, DialogAnswer answer)
         => questionTracker.TryComplete(questionId, answer);
 

@@ -108,7 +108,7 @@ internal static class TeamsEndpoints
                     .GetRequiredService<SlackMessageDispatcher>()
                     .DispatchAsync(text, fromId, conversationId, CancellationToken.None, conversationId,
                         AgentSmith.Server.Services.DispatcherDefaults.PlatformTeams,
-                        TeamsActivitySender.IsPersonal(json), TeamsActivitySender.Name(json)); // 2026-12-06-d153a
+                        TeamsActivitySender.KindOf(json), TeamsActivitySender.Name(json)); // 2026-12-06-d153a, d153d
             }
             catch (Exception ex)
             {

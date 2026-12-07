@@ -16,7 +16,7 @@ public static class ServerStateExtensions
     public static IServiceCollection AddServerState(this IServiceCollection services)
     {
         services.AddScoped<ConnectionDiscoveryRepository>();
-        services.AddScoped<PendingClarificationRepository>(); // 2026-10-02-5ab2d
+        services.AddScoped<FrontDeskThreadRepository>(); // 2026-12-06-d153d: in place of 5ab2d's clarifications
         services.AddScoped<WebhookLastSeenRepository>().AddSecretStore(); // 2026-10-02-5ab2e, 2026-11-17-f3a8d
         // 2026-10-08-0781: the rework nudge queue and its ledger.
         services.AddScoped<ReworkNudgeRepository>().AddScoped<ReworkLedgerRepository>();

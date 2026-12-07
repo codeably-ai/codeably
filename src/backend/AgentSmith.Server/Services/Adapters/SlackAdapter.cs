@@ -27,11 +27,6 @@ public sealed class SlackAdapter(
             new { channel = channelId, ts = messageId, text, blocks }, ct);
     }
 
-    public async Task SendClarificationAsync(string channelId, string suggestion, CancellationToken ct)
-    {
-        var (text, blocks) = messageBlockBuilder.BuildClarification(suggestion);
-        await api.PostAsync("chat.postMessage", new { channel = channelId, text, blocks }, ct);
-    }
     public async Task<DialogAnswer?> AskTypedQuestionAsync(
         string channelId, DialogQuestion question, string? threadId, CancellationToken ct)
     {
@@ -60,11 +55,4 @@ public sealed class SlackAdapter(
 
     internal bool HasPendingTypedQuestion(string questionId) =>
         _typedQuestions.HasPending(questionId);
-    internal async Task<JsonNode?> OpenViewAsync(
-        string triggerId, object view, CancellationToken ct) =>
-        await api.PostAsync("views.open", new { trigger_id = triggerId, view }, ct);
-
-    internal async Task<JsonNode?> UpdateViewAsync(
-        string viewId, object view, CancellationToken ct) =>
-        await api.PostAsync("views.update", new { view_id = viewId, view }, ct);
 }

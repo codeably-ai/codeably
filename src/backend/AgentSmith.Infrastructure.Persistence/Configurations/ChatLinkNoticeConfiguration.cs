@@ -13,7 +13,7 @@ public sealed class ChatLinkNoticeConfiguration : IEntityTypeConfiguration<ChatL
         ArgumentNullException.ThrowIfNull(builder);
         builder.ToTable("ChatLinkNotices");
         builder.HasKey(e => new { e.Platform, e.ChatUserId });
-        builder.Property(e => e.Platform).HasMaxLength(PendingClarificationConfiguration.PlatformLength);
+        builder.Property(e => e.Platform).HasMaxLength(FrontDeskThreadConfiguration.PlatformLength);
         builder.Property(e => e.ChatUserId).HasMaxLength(PersistenceLimits.IndexedString);
     }
 }

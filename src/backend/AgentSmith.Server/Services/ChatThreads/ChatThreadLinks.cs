@@ -17,6 +17,10 @@ internal sealed class ChatThreadLinks(IServiceScopeFactory scopes)
     public Task<bool> AddAsync(ChatThreadLink link, CancellationToken ct) =>
         InScopeAsync<ChatThreadLinkRepository, bool>(r => r.AddAsync(link, ct));
 
+    /// <summary>2026-12-06-d153d: takes back a link whose conversation could not be opened.</summary>
+    public Task<bool> RemoveUnboundAsync(ChatThreadLink link, CancellationToken ct) =>
+        InScopeAsync<ChatThreadLinkRepository, bool>(r => r.RemoveUnboundAsync(link.Id, ct));
+
     /// <summary>The thread a dialog's output is mirrored into, or null when no thread shows it.</summary>
     public async Task<ChatThreadTarget?> ForDialogAsync(string dialogId, CancellationToken ct)
     {

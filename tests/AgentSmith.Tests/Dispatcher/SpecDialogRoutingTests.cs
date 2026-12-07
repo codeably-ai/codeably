@@ -256,15 +256,12 @@ public sealed class SpecDialogRoutingTests : IDisposable
     }
 
     [Fact]
-    public async Task Router_NormalMessage_StillRoutesToRunTrigger()
+    public async Task Router_NormalMessage_IsNotTakenBySpecDialog()
     {
         var handled = await _router.TryRouteAsync(
             "fix #42 in sample", "U1", Channel, "3333.0003", Platform, false, CancellationToken.None);
 
-        handled.Should().BeFalse("without an open spec thread the message goes to the intent path");
-        var intent = new ChatIntentParser(NullLogger<ChatIntentParser>.Instance)
-            .Parse("fix #42 in sample", "U1", Channel, Platform);
-        intent.Should().BeOfType<FixTicketIntent>("the run-trigger parse is untouched");
+        handled.Should().BeFalse("without an open spec thread the message goes on to the front desk");
         _adapter.Verify(a => a.SendInfoAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
                 It.IsAny<string?>(), It.IsAny<CancellationToken>()),

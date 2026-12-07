@@ -30,7 +30,8 @@ public sealed class DialogueGlobalConfig
 
     /// <summary>
     /// 2026-11-17-f3a8a: the agent the admin assistant runs on — the installation's own conversation has no project to
-    /// take one from. Unset means an admin's "codeably" conversation answers that it names none.
+    /// take one from. Unset means an admin's "codeably" conversation answers that it names none. 2026-12-06-d153d: the
+    /// chat front desk runs on it too, and a chat message answers the same way when it names none.
     /// </summary>
     public string? AdminAgent { get; set; }
 
@@ -88,4 +89,9 @@ public sealed class DialogueGlobalConfig
     /// <summary>2026-12-06-d153a: how long a chat link code works, in minutes. A code binds a chat account to whoever
     /// signs in with it, so a code left in a chat history must stop working soon. Default 30.</summary>
     public int ChatLinkMinutes { get; set; } = 30;
+
+    /// <summary>2026-12-06-d153d: the most characters of a chat thread's exchange with the front desk that the next turn is
+    /// seeded with, newest kept. Each turn carries the whole exchange in its prompt, so this bounds what a long thread costs
+    /// per message. Default 8000.</summary>
+    public int FrontDeskHistoryChars { get; set; } = 8_000;
 }

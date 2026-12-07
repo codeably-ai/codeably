@@ -175,7 +175,6 @@
 1	AgentSmith.Infrastructure.Persistence/Configurations/ConnectionDiscoveryConfiguration.cs
 1	AgentSmith.Infrastructure.Persistence/Configurations/MemoryEvidenceConfiguration.cs
 2	AgentSmith.Infrastructure.Persistence/Configurations/MoneyPrecisionConfiguration.cs
-3	AgentSmith.Infrastructure.Persistence/Configurations/PendingClarificationConfiguration.cs
 1	AgentSmith.Infrastructure.Persistence/Configurations/ProjectMemoryConfiguration.cs
 1	AgentSmith.Infrastructure.Persistence/Configurations/PromptRecordConfigurations.cs
 1	AgentSmith.Infrastructure.Persistence/Configurations/RunAttemptConfiguration.cs
@@ -306,11 +305,9 @@
 3	AgentSmith.Server/Services/Adapters/ChatAdaptersExtensions.cs
 1	AgentSmith.Server/Services/Adapters/TeamsJwtValidator.cs
 1	AgentSmith.Server/Services/Archive/ArchiveUploadCeiling.cs
-1	AgentSmith.Server/Services/CachedTicketSearch.cs
 1	AgentSmith.Server/Services/CapacityQueuePump.cs
 1	AgentSmith.Server/Services/ChatRuns/ChatRunBindingWatcher.cs
 1	AgentSmith.Server/Services/ChatRuns/ChatRunFollower.cs
-1	AgentSmith.Server/Services/ClarificationStateManager.cs
 1	AgentSmith.Server/Services/Config/ConnectionDiscoveryReader.cs
 1	AgentSmith.Server/Services/Config/TemplateContextLookup.cs
 1	AgentSmith.Server/Services/Delivery/DeliveryReader.cs
@@ -332,7 +329,6 @@
 1	AgentSmith.Server/Services/Events/SystemBacklogReader.cs
 1	AgentSmith.Server/Services/Events/SystemEventStream.cs
 4	AgentSmith.Server/Services/Events/TrailReader.cs
-1	AgentSmith.Server/Services/Handlers/ListTicketsIntentHandler.cs
 2	AgentSmith.Server/Services/Hosting/ActiveRunReaperHostedService.cs
 1	AgentSmith.Server/Services/Hosting/AuthorityProbeHostedService.cs
 1	AgentSmith.Server/Services/Hosting/CallerObservationFlushHostedService.cs

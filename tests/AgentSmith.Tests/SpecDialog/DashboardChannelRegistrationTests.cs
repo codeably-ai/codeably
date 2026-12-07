@@ -4,7 +4,6 @@ using AgentSmith.Server.Extensions;
 using AgentSmith.Server.Services;
 using AgentSmith.Server.Services.Adapters;
 using AgentSmith.Server.Security;
-using AgentSmith.Server.Services.Handlers;
 using AgentSmith.Tests.Architecture;
 using AgentSmith.Tests.TestHelpers;
 using FluentAssertions;
@@ -20,7 +19,7 @@ namespace AgentSmith.Tests.SpecDialog;
 /// <para>
 /// Both chat adapters register NON-KEYED, so a single-service resolve yields the LAST
 /// registration — and classes that take one adapter were reaching Teams whatever they
-/// meant. The Slack modal handler is Slack by name AND by purpose and says so. Every other
+/// meant. The Slack interaction handler is Slack by name AND by purpose and says so. Every other
 /// reply names its platform through PlatformAdapters, and no class takes a bare one.
 /// </para>
 /// </summary>
@@ -33,7 +32,7 @@ public sealed class DashboardChannelRegistrationTests
     {
         Type[] slackNamed =
         [
-            typeof(SlackModalSubmissionHandler),
+            typeof(SlackInteractionHandler),
         ];
 
         foreach (var site in slackNamed)
@@ -83,7 +82,7 @@ public sealed class DashboardChannelRegistrationTests
             "AgentSmith.Server/Services/Adapters/SlackMessageDispatcher.cs"));
 
         var calls = Regex.Matches(source, @"adapters\.SendMessageAsync\(\s*");
-        calls.Should().HaveCount(2, "the error intent and the catch-all error reply");
+        calls.Should().HaveCount(1, "the catch-all error reply");
         foreach (Match call in calls)
             source[(call.Index + call.Length)..].Should().StartWith("platform,",
                 "a fixed platform here answers Teams on Slack and Slack on Teams — the class "

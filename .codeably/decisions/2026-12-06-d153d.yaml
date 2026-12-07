@@ -12,3 +12,35 @@ decisions:
     over: "A new config key for the front desk"
     reason: "No new key without need; the operator ratified it on 2026-12-07."
     decider: operator
+  - category: Implementation
+    chose: "The front desk reads through IChatToolCalls (ReadToolsFor, ReadAsync) and McpToolCaller.ReadAsAsync, which checks again at call time that every binding is a GET"
+    over: "Handing the model the whole operator catalog and filtering by name in the prompt"
+    reason: "A tool the model is never given cannot be called by injected text; the call-time check keeps a later catalog change from turning a read into a write."
+  - category: Implementation
+    chose: "open_conversation opens at once with the person's own words at the desk (every line they wrote there) as the first message; a refused open removes the unbound thread link"
+    over: "Letting the model write the first message, or linking and waiting for the next message as /spec does"
+    reason: "Text the model composes could carry instructions it read in a ticket; the person's words cannot. Opening at once is what the person asked for."
+  - category: Implementation
+    chose: "The turn's reply comes back in a FrontDeskReplySlot seeded into the run, like the admin turn's slot, and the run's Origin is Work and its RunKindOf DesignTurn"
+    over: "A new outcome kind for the front desk"
+    reason: "No second outcome path; the reply is only posted to the thread, and the run already records transcript and cost."
+  - category: Implementation
+    chose: "One turn per thread across replicas through a claim on the FrontDeskThreads row (ticks compared, renewed every 30 s, lease 90 s); a message during a turn polls each second and waits"
+    over: "A Redis lock, or answering the second message in parallel"
+    reason: "The row already holds the exchange; one conditional update decides the holder. The timings are mechanism (how fast a dead replica's claim frees), not limits on the person, and carry not-a-limit comments."
+  - category: Implementation
+    chose: "Slack's message copy of a mention is dropped by the bot's user id from authorizations; Teams tells a direct message by the personal conversation type"
+    over: "Answering both Slack deliveries, or dropping every message containing a mention"
+    reason: "A mention must start one turn, and a message mentioning someone else in a linked thread must still reach the conversation."
+  - category: Implementation
+    chose: "A message that waited for the turn which opened a conversation goes to that conversation through the thread window, and the thread's desk row is dropped once it is linked"
+    over: "Answering it at the desk anyway"
+    reason: "Once the thread shows a conversation every message there belongs to it; the desk keeps nothing of a linked thread."
+  - category: Implementation
+    chose: "The clarification methods (SendClarificationAsync, the clarification cards) leave the adapters, and FrontDeskThreads replaces PendingClarifications in the restore reset"
+    over: "Leaving the methods as unused adapter surface"
+    reason: "Their only caller was the intent engine; the reset clears what a restored archive cannot own."
+  - category: Implementation
+    chose: "The chat-run binding tests write the binding directly instead of through ChatRunStart"
+    over: "Keeping ChatRunStart alive for the tests"
+    reason: "ChatRunStart had no production caller left; the follower and the binding store stay until 2026-12-06-d153e removes them."

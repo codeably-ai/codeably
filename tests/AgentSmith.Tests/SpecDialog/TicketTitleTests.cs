@@ -7,7 +7,6 @@ using AgentSmith.Contracts.Tickets;
 using AgentSmith.Domain.Models;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Models;
-using AgentSmith.Server.Services.Handlers;
 using AgentSmith.Server.Services.SpecDialog;
 using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
@@ -93,32 +92,6 @@ public sealed class TicketTitleTests
         provider.Verify(p => p.CreateAsync(
             It.Is<string>(t => t.Length <= TicketTitle.MaxLength && t.EndsWith('…')),
             It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()));
-    }
-
-    [Fact]
-    public async Task CreateTicketIntent_LongTitle_IsCut()
-    {
-        var provider = new Mock<ITicketProvider>();
-        provider.Setup(p => p.CreateAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new CreatedTicket(new TicketId("1"), "https://tracker.test/1"));
-        var factory = new Mock<ITicketProviderFactory>();
-        factory.Setup(f => f.Create(It.IsAny<TrackerConnection>())).Returns(provider.Object);
-        var loader = new Mock<IConfigurationLoader>();
-        loader.Setup(l => l.LoadConfig(It.IsAny<string>())).Returns(Config());
-        var handler = new CreateTicketIntentHandler(
-            new AgentSmith.Server.Services.Adapters.PlatformAdapters([], NullLogger<AgentSmith.Server.Services.Adapters.PlatformAdapters>.Instance), loader.Object, factory.Object, ApprovedSetDoubles.Kinds(),
-            NullLogger<CreateTicketIntentHandler>.Instance);
-
-        await handler.HandleAsync(new CreateTicketIntent
-        {
-            RawText = "create", UserId = "U1", ChannelId = "C1", Platform = "slack", Project = "proj", Title = LongGoal,
-        }, CancellationToken.None);
-
-        provider.Verify(p => p.CreateAsync(
-            It.Is<string>(t => t.Length <= TicketTitle.MaxLength), It.IsAny<string>(),
-            It.IsAny<IReadOnlyList<string>>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()));
     }
 
     private static AgentSmithConfig Config() => new()

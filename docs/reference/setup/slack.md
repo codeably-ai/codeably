@@ -126,7 +126,7 @@ SLACK_SIGNING_SECRET=your-signing-secret-here
 docker compose -f deploy/docker-compose.yml up -d server redis
 ```
 
-The `server` service runs the chat gateway. A run started from Slack is queued and executed
+The `server` service runs the chat gateway. A run a conversation started from Slack is queued and executed
 by the server like any other run, in the sandboxes the server is configured with.
 
 Verify it's running:
@@ -194,43 +194,40 @@ a token authority, a master key, a database and `dialogue.dashboard_url`; withou
 
 ## Step 10: Test the Integration
 
-### List Tickets
+Mention the bot in a channel, or write to it directly:
 
 ```
-list tickets in my-project
+@codeably what's open in my-project?
 ```
 
-### Fix a Ticket
+The front desk answers in the thread of your message. It reads codeably as you, through the same tools your
+dashboard sign-in may use, so it sees exactly the projects, tickets, runs and conversations you can see. When nothing in
+the message settles which project you mean, it asks, and your answer in the thread reaches it with its question.
 
 ```
-fix #1 in my-project
+@codeably let's talk about #12 in my-project
 ```
 
-The project name must match a key in your `codeably.yml` configuration. Use the ticket id the way your tracker writes it: `#1` for GitHub, GitLab and Azure DevOps, the issue key for Jira (`fix PROJ-12 in my-project`).
+When you want something done (discuss, change, build, fix or file it), the front desk opens a
+[Work it out conversation](../../how-it-works/spec-dialogue.md) as you, with what you wrote as its first message. The
+thread then shows that conversation: its replies appear there and your next messages go to it. Starting a run,
+merging, cancelling, closing or deploying happens inside that conversation or on the dashboard, never at the front desk.
 
-The bot answers in the thread of your message with the id of the run it queued, and with a link to the run when `dialogue.dashboard_url` is set. The run executes in the server like a run the poller started, and it reports back to that thread:
-
-- **Its questions** are posted there with buttons; a free-text question takes the next message you write in the thread as the answer. The answer reaches the run however long it has been waiting, also after a server restart.
-- **Its outcome** is posted there when it ends: the pull requests it opened, or the reason it failed. The thread is then free for the next run.
-
-While the run has not reported back, a second run asked for inside the same thread is refused; a new top-level message starts a new thread. The dashboard shows the run's progress in between. See [A chat run's lifecycle](../host-it/chat-gateway.md#a-chat-runs-lifecycle).
+The front desk needs a linked account (Step 9), the dashboard API and `dialogue.admin_agent`, the agent it runs on.
+Without an agent it says so in the thread and names the key. Each answer is a run on the installation with its own run
+id, transcript and cost. A plain channel message that neither mentions the bot nor sits in a thread that shows a
+conversation is not answered.
 
 ---
 
-## Supported Commands
+## What you can write
 
-| Command | Example |
-|---------|---------|
-| Fix a ticket | `fix #65 in my-project` |
-| Fix (with mention) | `@codeably fix #65 in my-project` |
-| Fix a Jira ticket | `fix PROJ-12 in my-project` |
-| List open tickets | `list tickets in my-project` |
-| Create a ticket | `create ticket "Title here" in my-project` |
-| Security review | `security-review my-project` |
-| Security review of a pull request | `security-review PR#12 in my-project` |
-| Initialize a project | `init my-project` |
-| Start a design conversation | `@codeably /spec my-project` |
-| Help | `help` |
+| Message | What happens |
+|---------|--------------|
+| `@codeably what needs me?` | The front desk answers from what your sign-in can see |
+| `@codeably what is run 7f3a doing?` | It reads that run and answers |
+| `@codeably let's plan the export in my-project` | It opens a Work it out conversation in this thread |
+| `@codeably /spec my-project #12` | Links this thread to a new conversation on ticket 12; your next message opens it |
 
 `/spec` opens a [spec dialogue](../../how-it-works/spec-dialogue.md) in the thread of the message that asked for it, and every later message in that thread continues it. Send it with the mention: a message that starts with `/` is taken by Slack as a slash command. Approving a proposal from Slack files the ticket but never moves it into a trigger status, so the run starts only when the status the ticket is created in already triggers. Otherwise move it into a trigger status in the tracker.
 
@@ -251,7 +248,7 @@ running, or the Event Subscriptions URL in Slack is outdated.
 
 ### "Project X not found in configuration"
 
-The project name in your Slack command must exactly match a key in your
+A project named in `/spec` or to the front desk must exactly match a key in your
 `codeably.yml`. Check what projects are configured:
 
 ```bash

@@ -13,7 +13,7 @@ public sealed class ChatIdentityLinkConfiguration : IEntityTypeConfiguration<Cha
         ArgumentNullException.ThrowIfNull(builder);
         builder.ToTable("ChatIdentityLinks");
         builder.HasKey(e => new { e.Platform, e.ChatUserId });
-        builder.Property(e => e.Platform).HasMaxLength(PendingClarificationConfiguration.PlatformLength);
+        builder.Property(e => e.Platform).HasMaxLength(FrontDeskThreadConfiguration.PlatformLength);
         builder.Property(e => e.ChatUserId).HasMaxLength(PersistenceLimits.IndexedString);
         builder.Property(e => e.Subject).HasMaxLength(PersistenceLimits.IndexedString).IsRequired();
         builder.Property(e => e.TokenId).HasMaxLength(32).IsRequired();

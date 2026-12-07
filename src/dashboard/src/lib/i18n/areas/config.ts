@@ -1536,11 +1536,11 @@ export const configMessages = {
     en: "a ticket comment that asks a question links to the run here",
     de: "ein Ticket-Kommentar, der eine Frage stellt, verlinkt hierher auf den Run",
   },
-  "config.dialogue.adminAgent.label": { en: "Admin assistant agent", de: "Agent des Admin-Assistenten" },
+  "config.dialogue.adminAgent.label": { en: "Admin assistant and chat front desk agent", de: "Agent des Admin-Assistenten und des Chat-Empfangs" },
   "config.dialogue.adminAgent.none": { en: "— none —", de: "— keiner —" },
   "config.dialogue.adminAgent.help": {
-    en: "the configured agent the codeably conversation runs on",
-    de: "der eingerichtete Agent, auf dem das codeably-Gespräch läuft",
+    en: "the configured agent the codeably conversation and the Slack and Teams front desk run on",
+    de: "der eingerichtete Agent, auf dem das codeably-Gespräch und der Empfang in Slack und Teams laufen",
   },
   "config.dialogue.adminReadLimit.label": { en: "Admin read limit (rows)", de: "Leselimit des Admin-Assistenten (Zeilen)" },
   "config.dialogue.adminReadLimit.help": {
@@ -1607,6 +1607,11 @@ export const configMessages = {
   "config.dialogue.chatLink.help": {
     en: "30 by default. How long the link a Slack or Teams direct message carries to connect that chat account to a dashboard sign-in works. Whoever opens it binds the account to their own sign-in, so a link left in a chat history stops working soon. Key: dialogue.chat_link_minutes",
     de: "Standard 30. So lange gilt der Link, den eine Slack- oder Teams-Direktnachricht schickt, um das Chat-Konto mit einer Dashboard-Anmeldung zu verknüpfen. Wer ihn öffnet, verknüpft das Konto mit der eigenen Anmeldung, deshalb hört ein im Chatverlauf liegender Link bald auf zu gelten. Schlüssel: dialogue.chat_link_minutes",
+  },
+  "config.dialogue.frontDeskHistory.label": { en: "Front desk memory per thread (characters)", de: "Gedächtnis des Empfangs pro Thread (Zeichen)" },
+  "config.dialogue.frontDeskHistory.help": {
+    en: "8000 by default. How much of its earlier exchange in a Slack or Teams thread the front desk reads with each new message, newest first, so an answer to its own question reaches it with the question. More costs more model input per message; 0 makes every message stand alone. Key: dialogue.front_desk_history_chars",
+    de: "Standard 8000. So viel vom bisherigen Austausch in einem Slack- oder Teams-Thread liest der Empfang bei jeder neuen Nachricht mit, das Neueste zuerst, damit eine Antwort auf seine eigene Rückfrage mit der Frage bei ihm ankommt. Mehr kostet mehr Modell-Eingabe pro Nachricht; 0 lässt jede Nachricht für sich stehen. Schlüssel: dialogue.front_desk_history_chars",
   },
 
   // --- settings: skills ---

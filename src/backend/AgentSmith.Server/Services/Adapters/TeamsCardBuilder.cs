@@ -17,9 +17,6 @@ public sealed class TeamsCardBuilder(
     public JsonObject BuildInfoCard(string title, string text) =>
         statusCardBuilder.BuildInfo(title, text);
 
-    public JsonObject BuildClarificationCard(string suggestion) =>
-        statusCardBuilder.BuildClarification(suggestion);
-
     public JsonObject BuildAnsweredCard(string questionText, string answer) =>
         statusCardBuilder.BuildAnswered(questionText, answer);
 }

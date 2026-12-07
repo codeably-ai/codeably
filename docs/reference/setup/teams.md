@@ -172,38 +172,29 @@ a channel, and needs a token authority, a master key, a database and `dialogue.d
 1. Open a channel
 2. Click **+** to add a tab, or go to channel settings > **Connectors/Apps**
 3. Search for "codeably" and add it
-4. `@codeably fix #42 in my-project` in the channel
+4. `@codeably what's open in my-project?` in the channel
 
 ---
 
 ## Step 7: Test the Integration
 
-Send a message to the bot in a direct chat or channel:
+Send a message to the bot in a direct chat, or mention it in a channel:
 
 ```
-@codeably help
+@codeably what's open in my-project?
 ```
 
-Expected: an Adaptive Card showing available commands.
+Expected: the front desk answers in the same conversation. It reads codeably as you, through the tools your dashboard
+sign-in may use, and asks which project you mean when the message does not settle it; your answer reaches it with its
+question. A Teams chat with the bot (the `personal` scope) is a direct message; in a channel, mention the bot.
 
 ```
-@codeably list tickets in my-project
+@codeably let's talk about #42 in my-project
 ```
 
-Expected: a response listing open tickets from the configured project.
-
-```
-@codeably fix PROJ-12 in my-project
-```
-
-Ticket ids are written the way the tracker writes them: `#42` for GitHub, GitLab and Azure DevOps, the issue key for Jira.
-
-Expected: a reply in the same conversation with the id of the run it queued. The run reports back to that conversation — replies to it always go out through Teams, from whichever server replica sees them:
-
-- **Its questions** arrive as Adaptive Cards; the card's buttons, or its text field for a free-text question, answer the run. The answer reaches the run however long it has been waiting, also after a server restart.
-- **Its outcome** arrives when it ends: the pull requests it opened, or the reason it failed.
-
-The conversation's service URL is stored with the run, so the replies reach the conversation's region even from a replica that never received a message from it. While the run has not reported back, a second run asked for in the same conversation is refused. See [A chat run's lifecycle](../host-it/chat-gateway.md#a-chat-runs-lifecycle).
+Expected: a Work it out conversation opens as you, with what you wrote as its first message, and the conversation shows
+it: its replies arrive there and your next messages go to it. Runs are started inside that conversation or on the
+dashboard. The front desk runs on the agent `dialogue.admin_agent` names; without one it says so and names the key.
 
 ```
 @codeably /spec my-project

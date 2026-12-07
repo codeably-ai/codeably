@@ -20,4 +20,10 @@ public static partial class CommandNames
 
     /// <summary>2026-12-03-2ab4d: drafts a theme DESIGN.md from screenshots on the admin agent, checked by the theme rule.</summary>
     public const string ReadThemeFromImages = "ReadThemeFromImagesCommand";
+
+    /// <summary>2026-12-06-d153d: one chat front-desk turn — its master's loop over the read tools as the linked person.</summary>
+    public const string FrontDeskTurn = "FrontDeskTurnCommand";
+
+    /// <summary>2026-12-06-d153d: hands the front desk's reply to the runner that posts it to the chat thread.</summary>
+    public const string CollectFrontDeskReply = "CollectFrontDeskReplyCommand";
 }

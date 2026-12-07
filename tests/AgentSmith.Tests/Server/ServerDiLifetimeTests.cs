@@ -412,7 +412,7 @@ public sealed class ServerDiLifetimeTests
                 .AddDashboardAdapter()
                 .AddSlackAdapter()
                 .AddTeamsAdapter()
-                .AddIntentHandlers()
+                .AddChatDispatch()
                 .AddWebhookHandlers()
                 .AddLongRunningServices();
         return services;

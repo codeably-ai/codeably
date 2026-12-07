@@ -1,6 +1,5 @@
 using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Server.Services.ChatRuns;
-using AgentSmith.Server.Services.Handlers;
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Services;
 using AgentSmith.Server.Services.SpecDialog;
@@ -11,19 +10,15 @@ namespace AgentSmith.Server.Services.Adapters;
 
 /// <summary>
 /// Handles Slack interactive component callbacks (button clicks): a question's answer goes
-/// to the run bound to the thread it was asked in; clarification confirm/help buttons are
-/// handled here too.
+/// to the run bound to the thread it was asked in. 2026-12-06-d153d: the clarification
+/// buttons are gone with the intent engine that posted them.
 /// </summary>
 public sealed class SlackInteractionHandler(
     ChatRunAnswerRouter answers,
-    ClarificationTaker clarifications,
-    SlackMessageDispatcher dispatcher,
     SlackAdapter adapter,
     ILogger<SlackInteractionHandler> logger,
     Contracts.IChatThreadWindow? window = null) // 2026-12-06-d153b: a click on a linked thread's card, as the clicker
 {
-    private const string ClarificationPrefix = "clarification";
-
     public async Task HandleAsync(
         string channelId,
         string questionId,
@@ -33,33 +28,12 @@ public sealed class SlackInteractionHandler(
     {
         try
         {
-            await RouteInteractionAsync(channelId, questionId, answer, payload, cancellationToken);
+            await HandleJobQuestionAsync(channelId, questionId, answer, payload, cancellationToken);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error handling interaction for channel {ChannelId}", channelId);
         }
-    }
-
-    private Task RouteInteractionAsync(
-        string channelId, string questionId, string answer,
-        JsonNode payload, CancellationToken ct)
-    {
-        return questionId switch
-        {
-            ClarificationPrefix => HandleClarificationAsync(channelId, answer, payload, ct),
-            _ => HandleJobQuestionAsync(channelId, questionId, answer, payload, ct)
-        };
-    }
-
-    // 2026-10-02-5ab2d: the clicked message loses its buttons on every click, taken or not.
-    private async Task HandleClarificationAsync(
-        string channelId, string answer, JsonNode payload, CancellationToken ct)
-    {
-        var pending = await clarifications.TakeAsync(DispatcherDefaults.PlatformSlack, channelId, answer, ct);
-        await UpdateClarificationMessageAsync(channelId, answer, pending is not null, payload, ct);
-        if (pending is not null)
-            await dispatcher.DispatchAsync(pending.SuggestedText, pending.UserId, channelId, ct);
     }
 
     private async Task HandleJobQuestionAsync(
@@ -90,16 +64,6 @@ public sealed class SlackInteractionHandler(
     private static string? ThreadOf(JsonNode payload) =>
         payload["message"]?["thread_ts"]?.GetValue<string>()
         ?? payload["container"]?["thread_ts"]?.GetValue<string>();
-
-    private async Task UpdateClarificationMessageAsync(
-        string channelId, string answer, bool taken, JsonNode payload, CancellationToken ct)
-    {
-        var messageTs = payload["message"]?["ts"]?.GetValue<string>();
-        if (string.IsNullOrWhiteSpace(messageTs)) return;
-
-        var text = answer != ClarificationTaker.Confirm ? "Showing help" : taken ? "Confirmed" : "No longer pending";
-        await adapter.UpdateQuestionAnsweredAsync(channelId, messageTs, "Clarification", text, ct);
-    }
 
     private async Task UpdateQuestionMessageAsync(
         string channelId, string questionId, string answer, JsonNode payload, CancellationToken ct)

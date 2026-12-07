@@ -32,7 +32,7 @@ public sealed class ChatLinkDispatchTests : IDisposable
     [Fact]
     public async Task SlackMessageDispatcher_UnlinkedUserInDirectMessage_GetsLinkAndIsHandled()
     {
-        await DispatchAsync(isDirectMessage: true);
+        await DispatchAsync(ChatEventKind.DirectMessage);
 
         _link.Sent.Should().ContainSingle().Which.Text.Should().Contain("/link-chat?link=");
         _link.Sent[0].Channel.Should().Be("C1", "the link answers in the direct message itself");
@@ -42,7 +42,7 @@ public sealed class ChatLinkDispatchTests : IDisposable
     [Fact]
     public async Task SlackMessageDispatcher_UnlinkedUserInChannel_IsHandledAsToday()
     {
-        await DispatchAsync(isDirectMessage: false);
+        await DispatchAsync(ChatEventKind.ChannelMessage);
 
         _link.Sent.Should().BeEmpty();
         Handled();
@@ -53,7 +53,7 @@ public sealed class ChatLinkDispatchTests : IDisposable
     {
         _link.Config.Dialogue.DashboardUrl = null;
 
-        await DispatchAsync(isDirectMessage: true);
+        await DispatchAsync(ChatEventKind.DirectMessage);
 
         _link.Sent.Should().BeEmpty();
         Handled();
@@ -64,20 +64,21 @@ public sealed class ChatLinkDispatchTests : IDisposable
     {
         _link.Key = null;
 
-        await DispatchAsync(isDirectMessage: true);
+        await DispatchAsync(ChatEventKind.DirectMessage);
 
         _link.Sent.Should().BeEmpty();
         Handled();
     }
 
-    private async Task DispatchAsync(bool isDirectMessage)
+    private async Task DispatchAsync(ChatEventKind kind)
     {
-        var dispatcher = new SlackMessageDispatcher(null!, null!, null!, null!, null!, null!, null!, null!,
-            _chat.Get<ChatRunAnswerRouter>(), new PlatformAdapters([_link.Adapter.Object], NullLogger<PlatformAdapters>.Instance),
+        var dispatcher = new SlackMessageDispatcher(
+            _chat.Get<ChatRunAnswerRouter>(), Mock.Of<IChatFrontDesk>(),
+            new PlatformAdapters([_link.Adapter.Object], NullLogger<PlatformAdapters>.Instance),
             NullLogger<SlackMessageDispatcher>.Instance, _link.Offer(), _window.Object);
 
         await dispatcher.DispatchAsync("what about the parser?", "U1", "C1", CancellationToken.None, Thread,
-            AgentSmith.Server.Services.DispatcherDefaults.PlatformSlack, isDirectMessage: isDirectMessage);
+            AgentSmith.Server.Services.DispatcherDefaults.PlatformSlack, kind);
     }
 
     private const string Thread = "th-d153a";

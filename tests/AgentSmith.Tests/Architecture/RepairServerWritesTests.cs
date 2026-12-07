@@ -30,6 +30,6 @@ public sealed class RepairServerWritesTests
             ServerWritesScanner.Writes(File.ReadAllText(path)).Should().BeFalse($"{file} starts a run; the run writes");
             baseline.Should().NotContain(file);
         }
-        baseline.Count(l => l.Length > 0 && !l.StartsWith('#')).Should().Be(13, "the baseline only shrinks");
+        baseline.Count(l => l.Length > 0 && !l.StartsWith('#')).Should().Be(12, "the baseline only shrinks"); // 2026-12-06-d153d: CreateTicketIntentHandler went with the chat commands
     }
 }

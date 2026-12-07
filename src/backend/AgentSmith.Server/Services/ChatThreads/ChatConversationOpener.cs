@@ -10,6 +10,8 @@ namespace AgentSmith.Server.Services.ChatThreads;
 /// 2026-12-06-d153b: <c>/spec &lt;project&gt; [ticket]</c> in a thread. It opens nothing yet: the thread is linked to a
 /// dialog id minted here, and the person's next message there opens the conversation, as the first message does on the
 /// dashboard. No spec-dialog session is opened on the chat platform any more.
+/// 2026-12-06-d153d: the front desk's open_conversation links the same way and opens the conversation at once with the
+/// person's own words. This is the one place a thread link is written.
 /// </summary>
 internal sealed class ChatConversationOpener(
     ChatConversationCalls calls, ChatThreadPerson persons, ChatThreadLinks links, SpecDialogScopeResolver scopes,
@@ -25,24 +27,38 @@ internal sealed class ChatConversationOpener(
             return;
         }
         if (await persons.ResolveAsync(thread, message.Account, message.IsDirectMessage, ct) is not { } person) return;
-        await threads.PostAsync(thread, await LinkAsync(thread, person, command, ct), ct);
+        var (link, refusal) = await LinkAsync(thread, person, command.Project, command.TicketId, ct);
+        await threads.PostAsync(thread, link is null ? refusal! : replies.NextMessageOpens(link.Project), ct);
     }
 
-    private async Task<string> LinkAsync(ChatThread thread, ClaimsPrincipal person, SpecOpenCommand command, CancellationToken ct)
+    /// <summary>2026-12-06-d153d: links the thread and opens its conversation as <paramref name="person"/> with
+    /// <paramref name="text"/> as the first message; what happened, in a line. A refused open leaves the thread unlinked.</summary>
+    public async Task<string> OpenNowAsync(
+        ChatThread thread, ClaimsPrincipal person, string project, string? ticketId, string text, CancellationToken ct)
+    {
+        if (!calls.IsAvailable) return replies.ApiOff();
+        var (link, refusal) = await LinkAsync(thread, person, project, ticketId, ct);
+        if (link is null) return refusal!;
+        var answer = await calls.OpenAsync(person, link, text, ct);
+        if (answer.Outcome == ChatToolOutcome.Done) return replies.Opened(link.Project);
+        await links.RemoveUnboundAsync(link, ct);
+        return answer.Outcome == ChatToolOutcome.NotOwner ? replies.NotOwner() : replies.Refused(answer.Detail);
+    }
+
+    private async Task<(ChatThreadLink? Link, string? Refusal)> LinkAsync(
+        ChatThread thread, ClaimsPrincipal person, string? project, string? ticketId, CancellationToken ct)
     {
         if (await links.ForThreadAsync(thread.Platform, thread.ThreadId!, ct) is { } linked
-            && !await links.FreeIfClosedAsync(linked, ct)) return replies.AlreadyLinked();
-        switch (scopes.Resolve(command.Project))
+            && !await links.FreeIfClosedAsync(linked, ct)) return (null, replies.AlreadyLinked());
+        switch (scopes.Resolve(project))
         {
             case ScopeChoiceRequired choice:
-                return composer.ComposeChoiceRequired(choice.Projects).In(SpecDialogMarkup.ChatMrkdwn);
+                return (null, composer.ComposeChoiceRequired(choice.Projects).In(SpecDialogMarkup.ChatMrkdwn));
             case ScopeUnknownProject unknown:
-                return composer.ComposeUnknownProject(unknown.Requested, unknown.Projects).In(SpecDialogMarkup.ChatMrkdwn);
+                return (null, composer.ComposeUnknownProject(unknown.Requested, unknown.Projects).In(SpecDialogMarkup.ChatMrkdwn));
             case ScopeResolved resolved:
-                var project = resolved.Scope.Project;
-                return await links.AddAsync(Link(thread, person, project, command.TicketId), ct)
-                    ? replies.NextMessageOpens(project)
-                    : replies.AlreadyLinked();
+                var link = Link(thread, person, resolved.Scope.Project, ticketId);
+                return await links.AddAsync(link, ct) ? (link, null) : (null, replies.AlreadyLinked());
             default:
                 throw new InvalidOperationException("Unhandled scope resolution");
         }

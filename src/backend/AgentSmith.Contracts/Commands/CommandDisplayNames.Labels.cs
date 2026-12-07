@@ -43,7 +43,7 @@ public static partial class CommandDisplayNames
         [CommandNames.AgenticMaster] = "Run master skill", [CommandNames.AdminAssistantTurn] = "Run the admin assistant", [CommandNames.ApplyConfigChanges] = "Apply configuration changes", [CommandNames.WriteSecret] = "Write a secret value", [CommandNames.WriteProjectSecrets] = "Write the project's secret values", [CommandNames.ApplyRepair] = "Apply an admin repair", [CommandNames.ReadThemeFromImages] = "Draft a theme from screenshots", // f3a8a, c, d, c7c2f, 2ab4d
         [CommandNames.LoadCachedCodeMap] = "Load cached code map",
         [CommandNames.GroundSpecDialog] = "Ground the design conversation",
-        [CommandNames.CollectSpecDialogReply] = "Collect design reply",
+        [CommandNames.CollectSpecDialogReply] = "Collect design reply", [CommandNames.FrontDeskTurn] = "Answer at the chat front desk", [CommandNames.CollectFrontDeskReply] = "Collect the front desk's reply", // 2026-12-06-d153d
         [CommandNames.PlanFiling] = "Plan the filing", [CommandNames.FileTickets] = "File the tickets", [CommandNames.OpenSeriesRun] = "Open the series run", [CommandNames.ReadSeries] = "Read the series", [CommandNames.SeriesMaster] = "Judge the series", [CommandNames.PostSeriesStatus] = "Report the series", [CommandNames.CompactSeriesThread] = "Compact the master's thread", /* 433fb */ [CommandNames.DeliverSeries] = "Deliver the series", [CommandNames.VerifySeries] = "Check the series", // 0207a, 0207d
         [CommandNames.CloseTicket] = "Close the ticket", // 2026-11-17-e061a
         [CommandNames.ReopenTicket] = "Reopen the ticket", [CommandNames.StartTicket] = "Start the ticket",

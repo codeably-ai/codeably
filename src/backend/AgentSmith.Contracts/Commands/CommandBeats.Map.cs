@@ -71,7 +71,7 @@ public static partial class CommandBeats
             [CommandNames.AnalyzeCode] = RunBeat.Building,
             [CommandNames.AgenticExecute] = RunBeat.Building,
             [CommandNames.AgenticMaster] = RunBeat.Building,
-            [CommandNames.AdminAssistantTurn] = RunBeat.Building, // 2026-11-17-f3a8a
+            [CommandNames.AdminAssistantTurn] = RunBeat.Building, [CommandNames.FrontDeskTurn] = RunBeat.Building, // 2026-11-17-f3a8a, 2026-12-06-d153d
             [CommandNames.MasterOpenQuestions] = RunBeat.Building,
             [CommandNames.SkillRound] = RunBeat.Building,
             [CommandNames.FilterRound] = RunBeat.Building,

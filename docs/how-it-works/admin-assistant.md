@@ -55,7 +55,7 @@ That server also runs [repairs](../connect-your-stuff/mcp.md#repairs), which the
 
 | Key | Default | What it changes |
 |---|---|---|
-| `dialogue.admin_agent` | none | the agent the assistant runs on; required |
+| `dialogue.admin_agent` | none | the agent the assistant runs on, and the [chat front desk](../reference/host-it/chat-gateway.md) too; required |
 | `dialogue.admin_read_limit` | 50 | entries one list read returns |
 | `dialogue.admin_result_max_chars` | 40000 | characters one read returns |
 

@@ -38,7 +38,8 @@ internal sealed class ChatLinkRig : IDisposable
         services.AddSingleton<IUniqueViolationTranslator, SqliteUniqueViolationTranslator>();
         services.AddScoped<PersonalTokenRepository>().AddScoped<ChatIdentityLinkRepository>()
             .AddScoped<ChatLinkCodeRepository>().AddScoped<ChatLinkNoticeRepository>()
-            .AddScoped<ChatThreadLinkRepository>().AddScoped<SpecDialogSessionRepository>(); // 2026-12-06-d153b
+            .AddScoped<ChatThreadLinkRepository>().AddScoped<SpecDialogSessionRepository>() // 2026-12-06-d153b
+            .AddScoped<FrontDeskThreadRepository>(); // 2026-12-06-d153d
         _provider = services.BuildServiceProvider();
         Adapter.SetupGet(a => a.Platform).Returns("slack");
         Adapter.Setup(a => a.SendMessageAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))

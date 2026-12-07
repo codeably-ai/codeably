@@ -10,6 +10,10 @@ internal sealed class ChatThreadReplies
     public string NextMessageOpens(string project) =>
         $"Your next message here opens a Work it out conversation in {Chat.Bold(project)}.";
 
+    /// <summary>2026-12-06-d153d: what open_conversation tells the front desk once the conversation is open.</summary>
+    public string Opened(string project) =>
+        $"A Work it out conversation in {Chat.Bold(project)} is open; this thread shows it, so its replies appear here and the next messages here go to it.";
+
     public string AlreadyLinked() =>
         "This thread already shows a Work it out conversation. Start another one with /spec in a new thread.";
 

@@ -1117,6 +1117,8 @@ export interface DialogueSetting {
   questionDefaultEnabled?: boolean;
   /** 2026-12-06-d153a: how long a chat link code works, in minutes; absent reads as 30. */
   chatLinkMinutes?: number;
+  /** 2026-12-06-d153d: how many characters of a thread's earlier exchange the chat front desk reads; absent reads as 8000. */
+  frontDeskHistoryChars?: number;
 }
 
 export interface DeploymentSetting {

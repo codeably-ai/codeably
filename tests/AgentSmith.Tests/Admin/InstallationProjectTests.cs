@@ -32,6 +32,19 @@ public sealed class InstallationProjectTests
         PipelinePresets.Routable.Should().NotContain(PipelinePresets.ThemeReadName);
     }
 
+    // 2026-12-06-d153d: the chat front desk runs on the same agent, its turn an unroutable design turn with its master.
+    [Fact]
+    public void InstallationProject_FrontDeskTurn_CallsTheAdminAgent()
+    {
+        var config = Config("ops");
+
+        InstallationProject.Build(config, PipelinePresets.FrontDeskTurnName).Agent.Should().BeSameAs(config.Agents["ops"]);
+        PipelinePresets.RunsOnInstallation(PipelinePresets.FrontDeskTurnName).Should().BeTrue();
+        PipelinePresets.Routable.Should().NotContain(PipelinePresets.FrontDeskTurnName);
+        PipelinePresets.MasterFor(PipelinePresets.FrontDeskTurnName).Should().Be(PipelinePresets.FrontDeskMaster);
+        PipelinePresets.RunKindOf(PipelinePresets.FrontDeskTurnName).Should().Be(AgentSmith.Contracts.Services.RegisteredRunKind.DesignTurn);
+    }
+
     [Fact]
     public void Build_AMasterlessInstallationRun_NeedsNoAdminAgent()
     {

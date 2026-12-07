@@ -35,6 +35,23 @@ internal sealed class McpToolCaller(
         ArgumentNullException.ThrowIfNull(person);
         var (call, refusal) = Prepare(catalog, request);
         if (call is null) return new McpRouteAnswer(Unresolved, "text/plain", refusal!);
+        return await SendAsAsync(person, call, cancellationToken);
+    }
+
+    /// <summary>2026-12-06-d153d: a read made as <paramref name="person"/>, rendered as tools/call renders it. Only a
+    /// binding that is a GET is sent — the front desk reads, and an argument never turns its call into an act.</summary>
+    public async Task<CallToolResult> ReadAsAsync(
+        ClaimsPrincipal person, McpToolCatalog catalog, CallToolRequestParams request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        var (call, refusal) = Prepare(catalog, request);
+        if (call is null) return renderer.Refusal(refusal!);
+        if (!HttpMethods.IsGet(call.Binding.Method)) return renderer.Refusal($"{request.Name} does not only read; it is not offered here.");
+        return renderer.Render(await SendAsAsync(person, call, cancellationToken), call);
+    }
+
+    private async Task<McpRouteAnswer> SendAsAsync(ClaimsPrincipal person, McpCall call, CancellationToken cancellationToken)
+    {
         if (person.PersonalTokenId() is not { } tokenId || assertions.AuthorizationFor(tokenId) is not { } authorization)
             return new McpRouteAnswer(StatusCodes.Status401Unauthorized, "text/plain", "No assertion can be made for this person.");
         return await invoker.SendAsync(call, authorization, cancellationToken);

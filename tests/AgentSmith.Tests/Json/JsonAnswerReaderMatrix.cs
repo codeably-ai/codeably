@@ -48,7 +48,6 @@ internal static class JsonAnswerReaderMatrix
     private const string Staged = """{"files":[{"path":".npmrc","content":"x"}]}""";
     private const string ProviderError = """{"type":"error","error":{"message":"overloaded"}}""";
     private const string AppIntent = """{"pipeline":"code","project":"p","ticket_id":"12","confidence":0.9}""";
-    private const string ServerIntent = """{"commandType":"fix","ticketNumber":"12","project":"p","title":"","confidence":"high"}""";
 
     private static readonly Dictionary<string, (string Payload, string Cite, Func<string, string?> Read)> Readers = new()
     {
@@ -58,7 +57,6 @@ internal static class JsonAnswerReaderMatrix
         ["StagedAuthFileJsonReader"] = (Staged, "{x}", t => new StagedAuthFileJsonReader().Read(t).Count.ToString()),
         ["ProviderErrorPayloadParser"] = (ProviderError, "{x}", ProviderErrorPayloadParser.TryExtractMessage),
         ["Application.LlmIntentParser"] = (AppIntent, "{x}", AppIntentOf),
-        ["Server.LlmIntentParser"] = (ServerIntent, "{x}", ServerIntentOf),
     };
 
     private static FindingRefutationReader Refuter() => new(
@@ -73,14 +71,6 @@ internal static class JsonAnswerReaderMatrix
             Mock.Of<IRunContextAccessor>(), NullLogger<AgentSmith.Application.Services.LlmIntentParser>.Instance);
         return parser.ParseToPipelineRequestAsync("input", "config.yml", CancellationToken.None).GetAwaiter().GetResult()
             .TicketId?.Value;
-    }
-
-    private static string? ServerIntentOf(string text)
-    {
-        var parser = new AgentSmith.Server.Services.LlmIntentParser(Answering(text), new AgentConfig(),
-            NullLogger<AgentSmith.Server.Services.LlmIntentParser>.Instance);
-        var intent = parser.ParseAsync("input", "u", "c", "slack", CancellationToken.None).GetAwaiter().GetResult();
-        return (intent as AgentSmith.Server.Models.FixTicketIntent)?.TicketId;
     }
 
     private static IChatClientFactory Answering(string text)

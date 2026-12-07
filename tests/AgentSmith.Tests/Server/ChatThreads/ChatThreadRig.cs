@@ -9,6 +9,8 @@ using AgentSmith.Server.Services;
 using AgentSmith.Server.Services.Adapters;
 using AgentSmith.Server.Services.ChatIdentity;
 using AgentSmith.Server.Services.ChatThreads;
+using AgentSmith.Server.Services.Acts;
+using AgentSmith.Server.Services.FrontDesk;
 using AgentSmith.Server.Services.SpecDialog;
 using AgentSmith.Tests.Server.ChatIdentity;
 using AgentSmith.Tests.TestSupport;
@@ -57,16 +59,27 @@ internal sealed class ChatThreadRig : IDisposable
     public ChatThreadCards Cards() => new(Links(), Mirror(), Threads, new SpecDialogOutcomeComposer(), Address(),
         NullLogger<ChatThreadCards>.Instance);
 
-    public ChatThreadWindow Window()
-    {
-        var replies = new ChatThreadReplies();
-        var calls = new ChatConversationCalls(Tools);
-        var person = new ChatThreadPerson(Principals.Object, Offer.Object, _store.Availability(), Threads, replies);
-        var opener = new ChatConversationOpener(calls, person, Links(), new SpecDialogScopeResolver(Loader()),
-            new SpecDialogReplyComposer(), Threads, replies, _store.Clock);
-        return new ChatThreadWindow(new SpecCommandParser(), opener,
-            new ChatThreadInbound(calls, person, Links(), Mirror(), Threads, replies), Links());
-    }
+    public ChatThreadWindow Window() => new(new SpecCommandParser(), Opener(),
+        new ChatThreadInbound(new ChatConversationCalls(Tools), Person(), Links(), Mirror(), Threads, new ChatThreadReplies()), Links());
+
+    public ChatThreadPerson Person() =>
+        new(Principals.Object, Offer.Object, _store.Availability(), Threads, new ChatThreadReplies());
+
+    public ChatConversationOpener Opener() => new(new ChatConversationCalls(Tools), Person(), Links(),
+        new SpecDialogScopeResolver(Loader()), new SpecDialogReplyComposer(), Threads, new ChatThreadReplies(), _store.Clock);
+
+    /// <summary>2026-12-06-d153d: the installation's configuration, where dialogue.admin_agent is set per case.</summary>
+    public AgentSmithConfig Config => _store.Config;
+
+    /// <summary>2026-12-06-d153d: the front-desk rows as one replica sees them.</summary>
+    public FrontDeskThreads DeskRows() => new(_store.Scopes, TimeProvider.System);
+
+    /// <summary>2026-12-06-d153d: the chat front desk with its turns run by <paramref name="runs"/>.</summary>
+    public FrontDeskTurnRunner FrontDesk(IActRun runs) => new(
+        new FrontDeskAdmission(Tools, Person(), Threads, new ChatThreadReplies(), new FrontDeskReplies(), Loader(),
+            new ServerContext("codeably.yml")),
+        DeskRows(), new FrontDeskTurn(runs, new FrontDeskReplies()), Links(), Window(), Threads, TimeProvider.System,
+        NullLogger<FrontDeskTurnRunner>.Instance);
 
     /// <summary>The outcome flow and decisions with the thread's card beside the dashboard's.</summary>
     public SpecDialogDecisionHarness Harness(IOutcomeSink? sink = null) => new(Context,

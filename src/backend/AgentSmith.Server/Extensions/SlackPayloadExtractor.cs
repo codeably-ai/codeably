@@ -1,6 +1,5 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using AgentSmith.Server.Services;
+using AgentSmith.Server.Models;
 
 namespace AgentSmith.Server.Extensions;
 
@@ -19,6 +18,7 @@ internal static class SlackPayloadExtractor
             return (string.Empty, string.Empty, string.Empty, null);
 
         var rawText = eventNode?["text"]?.GetValue<string>() ?? string.Empty;
+        if (IsMentionCopy(json)) return (string.Empty, string.Empty, string.Empty, null);
         var text = StripMention(rawText);
         var userId = eventNode?["user"]?.GetValue<string>() ?? string.Empty;
         var channelId = eventNode?["channel"]?.GetValue<string>() ?? string.Empty;
@@ -29,6 +29,26 @@ internal static class SlackPayloadExtractor
             : eventNode?["thread_ts"]?.GetValue<string>() ?? eventNode?["ts"]?.GetValue<string>();
 
         return (text, userId, channelId, threadId);
+    }
+
+    /// <summary>2026-12-06-d153d: how the message reached the bot — a direct message, a mention, or a channel message.</summary>
+    internal static ChatEventKind KindOf(JsonNode json) =>
+        IsDirectMessage(json) ? ChatEventKind.DirectMessage
+        : json["event"]?["type"]?.GetValue<string>() == "app_mention" ? ChatEventKind.Mention
+        : ChatEventKind.ChannelMessage;
+
+    /// <summary>
+    /// 2026-12-06-d153d: Slack sends a mention in a channel twice, as app_mention and as a message; the message copy is
+    /// dropped, so a mention is taken once. The bot's own user id is the authorization the event was delivered for;
+    /// without one no copy can be told apart.
+    /// </summary>
+    internal static bool IsMentionCopy(JsonNode json)
+    {
+        var eventNode = json["event"];
+        if (eventNode?["type"]?.GetValue<string>() != "message" || IsDirectMessage(json)) return false;
+        var text = eventNode["text"]?.GetValue<string>() ?? string.Empty;
+        return json["authorizations"]?.AsArray().Select(a => a?["user_id"]?.GetValue<string>()).OfType<string>()
+            .Any(bot => text.Contains($"<@{bot}>", StringComparison.Ordinal)) == true;
     }
 
     /// <summary>2026-12-06-d153a: whether the event is a direct message to the app — Slack's channel_type im.</summary>
@@ -48,29 +68,6 @@ internal static class SlackPayloadExtractor
 
         return (channelId, questionId, answer);
     }
-
-    internal static string? ExtractSelectedProjectFromViewState(JsonNode json)
-    {
-        return json["view"]?["state"]?["values"]
-            ?[DispatcherDefaults.SlackBlockProject]
-            ?[DispatcherDefaults.SlackActionProject]
-            ?["selected_option"]?["value"]?.GetValue<string>();
-    }
-
-    internal static string? ExtractSelectedProjectFromOptionsPayload(JsonNode json)
-    {
-        var metadata = GetMetadata(json);
-        return metadata.SelectedProject;
-    }
-
-    internal static ModalMetadata GetMetadata(JsonNode json)
-    {
-        var raw = json["view"]?["private_metadata"]?.GetValue<string>() ?? "{}";
-        return JsonSerializer.Deserialize<ModalMetadata>(raw) ?? new ModalMetadata();
-    }
-
-    internal static string SerializeMetadata(ModalMetadata metadata) =>
-        JsonSerializer.Serialize(metadata);
 
     private static string StripMention(string text)
     {

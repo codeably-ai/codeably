@@ -39,7 +39,7 @@ public sealed class PipelineContextSerializer(
         ContextKeys.DialogueHotWaitSeconds, ContextKeys.DialogueApprovalTimeoutSeconds,
         "ProjectPricing", "PipelineCostCap", "ModelPricingResolver", "PipelineCostTracker",
         ContextKeys.RecordedCalls, ContextKeys.SecretWriteRequest, ContextKeys.PocVariableWrite, ContextKeys.ProjectSecretWrite, // 2026-11-17-7c9bc; f3a8d, 933dg, 9f35a: a value never reaches a checkpoint
-        ContextKeys.PocTransferReport, ContextKeys.ThemeReadImages, // bfd2a: file contents for the route; 2ab4d: screenshots are never stored
+        ContextKeys.PocTransferReport, ContextKeys.ThemeReadImages, ContextKeys.FrontDeskReplySlot, ContextKeys.FrontDeskCaller, // bfd2a: file contents for the route; 2ab4d: screenshots are never stored; d153d: a live slot and the person a desk reads as
     };
 
     public string Serialize(PipelineContext context)

@@ -221,7 +221,7 @@ public sealed class NonDiCtorRuleTests
                 .AddSandboxGlobalConfig()
                 .AddSlackAdapter()
                 .AddTeamsAdapter()
-                .AddIntentHandlers()
+                .AddChatDispatch()
                 .AddWebhookHandlers()
                 .AddLongRunningServices();
         return services;

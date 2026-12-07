@@ -50,6 +50,10 @@ public sealed class ChatThreadLinkRepository(IUnitOfWork unitOfWork, IUniqueViol
     public async Task<bool> RemoveAsync(long id, string sessionId, CancellationToken ct) =>
         await Rows.Where(r => r.Id == id && r.SessionId == sessionId).ExecuteDeleteAsync(ct) == 1;
 
+    /// <summary>2026-12-06-d153d: removes a link no conversation was found under yet — its open was refused.</summary>
+    public async Task<bool> RemoveUnboundAsync(long id, CancellationToken ct) =>
+        await Rows.Where(r => r.Id == id && r.SessionId == null).ExecuteDeleteAsync(ct) == 1;
+
     /// <summary>Records the card now shown in the thread.</summary>
     public Task SetCardAsync(long id, string messageId, string proposalId, CancellationToken ct) =>
         Rows.Where(r => r.Id == id).ExecuteUpdateAsync(s => s

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Models;
 
@@ -12,4 +13,10 @@ internal sealed class NoChatToolCalls : IChatToolCalls
     public Task<ChatToolAnswer> CallAsync(
         ClaimsPrincipal person, string tool, IReadOnlyDictionary<string, string?> arguments, CancellationToken ct) =>
         Task.FromResult(ChatToolAnswer.Unavailable);
+
+    public IReadOnlyList<ChatReadTool> ReadToolsFor(ClaimsPrincipal person) => [];
+
+    public Task<string> ReadAsync(
+        ClaimsPrincipal person, string tool, IReadOnlyDictionary<string, JsonElement> arguments, CancellationToken ct) =>
+        Task.FromResult("This installation serves no MCP tools.");
 }

@@ -31,6 +31,7 @@ public static partial class PipelinePresets
     public static Services.RegisteredRunKind RunKindOf(string pipelineName) =>
         string.Equals(pipelineName, SpecDialogName, StringComparison.OrdinalIgnoreCase)
         || string.Equals(pipelineName, AdminTurnName, StringComparison.OrdinalIgnoreCase) // 2026-11-17-f3a8a
+        || string.Equals(pipelineName, FrontDeskTurnName, StringComparison.OrdinalIgnoreCase) // 2026-12-06-d153d
             ? Services.RegisteredRunKind.DesignTurn
             : Pocs.PocPresets.Contains(pipelineName ?? string.Empty) ? Services.RegisteredRunKind.Poc : Services.RegisteredRunKind.Pipeline;
 }

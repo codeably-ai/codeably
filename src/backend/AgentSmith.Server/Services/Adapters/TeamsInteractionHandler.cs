@@ -1,6 +1,5 @@
 using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Server.Services.ChatRuns;
-using AgentSmith.Server.Services.Handlers;
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Services;
 using AgentSmith.Server.Services.SpecDialog;
@@ -16,14 +15,10 @@ namespace AgentSmith.Server.Services.Adapters;
 /// </summary>
 public sealed class TeamsInteractionHandler(
     ChatRunAnswerRouter answers,
-    ClarificationTaker clarifications,
-    SlackMessageDispatcher messageDispatcher,
     TeamsAdapter adapter,
     ILogger<TeamsInteractionHandler> logger,
     Contracts.IChatThreadWindow? window = null) // 2026-12-06-d153b: a submit on a linked thread's card, as the clicker
 {
-    private const string ClarificationPrefix = "clarification";
-
     public async Task HandleAsync(
         string conversationId,
         string userId,
@@ -50,32 +45,12 @@ public sealed class TeamsInteractionHandler(
             // Handle approval comment
             var comment = activityValue["comment"]?.GetValue<string>();
 
-            await RouteInteractionAsync(conversationId, userId, questionId, answer, comment, cancellationToken);
+            await HandleJobQuestionAsync(conversationId, userId, questionId, answer, comment, cancellationToken);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error handling Teams interaction for conversation {ConversationId}", conversationId);
         }
-    }
-
-    private Task RouteInteractionAsync(
-        string conversationId, string userId, string questionId,
-        string answer, string? comment, CancellationToken ct)
-    {
-        return questionId switch
-        {
-            ClarificationPrefix => HandleClarificationAsync(conversationId, userId, answer, ct),
-            _ => HandleJobQuestionAsync(conversationId, userId, questionId, answer, comment, ct)
-        };
-    }
-
-    private async Task HandleClarificationAsync(
-        string conversationId, string userId, string answer, CancellationToken ct)
-    {
-        var pending = await clarifications.TakeAsync(DispatcherDefaults.PlatformTeams, conversationId, answer, ct);
-        if (pending is not null)
-            await messageDispatcher.DispatchAsync(pending.SuggestedText, userId, conversationId, ct,
-                conversationId, DispatcherDefaults.PlatformTeams);
     }
 
     private async Task HandleJobQuestionAsync(

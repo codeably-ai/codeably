@@ -10,7 +10,6 @@ using AgentSmith.Infrastructure.Persistence.Services;
 using AgentSmith.Infrastructure.Persistence.Services.Translators;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Extensions;
-using AgentSmith.Server.Services.ChatLaunch;
 using AgentSmith.Server.Services.ChatRuns;
 using AgentSmith.Server.Services.Dialogue;
 using Microsoft.Data.Sqlite;
@@ -96,7 +95,6 @@ internal sealed class ChatRunHarness : IDisposable
         services.AddSingleton(new RunAnswerLink(new AgentSmithConfig()));
         services.AddChatRunBinding();
         services.AddSingleton<IDialogueQuestionReader>(LiveQuestions);
-        services.AddTransient<ChatLaunchAnnouncer>().AddTransient<ChatRunStart>();
         return services;
     }
 }

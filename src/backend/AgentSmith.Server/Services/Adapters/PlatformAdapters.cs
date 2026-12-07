@@ -32,14 +32,6 @@ public sealed class PlatformAdapters(
             await adapter.SendMessageAsync(channelId, text, cancellationToken);
     }
 
-    /// <summary>Asks the named platform's channel to confirm a guessed command, or says so.</summary>
-    public async Task SendClarificationAsync(
-        string platform, string channelId, string suggestion, CancellationToken cancellationToken)
-    {
-        if (Find(platform, suggestion) is { } adapter)
-            await adapter.SendClarificationAsync(channelId, suggestion, cancellationToken);
-    }
-
     private IPlatformAdapter? Find(string platform, string text)
     {
         if (_byPlatform.TryGetValue(platform, out var adapter)) return adapter;

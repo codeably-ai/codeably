@@ -64,10 +64,6 @@ public sealed class DashboardAdapter(
         string questionText, string answer, CancellationToken cancellationToken) =>
         NotCarriedHere(nameof(UpdateQuestionAnsweredAsync), channelId);
 
-    public Task SendClarificationAsync(string channelId, string suggestion,
-        CancellationToken cancellationToken) =>
-        NotCarriedHere(nameof(SendClarificationAsync), channelId);
-
     // The dialog id IS the thread id; the channel id carries it too, because a browser
     // has one conversation per page and no room above it.
     private static string Dialog(string channelId, string? threadId) =>

@@ -13,7 +13,7 @@ public sealed class ChatThreadLinkConfiguration : IEntityTypeConfiguration<ChatT
         ArgumentNullException.ThrowIfNull(builder);
         builder.ToTable("ChatThreadLinks");
         builder.HasKey(e => e.Id);
-        builder.Property(e => e.Platform).HasMaxLength(PendingClarificationConfiguration.PlatformLength);
+        builder.Property(e => e.Platform).HasMaxLength(FrontDeskThreadConfiguration.PlatformLength);
         builder.Property(e => e.ThreadId).HasMaxLength(PersistenceLimits.IndexedString);
         builder.Property(e => e.ChannelId).HasMaxLength(PersistenceLimits.IndexedString);
         builder.Property(e => e.DialogId).HasMaxLength(PersistenceLimits.IndexedString);

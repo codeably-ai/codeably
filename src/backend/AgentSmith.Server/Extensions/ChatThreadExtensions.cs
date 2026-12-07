@@ -8,6 +8,7 @@ namespace AgentSmith.Server.Extensions;
 /// <summary>
 /// 2026-12-06-d153b: chat threads as windows onto Work it out conversations, beside the chat identity they act as. The
 /// tool calls are the MCP host's where the dashboard API runs (AddMcpHost); without it the window says so.
+/// 2026-12-06-d153d: the front desk beside them, on the same person, opener and links.
 /// </summary>
 internal static class ChatThreadExtensions
 {
@@ -21,6 +22,6 @@ internal static class ChatThreadExtensions
         // Scoped: the person is offered the link through the scoped chat replies.
         services.AddScoped<ChatThreadPerson>().AddScoped<ChatConversationOpener>().AddScoped<ChatThreadInbound>()
             .AddScoped<IChatThreadWindow, ChatThreadWindow>();
-        return services;
+        return services.AddChatFrontDesk(); // 2026-12-06-d153d: a message outside a linked thread
     }
 }

@@ -1,7 +1,8 @@
 using AgentSmith.Contracts.Dialogue;
+using AgentSmith.Contracts.Models;
 using AgentSmith.Contracts.Services;
 using AgentSmith.Server.Models;
-using AgentSmith.Server.Services.ChatLaunch;
+using AgentSmith.Server.Services.Adapters;
 using AgentSmith.Server.Services.ChatRuns;
 using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
@@ -35,8 +36,6 @@ public sealed class ChatRunBindingTests : IDisposable
         text.Should().Contain("run-1").And.Contain("https://github.com/acme/app/pull/7");
         (await Store(_chat).FindOpenInThreadAsync("slack", "C1", SlackThread.ThreadId, default))
             .Should().BeNull("the thread is free once the outcome is posted");
-        await StartAsync(_chat, SlackThread, "run-2");
-        _chat.Slack.Posts.Last().Text.Should().Contain("Queued").And.Contain("run-2");
     }
 
     [Fact]
@@ -106,24 +105,11 @@ public sealed class ChatRunBindingTests : IDisposable
     }
 
     [Fact]
-    public async Task ChatThread_WithAnOpenRun_RefusesASecondRun()
-    {
-        await StartAsync(_chat, SlackThread, "run-1");
-        var launched = false;
-
-        await _chat.Get<ChatRunStart>().StartAsync(SlackThread, "code for ticket #9",
-            _ => { launched = true; return Task.FromResult(ChatLaunchResult.Started("run-2")); }, default);
-
-        launched.Should().BeFalse();
-        _chat.Slack.Posts.Last().Text.Should().Contain("run-1").And.Contain("has not reported back");
-    }
-
-    [Fact]
     public async Task ChatBoundRun_NoRecordLongAfterBinding_IsReportedGone()
     {
         await StartAsync(_chat, SlackThread, "run-1");
         await _chat.Get<ChatRunFollower>().FollowOnceAsync(CancellationToken.None);
-        _chat.Slack.Posts.Should().ContainSingle("a run with no record yet is still starting");
+        _chat.Slack.Posts.Should().BeEmpty("a run with no record yet is still starting");
 
         _chat.Clock.Now += ChatRunFollower.GoneAfter + TimeSpan.FromMinutes(1);
         await _chat.Get<ChatRunFollower>().FollowOnceAsync(CancellationToken.None);
@@ -146,20 +132,12 @@ public sealed class ChatRunBindingTests : IDisposable
             .Should().Be(1, "closing the binding is the claim to report it");
     }
 
-    [Fact]
-    public async Task ChatLaunch_Announcement_ReadsTheDashboardUrlLive()
-    {
-        _chat.Config.Dialogue.DashboardUrl = "https://agents.example";
-
-        await StartAsync(_chat, SlackThread, "run-1");
-
-        _chat.Slack.Posts.Single().Text.Should().Contain("https://agents.example/jobs/run-1",
-            "the URL set after startup is the one the reply names");
-    }
-
+    // 2026-12-06-d153d: the chat commands that bound a run to their thread are gone; the binding is written directly
+    // until 2026-12-06-d153e retires the follower with it.
     internal static Task StartAsync(ChatRunHarness chat, ChatThread thread, string runId) =>
-        chat.Get<ChatRunStart>().StartAsync(thread, "code for ticket #42",
-            _ => Task.FromResult(ChatLaunchResult.Started(runId)), CancellationToken.None);
+        Store(chat).BindAsync(new ChatRunBindingFact(runId, thread.Platform, thread.ChannelId, thread.ThreadId,
+            thread.RequestedBy, chat.Get<ChatThreadAdapters>().ReplyEndpointFor(thread.Platform, thread.ChannelId), chat.Clock.Now),
+            CancellationToken.None);
 
     private static IChatRunBindingStore Store(ChatRunHarness chat) => chat.Get<IChatRunBindingStore>();
 

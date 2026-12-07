@@ -32,10 +32,7 @@
         {
           "scopes": ["personal", "team", "groupChat"],
           "commands": [
-            { "title": "help", "description": "Show available commands" },
-            { "title": "fix", "description": "Fix a ticket — e.g. fix #42 in my-project" },
-            { "title": "list tickets", "description": "List open tickets in a project" },
-            { "title": "scan", "description": "Run a security scan on a project" }
+            { "title": "/spec", "description": "Open a Work it out conversation in this thread — e.g. /spec my-project #42" }
           ]
         }
       ]

@@ -41,6 +41,13 @@ internal static class SlackEventEndpointHandler
             return Results.Ok();
         }
 
+        if (SlackPayloadExtractor.IsMentionCopy(json))
+        {
+            await EmitChatAsync(ctx, channel: json["event"]?["channel"]?.GetValue<string>() ?? "?", messageType: "message",
+                actioned: false, skipReason: "mention-copy"); // 2026-12-06-d153d: its app_mention is taken instead
+            return Results.Ok();
+        }
+
         var (text, userId, channelId, threadId) = SlackPayloadExtractor.ExtractEventFields(json);
         var innerType = json["event"]?["type"]?.GetValue<string>() ?? "event_callback";
         if (string.IsNullOrWhiteSpace(text))
@@ -69,7 +76,7 @@ internal static class SlackEventEndpointHandler
                     .GetRequiredService<SlackMessageDispatcher>()
                     .DispatchAsync(text, userId, channelId ?? "?", CancellationToken.None,
                         threadId, DispatcherDefaults.PlatformSlack,
-                        isDirectMessage: SlackPayloadExtractor.IsDirectMessage(json)); // 2026-12-06-d153a: a DM may carry the link
+                        kind: SlackPayloadExtractor.KindOf(json)); // 2026-12-06-d153d: a DM or a mention reaches the front desk
             }
             catch (Exception ex)
             {

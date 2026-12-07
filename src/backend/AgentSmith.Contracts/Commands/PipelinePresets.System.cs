@@ -32,6 +32,7 @@ public static partial class PipelinePresets
         [ProjectSecretsName] = PipelineOrigin.Work, // 2026-11-30-9f35a
         [PocTargetInstallName] = PipelineOrigin.Work,
         [ThemeReadName] = PipelineOrigin.Work, // 2026-12-03-2ab4d
+        [FrontDeskTurnName] = PipelineOrigin.Work, // 2026-12-06-d153d: a person's chat message, like an admin turn
 
         [SeriesRunName] = PipelineOrigin.System, [SeriesVerifyName] = PipelineOrigin.System,
         [RefreshBaseName] = PipelineOrigin.System, [BranchCleanupName] = PipelineOrigin.System,

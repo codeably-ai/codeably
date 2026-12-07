@@ -520,6 +520,10 @@ function DialogueForm({ value, onChange }: { value: DialogueSetting; onChange: (
       <NumberField label={t("config.dialogue.chatLink.label")} value={value.chatLinkMinutes ?? 30}
         onChange={(v) => set({ chatLinkMinutes: keep(v, value.chatLinkMinutes ?? 30) })} testId="setting-dialogue-chatlink"
         help={t("config.dialogue.chatLink.help")} />
+      {/* 2026-12-06-d153d: how much of a thread's earlier exchange the chat front desk reads. */}
+      <NumberField label={t("config.dialogue.frontDeskHistory.label")} value={value.frontDeskHistoryChars ?? 8000}
+        onChange={(v) => set({ frontDeskHistoryChars: keep(v, value.frontDeskHistoryChars ?? 8000) })}
+        testId="setting-dialogue-frontdeskhistory" help={t("config.dialogue.frontDeskHistory.help")} />
     </>
   );
 }

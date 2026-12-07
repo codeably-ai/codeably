@@ -2,7 +2,6 @@ using AgentSmith.Contracts.Services;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Services.Adapters;
-using AgentSmith.Server.Services.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AgentSmith.Server.Extensions;

@@ -57,6 +57,20 @@ describe("Dialogue settings — chat link", () => {
   });
 });
 
+// 2026-12-06-d153d: how much of a thread the chat front desk remembers, with its value, reason and key.
+describe("Dialogue settings — front desk memory", () => {
+  it("reads an absent value as 8000 and stores the characters", () => {
+    const onChange = vi.fn();
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={onChange} capabilities={null} />);
+
+    const field = screen.getByTestId("setting-dialogue-frontdeskhistory") as HTMLInputElement;
+    expect(field.value).toBe("8000");
+    fireEvent.change(field, { target: { value: "2000" } });
+    expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ frontDeskHistoryChars: 2000 });
+    expect(screen.getByText(/8000 by default\..*Key: dialogue\.front_desk_history_chars/)).toBeTruthy();
+  });
+});
+
 // 2026-12-03-2ab4d: the admin agent is a pick from the configured agents.
 describe("Dialogue settings — admin agent", () => {
   it("offers the catalog's agents and stores the chosen name", () => {

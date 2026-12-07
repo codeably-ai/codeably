@@ -43,7 +43,7 @@ public sealed class ChatLinkOfferTests : IDisposable
 
         _rig.Sent.Should().HaveCount(2, "once per working code, and again after it expired");
         _rig.Sent[0].Text.Should().StartWith("Link this Slack account").And.Contain("https://codeably.example/link-chat#link=")
-            .And.Contain("30 minutes (dialogue.chat_link_minutes)");
+            .And.Contain("The link works for 30 minutes.").And.NotContain("dialogue.");
     }
 
     [Fact]

@@ -189,7 +189,9 @@ the bot a direct message and is not linked yet gets a link to `/link-chat` on th
 shows a six-digit code, which they type in the same direct message to finish (`dialogue.chat_link_attempts`, 3, wrong
 codes void it). The link is a personal access token in their name, scope `act`, labelled Slack, shown on Your
 identity; revoking it ends the link. The link is never posted in a channel. It needs
-a token authority, a master key, a database and `dialogue.dashboard_url`; without them no link is offered.
+a token authority, a master key, a database and `dialogue.dashboard_url`; without them no link is offered and the person
+is told what is missing: without the dashboard address, that an administrator enters it in Settings > Workflow >
+Dialogue > Dashboard address.
 
 ---
 

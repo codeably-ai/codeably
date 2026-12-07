@@ -29,7 +29,7 @@ The front desk needs:
 
 - a linked chat account: a direct message from an unlinked account carries the link (see [Slack setup](../setup/slack.md#direct-messages-and-linking-your-account)), a mention from one gets a one-line pointer to it;
 - the dashboard API, which serves the MCP tools it reads with;
-- `dialogue.admin_agent`. Without it the desk answers with one line naming the key and starts no run.
+- `dialogue.admin_agent`. Without it the desk answers with one line naming its Settings field, Settings > Workflow > Dialogue > Admin assistant and chat front desk agent, and starts no run.
 
 ## Supported platforms
 

@@ -166,7 +166,9 @@ answers with a link to `/link-chat` on the dashboard. It works once, for `dialog
 check that the page names your Teams name, and confirm; then type the six-digit code the page shows in the same
 one-to-one chat to finish. The link is a personal access token in your name, scope `act`,
 labelled Teams, shown on Your identity; revoking it ends the link. The link is only offered in a one-to-one chat, never in
-a channel, and needs a token authority, a master key, a database and `dialogue.dashboard_url`.
+a channel, and needs a token authority, a master key, a database and `dialogue.dashboard_url`. Without them the person is
+told what is missing: without the dashboard address, that an administrator enters it in Settings > Workflow > Dialogue >
+Dashboard address.
 
 ### Add to a Channel
 
@@ -195,7 +197,8 @@ question. A Teams chat with the bot (the `personal` scope) is a direct message; 
 
 Expected: a Work it out conversation opens as you, with what you wrote as its first message, and the conversation shows
 it: its replies arrive there and your next messages go to it. Runs are started inside that conversation or on the
-dashboard. The front desk runs on the agent `dialogue.admin_agent` names; without one it says so and names the key.
+dashboard. The front desk runs on the agent `dialogue.admin_agent` names; without one it says so and names the Settings field where
+an administrator picks it (Settings > Workflow > Dialogue > Admin assistant and chat front desk agent).
 
 ```
 @codeably /spec my-project

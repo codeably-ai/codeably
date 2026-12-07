@@ -80,6 +80,20 @@ public sealed class ChatRunInteractionTests : IDisposable
     }
 
     [Fact]
+    public async Task ChatRunQuestionClicks_UnlinkedClickWithoutDashboardAddress_IsToldWhereToSetIt()
+    {
+        await ParkAsync("run-1", "q-5");
+        _rig.DashboardUrl = null;
+
+        await Clicks().ClickAsync(new ChatThreadClick("slack", "C1", "1700.01", "U7",
+            new ChatRunQuestionKey("run-1", "q-5").Value, "yes"), null, default);
+
+        _rig.Tools.Calls.Should().BeEmpty("an unlinked account answers nothing");
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should()
+            .Contain("Settings > Workflow > Dialogue > Dashboard address");
+    }
+
+    [Fact]
     public async Task SlackButton_OnARunQuestion_AnswersAndClearsTheButtons()
     {
         await ParkAsync("run-1", "q-5");

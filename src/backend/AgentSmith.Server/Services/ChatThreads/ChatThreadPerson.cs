@@ -8,7 +8,8 @@ namespace AgentSmith.Server.Services.ChatThreads;
 
 /// <summary>
 /// 2026-12-06-d153b: who acts in a thread — the person the chat account is linked to (d153a). An account that is not
-/// linked gets d153a's channel line once; in a direct message the link itself was already offered.
+/// linked gets d153a's channel line once; in a direct message the link itself was already offered. 2026-12-07-a771b:
+/// without a dashboard address no link can be offered, so every message from an unlinked account is told so.
 /// </summary>
 internal sealed class ChatThreadPerson(
     IChatPrincipals principals, IChatLinkOffer offer, ChatLinkAvailability availability, ChatThreadAdapters threads,
@@ -24,6 +25,11 @@ internal sealed class ChatThreadPerson(
         }
         if (await principals.OfAsync(account.Platform, account.ChatUserId, ct) is { State: ChatLinkState.Linked, Principal: { } person })
             return person;
+        if (availability.LinkBase() is null)
+        {
+            await threads.PostAsync(thread, replies.NoLinkPage(), ct);
+            return null;
+        }
         if (!offered && await offer.ForChannelAsync(account, ct) is { } line) await threads.PostAsync(thread, line, ct);
         return null;
     }

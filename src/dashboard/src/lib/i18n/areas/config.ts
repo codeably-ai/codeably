@@ -1533,8 +1533,8 @@ export const configMessages = {
   },
   "config.dialogue.dashboardUrl.label": { en: "Dashboard address", de: "Dashboard-Adresse" },
   "config.dialogue.dashboardUrl.help": {
-    en: "a ticket comment that asks a question links to the run here",
-    de: "ein Ticket-Kommentar, der eine Frage stellt, verlinkt hierher auf den Run",
+    en: "a ticket comment that asks a question links to the run here; linking a Slack or Teams account to a dashboard sign-in needs it too",
+    de: "ein Ticket-Kommentar, der eine Frage stellt, verlinkt hierher auf den Run; ein Slack- oder Teams-Konto mit einer Dashboard-Anmeldung zu verknüpfen braucht sie auch",
   },
   "config.dialogue.adminAgent.label": { en: "Admin assistant and chat front desk agent", de: "Agent des Admin-Assistenten und des Chat-Empfangs" },
   "config.dialogue.adminAgent.none": { en: "— none —", de: "— keiner —" },

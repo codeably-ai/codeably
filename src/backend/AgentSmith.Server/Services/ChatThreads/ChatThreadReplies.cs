@@ -23,7 +23,13 @@ internal sealed class ChatThreadReplies
         "Work it out from chat needs the dashboard API (its MCP and spec-dialog routes), which this installation does not run.";
 
     public string CannotLink() =>
-        "Work it out from chat acts as your dashboard sign-in, and this installation cannot link a chat account to one.";
+        "Work it out from chat acts as your dashboard sign-in, and this installation cannot link a chat account to one. "
+        + "Linking needs dashboard sign-in, a master key and a database on this installation; an administrator sets them up.";
+
+    /// <summary>2026-12-07-a771b: an unlinked person on an installation with no dashboard address, where a link would live.</summary>
+    public string NoLinkPage() =>
+        "I can't connect your chat account to a dashboard sign-in yet: this installation has no dashboard address. "
+        + "An administrator enters it in Settings > Workflow > Dialogue > Dashboard address; then send me another message.";
 
     public string Refused(string detail) => $"codeably refused that: {detail}";
 

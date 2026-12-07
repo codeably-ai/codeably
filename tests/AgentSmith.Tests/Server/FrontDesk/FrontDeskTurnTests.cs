@@ -40,13 +40,14 @@ public sealed class FrontDeskTurnTests : IDisposable
     }
 
     [Fact]
-    public async Task FrontDeskTurn_AdminAgentUnset_NamesTheKey()
+    public async Task FrontDeskTurn_AdminAgentUnset_NamesTheSettingsField()
     {
         _rig.Config.Dialogue.AdminAgent = null;
 
         await TakeAsync("what's open?");
 
-        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Contain("dialogue.admin_agent");
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should()
+            .Contain("Settings > Workflow > Dialogue > Admin assistant and chat front desk agent").And.NotContain("dialogue.");
         _turns.Exchanges.Should().BeEmpty();
     }
 

@@ -4,8 +4,8 @@ namespace AgentSmith.Server.Services.FrontDesk;
 internal sealed class FrontDeskReplies
 {
     public string NoAgent() =>
-        "The chat front desk runs on the agent dialogue.admin_agent names, and this installation names none it knows. "
-        + "An administrator picks one in Settings > Workflow > Dialogue.";
+        "The chat front desk has no agent to run on yet. An administrator picks one in "
+        + "Settings > Workflow > Dialogue > Admin assistant and chat front desk agent.";
 
     public string Failed(string detail) => $"The front desk could not answer this time: {detail}";
 }

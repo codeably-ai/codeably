@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-023dc
+
+decisions:
+  - category: Architecture
+    chose: "The admission query reads the close mark: ListOutstandingAsync leaves out a record whose tracker and ticket key carry a ClosedTicket row (NOT EXISTS in the same query), so the ids, the omitted count and the 50-id cap all exclude it"
+    over: "Marking the approval record satisfied (or deleting it) when a person closes the ticket; filtering the ids in ApprovedTicketAdmission after the read"
+    reason: "decider: claude. One mechanism, the close mark, which Reopen already deletes: a write on close would need a second write on Reopen and a data repair for the tickets closed before this spec (startup changes nothing), and a satisfied record would also say 'a run finished it', which is false. Filtering after the take bounds the wrong set and would still spend the cap on closed tickets."
+  - category: Architecture
+    chose: "Mark existence decides, not ClosedAt against ApprovedAt"
+    over: "Admitting a record approved after the close"
+    reason: "decider: claude. SQLite cannot compare DateTimeOffset in SQL, and a client-side comparison would have to load every unsatisfied record to bound the list. Codeably's own contract is that a closed ticket takes no new work until Reopen (an act on it files a follow-up instead, ClosedTicketActFollowUp), so a re-approval of a closed ticket waits for Reopen like every other act."
+  - category: Scope
+    chose: "Landed tickets (LandedTicket, merged or marked done by hand) keep being admitted while their record is unsatisfied"
+    over: "Excluding landed tickets too"
+    reason: "decider: claude. A landing is never deleted, and an amendment approved after a landing is new work the record must admit (Save makes it outstanding again on purpose); the parking statuses already exclude a ticket in its done status."
+  - category: Scope
+    chose: "No routing by ApprovedSeries.Project and no change to the per-cycle ZeroMatch skip"
+    over: "Routing an admitted ticket that carries no project tag by its record's project; deduplicating the skip event"
+    reason: "decider: claude. Routing the admitted closed tickets would start runs for work the operator closed. The skip repeats every cycle for any admitted but unroutable ticket; with closed tickets gone the remaining case is an open approved ticket that no project routes, which is a configuration fact the operator should keep seeing."

@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-023dc
+goal: "A ticket a person closed in codeably is no longer admitted to the poll by its approval record; a Reopen admits it again, with no data repair."
+
+applies_to: "default (ApprovedSeriesRepository.ListOutstandingAsync, ISpecApprovalStore)"
+
+requires: [2026-09-25-c1f7, 2026-10-28-99ba]
+
+upgrade_impact: >
+  None: no migration, permission, config key or changed default. Tickets already closed drop out of the poll's
+  approved-ticket clause on the first poll after the upgrade, because the rule is read, not written.
+
+facts:
+  - claim: "The poll merges the pending-tag query with a discovery query, and the discovery query ORs the approved ticket ids beside the label guard, bounded only by the parking statuses."
+    evidence: "src/backend/AgentSmith.Application/Services/Polling/TrackerPoller.cs:62-79; src/backend/AgentSmith.Application/Services/Polling/TrackerDiscoveryQueryBuilder.cs:64"
+  - claim: "The approved ids are every ApprovedSeries row of the tracker with SatisfiedAt null and a ticket id, oldest row first, capped at 50."
+    evidence: "src/backend/AgentSmith.Application/Services/Polling/ApprovedTicketAdmission.cs:30-47; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/ApprovedSeriesRepository.cs:51-61"
+  - claim: "Only a successful finalize sets SatisfiedAt; a Retry clears it again."
+    evidence: "src/backend/AgentSmith.Application/Services/Lifecycle/TicketLifecycle.cs:56-60, src/backend/AgentSmith.Application/Services/Lifecycle/TicketLifecycle.cs:86-95; src/backend/AgentSmith.Server/Services/Lifecycle/TicketReopener.cs:31"
+  - claim: "A person's close in codeably is a ClosedTicket row keyed by tracker connection and ticket key; Reopen deletes it, and is the only thing that does."
+    evidence: "src/backend/AgentSmith.Contracts/Services/ITicketClosedMarkStore.cs:5-20; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/ClosedTicketRepository.cs:25-30; src/backend/AgentSmith.Application/Services/Handlers/ReopenTicketHandler.cs:26"
+  - claim: "The close mark and the approval record use the same ticket key, TicketKey.For(tracker type, ticket id)."
+    evidence: "src/backend/AgentSmith.Server/Services/Rework/TicketLandingRecorder.cs:66-67; src/backend/AgentSmith.Server/Services/Tickets/Closing/TicketCloseAct.cs:40; src/backend/AgentSmith.Application/Services/Lifecycle/TicketLifecycle.cs:93-95"
+  - claim: "An act on a closed ticket files a follow-up ticket instead of reopening it, so closed means no new work until Reopen."
+    evidence: "src/backend/AgentSmith.Server/Services/Rework/ClosedTicketActFollowUp.cs:16-23"
+  - claim: "A discovered ticket that no project matches is logged at debug and published as a ZeroMatch skip on every poll cycle; nothing remembers it was skipped before."
+    evidence: "src/backend/AgentSmith.Application/Services/Polling/TrackerPoller.cs:115-130"
+  - claim: "Every poll of the operator's AzDO tracker skips 3 tickets with ZeroMatch labels=[spec:approved]; ticket 19636 is closed by hand in codeably (2026-11-18, tracker item still open), 19583 likewise (2026-11-09)."
+    evidence: "observed: 2026-12-07, the operator's poll trail and the ticket list's closed bucket"
+
+scope:
+  in: >
+    ApprovedSeriesRepository.ListOutstandingAsync leaves out a record whose ticket carries a close mark on the same
+    tracker connection, in the database query (NOT EXISTS), so both the listed ids and the omitted count exclude it
+    and the 50-id cap is no longer spent on closed tickets. A Reopen deletes the mark and the record is outstanding
+    again on the next poll. The ISpecApprovalStore contract names the rule.
+  out: >
+    Routing an admitted ticket by ApprovedSeries.Project (that would START runs for work the operator closed).
+    Retiring the approval record on close (a write the read already makes unnecessary, and one a Reopen would have to
+    undo). Landed tickets (a landing is never deleted, and an amendment approved after a landing is new work the
+    record has to admit). The in-memory approval store (close marks exist only in the relational store). Deduplicating
+    the per-cycle ZeroMatch skip of an admitted but unroutable ticket.
+
+steps:
+  - id: query
+    action: "ListOutstandingAsync: NOT EXISTS a ClosedTicket with the record's tracker and ticket key; doc on the repository and the store contract."
+  - id: tests
+    action: "ApprovedSpecSetOutstandingTests: closed ticket not listed and not counted as omitted; an open one still listed; reopen lists it again; a mark on another tracker does not hide it."
+
+tests:
+  - "ApprovedSpecSetOutstandingTests.ListOutstanding_ATicketClosedByHand_IsNotNamed"
+  - "ApprovedSpecSetOutstandingTests.ListOutstanding_AClosedTicket_IsNotCountedAsOmitted"
+  - "ApprovedSpecSetOutstandingTests.ListOutstanding_AReopenedTicket_IsNamedAgain"
+  - "ApprovedSpecSetOutstandingTests.ListOutstanding_ACloseMarkOnAnotherTracker_DoesNotHideTheRecord"
+
+definition_of_done:
+  - "A ticket with a close mark is absent from the approved ids and the omitted count; an open approved ticket is still named."
+  - "A reopened ticket is named again."
+  - "Affected test classes green; spec gate green."

@@ -32,7 +32,7 @@
         {
           "scopes": ["personal", "team", "groupChat"],
           "commands": [
-            { "title": "/spec", "description": "Open a Work it out conversation in this thread — e.g. /spec my-project #42" }
+            { "title": "/spec", "description": "Open a Work it out conversation: /spec <project> [ticket] [what you want], e.g. /spec my-project #42 the login fails" }
           ]
         }
       ]

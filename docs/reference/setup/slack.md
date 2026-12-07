@@ -233,8 +233,9 @@ conversation is not answered.
 | `@codeably what is run 7f3a doing?` | It reads that run and answers |
 | `@codeably let's plan the export in my-project` | It opens a Work it out conversation in this thread |
 | `@codeably /spec my-project #12` | Links this thread to a new conversation on ticket 12; your next message opens it |
+| `@codeably /spec my-project #12 the login fails` | Opens a conversation on ticket 12 at once, with "the login fails" as its first message |
 
-`/spec` opens a [spec dialogue](../../how-it-works/spec-dialogue.md) in the thread of the message that asked for it, and every later message in that thread continues it. Send it with the mention: a message that starts with `/` is taken by Slack as a slash command. Approving a proposal from Slack files the ticket but never moves it into a trigger status, so the run starts only when the status the ticket is created in already triggers. Otherwise move it into a trigger status in the tracker.
+`/spec <project> [ticket] [what you want]`: a number, `#number` or a key such as `ABC-12` right after the project is read as the ticket; every other word after the project, newlines included, is the conversation's first message. `/spec` opens a [spec dialogue](../../how-it-works/spec-dialogue.md) in the thread of the message that asked for it, and every later message in that thread continues it. Send it with the mention: a message that starts with `/` is taken by Slack as a slash command. Approving a proposal from Slack files the ticket but never moves it into a trigger status, so the run starts only when the status the ticket is created in already triggers. Otherwise move it into a trigger status in the tracker.
 
 ---
 

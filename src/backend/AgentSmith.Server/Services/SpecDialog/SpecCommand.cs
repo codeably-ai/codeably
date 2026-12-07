@@ -17,7 +17,9 @@ public abstract record SpecCommand;
 /// conversation that existed before this and every one started from the page's own composer.</param>
 /// <param name="Origin">2026-12-07-0861: who opens it — a person, or a series writing in a person's name.</param>
 /// <param name="TicketId">2026-12-06-d153b: the ticket a chat thread names after the project, as typed.</param>
+/// <param name="Text">2026-12-07-a771d: what the person wrote after the project and ticket — the conversation's first
+/// message; null when nothing follows.</param>
 public sealed record SpecOpenCommand(
     string? Project, TicketBinding? Ticket = null,
     string Origin = AgentSmith.Infrastructure.Persistence.Entities.SpecDialogOrigin.Person,
-    string? TicketId = null) : SpecCommand;
+    string? TicketId = null, string? Text = null) : SpecCommand;

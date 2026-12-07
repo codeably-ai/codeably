@@ -119,6 +119,8 @@ The keys `pocs.targets[].argo.namespace`, `destination_server`, `repo_url`, `ins
 
 **Chat replies in plain words.** Slack and Teams replies name the Settings field an administrator acts in, never a configuration key (2026-12-07-a771b): the link offer, the code answers and the front desk's no-agent line. A message from an account not linked to a dashboard sign-in, on an installation with no dashboard address, now gets one line saying an administrator enters it in Settings > Workflow > Dialogue > Dashboard address, instead of no answer. No migration, permission or configuration key.
 
+**`/spec` reads a ticket by its shape.** In Slack and Teams, `/spec <project> [ticket] [what you want]` takes the word after the project as the ticket only when it is a number, `#number` or a key such as `ABC-12` (2026-12-07-a771d); any other words become the conversation's first message, which opens it at once, where before they were dropped. `/spec my-project #12` now binds ticket 12: a leading `#` is dropped wherever a conversation is opened on a ticket, the dashboard and MCP included. No migration, permission or configuration key.
+
 ## 0.236.1
 
 - **Migrations:** none.

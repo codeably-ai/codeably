@@ -12,6 +12,7 @@ namespace AgentSmith.Server.Services.ChatThreads;
 /// dashboard. No spec-dialog session is opened on the chat platform any more.
 /// 2026-12-06-d153d: the front desk's open_conversation links the same way and opens the conversation at once with the
 /// person's own words. This is the one place a thread link is written.
+/// 2026-12-07-a771d: a /spec that carries text after the project and ticket opens at once with that text, the same way.
 /// </summary>
 internal sealed class ChatConversationOpener(
     ChatConversationCalls calls, ChatThreadPerson persons, ChatThreadLinks links, SpecDialogScopeResolver scopes,
@@ -27,6 +28,11 @@ internal sealed class ChatConversationOpener(
             return;
         }
         if (await persons.ResolveAsync(thread, message.Account, message.IsDirectMessage, ct) is not { } person) return;
+        if (command is { Project: { } project, Text: { } text })
+        {
+            await threads.PostAsync(thread, await OpenNowAsync(thread, person, project, command.TicketId, text, ct), ct);
+            return;
+        }
         var (link, refusal) = await LinkAsync(thread, person, command.Project, command.TicketId, ct);
         await threads.PostAsync(thread, link is null ? refusal! : replies.NextMessageOpens(link.Project), ct);
     }

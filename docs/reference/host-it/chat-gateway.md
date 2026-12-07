@@ -18,7 +18,7 @@ The server doubles as a gateway between chat platforms and codeably. A person me
 
 1. **A person writes** in Slack or Teams: a mention of the bot in a channel, or a direct message.
 2. **The platform adapter** receives it (Slack Events API at `/slack/events`, Teams at `/api/teams/messages`) and checks the platform's signature. Slack delivers a mention twice, as `app_mention` and as a message; the copy is dropped, so a mention is answered once.
-3. **A thread that shows a conversation** takes the message: it goes to that Work it out conversation as the linked person. `/spec <project> [ticket]` links a thread this way.
+3. **A thread that shows a conversation** takes the message: it goes to that Work it out conversation as the linked person. `/spec <project> [ticket] [what you want]` links a thread this way: a number, `#number` or a key such as `ABC-12` right after the project is read as the ticket, and any other words open the conversation at once as its first message.
 4. **Anywhere else, the front desk** takes a mention or a direct message. A plain channel message that does neither is not answered.
 5. **The front desk turn** is a `front-desk-turn` run on the installation, on the agent `dialogue.admin_agent` names, with its own run id, transcript and cost. Its tools are the operator MCP tools labelled Read whose every route is a GET, called as the linked person, so it sees what that person's dashboard sign-in may see. Each result is masked against configured credentials and cut at `dialogue.admin_result_max_chars`. Its one act is `open_conversation`, which opens a Work it out conversation as the person with their own words as the first message and links the thread to it.
 6. **The reply is posted to the thread.** The thread's earlier exchange with the desk, up to `dialogue.front_desk_history_chars` characters, is part of the next turn's prompt, so an answer to the desk's question reaches it with the question. One turn runs per thread at a time, across replicas; a message written during a turn waits for it.
@@ -73,6 +73,7 @@ Nothing extra to deploy: the server from [docker-compose](../../host-it/docker-c
 | `@codeably what is run 7f3a doing?` | It reads that run and answers |
 | `@codeably let's talk about #12 in my-api` | It opens a Work it out conversation on ticket 12 in this thread |
 | `@codeably /spec my-api #12` | Links the thread to a new conversation; the next message there opens it |
+| `@codeably /spec my-api #12 the login fails` | Opens the conversation on ticket 12 at once, with the rest as its first message |
 
 When Slack does not get an answer in time, it delivers the same event again. codeably starts one reply, on whichever replica takes the event first, and reports the repeat as `retry-duplicate`. While Redis is unreachable, a repeat is let through and may be answered twice.
 

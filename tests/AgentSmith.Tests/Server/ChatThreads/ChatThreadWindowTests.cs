@@ -33,6 +33,37 @@ public sealed class ChatThreadWindowTests : IDisposable
             .And.Contain(new KeyValuePair<string, string?>("source", "slack:T1"));
     }
 
+    /// <summary>2026-12-07-a771d: words after the project and ticket are the first message, and open the conversation now.</summary>
+    [Fact]
+    public async Task ChatThreadWindow_SpecWithText_OpensTheConversationWithIt()
+    {
+        var person = _rig.Link("U1", "ada");
+
+        await MessageAsync("U1", "/spec shop #12 the login fails");
+
+        var call = _rig.Tools.Calls.Should().ContainSingle().Subject;
+        call.Tool.Should().Be("work_it_out");
+        call.Person.Should().BeSameAs(person);
+        call.Arguments.Should().Contain(new KeyValuePair<string, string?>("action", "open"))
+            .And.Contain(new KeyValuePair<string, string?>("text", "the login fails"))
+            .And.Contain(new KeyValuePair<string, string?>("ticket_id", "#12"))
+            .And.Contain(new KeyValuePair<string, string?>("project", "shop"));
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Contain("is open");
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task ChatThreadWindow_SpecWithUnknownProjectAndText_SaysTheProjectIsUnknown()
+    {
+        _rig.Link("U1", "ada");
+
+        await MessageAsync("U1", "/spec new backend");
+
+        _rig.Tools.Calls.Should().BeEmpty("no word is read as a ticket and nothing opens");
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Contain("new");
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().BeNull();
+    }
+
     [Fact]
     public async Task SpecCommand_UnlinkedUser_GetsTheLinkLineAndNoLink()
     {

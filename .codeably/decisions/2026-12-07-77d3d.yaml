@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-77d3d
+
+decisions:
+  - category: Architecture
+    chose: "ask_human gains an optional questions list answered together; choices travel through bus, pump, pending store and hub to Work it out"
+    over: "A second question tool; sequential single questions"
+    reason: "decider: operator for the goal (2026-12-07: 'die LLM sollte die Fragen als Liste von Optionen stellen, genau wie du das machst, aber hübsch gerendert'); claude for the shape. Review found choices never reached Work it out (the pump kept only the text), so this is its own spec ahead of the chat."
+  - category: Implementation
+    chose: "Batch size bound dialog.question_batch_max, default 4"
+    over: "No bound"
+    reason: "decider: claude. One card stays readable; the approved mock shows four. In config per the limits rule."

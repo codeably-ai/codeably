@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-77d3f
+goal: "Chat a PoC: a conversation bound to a PoC where codeably asks its questions as option lists, writes the app in a held sandbox and pushes each change to the branch and the preview."
+
+applies_to: "default (Application Pocs/Chat + ShapePocToolHost + PocBuild steps, Contracts PipelinePresets.PocBuild, Server Pocs/Chat routes + turn runner + HeldConversations, Persistence SpecDialogSession.PocId + PocStates.Drafting, three migrations) + agent-smith-skills (poc-builder-master)"
+
+requires: [2026-12-07-77d3a, 2026-12-07-77d3b, 2026-12-07-77d3c, 2026-12-07-77d3d, 2026-12-07-77d3e, 2026-12-01-9351a]
+
+upgrade_impact: "Nullable column SpecDialogSessions.PocId (three providers); routes POST /api/pocs/chat, POST /api/pocs/{pocId}/chat (pocs.write); preset poc-build; skills release with poc-builder-master, pinned."
+
+facts:
+  - claim: "A design turn runs spec-dialog in process; RunKindOf and 14 non-test files branch on SpecDialogName."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogTurnRunner.cs:45; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.SpecDialog.cs:19-35"
+  - claim: "A design turn's work clone is disposed at the end of every turn."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/DesignTurnResources.cs:18-22; src/backend/AgentSmith.Application/Services/Tools/DesignWorkToolHost.cs:24-30"
+  - claim: "A conversation's sandbox can be held between turns (sandbox.hold_seconds, default 180)."
+    evidence: "src/backend/AgentSmith.Server/Services/Sandbox/HeldConversations.cs; src/backend/AgentSmith.Contracts/Models/Configuration/SandboxGlobalConfig.cs:66-70"
+  - claim: "A credentialed git step in a sandbox carries the token in its environment."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/GitStepCredentials.cs:12-13"
+  - claim: "PoC folder writes go through a fresh sparse clone and a plain push on the PoC branch."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Commit/PocFolderWrite.cs:18; src/backend/AgentSmith.Application/Services/Pocs/Commit/PocFolderPush.cs:18,55"
+  - claim: "Every state but refused is live: counted by the per-person limit and holding its name; a new PoC is checked for title, address and limit."
+    evidence: "src/backend/AgentSmith.Contracts/Pocs/PocStates.cs:7,27; src/backend/AgentSmith.Server/Services/Pocs/Import/PocImportChoice.cs:44-58"
+  - claim: "The lifetime plan skips a PoC with no revision."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Lifetime/PocLifetimePlan.cs:22"
+
+scope:
+  in: >
+    CONVERSATION: SpecDialogSession.PocId. POST /api/pocs/chat {message?} provisions the poc- project and opens a
+    conversation (no PoC yet); POST /api/pocs/{pocId}/chat opens or returns the PoC's one conversation (owner, co-makers,
+    pocs.admin). Its turns run preset poc-build = LoadCatalog, PocBuildCheckout, AgenticMaster(poc-builder-master),
+    PocBuildPublishChanges, CollectSpecDialogReply. RunKindOf classes poc-build as DesignTurn (not held to the PoC wall
+    time or the PoC run gate); every SpecDialogName branch is checked and named in the decisions.
+    SANDBOX: image poc-template-dev:<version> (dependencies installed); held across turns by HeldConversations for
+    pocs.preview.idle_seconds when the conversation has a PoC. PocBuildCheckout writes the PoC folder at the branch head
+    into /work/poc when the held sandbox has none (files only, no .git, no credential in the sandbox), remembers the
+    snapshot, touches and wakes the preview (77d3e) when asleep.
+    QUESTIONS (77d3d batch): the skill asks, on a new PoC, name, data (database | browser only), sign-in (company sign-in |
+    none — offered only when the target has a sign-in proxy), look (installation design.md | plain), plus what the
+    description leaves open, in one batch; nothing for a small change.
+    shape_poc {title, address, data, sign_in, look}: before the PoC exists — the NewAsync checks (title, address free,
+    per-person limit), PoC row in state drafting (live: holds its name and counts; lifetime starts now, so the lifetime
+    plan expires an abandoned draft), DatabaseKind, branch seeded from the template (77d3a, DESIGN.md per look) through
+    PocFolderWrite, then a preview wake. Afterwards it may change data and sign-in only.
+    PocBuildPublishChanges (also the mid-turn tool show_changes): diff /work/poc against the snapshot; when changed, write
+    the folder through PocFolderWrite in its own fresh git sandbox (the existing writer; the model's sandbox never sees a
+    token), then PocPreviewSync with the changed paths, Touch. A failure is said in the reply, never fails the turn.
+    ZIP PoC (no TEMPLATE_VERSION in its folder): chat and push work; no preview (see decisions).
+    SKILL poc-builder-master (agent-smith-skills): what it can do and what the template gives (store module, sign-in
+    headers, DESIGN.md tokens, npm install on package.json change); short answers; Publish is the person's button.
+  out: "Workspace UI (77d3g); filing tickets from a PoC conversation."
+
+steps:
+  - id: entity
+    action: "SpecDialogSession.PocId, PocStates.Drafting, lifetime from creation + migrations."
+  - id: routes
+    action: "Pocs/Chat routes; the turn runner picks poc-build for a session with PocId; RunKindOf and the SpecDialogName branches."
+  - id: sandbox
+    action: "HeldConversations hold for PoC conversations; PocBuildCheckout."
+  - id: tools
+    action: "ShapePocToolHost; PocBuildPublishChanges step and show_changes tool."
+  - id: skill
+    action: "poc-builder-master in agent-smith-skills, release, pin."
+  - id: tests
+    action: "Tool, step and route tests; a harness turn with a stubbed LLM that shapes a PoC, edits a file and pushes."
+
+tests:
+  - "ShapePocToolHostTests: drafting PoC with seeded branch; taken address and over-limit refused; second shape refused"
+  - "PocBuildCheckoutTests: folder written without .git; a held sandbox reused; asleep preview woken"
+  - "PocBuildPublishChangesTests: nothing changed pushes nothing; changes go through PocFolderWrite and the sync; a sync failure ends the turn normally"
+  - "PocChatEndpointsTests: 403 for a non-maker; the same conversation returned twice"
+  - "PocLifetimePlanTests: a draft with no revision expires"
+
+definition_of_done:
+  - "From an empty conversation a person answers one batch and sees the first version in the preview; a follow-up change shows there seconds after the turn's push"
+  - "Affected test classes green; spec gate green; skills release pinned; upgrading.md line"

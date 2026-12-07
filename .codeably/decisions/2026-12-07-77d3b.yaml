@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-77d3b
+
+decisions:
+  - category: Architecture
+    chose: "One shared database per target, a schema and login per PoC (plus one preview schema)"
+    over: "A database or server per PoC; databases deployed through the app template"
+    reason: "decider: operator (2026-12-07: 'eine DB, splitten mit Schema, das sind PoCs, keine Rocket Science'). SQL Server first, Postgres after."
+  - category: Architecture
+    chose: "The connection reaches the app as secret variables (DB_URL, DB_SCHEMA) sealed by the existing step"
+    over: "A new secret path for database credentials"
+    reason: "decider: claude. No second path: PoC secret variables are already sealed per PoC."
+  - category: Scope
+    chose: "Blob storage left out"
+    over: "Blob storage as a third data option"
+    reason: "decider: operator (2026-12-07: 'Blob ist im ersten Run nicht so wichtig')."
+  - category: Security
+    chose: "The preview has its own schema and login, its connection in the preview's secret scope; DB_URL, DB_SCHEMA, DB_PROVIDER reserved"
+    over: "One login for both schemas; the preview's values among the PoC's variables"
+    reason: "decider: claude, after review. One login per schema keeps isolation provable; reserved names stop the variables page from overwriting them."

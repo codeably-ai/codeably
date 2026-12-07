@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-77d3g
+
+decisions:
+  - category: UX
+    chose: "Workspace after the approved mock: chat left, preview iframe right, Publish popover top right; PoCs page actions Download template app, Import ZIP, Chat a PoC"
+    over: "Option chips in a form; code and publish tabs; two large entry cards"
+    reason: "decider: operator (mock rounds 1-4, 2026-12-07, https://claude.ai/artifact/8DTRGQbdNbxQWxP3yVghoV; 'Chat a PoC' kept)."
+  - category: UX
+    chose: "codeably's own design.md colours"
+    over: "The customer skin the operator's screenshot showed"
+    reason: "decider: operator (2026-12-07)."

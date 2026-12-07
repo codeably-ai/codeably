@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-77d3a
+
+decisions:
+  - category: Architecture
+    chose: "One template app (React + Vite, NestJS, TypeORM) shipped with codeably, used by the chat and offered as a download"
+    over: "Building every PoC from a blank page; a separate template for local vibe coders"
+    reason: "decider: operator (2026-12-07: 'Download template app, damit Leute nicht auf der grünen Wiese starten'; toolchain design.md, React, NestJS). One template means a locally built ZIP and a chat-built PoC have the same shape, and the chat's first preview starts from installed dependencies."
+  - category: Architecture
+    chose: "A dev image with a token-guarded /__codeably/sync that writes changed files into a writable working tree"
+    over: "The preview pod pulling the PoC branch with a git credential in the cluster; an image build per change"
+    reason: "decider: claude. No repository credential has to live in the PoC cluster, and a change reaches the dev server as one HTTP call; an image build per change was ruled too slow by the operator ('mit Container wäre immer zu langsam')."
+  - category: Design
+    chose: "The look comes from the installation's theme.design_md, the template's neutral DESIGN.md otherwise"
+    over: "A second design.md setting for PoCs"
+    reason: "decider: claude. No second path: theme.design_md already is the installation's design.md."
+  - category: Security
+    chose: "Dev mode lives in a separate image (poc-template-dev); the published image carries no sync endpoint"
+    over: "One image with a POC_DEV switch"
+    reason: "decider: claude, after review. A variable on a published PoC must not be able to turn on a write endpoint."
+  - category: Implementation
+    chose: "A changed package.json makes the dev server run npm install in /work"
+    over: "Forbidding new packages; a fixed broad package set"
+    reason: "decider: claude, to be confirmed by the operator. Needs egress to the npm registry from the preview, as the PoC build already has."

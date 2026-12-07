@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-77d3c
+goal: "A PoC's next revision can come from a commit on its branch instead of a ZIP; Publish runs the import chain from that commit, intake and scans included."
+
+applies_to: "default (Application PocIntakeHandler + Pocs/Scan/PocRevisionFiles, Contracts PipelinePresets.Poc + PocRevisionSources, Persistence PocRevision.Source, three migrations, Server Pocs/Publish)"
+
+requires: [2026-11-23-933da, 2026-12-01-b518a, 2026-12-01-7adea, 2026-12-07-77d3b]
+
+upgrade_impact: "Nullable column PocRevisions.Source (upload|branch; null = upload) on three providers. New preset poc-publish; route POST /api/pocs/{pocId}/publish (pocs.write on the PoC)."
+
+facts:
+  - claim: "Intake reads the stored archive itself; code scan and source commit read files through PocRevisionFiles, which reads only the upload."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/PocIntakeHandler.cs:30-32; src/backend/AgentSmith.Application/Services/Pocs/Scan/PocCodeScanner.cs:16; src/backend/AgentSmith.Application/Services/Handlers/PocSourceCommitHandler.cs:49; src/backend/AgentSmith.Application/Services/Pocs/Scan/PocRevisionFiles.cs:8-18"
+  - claim: "Build and the steps after it work from the revision's CommitSha."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/PocPipelineBuildHandler.cs:45; src/backend/AgentSmith.Infrastructure.Persistence/Entities/PocRevision.cs:56"
+  - claim: "poc-deploy is LoadCatalog, PocIntake, PocCodeScan, PocSourceCommit, PocPipelineBuild, SealPocVariables, GitOpsCommit, PocRolloutFollow."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Poc.cs:8-20"
+  - claim: "An update import checks expiry, asks when the app looks different, refuses while a run is under way; a new PoC checks the per-person limit."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Import/PocImportChoice.cs:37-41,53-55"
+  - claim: "Each PoC has its own branch poc/<target>/<key>; the folder on it holds the revision's files."
+    evidence: "src/backend/AgentSmith.Contracts/Pocs/PocBranch.cs:11; src/backend/AgentSmith.Application/Services/Pocs/Commit/PocFolderWrite.cs:18"
+
+scope:
+  in: >
+    SOURCE: PocRevision.Source branch means CommitSha is set at admission and the files come from git at that sha. One
+    reader, PocRevisionFiles, answers both sources (git: sparse blob-less fetch of the PoC's folder at the sha, same count
+    and size bounds as an upload). Intake gets the same files as an archive view, so PocArchiveReader.Intake applies every
+    rule it applies to a ZIP (forbidden names, binaries, layout, Dockerfile).
+    PRESET poc-publish: LoadCatalog, PocIntake, PocCodeScan, EnsurePocDatabase, PocPipelineBuild, SealPocVariables,
+    GitOpsCommit, PocRolloutFollow — no PocSourceCommit, the commit exists.
+    ROUTE POST /api/pocs/{pocId}/publish {commit?, address?} (default: branch head): refuses a commit whose diff against
+    the PoC's last published commit (or the branch's base) touches anything outside the PoC's folder; 409 while a run is
+    under way or when the head equals the running revision's commit; expiry as an update import. A drafting PoC (77d3f)
+    gets its address and first revision here. The different-app question is not asked: the PoC's own conversation wrote
+    the commit. Writes an admitted revision, queues poc-publish through the PoC's run gate.
+  out: "The chat that writes the branch (77d3f); the Publish popover (77d3g)."
+
+steps:
+  - id: entity
+    action: "PocRevision.Source + PocRevisionSources + migrations."
+  - id: reader
+    action: "PocRevisionFiles reads git for branch revisions; an archive view of them for PocIntakeHandler."
+  - id: preset
+    action: "poc-publish preset, run-kind Poc."
+  - id: route
+    action: "PocPublishLauncher + endpoint, reusing PocImportLauncher's revision numbering and run gate; folder-only diff check."
+  - id: tests
+    action: "Reader, intake, launcher and preset tests; a harness poc-publish on a local bare repo."
+
+tests:
+  - "PocRevisionFilesTests: a branch revision reads the folder at its sha; bounds refuse an oversized tree"
+  - "PocIntakeHandlerTests: a branch revision with a forbidden file or a bad Dockerfile is refused as a ZIP would be"
+  - "PocPublishLauncherTests: 409 unchanged or under way; a change outside the folder refused; numbering continues after ZIP revisions"
+  - "PocPublishPresetTests: no PocSourceCommit; build gets the branch sha"
+
+definition_of_done:
+  - "A commit on a PoC branch publishes through intake, scans and build to a live revision, as a ZIP would"
+  - "Affected test classes green; spec gate green; upgrading.md line"

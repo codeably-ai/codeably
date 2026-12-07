@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-77d3f
+
+decisions:
+  - category: Design
+    chose: "The LLM asks the fixed four (name, data, sign-in, look) and the description's open points as one option batch"
+    over: "A fixed intake form"
+    reason: "decider: operator (2026-12-07)."
+  - category: Architecture
+    chose: "A PoC conversation is a Work it out conversation bound to a PoC, preset poc-build, run kind DesignTurn"
+    over: "A separate chat system"
+    reason: "decider: claude. No second path: transcript, held sandbox, questions and dialog components exist."
+  - category: Security
+    chose: "The model's sandbox holds files only; changes are written by the existing PocFolderWrite in its own sandbox"
+    over: "Pushing from the model's clone"
+    reason: "decider: claude, after review: a hook or git config the model wrote would run with a token that covers every PoC branch of the target."
+  - category: Scope
+    chose: "A draft is a live PoC: it holds its address, counts toward the per-person limit and expires by the PoC lifetime from creation"
+    over: "Uncounted drafts with no expiry"
+    reason: "decider: claude, to be confirmed by the operator. IsLive is the one definition; abandoned drafts would otherwise keep branch, schema and preview forever."

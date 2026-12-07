@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-77d3c
+
+decisions:
+  - category: Architecture
+    chose: "A revision may name a commit on the PoC's branch as its source; the existing chain runs from there"
+    over: "Zipping the branch and feeding it through the upload path; a separate publish pipeline"
+    reason: "decider: claude. The build already works from a commit sha; only intake, scan and source commit read the upload. One reader for both sources keeps one chain."
+  - category: Security
+    chose: "Code and secret scan run on Publish from the branch as on a ZIP"
+    over: "Skipping the code scan for chat-built PoCs"
+    reason: "decider: operator (2026-12-07: 'Code-Scan kann drin bleiben … der Lauf zum Publishen darf ruhig länger dauern'; secret scan stays on)."
+  - category: Scope
+    chose: "Publish from the branch never asks whether it is a different app, and refuses a commit touching anything outside the PoC's folder"
+    over: "The ZIP import's different-app question; scanning only the folder while the commit could change pipeline files"
+    reason: "decider: claude, after review. The PoC's own conversation wrote the commit; the scan only covers the folder, so the folder is all a publish may change."

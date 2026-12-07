@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-77d3e
+
+decisions:
+  - category: Architecture
+    chose: "The preview is a second app per PoC in the GitOps repo with its own render, seal, commit, follow and gate key"
+    over: "codeably creating pods and routes in the cluster; a server proxy; reusing GitOpsCommit and SealPocVariables"
+    reason: "decider: operator for GitOps-only (2026-12-07: direct k8s 'wird nicht gern gesehen, muss bei jeder k8s Installation gehen'); claude for own steps after review: the PoC's steps need a committed revision and write the PoC's own file, row and secret. Operator approval of the second deployment per PoC recorded here."
+  - category: Architecture
+    chose: "Host <address>-preview on the PoC domain"
+    over: "A separate domain or a nested subdomain"
+    reason: "decider: operator (use the PoC domain). One DNS label keeps the wildcard record and certificate."
+  - category: Architecture
+    chose: "Sleep after pocs.preview.idle_seconds (300) without activity; messages, syncs and a visible workspace extend it"
+    over: "45 minutes; activity from messages only"
+    reason: "decider: operator for the 5 minutes ('erweitern bei Aktivität'); claude for the heartbeat after review: a person clicking in the iframe is active."
+  - category: Security
+    chose: "The preview is guarded by the dev server itself (signed short-lived token from codeably, then a partitioned cookie), not by the PoC sign-in proxy"
+    over: "The sign-in proxy in front of the preview"
+    reason: "decider: claude, to be confirmed by the operator. A proxy cookie is third-party inside the dashboard's iframe and browsers block it; the server's sync call would meet the proxy too."
+  - category: Scope
+    chose: "No live preview for a PoC not built from the template"
+    over: "A generic dev mode for any stack"
+    reason: "decider: claude, to be confirmed by the operator. The dev image only knows the template's stack."

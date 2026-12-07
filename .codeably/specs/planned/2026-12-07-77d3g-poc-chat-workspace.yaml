@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-77d3g
+goal: "The dashboard's Chat a PoC workspace: chat left, the live preview in an iframe right, Publish top right; the PoCs page offers Chat a PoC and Chat about it."
+
+applies_to: "dashboard (app/pocs/chat, components/pocs/chat, PocList, PocCard) + default (PocDetailAnswer preview fields)"
+
+requires: [2026-12-07-77d3c, 2026-12-07-77d3d, 2026-12-07-77d3e, 2026-12-07-77d3f]
+
+upgrade_impact: "None."
+
+facts:
+  - claim: "The PoCs page's actions are in PocList; cards are PocCard."
+    evidence: "src/dashboard/src/components/pocs/PocList.tsx:21,37-40; src/dashboard/src/components/pocs/PocCard.tsx"
+  - claim: "The Work it out surface renders a conversation's transcript and composer."
+    evidence: "src/dashboard/src/components/dialog/SpecDialogSurface.tsx:45; src/dashboard/src/components/dialog/DialogTranscript.tsx:19"
+
+scope:
+  in: >
+    Mock approved 2026-12-07 (https://claude.ai/artifact/8DTRGQbdNbxQWxP3yVghoV, boards Chat a PoC and PoCs), in the
+    dashboard's own design.md.
+    PoCs page: actions Download template app (77d3a), Import ZIP, Chat a PoC (primary); Chat about it on each card the
+    caller may change; filter In chat for drafting PoCs. Routes /pocs/chat and /pocs/{pocId}/chat.
+    WORKSPACE: header — back, title, ZIP badge, preview state (waking/up/asleep), preview address with reload and
+    open-in-tab, Publish. Left: transcript and composer from the dialog components, the question batch card (77d3d).
+    Right: iframe from GET /api/pocs/{id}/preview/url; opening the workspace wakes an asleep preview; a heartbeat POSTs
+    preview/touch every minute while the page is visible; a quiet placeholder while waking; a ZIP PoC says changes show
+    after Publish. Publish popover: address (free check as on import; fixed after the first publish), the stages (scans,
+    build, rollout), about six minutes the first time, Publish revision N (77d3c); a running publish shows its stages from
+    the chain story; the chat stays usable.
+  out: "Code view and file tree (operator: just the page); device sizes."
+
+steps:
+  - id: list
+    action: "PocList actions, PocCard Chat about it, In chat filter (i18n en+de)."
+  - id: workspace
+    action: "components/pocs/chat: PocChatWorkspace, PreviewFrame (wake, heartbeat), PublishPopover; routes."
+  - id: tests
+    action: "vitest per component; route renders drafting, up, asleep and ZIP PoCs."
+
+tests:
+  - "PocChatWorkspace.test.tsx: iframe src from preview/url; asleep wakes on open; heartbeat only while visible; ZIP PoC line"
+  - "PublishPopover.test.tsx: posts to /publish; disabled while a run is under way; address fixed after first publish"
+  - "PocList.test.tsx: three actions; Chat about it only where the caller may change the PoC"
+
+definition_of_done:
+  - "The workspace matches the approved mock in the dashboard's own colours"
+  - "Dashboard tests and build green; spec gate green"

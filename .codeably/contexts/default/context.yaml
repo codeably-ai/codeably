@@ -92,6 +92,13 @@ integrations:
 state:
   active: {}
   planned:
+    2026-12-07-77d3a: "POC TEMPLATE APP (Resources/PocTemplateApp, release images, PoCs page). React+Vite+NestJS+TypeORM template passing the import checks, separate dev image with a guarded sync endpoint, Download template app. -> .codeably/specs/planned/2026-12-07-77d3a-poc-template-app.yaml"
+    2026-12-07-77d3b: "POC DATABASE SCHEMA (Pocs/Database, EnsurePocDatabase, PocRemove). One shared database per target; a schema and login per PoC as reserved sealed variables. -> .codeably/specs/planned/2026-12-07-77d3b-poc-database-schema.yaml"
+    2026-12-07-77d3c: "POC PUBLISH FROM BRANCH (PocRevisionFiles, intake, poc-publish). A revision's files come from a commit on the PoC branch; Publish runs intake and scans as for a ZIP. -> .codeably/specs/planned/2026-12-07-77d3c-poc-publish-from-branch.yaml"
+    2026-12-07-77d3d: "DIALOG QUESTION OPTIONS (ask_human, pump, Work it out card). Choices and batches of questions reach Work it out and render as option lists. -> .codeably/specs/planned/2026-12-07-77d3d-dialog-question-options.yaml"
+    2026-12-07-77d3e: "POC PREVIEW APP (Pocs/Preview, sleeper). Own GitOps app per PoC running the template dev image at <address>-preview; wake = commit + Argo refresh; sleep after 5 idle minutes. -> .codeably/specs/planned/2026-12-07-77d3e-poc-preview-app.yaml"
+    2026-12-07-77d3f: "POC CHAT BUILDER (poc-build, shape_poc, held sandbox). Chat a PoC: option questions, app written in a held sandbox, pushed via PocFolderWrite and synced to the preview. -> .codeably/specs/planned/2026-12-07-77d3f-poc-chat-builder.yaml"
+    2026-12-07-77d3g: "POC CHAT WORKSPACE (dashboard pocs/chat). Chat left, preview iframe right, Publish popover; PoCs page actions Download template app, Import ZIP, Chat a PoC. -> .codeably/specs/planned/2026-12-07-77d3g-poc-chat-workspace.yaml"
     2026-11-29-8070: "MCP CLIENT TOOL PINS (p0342 client, mcp-servers entity). An external server's tool is used only while its hash matches the admin-approved pin; drift withheld and shown. p0306's client half. requires p0342. -> .codeably/specs/planned/2026-11-29-8070-mcp-client-tool-pins.yaml"
     2026-11-28-5e0b: "SPEC SET LEGACY IMPORT RETIRED (StoredSeriesReader, TicketBranchSeries, SeriesReader). Once no TicketSeries row lacks a stored set, the one-time branch import and every manifest-reading class go. requires db88a. -> .codeably/specs/planned/2026-11-28-5e0b-spec-set-legacy-import-retired.yaml"
     2026-11-28-c3f1: "VISUAL COMPARISON OFF BRANCH (VisualComparisonRecorder). A run's comparison images are stored with the run, not under .agentsmith/runs/<id>/compare. requires db88b. -> .codeably/specs/planned/2026-11-28-c3f1-visual-comparison-off-branch.yaml"

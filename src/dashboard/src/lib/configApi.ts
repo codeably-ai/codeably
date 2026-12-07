@@ -405,6 +405,16 @@ export async function checkPocBuild(target: string, signal?: AbortSignal): Promi
   return sendJson<DraftCheckReport>("POST", `/api/config/pocs/build/check`, { target }, signal);
 }
 
+/** 2026-12-07-77d3b: a PoC target's unsaved database block — values, admin secret, and whether the server reaches the
+ *  database (its version). Nothing is created. */
+export async function checkPocDatabaseDraft(
+  target: string,
+  draft: PocDatabaseSetting,
+  signal?: AbortSignal,
+): Promise<DraftCheckReport> {
+  return sendJson<DraftCheckReport>("POST", `/api/config/pocs/database/check`, { target, database: draft }, signal);
+}
+
 export async function checkPocArgoDraft(
   target: string,
   draft: PocArgoSetting,
@@ -1215,6 +1225,16 @@ export interface PocTargetSetting {
   /** 2026-11-23-c81ec: the Argo CD that deploys its PoC folders. 2026-11-30-c7d6: optional — null when the form's Argo
    *  section is untouched; without it no rollout is followed. */
   argo?: PocArgoSetting | null;
+  /** 2026-12-07-77d3b: the target's one shared database; a PoC that asks for data gets its own schema and login there.
+   *  null lets no PoC on the target ask for one. */
+  database?: PocDatabaseSetting | null;
+}
+
+/** 2026-12-07-77d3b: codeably.yml pocs.targets[].database — the provider and the catalog secret holding the admin
+ *  connection string; the server provisions with it, so the server must reach the database. */
+export interface PocDatabaseSetting {
+  provider: "sqlserver" | "postgres" | "";
+  adminSecret: string;
 }
 
 /** 2026-11-23-c81ec: codeably.yml pocs.targets[].argo — the Argo CD, its AppProject and the role token's secret id.

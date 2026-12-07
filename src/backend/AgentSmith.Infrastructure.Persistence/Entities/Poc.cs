@@ -83,6 +83,10 @@ public sealed class Poc : EntityBase, IProjectOwned
     /// session key 'poc-image:&lt;id&gt;'; null shows the built-in app icon. It is the picture's cache version too.</summary>
     public string? ImageSetId { get; set; }
 
+    /// <summary>2026-12-07-77d3b: whether it keeps data in its target's database (PocDatabaseKinds); set only by the chat
+    /// builder (77d3f), null reads none.</summary>
+    public string? DatabaseKind { get; set; }
+
     /// <summary>2026-12-01-9351b: the people working on it besides its owner; read with the row by PocRepository.</summary>
     public List<PocMaker> Makers { get; set; } = [];
 

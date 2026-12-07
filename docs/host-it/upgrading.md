@@ -15,6 +15,8 @@ How you upgrade depends on where the server runs: see Updating on [Docker Compos
 
 **Conversation origin.** A migration adds `Origin` to `SpecDialogSessions` (default `person`). Work it out lists the conversations a series opened on a ticket under From tickets; conversations from before the upgrade stay under Mine.
 
+**PoC database.** A migration adds the nullable column `DatabaseKind` to `Pocs` (2026-12-07-77d3b). New optional key `pocs.targets[].database` with `provider` (`sqlserver` or `postgres`) and `admin_secret`, a secrets-catalog entry holding the connection string of a login that may create schemas and logins. Unset, no PoC can ask for a database and nothing changes. Set, the codeably server creates a schema `poc_<key>` and a login for each PoC that asks for data, so the server must reach that database, and the PoC namespaces' network policy must allow it. New route `POST /api/config/pocs/database/check` (`config.write` and `diagnostics.probe`). The PoC variable names `DB_URL`, `DB_SCHEMA` and `DB_PROVIDER` are now reserved: a PoC that already holds one keeps it, but it can't be written or deleted on the variables page any more.
+
 **Before you upgrade.**
 
 - Every run has finished, and none is parked waiting for an answer.

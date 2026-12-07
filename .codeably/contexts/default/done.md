@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-07-77d3b: PoC database: pocs.targets[].database {provider, admin_secret} with server-side Test; SQL Server/Postgres provisioners (schema+login poc_<key>, preview poc_<key>_preview); EnsurePocDatabase in poc-deploy sets DB_URL/DB_SCHEMA sealed, DB_PROVIDER plain, names reserved; PocRemove drops both; Poc.DatabaseKind -> .codeably/specs/done/2026-12-07-77d3b-poc-database-schema.yaml
 - 2026-12-07-b471c: two suite flakes fixed at the root: shared JsonSchema instances (JsonSchema.Net 7 races) are evaluated one call at a time via EvaluateSerially, guarded by an architecture test; SubAgentTeam.WaitAsync waits for open passes so no answer is missed; team-loop tests read the answer from any tool result -> .codeably/specs/done/2026-12-07-b471c-tests-flaky-schema-subagent.yaml
 - 2026-12-07-b471b: MCP talk answers every ending of a message: turn-in-progress, typed /spec and dispatch-failure lines kept as Notices, view turns carry FrameworkLine, a closed conversation or an unopened first call is said, never 'still running' -> .codeably/specs/done/2026-12-07-b471b-mcp-talk-outcomes.yaml
 - 2026-12-07-b471a: Tracker poller publishes TicketScanned/TicketSkipped (ZeroMatch, StatusFilter) and logs poll-claimable at Information only when a ticket's skip outcome changes, is first seen or returns; in-process per-poller memory of the last cycle, cycle counts unchanged -> .codeably/specs/done/2026-12-07-b471a-polling-skip-event-dedupe.yaml

@@ -822,6 +822,12 @@ pocs:
   #      token_secret: poc_argo_token
   #      project: pocs
   #      token_warn_days: 14
+  #    # 2026-12-07-77d3b: the one shared database PoCs that ask for data get a schema and login in
+  #    # (optional). The codeably server creates them with the admin connection string, so it must
+  #    # reach the database; so must the poc-* namespaces.
+  #    database:
+  #      provider: postgres            # sqlserver | postgres
+  #      admin_secret: poc_db_admin    # a secrets-catalog entry: the admin connection string
   # 2026-11-23-933db: what an uploaded PoC archive is held to (defaults shown), and when an import
   # asks whether a ZIP is really the same PoC: more than mismatch_ratio_percent of the files AND
   # more than mismatch_file_limit of them differ, or the port or the entrypoint changed.

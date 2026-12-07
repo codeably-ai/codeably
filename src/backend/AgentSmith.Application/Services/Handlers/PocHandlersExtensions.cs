@@ -29,6 +29,8 @@ public static class PocHandlersExtensions
         services.AddSingleton<Secrets.RunMasking>().AddSingleton<Secrets.SecretNameRule>().AddSingleton<Pocs.Variables.PocVariableRules>()
             .AddTransient<Pocs.Sealing.PocSealPlanner>().AddTransient<Pocs.Sealing.PocSealer>()
             .AddTransient<ICommandHandler<SealPocVariablesContext>, SealPocVariablesHandler>();
+        services.AddSingleton<Pocs.Database.PocDatabasePasswordMint>().AddTransient<Pocs.Database.PocDatabaseAdmin>() // 2026-12-07-77d3b
+            .AddTransient<Pocs.Database.PocDatabaseProvisioning>().AddTransient<Pocs.Database.PocDatabaseRemoval>();
         return services.AddSingleton<PocProjectPresetGuard>().AddTransient<PocArchiveLimitsSource>()
             .AddTransient<PocImportedPublisher>()
             .AddTransient<ICommandHandler<PocIntakeContext>, PocIntakeHandler>()

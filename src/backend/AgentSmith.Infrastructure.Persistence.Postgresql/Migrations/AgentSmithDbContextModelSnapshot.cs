@@ -3470,6 +3470,13 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                     b.Property<string>("LatestFilingJson")
                         .HasColumnType("text");
 
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("person");
+
                     b.Property<string>("Platform")
                         .IsRequired()
                         .HasMaxLength(191)

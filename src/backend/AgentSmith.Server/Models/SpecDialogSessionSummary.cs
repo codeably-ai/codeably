@@ -19,7 +19,8 @@ namespace AgentSmith.Server.Models;
 /// <param name="Ticket">2026-09-27-5c1eb: the TRACKER-NATIVE id of the ticket this conversation is
 /// bound to, or null when it is bound to none. Read from the ticket-text table rather than from the
 /// session's own ticket key, which is the collapsed spec-key spelling and unreadable as an id.</param>
+/// <param name="Origin">2026-12-07-0861: who opened it — "person" or "series" — which tab of the bar lists it.</param>
 public sealed record SpecDialogSessionSummary(
     string SessionId, string Project, int Turns, DateTimeOffset LastActivityAt,
     string? Title, string? Subject, SpecDialogConversationOutcome? Outcome, string? OpenDialogId,
-    string? Ticket = null);
+    string? Ticket = null, string Origin = "person");

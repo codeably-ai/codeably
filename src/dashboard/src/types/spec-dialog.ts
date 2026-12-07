@@ -228,7 +228,13 @@ export interface SpecDialogSessionSummary {
    *  spelling and would read "dpg1239". This mirror is kept BY HAND — the generator that guards the
    *  event contracts walks their namespace only — so the dashboard tests are the whole guard. */
   ticket: string | null;
+  /** 2026-12-07-0861: who opened it — a person, or a series writing to a ticket in their name. Absent from a server
+   *  older than the field, which is read as a person's. */
+  origin?: SpecDialogOrigin;
 }
+
+/** 2026-12-07-0861: who opened a conversation; the bar's two tabs. */
+export type SpecDialogOrigin = "person" | "series";
 
 /**
  * 2026-09-21-f237b: one page of the caller's conversations, and how many they hold in all.
@@ -238,6 +244,8 @@ export interface SpecDialogSessionSummary {
 export interface SpecDialogConversationPage {
   conversations: SpecDialogSessionSummary[];
   total: number;
+  /** 2026-12-07-0861: the total split by origin. */
+  totals?: Partial<Record<SpecDialogOrigin, number>>;
 }
 
 /** What the surface needs for one dialog id, re-read after every message. The caller's

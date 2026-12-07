@@ -34,6 +34,8 @@ public sealed class SpecDialogSessionConfiguration : IEntityTypeConfiguration<Sp
         // NULLs as equal, and an entity configuration cannot see the provider name.
         builder.Property(s => s.Tracker).HasMaxLength(PersistenceLimits.IndexedString);
         builder.Property(s => s.TicketKey).HasMaxLength(PersistenceLimits.IndexedString);
+        builder.Property(s => s.Origin).HasMaxLength(PersistenceLimits.ConversationOrigin)
+            .HasDefaultValue(SpecDialogOrigin.Person); // 2026-12-07-0861
         builder.HasIndex(s => s.SessionId).IsUnique();
         builder.HasIndex(s => new { s.Platform, s.ThreadId });
         builder.HasIndex(s => s.UserId);

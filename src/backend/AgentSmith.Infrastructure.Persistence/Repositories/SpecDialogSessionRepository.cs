@@ -48,9 +48,9 @@ public sealed class SpecDialogSessionRepository(IUnitOfWork unitOfWork)
     /// outside the cap.
     /// </summary>
     public async Task<IReadOnlyList<SpecDialogSession>> ListByOwnerAsync(
-        string platform, string userId, ProjectScope scope, int limit, CancellationToken ct) =>
+        string platform, string userId, string? origin, ProjectScope scope, int limit, CancellationToken ct) => // 0861: null = both
         [.. (await unitOfWork.Set<SpecDialogSession>()
-                .Where(s => s.Platform == platform && s.UserId == userId).Within(scope)
+                .Where(s => s.Platform == platform && s.UserId == userId && (origin == null || s.Origin == origin)).Within(scope)
                 .OrderByDescending(s => s.Id)
                 .Take(limit)
                 .ToListAsync(ct))
@@ -61,9 +61,9 @@ public sealed class SpecDialogSessionRepository(IUnitOfWork unitOfWork)
     /// capped list served. A COUNT over the two columns the list already filters on — it opens no
     /// transcript, which is what makes it affordable beside a read that parses every one of them.
     /// </summary>
-    public Task<int> CountByOwnerAsync(string platform, string userId, ProjectScope scope, CancellationToken ct) =>
+    public Task<int> CountByOwnerAsync(string platform, string userId, string origin, ProjectScope scope, CancellationToken ct) =>
         unitOfWork.Set<SpecDialogSession>().Within(scope)
-            .CountAsync(s => s.Platform == platform && s.UserId == userId, ct);
+            .CountAsync(s => s.Platform == platform && s.UserId == userId && s.Origin == origin, ct);
 
     /// <summary>
     /// 2026-09-18-7a05: one session by its id, on one platform. The session id carries a unique

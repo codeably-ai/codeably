@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-07-0861: Work it out bar splits Mine from From tickets by a stored session Origin (series-opened vs person), per-origin window and totals, resizable bar, rows lead with the ticket -> .codeably/specs/done/2026-12-07-0861-dialog-origin-split.yaml
 - 2026-12-07-023dc: APPROVAL ADMISSION CLOSED TICKETS (ApprovedSeriesRepository.ListOutstandingAsync). A ticket a person closed in codeably is no longer named by the poll's approved-ticket clause while its close mark stands; Reopen admits it again; read in the query, no data repair. -> .codeably/specs/done/2026-12-07-023dc-approval-admission-closed-tickets.yaml
 - 2026-12-07-023db: MEMORY RECALL REMOTE SCOPES (MemorySources.RepositoryStore, MemorySourceSearch, BranchFiles, MemoryCitationResolver). A design turn's recall and dispute read unopened scopes' .codeably/memory through the host API instead of opening them; stores are searched at once, an unreadable one named. -> .codeably/specs/done/2026-12-07-023db-memory-recall-remote-scopes.yaml
 - 2026-12-07-023da: DIALOG AGENT REPLY LANGUAGE (ReplySurfaceLines, SpecDialogPromptFactory, ConversationNameNote). An agent's turn is told where it writes its reply: the counterpart reads it, in the language its last message shows, whatever the poster's name; the name too; no 'chat thread'. Dashboard unchanged. -> .codeably/specs/done/2026-12-07-023da-dialog-agent-reply-language.yaml

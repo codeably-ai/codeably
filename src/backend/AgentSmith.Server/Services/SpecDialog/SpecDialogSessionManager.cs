@@ -24,7 +24,7 @@ public sealed class SpecDialogSessionManager(
     /// </summary>
     public async Task<ConversationState> OpenAsync(
         string platform, string channelId, string threadId, string userId,
-        ActiveScope scope, CancellationToken ct, TicketBinding? ticket = null)
+        ActiveScope scope, CancellationToken ct, TicketBinding? ticket = null, string origin = SpecDialogOrigin.Person)
     {
         await CloseAndReleaseAsync(platform, threadId, ct);
 
@@ -36,7 +36,7 @@ public sealed class SpecDialogSessionManager(
             ReposJson = SpecDialogSessionMapper.WriteRepos(scope.Repos),
             LastActivityAt = timeProvider.GetUtcNow(),
             Tracker = ticket?.Tracker,
-            TicketKey = ticket?.Key,
+            TicketKey = ticket?.Key, Origin = origin, // 2026-12-07-0861: who opened it, kept for good
             // 2026-09-25-8e51b: a bound conversation is NAMED before its first exchange, so the
             // mint — which only runs on a session with no subject — never runs for one. Trimmed
             // rather than admitted: the admission rule refuses brackets and quotes because it

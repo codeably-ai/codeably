@@ -37,7 +37,8 @@ public sealed class SeriesTicketMessage(
         {
             await using var scope = scopes.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<DashboardDialogDispatcher>().DispatchAsync(
-                dialogId, text, principal, mayStartRuns, project, CancellationToken.None, ticketId, author);
+                dialogId, text, principal, mayStartRuns, project, CancellationToken.None, ticketId, author,
+                origin: AgentSmith.Infrastructure.Persistence.Entities.SpecDialogOrigin.Series); // 2026-12-07-0861
         }
         catch (Exception ex)
         {

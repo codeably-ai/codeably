@@ -1,4 +1,5 @@
 using AgentSmith.Contracts.Dialogue;
+using AgentSmith.Infrastructure.Persistence.Entities;
 using Microsoft.Extensions.Logging;
 
 namespace AgentSmith.Server.Services.SpecDialog;
@@ -43,14 +44,16 @@ public sealed class DashboardDialogDispatcher(
     /// <param name="proposalId">2026-11-10-ccd9: the card the message was sent from — the id of the proposal the
     /// page showed — so an approve or reject decides exactly that card.</param>
     /// <param name="surface">2026-12-06-9801a: Agent only for a message the MCP talk endpoint sent.</param>
+    /// <param name="origin">2026-12-07-0861: who opens the conversation when this message is the one that opens it.</param>
     public async Task DispatchAsync(
         string dialogId, string text, string userId, bool mayStartRuns,
         string? project, CancellationToken cancellationToken, string? ticketId = null, string? author = null,
-        string? proposalId = null, TurnSurface surface = TurnSurface.Person)
+        string? proposalId = null, TurnSurface surface = TurnSurface.Person,
+        string origin = SpecDialogOrigin.Person)
     {
         try
         {
-            if (!await opening.OpenedAsync(dialogId, project, userId, cancellationToken, ticketId)) return;
+            if (!await opening.OpenedAsync(dialogId, project, userId, cancellationToken, ticketId, origin)) return;
             // The dialog id is both channel and thread: a browser page holds exactly one
             // conversation and has no channel above it to group them by.
             if (await router.TryRouteAsync(

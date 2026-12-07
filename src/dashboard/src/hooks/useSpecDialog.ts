@@ -25,6 +25,7 @@ import { refusedNote, storedNote, type UploadNote } from "@/components/dialog/up
 import { useT } from "./useT";
 import type { PickLeftOut } from "@/components/dialog/referenceSelection";
 import type {
+  SpecDialogConversationPage,
   SpecDialogDecision,
   SpecDialogFilingPush,
   SpecDialogImage,
@@ -106,6 +107,8 @@ export interface SpecDialogState {
   /** The caller's conversations, open and closed — read on mount, when the session here changes,
    *  and after a framework message that the listed row for this conversation is behind. */
   conversations: SpecDialogSessionSummary[];
+  /** 2026-12-07-0861: how many conversations each origin holds, as the last list read counted them. */
+  conversationTotals: SpecDialogConversationPage["totals"];
   entries: DialogEntry[];
   question: SpecDialogQuestionPush | null;
   /** What this turn would file, until a later turn supersedes it. */
@@ -167,6 +170,7 @@ export function useSpecDialog(source: DialogIdSource = HELD_DIALOG_ID): SpecDial
   const [dialogId, setDialogId] = useState<string | null>(null);
   const [view, setView] = useState<SpecDialogView | null>(null);
   const [conversations, setConversations] = useState<SpecDialogSessionSummary[]>([]);
+  const [conversationTotals, setConversationTotals] = useState<SpecDialogConversationPage["totals"]>(undefined);
   const [entries, setEntries] = useState<DialogEntry[]>([]);
   const [question, setQuestion] = useState<SpecDialogQuestionPush | null>(null);
   const [proposal, setProposal] = useState<SpecDialogProposalPush | null>(null);
@@ -408,9 +412,10 @@ export function useSpecDialog(source: DialogIdSource = HELD_DIALOG_ID): SpecDial
   const loadConversations = useCallback(async () => {
     const issued = (listReads.current += 1);
     try {
-      const page = await fetchSpecDialogConversations();
+      const page = await fetchSpecDialogConversations(undefined, undefined, true);
       if (issued !== listReads.current) return;
       setConversations(page.conversations);
+      setConversationTotals(page.totals);
       // 2026-09-21-f237b: a read that LANDED, was CAPPED, and still did not list the conversation
       // open here spends its allowance — see listIsBehind. A read that threw or was superseded
       // above never reaches this line, so it leaves the allowance for the next one to spend.
@@ -745,14 +750,21 @@ export function useSpecDialog(source: DialogIdSource = HELD_DIALOG_ID): SpecDial
       // is not open nothing else would.
       listReads.current += 1;
       setConversations((held) => held.filter((row) => row.sessionId !== sessionId));
+      // 2026-12-07-0861: and its tab counts one fewer, until the next read counts again.
+      const gone = conversations.find((row) => row.sessionId === sessionId);
+      if (gone) {
+        const origin = gone.origin === "series" ? "series" : "person";
+        setConversationTotals((totals) =>
+          totals?.[origin] ? { ...totals, [origin]: Math.max(0, totals[origin]! - 1) } : totals);
+      }
       if (sessionId === view?.session?.sessionId) switchTo(null, true);
     },
-    [view, switchTo],
+    [view, switchTo, conversations],
   );
 
   working.current = awaiting || computing;
   return {
-    dialogId, view, conversations, entries, question, proposal, awaitingProposal, filed, failure, uploadNote, awaiting,
+    dialogId, view, conversations, conversationTotals, entries, question, proposal, awaitingProposal, filed, failure, uploadNote, awaiting,
     working: working.current, workingSince,
     readings, activity, send, refresh, startNew, open, remove, attach, attachSite,
   };

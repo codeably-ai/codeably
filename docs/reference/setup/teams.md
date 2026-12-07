@@ -163,7 +163,8 @@ The bot is now available. You can message it directly or add it to a channel.
 
 Send the bot a direct message (the manifest's `personal` scope). If your Teams account is not linked yet, the bot
 answers with a link to `/link-chat` on the dashboard. It works once, for `dialogue.chat_link_minutes` (30). Sign in,
-check that the page names your Teams name, and confirm. The link is a personal access token in your name, scope `act`,
+check that the page names your Teams name, and confirm; then type the six-digit code the page shows in the same
+one-to-one chat to finish. The link is a personal access token in your name, scope `act`,
 labelled Teams, shown on Your identity; revoking it ends the link. The link is only offered in a one-to-one chat, never in
 a channel, and needs a token authority, a master key, a database and `dialogue.dashboard_url`.
 

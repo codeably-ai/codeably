@@ -66,7 +66,8 @@ The same block carries:
 - **Retry a failed series master after** (`series_status_minutes`, 15): after a master turn failed, its events wait this long before it is tried again.
 - **Gather series events for** (`series_wake_settle_seconds`, 60): the master wakes once the oldest event has waited this long, so events that arrive together cost one turn. `0` wakes it at once. Your own messages reach it at once either way.
 - **Take recommended answers by default** (`question_default_enabled`, on) and **Question default after** (`question_default_minutes`, 120). On, a series question that names a recommendation is taken after the minutes, so a choice nobody answers does not hold the series up. Off, every series question waits for your answer. A question without a recommendation always waits, and so do merge questions, the series budget question and anything only a person or the environment can act on. See [Series run](../how-it-works/series-run.md#questions).
-- **Chat link works for** (`chat_link_minutes`, 30). How long the link a Slack or Teams direct message carries to connect that chat account to a dashboard sign-in works. Whoever opens it binds the account to their own sign-in, so a link left in a chat history stops working soon. See [Spec dialogue](../how-it-works/spec-dialogue.md#the-start).
+- **Chat link works for** (`chat_link_minutes`, 30). How long the link a Slack or Teams direct message carries to connect that chat account to a dashboard sign-in works, and then how long the six-digit code its confirmation shows waits for the chat account to type it. See [Spec dialogue](../how-it-works/spec-dialogue.md#the-start).
+- **Chat link code tries** (`chat_link_attempts`, 3). How many codes a chat account may type to finish its link before the code stops working. Six digits are a million candidates, so a few tries keep a guess out of reach.
 
 ### Spec review
 

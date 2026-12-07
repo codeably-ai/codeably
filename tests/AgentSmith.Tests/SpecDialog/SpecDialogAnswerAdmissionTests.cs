@@ -195,6 +195,26 @@ public sealed class SpecDialogAnswerAdmissionTests : IDisposable
         turns.Select(turn => turn.Decision).Should().Equal(null, SpecDialogDecision.Rejected);
     }
 
+    // 2026-12-07-8c7f: the dispatch scope says whether chat's own call (a chat act assertion) sent the message; only then
+    // may its origin keep the message out of the thread it names.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Admission_MirroredTurn_CarriesWhetherChatActVouchedForTheOrigin(bool byChatAct)
+    {
+        await _sessions.OpenAsync(Platform, Thread, Thread, "U1",
+            new ActiveScope { Project = "sample", Repos = ["repo-a"] }, CancellationToken.None);
+        var mirror = new Mock<AgentSmith.Server.Contracts.IChatThreadMirror>();
+        var grants = new DialogDeciderGrants();
+        grants.Hold(mayWriteSecrets: false, byChatAct);
+        var admission = new SpecDialogAnswerAdmission(_sessions, _pending, _transport.Object, mirror: mirror.Object, grants: grants);
+
+        await admission.AdmitAsync("hello", "U1", Platform, Thread, CancellationToken.None, "ada", origin: "slack:T1");
+
+        mirror.Verify(m => m.UserTurnAsync(Thread, "ada", "slack:T1", byChatAct, "hello", It.IsAny<CancellationToken>()), Times.Once);
+        (await StoredAsync()).Should().ContainSingle().Which.Origin.Should().Be("slack:T1", "the origin is stored as given");
+    }
+
     private async Task<string> OpenWithAsync(QuestionType type)
     {
         var state = await _sessions.OpenAsync(Platform, Thread, Thread, "U1",

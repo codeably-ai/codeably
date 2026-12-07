@@ -520,6 +520,10 @@ function DialogueForm({ value, onChange }: { value: DialogueSetting; onChange: (
       <NumberField label={t("config.dialogue.chatLink.label")} value={value.chatLinkMinutes ?? 30}
         onChange={(v) => set({ chatLinkMinutes: keep(v, value.chatLinkMinutes ?? 30) })} testId="setting-dialogue-chatlink"
         help={t("config.dialogue.chatLink.help")} />
+      {/* 2026-12-07-8c7f: how many codes a chat link's confirmation takes. */}
+      <NumberField label={t("config.dialogue.chatLinkAttempts.label")} value={value.chatLinkAttempts ?? 3}
+        onChange={(v) => set({ chatLinkAttempts: keep(v, value.chatLinkAttempts ?? 3) })} testId="setting-dialogue-chatlinkattempts"
+        help={t("config.dialogue.chatLinkAttempts.help")} />
     </>
   );
 }

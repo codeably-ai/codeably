@@ -4,15 +4,17 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { ChatLink } from "@/lib/chatLinksApi";
 import { confirmChatLink, platformName, previewChatLink } from "@/lib/chatLinksApi";
-import { useT } from "@/hooks/useT";
+import { useDateLocale, useT } from "@/hooks/useT";
 
 // 2026-12-06-d153a: the page a chat direct message links to. It names the platform and the chat account — Teams'
 // display name, Slack's user id — so the person sees what they bind to their sign-in before they confirm.
+// 2026-12-07-8c7f: confirming shows a six-digit code; the link takes effect only when that chat account types it in its
+// direct message with the bot, so a link someone else sent links nothing unless the code is handed back to them.
 
 export function LinkChat({ code }: { code: string | null }) {
   const t = useT();
   const [link, setLink] = useState<ChatLink | null>(null);
-  const [linked, setLinked] = useState<ChatLink | null>(null);
+  const [confirmed, setConfirmed] = useState<ChatLink | null>(null);
   const [error, setError] = useState<string | null>(code ? null : t("identity.linkChat.noCode"));
   const [confirming, setConfirming] = useState(false);
 
@@ -30,7 +32,7 @@ export function LinkChat({ code }: { code: string | null }) {
     setConfirming(true);
     setError(null);
     try {
-      setLinked(await confirmChatLink(code));
+      setConfirmed(await confirmChatLink(code));
     } catch (err) {
       setError(reason(err));
     } finally {
@@ -41,7 +43,7 @@ export function LinkChat({ code }: { code: string | null }) {
   return (
     <section className="idn-card" data-testid="link-chat">
       <h2 className="idn-head">{t("identity.linkChat.title")}</h2>
-      {linked ? <Linked link={linked} /> : link && <Confirm link={link} confirming={confirming} onConfirm={() => void submit()} />}
+      {confirmed ? <Code link={confirmed} /> : link && <Confirm link={link} confirming={confirming} onConfirm={() => void submit()} />}
       {!link && !error && <p className="idn-note">{t("identity.linkChat.loading")}</p>}
       {error && <p className="idn-error" data-testid="link-chat-error">{error}</p>}
     </section>
@@ -68,13 +70,20 @@ function Confirm({ link, confirming, onConfirm }: { link: ChatLink; confirming: 
   );
 }
 
-function Linked({ link }: { link: ChatLink }) {
+function Code({ link }: { link: ChatLink }) {
   const t = useT();
+  const locale = useDateLocale();
   return (
-    <p className="idn-note" data-testid="link-chat-done">
-      {t("identity.linkChat.done", { platform: platformName(link.platform) })} <Account link={link} />{" "}
-      <Link href="/identity">{t("identity.linkChat.tokens")}</Link>
-    </p>
+    <>
+      <p className="idn-note" data-testid="link-chat-code-ask">
+        {t("identity.linkChat.code", { platform: platformName(link.platform) })} <Account link={link} />:
+      </p>
+      <p className="idn-head" data-testid="link-chat-code">{link.confirmationCode}</p>
+      <p className="idn-note">{t("identity.linkChat.codeNote", { time: new Date(link.expiresAt).toLocaleTimeString(locale) })}</p>
+      <p className="idn-note">
+        <Link href="/identity">{t("identity.linkChat.tokens")}</Link>
+      </p>
+    </>
   );
 }
 

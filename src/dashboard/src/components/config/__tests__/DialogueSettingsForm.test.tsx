@@ -57,6 +57,20 @@ describe("Dialogue settings — chat link", () => {
   });
 });
 
+// 2026-12-07-8c7f: how many codes a chat link's confirmation takes, with its value, reason and key.
+describe("Dialogue settings — chat link tries", () => {
+  it("reads an absent value as 3 and stores the tries", () => {
+    const onChange = vi.fn();
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={onChange} capabilities={null} />);
+
+    const field = screen.getByTestId("setting-dialogue-chatlinkattempts") as HTMLInputElement;
+    expect(field.value).toBe("3");
+    fireEvent.change(field, { target: { value: "5" } });
+    expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ chatLinkAttempts: 5 });
+    expect(screen.getByText(/3 by default\..*Key: dialogue\.chat_link_attempts/)).toBeTruthy();
+  });
+});
+
 // 2026-12-03-2ab4d: the admin agent is a pick from the configured agents.
 describe("Dialogue settings — admin agent", () => {
   it("offers the catalog's agents and stores the chosen name", () => {

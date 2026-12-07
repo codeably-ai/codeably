@@ -4,7 +4,8 @@ namespace AgentSmith.Server.Contracts;
 
 /// <summary>
 /// 2026-12-06-d153a: offers a chat account the link to its dashboard sign-in. The link itself only ever goes into a
-/// direct message — whoever opens it binds the account to their own sign-in; a channel gets a line asking for one.
+/// direct message; a channel gets a line asking for one. 2026-12-07-8c7f: the link alone links nothing — the account
+/// finishes it in the same direct message by typing the code the confirmed page shows.
 /// </summary>
 public interface IChatLinkOffer
 {
@@ -19,4 +20,11 @@ public interface IChatLinkOffer
     /// account was told, when it is linked, or when this installation offers no link. Recorded as told when returned.
     /// </summary>
     Task<string?> ForChannelAsync(ChatAccount account, CancellationToken ct);
+
+    /// <summary>
+    /// 2026-12-07-8c7f: a direct message from the account. When it is the six-digit code the account's confirmation
+    /// showed, it finishes the link and is answered — true, the message is handled; otherwise the link is offered as
+    /// <see cref="OfferInDirectMessageAsync"/> does — false, the message goes on. Best effort: failures are logged.
+    /// </summary>
+    Task<bool> InDirectMessageAsync(ChatAccount account, string channelId, string text, CancellationToken ct);
 }

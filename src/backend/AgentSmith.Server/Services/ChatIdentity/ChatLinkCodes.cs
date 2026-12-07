@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AgentSmith.Infrastructure.Persistence.Entities;
 using AgentSmith.Infrastructure.Persistence.Models;
 using AgentSmith.Infrastructure.Persistence.Repositories;
@@ -6,12 +7,14 @@ using AgentSmith.Server.Models;
 namespace AgentSmith.Server.Services.ChatIdentity;
 
 /// <summary>
-/// 2026-12-06-d153a: the link codes — issued to a chat account, read by the link page, taken once by a confirmation.
-/// One scope per operation, as the token store does. A code works for <c>dialogue.chat_link_minutes</c>; while one
-/// works, the account is sent no second.
+/// 2026-12-06-d153a: the link codes — issued to a chat account, read by the link page. One scope per operation, as the
+/// token store does. A code works for <c>dialogue.chat_link_minutes</c>; while one works, the account is sent no second.
+/// 2026-12-07-8c7f: the page's confirmation no longer spends a code on a token; it turns it into a pending confirmation
+/// that the chat account finishes by typing the six-digit code it is given.
 /// </summary>
 internal sealed class ChatLinkCodes(
-    IServiceScopeFactory scopes, ChatLinkCodeMint mint, ChatLinkAvailability availability, TimeProvider clock)
+    IServiceScopeFactory scopes, ChatLinkCodeMint mint, ChatLinkConfirmationCodes confirmations,
+    ChatLinkAvailability availability, TimeProvider clock)
 {
     /// <summary>A new code for the account, or null while a code it was sent still works.</summary>
     public async Task<string?> IssueAsync(ChatAccount account, CancellationToken ct)
@@ -30,7 +33,7 @@ internal sealed class ChatLinkCodes(
         return text.Code;
     }
 
-    /// <summary>What the code links while it still works; null when unknown, used or expired.</summary>
+    /// <summary>What the code links while it works and is not confirmed yet; null otherwise.</summary>
     public async Task<ChatLinkView?> PeekAsync(string code, CancellationToken ct)
     {
         using var scope = scopes.CreateScope();
@@ -39,13 +42,17 @@ internal sealed class ChatLinkCodes(
         return row is null ? null : View(row);
     }
 
-    /// <summary>What the code links, the code spent; null when unknown, already used or expired.</summary>
-    public async Task<ChatLinkView?> TakeAsync(string code, CancellationToken ct)
+    /// <summary>Confirms the code with the grant its token will carry: what it links and the six-digit code the chat
+    /// account types; null when the code is unknown, expired or confirmed already, or no master key can seal it.</summary>
+    public async Task<ChatLinkView?> ConfirmAsync(string code, ChatLinkGrant grant, CancellationToken ct)
     {
+        var (hash, digits, now) = (mint.HashOf(code), confirmations.Mint(), clock.GetUtcNow());
+        if (confirmations.HashOf(hash, digits) is not { } sealedCode) return null;
+        var expires = now.AddMinutes(availability.CodeMinutes());
         using var scope = scopes.CreateScope();
         var row = await scope.ServiceProvider.GetRequiredService<ChatLinkCodeRepository>()
-            .TakeAsync(mint.HashOf(code), clock.GetUtcNow(), ct);
-        return row is null ? null : View(row);
+            .ConfirmAsync(hash, sealedCode, JsonSerializer.Serialize(grant), now, expires, ct);
+        return row is null ? null : View(row) with { ExpiresAt = expires, ConfirmationCode = digits };
     }
 
     /// <summary>Drops a code that never reached its account, so the next message is sent a new one.</summary>
@@ -59,6 +66,6 @@ internal sealed class ChatLinkCodes(
     private static string Fitted(string? name) =>
         name is null ? string.Empty : name.Length <= PersistenceLimits.IndexedString ? name : name[..PersistenceLimits.IndexedString];
 
-    private static ChatLinkView View(ChatLinkCode row) =>
+    internal static ChatLinkView View(ChatLinkCode row) =>
         new(row.Platform, row.ChatUserId, row.ChatUserName.Length > 0 ? row.ChatUserName : null, row.ExpiresAt);
 }

@@ -275,13 +275,21 @@ export const accessMessages = {
   },
   "identity.linkChat.ask": { en: "Link this {platform} account to your sign-in:", de: "Dieses {platform}-Konto mit deiner Anmeldung verknüpfen:" },
   "identity.linkChat.explain": {
-    en: "codeably then knows who you are in {platform}. A personal token with the act scope is issued in your name for it; it shows under Your identity, and revoking it ends the link.",
-    de: "codeably weiß dann, wer du in {platform} bist. Dafür wird ein persönliches Token mit dem Umfang act auf deinen Namen ausgestellt; es steht unter Deine Identität, und wenn du es widerrufst, endet die Verknüpfung.",
+    en: "codeably then knows who you are in {platform}. After you confirm, this page shows a code; the link takes effect once that {platform} account types it in its direct message with the bot. A personal token with the act scope is then issued in your name; it shows under Your identity, and revoking it ends the link.",
+    de: "codeably weiß dann, wer du in {platform} bist. Nach dem Bestätigen zeigt diese Seite einen Code; die Verknüpfung gilt erst, wenn dieses {platform}-Konto ihn in seiner Direktnachricht an den Bot eingibt. Dann wird ein persönliches Token mit dem Umfang act auf deinen Namen ausgestellt; es steht unter Deine Identität, und wenn du es widerrufst, endet die Verknüpfung.",
   },
   "identity.linkChat.confirm": { en: "Link {platform} account", de: "{platform}-Konto verknüpfen" },
   "identity.linkChat.confirming": { en: "Linking…", de: "Wird verknüpft…" },
-  "identity.linkChat.done": { en: "Linked. This {platform} account is now yours:", de: "Verknüpft. Dieses {platform}-Konto gehört jetzt zu dir:" },
-  "identity.linkChat.tokens": { en: "See its token", de: "Token ansehen" },
+  // 2026-12-07-8c7f: the chat account finishes the link by typing the code.
+  "identity.linkChat.code": {
+    en: "One step left. Type this code in your direct message with the bot, from the {platform} account",
+    de: "Noch ein Schritt. Gib diesen Code in deiner Direktnachricht an den Bot ein, vom {platform}-Konto",
+  },
+  "identity.linkChat.codeNote": {
+    en: "Only that account can use it, until {time}; a few wrong tries void it. Never give it to anyone: someone who asks for it wants their chat account to act as you.",
+    de: "Nur dieses Konto kann ihn verwenden, bis {time}; ein paar falsche Versuche machen ihn ungültig. Gib ihn niemandem: Wer danach fragt, will, dass sein Chat-Konto als du handelt.",
+  },
+  "identity.linkChat.tokens": { en: "Your identity shows the token once the link takes effect.", de: "Deine Identität zeigt das Token, sobald die Verknüpfung gilt." },
   "identity.tokens.title": { en: "Personal access tokens", de: "Persönliche Zugriffstokens" },
   "identity.tokens.sub": {
     en: "A token lets an agent or a script act as you, narrowed to its scope. It expires, and you can revoke it at any time.",

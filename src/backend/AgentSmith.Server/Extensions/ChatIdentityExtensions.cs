@@ -16,7 +16,7 @@ internal static class ChatIdentityExtensions
     internal static IServiceCollection AddChatIdentity(this IServiceCollection services)
     {
         services.AddSingleton<ChatLinkAvailability>().AddSingleton<ChatLinkCodeMint>().AddSingleton<ChatLinkReplies>();
-        services.AddSingleton<ChatLinkCodes>();
+        services.AddSingleton<ChatLinkConfirmationCodes>().AddSingleton<ChatLinkCodes>(); // 8c7f: the six-digit code
         // The authentication registers it only with an authority; without one a chat account resolves to nobody
         // before the principal is built, but the graph still has to resolve.
         services.TryAddSingleton<PersonalTokenPrincipal>();
@@ -26,7 +26,8 @@ internal static class ChatIdentityExtensions
         return services;
     }
 
-    /// <summary>The link page's half, beside the personal tokens it issues through.</summary>
+    /// <summary>The link page's half and — 2026-12-07-8c7f — the chat account's completion, beside the personal tokens
+    /// they issue through.</summary>
     internal static IServiceCollection AddChatLinkConfirmation(this IServiceCollection services) =>
-        services.AddSingleton<ChatLinkStore>().AddSingleton<ChatLinkConfirmation>();
+        services.AddSingleton<ChatLinkStore>().AddSingleton<ChatLinkConfirmation>().AddSingleton<ChatLinkCompletion>();
 }

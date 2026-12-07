@@ -1117,6 +1117,8 @@ export interface DialogueSetting {
   questionDefaultEnabled?: boolean;
   /** 2026-12-06-d153a: how long a chat link code works, in minutes; absent reads as 30. */
   chatLinkMinutes?: number;
+  /** 2026-12-07-8c7f: how many codes a chat link's confirmation takes before it stops working; absent reads as 3. */
+  chatLinkAttempts?: number;
 }
 
 export interface DeploymentSetting {

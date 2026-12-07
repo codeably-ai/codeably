@@ -17,6 +17,7 @@ public sealed class ChatLinkCodeConfiguration : IEntityTypeConfiguration<ChatLin
         builder.Property(e => e.Platform).HasMaxLength(PendingClarificationConfiguration.PlatformLength).IsRequired();
         builder.Property(e => e.ChatUserId).HasMaxLength(PersistenceLimits.IndexedString).IsRequired();
         builder.Property(e => e.ChatUserName).HasMaxLength(PersistenceLimits.IndexedString).IsRequired();
+        builder.Property(e => e.ConfirmationHash).HasMaxLength(64); // 2026-12-07-8c7f
         builder.HasIndex(e => new { e.Platform, e.ChatUserId });
     }
 }

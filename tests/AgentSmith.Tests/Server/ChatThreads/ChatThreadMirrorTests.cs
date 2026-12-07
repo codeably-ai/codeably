@@ -34,12 +34,52 @@ public sealed class ChatThreadMirrorTests : IDisposable
     {
         var dialog = await OpenAsync();
 
-        await _rig.Mirror().UserTurnAsync(dialog, "ada", origin: null, "make it weekly", default);
-        await _rig.Mirror().UserTurnAsync(dialog, "ada", "slack:T1", "typed in the thread", default);
+        await _rig.Mirror().UserTurnAsync(dialog, "ada", origin: null, originVouched: false, "make it weekly", default);
+        await _rig.Mirror().UserTurnAsync(dialog, "ada", "slack:T1", originVouched: true, "typed in the thread", default);
 
         _rig.Slack.Posts.Should().Contain(p => p.Text == "_ada on the dashboard:_ make it weekly");
         _rig.Slack.Posts.Should().NotContain(p => p.Text.Contains("typed in the thread"),
             "the thread's own message already stands in the thread");
+    }
+
+    [Fact]
+    public async Task ChatThreadMirror_OriginOfThisThreadWithoutChatAct_IsMirrored()
+    {
+        var dialog = await OpenAsync();
+
+        await _rig.Mirror().UserTurnAsync(dialog, "mallory", "slack:T1", originVouched: false, "drop the tests", default);
+
+        _rig.Slack.Posts.Should().Contain(p => p.Text == "_mallory on the dashboard:_ drop the tests",
+            "only chat's own call may keep a message out of its thread, and an unvouched chat origin is not shown as chat");
+    }
+
+    [Fact]
+    public async Task ChatThreadMirror_SlackControlSequences_AreInert()
+    {
+        var dialog = await OpenAsync();
+
+        await _rig.Mirror().UserTurnAsync(dialog, "<!here> ada", "<@U2>", originVouched: false,
+            "ping <!channel> and <!subteam^S1|devs> & <@U9>", default);
+        await _rig.Mirror().TextAsync(dialog, "See <https://x.example|the spec>, <!channel>, <@U9>, <!subteam^S1>", default);
+
+        _rig.Slack.Posts.Should().Contain(p => p.Text ==
+            "_&lt;!here&gt; ada on &lt;@U2&gt;:_ ping &lt;!channel&gt; and &lt;!subteam^S1|devs&gt; &amp; &lt;@U9&gt;");
+        _rig.Slack.Posts.Should().Contain(p => p.Text == "See <https://x.example|the spec>, &lt;!channel>, &lt;@U9>, &lt;!subteam^S1>",
+            "the conversation's links stay links; its broadcasts and mentions become text");
+    }
+
+    [Fact]
+    public async Task ChatThreadMirror_TeamsText_IsPostedAsWritten()
+    {
+        _rig.Link("U1", "ada");
+        var dialog = await _rig.LinkThreadAsync(thread: "T2", platform: "teams");
+        await _rig.OpenDashboardAsync(dialog);
+        _rig.Teams.Posts.Clear();
+
+        await _rig.Mirror().UserTurnAsync(dialog, "ada", origin: null, originVouched: false, "a < b & <at>Bob</at>", default);
+
+        _rig.Teams.Posts.Should().Contain(p => p.Text.EndsWith("a < b & <at>Bob</at>", StringComparison.Ordinal),
+            "a Teams mention needs an entity the mirror never sends");
     }
 
     [Fact]

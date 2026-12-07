@@ -1605,8 +1605,13 @@ export const configMessages = {
 
   "config.dialogue.chatLink.label": { en: "Chat link works for (minutes)", de: "Chat-Link gilt für (Minuten)" },
   "config.dialogue.chatLink.help": {
-    en: "30 by default. How long the link a Slack or Teams direct message carries to connect that chat account to a dashboard sign-in works. Whoever opens it binds the account to their own sign-in, so a link left in a chat history stops working soon. Key: dialogue.chat_link_minutes",
-    de: "Standard 30. So lange gilt der Link, den eine Slack- oder Teams-Direktnachricht schickt, um das Chat-Konto mit einer Dashboard-Anmeldung zu verknüpfen. Wer ihn öffnet, verknüpft das Konto mit der eigenen Anmeldung, deshalb hört ein im Chatverlauf liegender Link bald auf zu gelten. Schlüssel: dialogue.chat_link_minutes",
+    en: "30 by default. How long the link a Slack or Teams direct message carries to connect that chat account to a dashboard sign-in works, and then how long the code its confirmation shows waits for the chat account to type it. A link left in a chat history stops working soon. Key: dialogue.chat_link_minutes",
+    de: "Standard 30. So lange gilt der Link, den eine Slack- oder Teams-Direktnachricht schickt, um das Chat-Konto mit einer Dashboard-Anmeldung zu verknüpfen, und danach der Code, den die Bestätigung zeigt, bis das Chat-Konto ihn eingibt. Ein im Chatverlauf liegender Link hört bald auf zu gelten. Schlüssel: dialogue.chat_link_minutes",
+  },
+  "config.dialogue.chatLinkAttempts.label": { en: "Chat link code tries", de: "Versuche für den Chat-Link-Code" },
+  "config.dialogue.chatLinkAttempts.help": {
+    en: "3 by default. How many codes a chat account may type to finish its link before the code stops working. The code has six digits, so a few tries keep a guess out of reach. Key: dialogue.chat_link_attempts",
+    de: "Standard 3. So viele Codes darf ein Chat-Konto eingeben, um seine Verknüpfung abzuschließen, bevor der Code ungültig wird. Der Code hat sechs Ziffern, ein paar Versuche halten Raten aussichtslos. Schlüssel: dialogue.chat_link_attempts",
   },
 
   // --- settings: skills ---

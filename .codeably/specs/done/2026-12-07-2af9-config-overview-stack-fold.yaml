@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-2af9
+goal: "In the overview, an opened stack folds again from its own card, and the map's lit wires flow on both sides, the database-held ones too."
+
+applies_to: "dashboard (config overview)"
+
+requires: [2026-12-06-de1f]
+
+upgrade_impact: "None."
+
+facts:
+  - claim: "An opened focus stack replaced its card by its members; folding again sat in a small column-head link the operator did not find."
+    evidence: "src/dashboard/src/components/config/overview/overviewFocusView.ts:269-278; OverviewFocusPanel.tsx (co-stack-again)"
+  - claim: "On the map only lit dashed wires animated; lit solid (database-held) wires were static, so one side of a lit card flowed and the other did not."
+    evidence: "src/dashboard/src/styles/config-overview.css:45-46"
+
+scope:
+  in: >
+    stackColumn keeps an opened stack's card above its members (open: true), marked open (dashed border, aria-expanded,
+    a fold hint) and folding them again on click; only the members carry wires. The column-head link goes. Lit solid
+    map wires flow with a 9/2 dash so they still read as held; reduced motion stops both.
+  out: "Anything else."
+
+decisions:
+  - "The stack's own card folds it: the control sits where the operator opened it (2026-12-07: 'ich kann sie nicht mehr einklappen')."
+
+steps:
+  - id: fold
+    action: "overviewFocusView stackColumn and focusLayout; OverviewFocusPanel toggle; css; en/de keys; tests."
+  - id: map
+    action: "config-overview.css .co-wire.solid.on flows."
+
+tests:
+  - "overviewFocusView.test.ts: an opened stack keeps its card first, members follow."
+  - "ConfigOverview.test.tsx: the opened stack's card is aria-expanded and folds again on click."
+
+done:
+  - "Stacks fold from their card; map wires flow on both sides; the gate is green."

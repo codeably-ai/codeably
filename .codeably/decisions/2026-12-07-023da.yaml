@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-023da
+
+decisions:
+  - category: Architecture
+    chose: "The language rule sits in the user prompt's reply section (the reply line and the name note), on the agent surface only: the reply is what the counterpart reads, written in the language the counterpart writes in, as the text of its last message shows, whatever its poster's name suggests; the conversation's name in that language too"
+    over: "A sharper sentence in the system prompt's SurfaceRole paragraph (needs a skills release, and the live run had a language rule there already, ~27k characters before the reply); detecting the language in code and naming it in the prompt"
+    reason: "decider: operator (stated the fix: the line where the model writes its reply). Detection in code is a language heuristic the repo rules out; the model reads the language from the text when told plainly at the point it writes. The system prompt's 'the language it writes in' stays the rule; the line adds where to read it (the last message's text) because the live turn read it off the poster's name in '[user: name] ...'. Not 'the language of the last message' alone: a bare 'file it', a spec id or a pasted log would flip the reply's language."
+  - category: Architecture
+    chose: "Replace 'it is delivered verbatim to the chat thread' on the agent surface with 'it is what your counterpart reads'; the person line byte for byte"
+    over: "Keeping the line for both surfaces, as 2026-12-06-9801b decided"
+    reason: "decider: operator. Over /api/mcp/work-it-out there is no chat thread; 9801b called the line true for both because the conversation is stored as one, but the agent reads the reply as the talk tool's answer, and the operator wants the false-sounding line gone. Golden pins stay unchanged."
+  - category: Architecture
+    chose: "One surface-valued class, SpecDialog/Surface/ReplySurfaceLines, holding both lines for both surfaces; ConversationNameNote keeps only the nameable gate"
+    over: "A surface branch inside SpecDialogPromptFactory and ConversationNameNote each; stating the name's language only in the reply line"
+    reason: "decider: claude. Beside AgentSurfacePrompt and PersonSurfacePrompt the user-prompt texts sit where the system-prompt texts by surface already sit. The name note says the language itself because name_conversation is called before the reply exists, which is when the live turn chose German; 'in the language of this reply' pointed at a reply not yet written."

@@ -13,6 +13,8 @@ public sealed class PocDatabaseUrlTests
     [Theory]
     [InlineData("Server=tcp:sql.example.internal,14330;Database=pocs;User Id=sa;Password=x", "mssql://poc_42_todo:Pw1@sql.example.internal:14330/pocs")]
     [InlineData("Server=sql.example.internal;Initial Catalog=pocs;User Id=sa;Password=x", "mssql://poc_42_todo:Pw1@sql.example.internal:1433/pocs")]
+    [InlineData("Server=sql.example.internal;Database=pocs;User Id=sa;Password=x;TrustServerCertificate=True", "mssql://poc_42_todo:Pw1@sql.example.internal:1433/pocs?trustServerCertificate=true")]
+    [InlineData("Server=sql.example.internal;Database=pocs;User Id=sa;Password=x;Encrypt=False", "mssql://poc_42_todo:Pw1@sql.example.internal:1433/pocs?encrypt=false")]
     public void Url_SqlServer_TakesHostPortAndDatabase(string admin, string expected) =>
         new SqlServerPocDatabaseProvisioner().Url(admin, Names, "Pw1").Should().Be(expected);
 

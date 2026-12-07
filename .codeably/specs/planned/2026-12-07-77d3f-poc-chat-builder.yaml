@@ -48,6 +48,8 @@ scope:
     (files only, no .git, no credential, no feed credentials), remembers the snapshot, touches and wakes the preview.
     TOOLS for poc-build: PocBuildToolHost (read_file, write_file, edit_file, delete_file, run_command — all in /work/poc of
     the build sandbox) replaces DesignWorkToolHost and the draft-file tools for this preset.
+    poc-build also gets ask_human with 77d3d's questions batch (the design turn lost ask_human in 2026-11-10-fc66; this
+    preset adds it back for itself only, the batch card being how the questions are asked).
     QUESTIONS (77d3d batch): the skill asks, on a new PoC, name, data (database | browser only), sign-in (company sign-in |
     none — offered only when pocs.targets[].sign_in_proxy is set), look (installation design.md | plain), plus what the
     description leaves open, in one batch; nothing for a small change.

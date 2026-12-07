@@ -99,6 +99,8 @@ The keys `pocs.targets[].argo.namespace`, `destination_server`, `repo_url`, `ins
 
 **Work it out for another agent over MCP.** A third MCP endpoint, `/api/mcp/work-it-out` (2026-12-06-9801c), offers one tool, `talk`, so another agent can hold a Work it out conversation in plain language. It needs `dialog.write` in at least one project; each call is checked by the conversation route it reaches, like the dashboard's. New key `dialogue.mcp_talk_wait_seconds` (40): how long `talk` waits for a turn before it answers that the turn still runs, kept below the 60-second tool-call timeout common in MCP clients. It is in the Dialogue settings. No migration; the endpoint is under `/api`, which the ingress already routes. See [Connect an agent over MCP](../connect-your-stuff/mcp.md#work-it-out-for-another-agent).
 
+**PoC template app.** The PoCs page offers Download template app (2026-12-07-77d3a): a React + Vite and NestJS app with one Dockerfile on port 8080, a `CLAUDE.md` with its rules and a `DESIGN.md` that is your installation's `theme.design_md` when one is set. New route `GET /api/pocs/template-app` (`pocs.read`); `GET /api/pocs` names the template's version. No migration, no key. Each template version is published as two images next to codeably's own, `ghcr.io/codeably-ai/poc-template` and `ghcr.io/codeably-ai/poc-template-dev` (the live preview's image, which later releases run), tagged with the template version; an air-gapped installation mirrors them like the others.
+
 ## 0.236.1
 
 - **Migrations:** none.

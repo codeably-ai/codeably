@@ -4,6 +4,7 @@
 
 import type { PocScanFacts } from "@/lib/pocScans";
 import { ApiResponseError, apiFetch, readJson, refused } from "@/lib/apiResponse";
+import { saveThroughALink } from "@/lib/saveFile";
 
 export const POCS_PATH = "/api/pocs";
 
@@ -75,6 +76,8 @@ export interface PocList {
   pocs: PocRow[];
   mayImport: boolean;
   targets: PocTarget[];
+  /** 2026-12-07-77d3a: the version of the template app the download serves. */
+  templateVersion?: string | null;
 }
 
 /** What the read said: the list, the feature off, or no permission to see it. */
@@ -86,6 +89,17 @@ export async function fetchPocs(signal?: AbortSignal): Promise<PocsRead> {
   if (res.status === 403 || res.status === 401) return { status: "forbidden" };
   if (!res.ok) throw await refused(res, POCS_PATH);
   return { status: "on", list: await readJson<PocList>(res, POCS_PATH) };
+}
+
+// 2026-12-07-77d3a: the template app (React + Vite, NestJS) as a ZIP, its DESIGN.md the installation's look. It is
+// fetched with the caller's token and saved through a link, so a signed-in installation downloads it too.
+
+export const POC_TEMPLATE_APP_PATH = "/api/pocs/template-app";
+
+export async function downloadTemplateApp(version: string | null | undefined, signal?: AbortSignal): Promise<void> {
+  const res = await apiFetch(POC_TEMPLATE_APP_PATH, { signal });
+  if (!res.ok) throw await refused(res, POC_TEMPLATE_APP_PATH);
+  saveThroughALink(await res.blob(), version ? `poc-app-${version}.zip` : "poc-app.zip");
 }
 
 // 2026-11-23-933db: importing a ZIP is two calls. The upload sends the archive; the server checks what the ZIP declares

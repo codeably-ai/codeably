@@ -2,6 +2,10 @@
    quiet preview block, the name, the address, the state with its dot, the owner and the last run; state pills above,
    the target strip below. Every value is a .mock-shell custom property. */
 .mock-pocs .poc-import { margin-left: auto; }
+/* 2026-12-07-77d3a: Download template app sits before Import ZIP at the head's right edge. */
+.mock-pocs .poc-template { margin-left: auto; }
+.mock-pocs .poc-template + .poc-import, .mock-pocs .poc-template-failed + .poc-import { margin-left: 0; }
+.mock-pocs .poc-template-failed { color: var(--ink-3); font-size: 13px; }
 .mock-pocs .poc-pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; }
 .mock-pocs .poc-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
 .mock-pocs .poc-pill:hover { background: var(--panel-2); }

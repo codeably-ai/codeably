@@ -7,6 +7,7 @@ using AgentSmith.Application.Services.Pocs.Build;
 using AgentSmith.Application.Services.Pocs.GitOps;
 using AgentSmith.Application.Services.Pocs.Lifetime;
 using AgentSmith.Application.Services.Pocs.Scan;
+using AgentSmith.Application.Services.Pocs.TemplateApp;
 using AgentSmith.Contracts.Commands;
 using AgentSmith.Contracts.Pocs;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +34,7 @@ public static class PocHandlersExtensions
             .AddTransient<PocImportedPublisher>()
             .AddTransient<ICommandHandler<PocIntakeContext>, PocIntakeHandler>()
             .AddPocScan().AddPocBuild().AddPocGitOps().AddPocRollout().AddPocActs().AddPocLifetime() // 2026-11-23-933dc, 933dd, c81eb, c81ec, c81ed, c81ee
-            .AddPocTransfer(); // 2026-12-01-bfd2a
+            .AddPocTransfer() // 2026-12-01-bfd2a
+            .AddPocTemplateApp(); // 2026-12-07-77d3a
     }
 }

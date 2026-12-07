@@ -1,0 +1,23 @@
+# codeably's live preview of the app (image poc-template-dev, built by codeably's release, never from a PoC): Vite and
+# nest --watch behind one port, fed with changed files by POST /__codeably/sync. The app's own image is the root
+# Dockerfile, which carries none of this.
+FROM node:24-bookworm-slim
+ENV NODE_ENV=development \
+    PORT=8080 \
+    HOME=/tmp \
+    POC_WORK_DIR=/work \
+    POC_TEMPLATE_DIR=/opt/poc-app \
+    NPM_CONFIG_CACHE=/work/node_modules/.cache/npm \
+    NPM_CONFIG_UPDATE_NOTIFIER=false
+WORKDIR /opt/poc-app
+COPY package.json package-lock.json ./
+COPY web/package.json web/
+COPY api/package.json api/
+COPY devserver/package.json devserver/
+RUN npm ci --no-audit --no-fund && rm -rf /tmp/* /work
+COPY . .
+COPY devserver/src /opt/codeably-dev/src
+RUN mkdir /work && chown 10001 /work
+USER 10001
+EXPOSE 8080
+CMD ["node", "/opt/codeably-dev/src/main.js"]

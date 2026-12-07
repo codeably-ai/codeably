@@ -210,6 +210,130 @@ jobs:
             type=gha,scope=${{ matrix.image }}-release
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}${{ env.CACHE_SUFFIX }}
 
+  # 2026-12-07-77d3a: the PoC template app's two images, tagged with its TEMPLATE_VERSION — poc-template (the app as
+  # it ships) and poc-template-dev (codeably's live preview: Vite and nest --watch behind /__codeably/sync). A version
+  # is pushed once and never overwritten, so a PoC seeded on an older version keeps a matching dev image; a template
+  # change that keeps a published version fails here and asks for the bump. The dev image's digest goes into the
+  # embedded dev-images.json through a pull request, so a preview pins it without asking a registry. amd64 only: the
+  # PoC clusters run amd64, like the dashboard leg above. Pull requests test and build without pushing.
+  poc-template:
+    needs: test
+    if: ${{ !cancelled() && needs.test.result != 'failure' && !(github.event_name == 'pull_request' && github.head_ref == 'release-please--branches--main') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      pull-requests: write
+    env:
+      TEMPLATE_DIR: src/backend/AgentSmith.Application/Resources/PocTemplateApp
+      DEV_IMAGES: src/backend/AgentSmith.Application/Resources/PocTemplateDevImages/dev-images.json
+      TREE_LABEL: dev.codeably.template-tree
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # The template's own tests (the sync's guards, the view guard) and its build, from the committed lockfile.
+      - name: Test and build the template
+        working-directory: ${{ env.TEMPLATE_DIR }}
+        run: npm ci --no-audit --no-fund && npm test && npm run build && rm -rf node_modules web/dist api/dist web/src/tokens.css
+
+      - name: Resolve the template version
+        id: version
+        run: |
+          echo "version=$(tr -d ' \n' < "$TEMPLATE_DIR/TEMPLATE_VERSION")" >> "$GITHUB_OUTPUT"
+          echo "tree=$(git ls-files -s "$TEMPLATE_DIR" | sha256sum | cut -c1-64)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to the GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # A published version is never pushed again. Its image carries the hash of the tree it was built from; a tree
+      # that changed under the same version would leave two templates behind one tag, so it fails here.
+      - name: Look for the published version
+        id: published
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TREE: ${{ steps.version.outputs.tree }}
+        run: |
+          if docker buildx imagetools inspect "$REGISTRY/poc-template-dev:$VERSION" --format '{{json .Image.Config.Labels}}' > labels.json 2>/dev/null; then
+            built=$(jq -r --arg l "$TREE_LABEL" '.[$l] // ""' labels.json)
+            if [ "$built" != "$TREE" ]; then
+              echo "::error::poc-template-dev:$VERSION was built from another template tree; raise $TEMPLATE_DIR/TEMPLATE_VERSION"
+              exit 1
+            fi
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build poc-template
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.TEMPLATE_DIR }}
+          file: ${{ env.TEMPLATE_DIR }}/Dockerfile
+          platforms: linux/amd64
+          provenance: false
+          push: ${{ github.event_name != 'pull_request' && steps.published.outputs.exists != 'true' }}
+          tags: ${{ env.REGISTRY }}/poc-template:${{ steps.version.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ env.SOURCE_URL }}
+            ${{ env.TREE_LABEL }}=${{ steps.version.outputs.tree }}
+          cache-from: type=gha,scope=poc-template
+          cache-to: type=gha,mode=max,scope=poc-template${{ env.CACHE_SUFFIX }}
+
+      - name: Build poc-template-dev
+        id: dev
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.TEMPLATE_DIR }}
+          file: ${{ env.TEMPLATE_DIR }}/Dockerfile.dev
+          platforms: linux/amd64
+          provenance: false
+          push: ${{ github.event_name != 'pull_request' && steps.published.outputs.exists != 'true' }}
+          tags: ${{ env.REGISTRY }}/poc-template-dev:${{ steps.version.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ env.SOURCE_URL }}
+            ${{ env.TREE_LABEL }}=${{ steps.version.outputs.tree }}
+          cache-from: type=gha,scope=poc-template-dev
+          cache-to: type=gha,mode=max,scope=poc-template-dev${{ env.CACHE_SUFFIX }}
+
+      # The dev image's digest per version, kept in the embedded dev-images.json. A version missing there, or recorded
+      # with another digest, gets a pull request that records it; older versions stay as they are.
+      - name: Record the dev image's digest
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PUSHED: ${{ steps.dev.outputs.digest }}
+        run: |
+          digest="$PUSHED"
+          if [ -z "$digest" ]; then
+            digest=$(docker buildx imagetools inspect "$REGISTRY/poc-template-dev:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+          fi
+          if [ "$(jq -r --arg v "$VERSION" '.digests[$v] // ""' "$DEV_IMAGES")" = "$digest" ]; then
+            echo "dev-images.json already records $VERSION as $digest"
+            exit 0
+          fi
+          branch="poc-template-digest/$VERSION"
+          git switch -c "$branch"
+          jq --arg v "$VERSION" --arg d "$digest" '.digests[$v] = $d' "$DEV_IMAGES" > dev-images.tmp && mv dev-images.tmp "$DEV_IMAGES"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "chore(pocs): record the poc-template-dev $VERSION digest" -- "$DEV_IMAGES"
+          git push --force origin "$branch"
+          gh pr view "$branch" > /dev/null 2>&1 || gh pr create --head "$branch" --base main \
+            --title "chore(pocs): record the poc-template-dev $VERSION digest" \
+            --body "The release pushed poc-template-dev:$VERSION as $digest. Recording it lets a preview pin the image without asking a registry."
+
   # 2026-10-01-283de: the browser sandbox image (Playwright Chromium + render.mjs), published
   # beside the carrier under the same tags. Each architecture builds on a NATIVE runner — no QEMU
   # leg, because a browser render under emulation proves nothing about the real one — and runs the

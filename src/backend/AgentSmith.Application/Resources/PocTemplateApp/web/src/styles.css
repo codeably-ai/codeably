@@ -1,0 +1,36 @@
+/* Defaults for every token; src/tokens.css (generated from DESIGN.md, imported after this file) overrides them. */
+:root {
+  --app-ground: #0f0f10;
+  --app-panel: #161618;
+  --app-line: #222225;
+  --app-text: #ececec;
+  --app-text-soft: #b4b4b8;
+  --app-mute: #8c8c93;
+  --app-brand: #ff7a3d;
+  --app-on-brand: #090c12;
+  --radius: 12px;
+  --font: Inter, system-ui, -apple-system, sans-serif;
+  color-scheme: light dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--app-ground);
+  color: var(--app-text);
+  font: 16px/1.5 var(--font);
+}
+
+.page { max-width: 720px; margin: 0 auto; padding: 32px 16px; display: grid; gap: 16px; }
+.head { display: flex; align-items: baseline; justify-content: space-between; }
+.head h1 { margin: 0; font-size: 32px; font-weight: 500; }
+.who { color: var(--app-text-soft); }
+.card { background: var(--app-panel); border: 1px solid var(--app-line); border-radius: var(--radius); padding: 16px; }
+.add { display: flex; gap: 8px; }
+.add input { flex: 1; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--app-line); background: var(--app-ground); color: var(--app-text); font: inherit; }
+button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--app-line); background: transparent; color: var(--app-text); font: inherit; cursor: pointer; }
+button.primary { background: var(--app-brand); color: var(--app-on-brand); border-color: var(--app-brand); font-weight: 600; }
+.list { list-style: none; margin: 0; display: grid; gap: 8px; }
+.list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.empty { color: var(--app-mute); }

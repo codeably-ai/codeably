@@ -49,7 +49,7 @@ public sealed class JobsHub(
     public async Task SubscribeSpecDialog(string dialogId)
     {
         var owner = dialogOwnership.OwnerOf(Context.User);
-        if (!await dialogOwnership.MayWatchAsync(dialogId, owner, Context.ConnectionAborted))
+        if (!await dialogOwnership.MayWatchAsync(dialogId, Context.User, Context.ConnectionAborted))
             throw new HubException($"Spec dialog '{dialogId}' belongs to another principal.");
         await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.SpecDialog(dialogId));
     }

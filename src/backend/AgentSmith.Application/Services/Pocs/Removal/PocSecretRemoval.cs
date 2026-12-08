@@ -13,10 +13,21 @@ public sealed class PocSecretRemoval(ISecretVault vault, SecretWrite secrets)
 {
     public const string Actor = "poc-remove";
 
-    /// <summary>How many values were deleted, or why not all of them were.</summary>
+    /// <summary>How many values were deleted, or why not all of them were. 2026-12-07-77d3e: the preview's scope's too.</summary>
     public async Task<(int Deleted, string? Refusal)> DeleteAsync(long pocId, string runId, CancellationToken ct)
     {
-        var scope = SecretScope.Poc(pocId);
+        var total = 0;
+        foreach (var scope in new[] { SecretScope.Poc(pocId), SecretScope.PocPreview(pocId) })
+        {
+            var (deleted, refused) = await DeleteAsync(scope, runId, ct);
+            total += deleted;
+            if (refused is not null) return (total, refused);
+        }
+        return (total, null);
+    }
+
+    private async Task<(int Deleted, string? Refusal)> DeleteAsync(SecretScope scope, string runId, CancellationToken ct)
+    {
         var states = await vault.StatesAsync(scope, ct);
         if (states.Count == 0) return (0, null);
         if (vault.Unavailable is { } unavailable)

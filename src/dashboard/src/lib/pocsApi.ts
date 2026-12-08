@@ -4,12 +4,13 @@
 
 import type { PocScanFacts } from "@/lib/pocScans";
 import { ApiResponseError, apiFetch, readJson, refused } from "@/lib/apiResponse";
+import { saveThroughALink } from "@/lib/saveFile";
 
 export const POCS_PATH = "/api/pocs";
 
 /** The states a PoC row carries; later specs write them, this one only reads them. 2026-12-02-765fb: undeployed replaces
  *  deleted — a deleted PoC has no row. */
-export type PocState = "importing" | "refused" | "blocked" | "ready" | "failed" | "stopped" | "undeployed";
+export type PocState = "drafting" | "importing" | "refused" | "blocked" | "ready" | "failed" | "stopped" | "undeployed";
 
 export interface PocRow {
   id: number;
@@ -39,6 +40,12 @@ export interface PocRow {
   imageVersion?: string | null;
   /** 2026-12-01-9351b: the caller works on it as a co-maker. */
   sharedWithYou?: boolean;
+  /** 2026-12-07-77d3g: its first revision was an uploaded ZIP — 'from ZIP', and no live preview. */
+  fromZip?: boolean;
+  /** 2026-12-07-77d3g: its preview app's state (waking, awake, unsynced, asleep, failed); null when never woken. */
+  previewState?: string | null;
+  /** 2026-12-07-77d3g: whether the caller may change it — the card's Chat about it. */
+  mayChange?: boolean;
 }
 
 /** 2026-12-01-b518b: a PoC's last run that failed — its sentence is null when the run left none. */
@@ -75,6 +82,8 @@ export interface PocList {
   pocs: PocRow[];
   mayImport: boolean;
   targets: PocTarget[];
+  /** 2026-12-07-77d3a: the version of the template app the download serves. */
+  templateVersion?: string | null;
 }
 
 /** What the read said: the list, the feature off, or no permission to see it. */
@@ -86,6 +95,17 @@ export async function fetchPocs(signal?: AbortSignal): Promise<PocsRead> {
   if (res.status === 403 || res.status === 401) return { status: "forbidden" };
   if (!res.ok) throw await refused(res, POCS_PATH);
   return { status: "on", list: await readJson<PocList>(res, POCS_PATH) };
+}
+
+// 2026-12-07-77d3a: the template app (React + Vite, NestJS) as a ZIP, its DESIGN.md the installation's look. It is
+// fetched with the caller's token and saved through a link, so a signed-in installation downloads it too.
+
+export const POC_TEMPLATE_APP_PATH = "/api/pocs/template-app";
+
+export async function downloadTemplateApp(version: string | null | undefined, signal?: AbortSignal): Promise<void> {
+  const res = await apiFetch(POC_TEMPLATE_APP_PATH, { signal });
+  if (!res.ok) throw await refused(res, POC_TEMPLATE_APP_PATH);
+  saveThroughALink(await res.blob(), version ? `poc-app-${version}.zip` : "poc-app.zip");
 }
 
 // 2026-11-23-933db: importing a ZIP is two calls. The upload sends the archive; the server checks what the ZIP declares
@@ -479,6 +499,12 @@ export interface PocDetail {
   makers?: PocMakers | null;
   /** 2026-12-02-8d8d: its cluster-act runs, newest first — the live card in "In the cluster" and the story's act rows. */
   actRuns?: PocActRun[];
+  /** 2026-12-07-77d3g: see PocRow.previewState. */
+  previewState?: string | null;
+  /** 2026-12-07-77d3g: see PocRow.fromZip. */
+  fromZip?: boolean;
+  /** 2026-12-07-77d3g: its newest revision's number, null before the first — Publish names the next one. */
+  latestRevision?: number | null;
 }
 
 /** 2026-12-02-8d8d: the acts whose run the cluster card follows live; 2026-12-02-765fb: a deployment's delete too;

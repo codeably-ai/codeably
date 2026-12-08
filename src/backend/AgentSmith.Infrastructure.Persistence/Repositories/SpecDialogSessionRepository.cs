@@ -50,7 +50,7 @@ public sealed class SpecDialogSessionRepository(IUnitOfWork unitOfWork)
     public async Task<IReadOnlyList<SpecDialogSession>> ListByOwnerAsync(
         string platform, string userId, string? origin, ProjectScope scope, int limit, CancellationToken ct) => // 0861: null = both
         [.. (await unitOfWork.Set<SpecDialogSession>()
-                .Where(s => s.Platform == platform && s.UserId == userId && (origin == null || s.Origin == origin)).Within(scope)
+                .Where(s => s.Platform == platform && s.UserId == userId && (origin == null ? s.Origin != SpecDialogOrigin.Poc : s.Origin == origin)).Within(scope)
                 .OrderByDescending(s => s.Id)
                 .Take(limit)
                 .ToListAsync(ct))

@@ -137,7 +137,8 @@ public sealed class FiledWorkPermissionTests : IDisposable
     private async Task DispatchAsync(bool mayStartRuns)
     {
         var dispatcher = new DashboardDialogDispatcher(_router, new DashboardDialogOpening(Conversations(), AgentSmith.Tests.TestSupport.TicketBinders.Unused(_repository), AgentSmith.Tests.TestSupport.TicketBinders.NoTicketText(
-                new AgentSmith.Infrastructure.Persistence.Repositories.SpecDialogTicketTextRepository(_context)), AgentSmith.Tests.TestSupport.TicketBinders.NoConfig(), AgentSmith.Tests.TestSupport.TicketBinders.NoPath()), Messenger(), NullLogger<DashboardDialogDispatcher>.Instance);
+                new AgentSmith.Infrastructure.Persistence.Repositories.SpecDialogTicketTextRepository(_context)), AgentSmith.Tests.TestSupport.TicketBinders.NoConfig(), AgentSmith.Tests.TestSupport.TicketBinders.NoPath()), Messenger(),
+            _sessions, new SpecDialogNotices(Messenger(), _sessions), NullLogger<DashboardDialogDispatcher>.Instance);
         await dispatcher.DispatchAsync(
             Dialog, "/spec", "U1", mayStartRuns, null, CancellationToken.None);
         await dispatcher.DispatchAsync(

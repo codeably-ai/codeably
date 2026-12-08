@@ -60,9 +60,9 @@ internal static class MasterPromptSections
     // p0380: the plan-time memory INDEX (LoadMemoryIndex). One line per memory;
     // bodies stay on disk and are pulled via recall(). Absent store => empty.
     // 2026-11-10-fcd7b: a design turn has remember only when its poster may start runs (the seeded flag).
-    private static bool HasRemember(PipelineContext pipeline) =>
-        !(pipeline.TryGet<string>(ContextKeys.PipelineName, out var name) && name == PipelinePresets.SpecDialogName)
-        || pipeline.TryGet<bool>(ContextKeys.MayStartRuns, out var may) && may;
+    private static bool HasRemember(PipelineContext pipeline) => // 2026-12-07-77d3f: a PoC conversation has no remember
+        !(pipeline.TryGet<string>(ContextKeys.PipelineName, out var name) && PipelinePresets.IsConversationTurn(name))
+        || name == PipelinePresets.SpecDialogName && pipeline.TryGet<bool>(ContextKeys.MayStartRuns, out var may) && may;
 
     internal static string BuildMemoryIndexSection(PipelineContext pipeline)
     {

@@ -26,6 +26,7 @@ public sealed class ServerStateConfigurations
         modelBuilder.ApplyConfiguration(new ProjectMemoryConfiguration()); // 2026-11-10-fcd7a
         modelBuilder.ApplyConfiguration(new DeployRecordConfiguration()); // 2026-11-18-3863f
         modelBuilder.ApplyConfiguration(new DataMigrationRecordConfiguration()); // 2026-11-22-747da
+        modelBuilder.ApplyConfiguration(new PocPreviewSlotConfiguration()); // 2026-12-07-77d3e
         modelBuilder.ApplyConfiguration(new PocConfiguration()).ApplyConfiguration(new PocAuditEntryConfiguration()) // 2026-11-23-933da
             .ApplyConfiguration(new PocRevisionConfiguration()) // 2026-11-23-933db
             .ApplyConfiguration(new PocMakerConfiguration()); // 2026-12-01-9351b

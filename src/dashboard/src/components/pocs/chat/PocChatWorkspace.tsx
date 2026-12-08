@@ -1,0 +1,164 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { useT } from "@/hooks/useT";
+import type { TextKey } from "@/lib/i18n/translate";
+import { pocChatPagePath } from "@/lib/pocRevisionPath";
+import { getPocDetail, type PocDetail } from "@/lib/pocsApi";
+import { DialogComposer } from "@/components/dialog/DialogComposer";
+import { DialogTranscript } from "@/components/dialog/DialogTranscript";
+import { DialogWorking } from "@/components/dialog/DialogWorking";
+import { QuestionBatchCard } from "@/components/dialog/QuestionBatchCard";
+import { hasExpired } from "@/components/dialog/approvalDecision";
+import { batchOf } from "@/components/dialog/questionBatch";
+import { POCS_HOME } from "@/lib/pocAccess";
+import "@/styles/spec-dialog.css";
+import { PreviewFrame, shownAddress, usePocPreview, type PreviewStatus } from "./PreviewFrame";
+import { PublishPopover } from "./PublishPopover";
+import { usePocChat } from "./usePocChat";
+
+// 2026-12-07-77d3g: Chat a PoC — the approved mock (2026-12-07) in the dashboard's own colours. The header: back, the
+// PoC's title, a ZIP badge, the sandbox's state, the preview's address with reload and open-in-tab, and Publish. Left the
+// conversation — Work it out's transcript, its option-list question card and its composer; right the live preview. A new
+// conversation has no PoC until the agent shapes one; the page then moves to the PoC's own address. Someone else writing
+// (the writer claim's 409) leaves the page reading along, naming them.
+
+export const DETAIL_POLL_MS = 10_000;
+export const DIALOG_PARAM = "dialog";
+
+const SANDBOX_WORDS: Partial<Record<PreviewStatus, TextKey>> = {
+  waking: "pocs.chat.sandbox.waking", up: "pocs.chat.sandbox.up", asleep: "pocs.chat.sandbox.asleep",
+  failed: "pocs.chat.sandbox.failed",
+};
+const SANDBOX_DOTS: Partial<Record<PreviewStatus, string>> = { waking: "run", up: "ok", asleep: "idle", failed: "bad" };
+
+export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: number | null; dialogId?: string | null }) {
+  const t = useT();
+  const router = useRouter();
+  const chat = usePocChat(pocId, dialogId, (opened) => router.replace(`${pocChatPagePath()}?${DIALOG_PARAM}=${encodeURIComponent(opened)}`));
+  const shaped = chat.view?.session?.pocId ?? null;
+  // A new conversation that shaped its PoC moves to the PoC's own address, where the PoC routes serve it.
+  useEffect(() => {
+    if (pocId === null && shaped !== null) router.replace(pocChatPagePath(shaped));
+  }, [pocId, shaped, router]);
+
+  const detail = usePocDetail(pocId);
+  const poc = detail.poc;
+  const fromZip = poc?.fromZip ?? false;
+  const preview = usePocPreview(pocId, pocId !== null && poc !== null && !fromZip);
+  const title = poc?.title || chat.view?.session?.subject || t("pocs.chat.newTitle");
+  const question = chat.view?.question ?? null;
+  const asked = question && batchOf(question).length > 0 && !hasExpired(question) ? question : null;
+  const address = shownAddress(preview.url);
+  const sandbox = pocId !== null && !fromZip ? SANDBOX_WORDS[preview.status] : undefined;
+
+  return (
+    <div className="pcw mock-dialog" data-testid="poc-chat-workspace">
+      <header className="pcw-head">
+        <Link href={POCS_HOME} className="pcw-back" aria-label={t("pocs.chat.back")} data-testid="poc-chat-back">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+            strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+        </Link>
+        <span className="pcw-title" data-testid="poc-chat-title">{title}</span>
+        {fromZip && (
+          <span className="pcw-badge" data-testid="poc-chat-zip">
+            {poc?.latestRevision ? t("pocs.chat.fromZip", { revision: poc.latestRevision }) : t("pocs.chat.fromZipBare")}
+          </span>
+        )}
+        {sandbox && (
+          <span className="pcw-sandbox" data-testid="poc-chat-sandbox" data-status={preview.status}>
+            <span className={`pcw-dot ${SANDBOX_DOTS[preview.status] ?? "idle"}`} aria-hidden="true" /> {t(sandbox)}
+          </span>
+        )}
+        <div className="pcw-bar-wrap">
+          <div className="pcw-bar" aria-label={t("pocs.chat.address.label")} role="group">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+              strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8" /></svg>
+            <span className="pcw-bar-text mono" data-testid="poc-chat-address">{address ?? t("pocs.chat.address.none")}</span>
+            <button type="button" className="pcw-icon" aria-label={t("pocs.chat.reload")} title={t("pocs.chat.reload")}
+              disabled={!preview.url} onClick={preview.reload} data-testid="poc-chat-reload">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" /></svg>
+            </button>
+            {preview.url ? (
+              <a className="pcw-icon" href={preview.url} target="_blank" rel="noreferrer" aria-label={t("pocs.chat.openTab")}
+                title={t("pocs.chat.openTab")} data-testid="poc-chat-open-tab"><OpenGlyph /></a>
+            ) : (
+              <button type="button" className="pcw-icon" aria-label={t("pocs.chat.openTab")} disabled data-testid="poc-chat-open-tab">
+                <OpenGlyph />
+              </button>
+            )}
+          </div>
+        </div>
+        <PublishPopover poc={poc} onPublished={detail.refresh} />
+      </header>
+      <div className="pcw-body">
+        <section className="pcw-chat" aria-label={t("pocs.chat.conversation")}>
+          <div className="pcw-transcript">
+            {chat.gone ? <p className="pcw-muted" data-testid="poc-chat-gone">{t("pocs.chat.gone")}</p> : (
+              <>
+                {chat.entries.length === 0 && !chat.working && (
+                  <p className="pcw-muted" data-testid="poc-chat-greeting">
+                    {pocId !== null && !chat.dialogId && !chat.failure ? t("pocs.chat.loading") : t("pocs.chat.greeting")}
+                  </p>
+                )}
+                <DialogTranscript entries={chat.entries} />
+                {asked && !chat.readAlong && (
+                  <QuestionBatchCard key={asked.questionId} question={asked} onSend={(answer) => void chat.send(answer)} />
+                )}
+                {chat.working && (
+                  <DialogWorking readings={[]} activity={chat.view?.turn?.steps ?? []} since={null} />
+                )}
+              </>
+            )}
+            {chat.failure && <p className="pcw-refusal" role="alert" data-testid="poc-chat-failed">{t("pocs.chat.failed", { message: chat.failure })}</p>}
+          </div>
+          {chat.readAlong ? (
+            <div className="pcw-read-along" role="status" data-testid="poc-chat-read-along">
+              <b>{t("pocs.chat.readAlong.title")}</b>
+              <span>{chat.readAlong}</span>
+              <button type="button" className="btn" onClick={chat.writeAgain} data-testid="poc-chat-write-again">
+                {t("pocs.chat.readAlong.retry")}
+              </button>
+            </div>
+          ) : !chat.gone && (
+            <DialogComposer
+              disabled={pocId !== null && !chat.dialogId}
+              onSend={(text) => void chat.send(text)}
+              placeholder={t(chat.entries.length === 0 ? "pocs.chat.placeholderFirst" : "pocs.chat.placeholder")}
+            />
+          )}
+        </section>
+        <section className="pcw-app" aria-label={t("pocs.chat.app")}>
+          <PreviewFrame preview={preview} title={title} hasPoc={pocId !== null} fromZip={fromZip} />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function OpenGlyph() {
+  return (
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 4h6v6" /><path d="M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+    </svg>
+  );
+}
+
+/** The PoC, re-read every few seconds — its run under way, its revision, its preview state. */
+function usePocDetail(pocId: number | null): { poc: PocDetail | null; refresh: () => void } {
+  const [poc, setPoc] = useState<PocDetail | null>(null);
+  const read = useCallback(() => {
+    if (pocId === null) return;
+    void getPocDetail(pocId).then((detail) => setPoc(detail)).catch(() => {});
+  }, [pocId]);
+  useEffect(() => {
+    read();
+    const timer = setInterval(read, DETAIL_POLL_MS);
+    return () => clearInterval(timer);
+  }, [read]);
+  return { poc, refresh: read };
+}

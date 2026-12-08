@@ -64,7 +64,7 @@ public sealed class SpecDialogRouter(
             logger.LogWarning("/spec received without a thread context on {Platform}, ignoring", platform);
             return SpecDialogRouted.No;
         }
-        await commandHandler.HandleAsync(command, userId, channelId, threadId, platform, ct);
+        await commandHandler.HandleAsync(command, userId, channelId, threadId, platform, ct, typed: true);
         return SpecDialogRouted.Handled;
     }
 
@@ -85,7 +85,7 @@ public sealed class SpecDialogRouter(
         if (runs is not null && await runs.DivertAsync(admitted, poster, ct)) return SpecDialogRouted.Handled;
         // 2026-11-12-a1fa: a held gate queues the message for the running design turn or answers that a turn runs.
         if (!turnGate.TryEnterTurn(state.JobId)
-            && !await queued.EnterOrWaitAsync(admitted, poster, channelId, threadId, platform, ct))
+            && !await queued.EnterOrWaitAsync(admitted, poster, ct))
             return SpecDialogRouted.Handled;
         var exited = false;
         try

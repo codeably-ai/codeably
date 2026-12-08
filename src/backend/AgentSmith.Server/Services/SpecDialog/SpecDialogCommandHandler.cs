@@ -16,23 +16,30 @@ public sealed class SpecDialogCommandHandler(
     SpecDialogReplyComposer composer,
     SpecDialogMessenger messenger)
 {
+    // 2026-12-07-b471b: the keep-then-send pair over the same messenger and sessions.
+    private readonly SpecDialogNotices _notices = new(messenger, sessions);
+
+    /// <param name="typed">2026-12-07-b471b: the command was typed as a message in the conversation, so the line saying
+    /// one is already open answers that message and is kept as a Notice turn — no turn runs for it. A conversation the
+    /// resolver opens for a page is not typed: a page that lost an opening race is told by a push alone.</param>
     public Task HandleAsync(
         SpecCommand command, string userId, string channelId, string threadId,
-        string platform, CancellationToken ct) => command switch
+        string platform, CancellationToken ct, bool typed = false) => command switch
     {
         SpecOpenCommand open => HandleOpenAsync(
-            open.Project, userId, channelId, threadId, platform, ct, open.Ticket, open.Origin),
+            open.Project, userId, channelId, threadId, platform, ct, open.Ticket, open.Origin, typed),
         _ => throw new InvalidOperationException($"Unhandled spec command {command.GetType().Name}"),
     };
 
     private async Task HandleOpenAsync(
         string? project, string userId, string channelId, string threadId,
-        string platform, CancellationToken ct, TicketBinding? ticket, string origin)
+        string platform, CancellationToken ct, TicketBinding? ticket, string origin, bool typed)
     {
         var existing = await sessions.GetOpenByThreadAsync(platform, threadId, ct);
         if (existing is not null)
         {
-            await messenger.SendAsync(platform, channelId, threadId, composer.ComposeAlreadyOpen(existing), ct);
+            if (typed) await _notices.TellAsync(existing, composer.ComposeAlreadyOpen(existing), ct);
+            else await messenger.SendAsync(platform, channelId, threadId, composer.ComposeAlreadyOpen(existing), ct);
             return;
         }
 

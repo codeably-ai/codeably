@@ -29,7 +29,7 @@ public static partial class PipelinePresets
     /// design turn, which the wall-time watchdog leaves to its cost cap and to a person; 2026-11-23-c81ec: a PoC
     /// preset's run is a PoC run, held to pocs.run_wall_time_seconds.</summary>
     public static Services.RegisteredRunKind RunKindOf(string pipelineName) =>
-        string.Equals(pipelineName, SpecDialogName, StringComparison.OrdinalIgnoreCase)
+        IsConversationTurn(pipelineName) // 2026-12-07-77d3f: a PoC conversation's turn too, before the PoC presets
         || string.Equals(pipelineName, AdminTurnName, StringComparison.OrdinalIgnoreCase) // 2026-11-17-f3a8a
         || string.Equals(pipelineName, FrontDeskTurnName, StringComparison.OrdinalIgnoreCase) // 2026-12-06-d153d
             ? Services.RegisteredRunKind.DesignTurn

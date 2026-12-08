@@ -74,7 +74,7 @@ public sealed class DataArchiveSchemaTests : IDisposable
         using var db = MigratedStoreTemplate.Context(_store);
         var ordered = new ArchiveTableOrder().Of(db.Model);
 
-        ordered.Should().HaveCount(75); // d153b: + ChatThreadLinks; d153a: + ChatIdentityLinks, ChatLinkCodes, ChatLinkNotices; 9351b: + PocMakers; c7c2d: + SpecDialogTranscriptRead; 6a82: + PersonalAccessTokens; 933db: + PocRevisions; 933da: + Pocs, PocAuditEntries; 747da: + DataMigrationHistory; 3863f: + DeployRecords; 0207a: + SeriesRuns; fcd7a: + ProjectMemories; 2026-11-10-d854c: + SpecDialogTurnProposal; f3a8d: + StoredSecrets; 24bd: + ModelRunSlots, ModelRunWaits
+        ordered.Should().HaveCount(76); // 77d3e: + PocPreviewSlots; d153b: + ChatThreadLinks; d153a: + ChatIdentityLinks, ChatLinkCodes, ChatLinkNotices; 9351b: + PocMakers; c7c2d: + SpecDialogTranscriptRead; 6a82: + PersonalAccessTokens; 933db: + PocRevisions; 933da: + Pocs, PocAuditEntries; 747da: + DataMigrationHistory; 3863f: + DeployRecords; 0207a: + SeriesRuns; fcd7a: + ProjectMemories; 2026-11-10-d854c: + SpecDialogTurnProposal; f3a8d: + StoredSecrets; 24bd: + ModelRunSlots, ModelRunWaits
         var placed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var type in ordered)
         {

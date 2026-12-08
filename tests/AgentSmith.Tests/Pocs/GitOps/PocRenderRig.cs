@@ -25,7 +25,10 @@ internal static class PocRenderRig
     public static PocTemplate DefaultTemplate(PocTargetConfig? target = null) => new(PocLegacyTemplate.Files, []);
 
     public static PocTemplate StarterTemplate(PocTargetConfig? target = null) =>
-        new(new PocAppTemplateDefaults(new PocYamlFill()).Render(target ?? Target()), []);
+        new(new PocAppTemplateDefaults(new PocYamlFill()).Render(target ?? Target(), Source), []);
+
+    /// <summary>2026-12-07-77d3c: the GitOps repo and branch the starter Application reads its chart from.</summary>
+    public static readonly PocStarterSource Source = new("https://git.example.internal/platform/poc-gitops.git", "main");
 
     public static PocSealResult Seal(bool secrets = false, bool unchanged = false) =>
         new(unchanged, unchanged ? [] : Files(secrets), "hmac-sha256:" + new string('a', 64), "checksum-1")

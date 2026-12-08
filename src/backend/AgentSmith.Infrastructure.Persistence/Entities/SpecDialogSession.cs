@@ -74,6 +74,17 @@ public sealed class SpecDialogSession : EntityBase
     /// </summary>
     public string Origin { get; set; } = SpecDialogOrigin.Person;
 
+    /// <summary>2026-12-07-77d3f: the PoC this conversation builds — set when shape_poc creates it, or when a maker opens a
+    /// PoC's conversation; null for every other conversation and for a PoC chat not shaped yet.</summary>
+    public long? PocId { get; set; }
+
+    /// <summary>2026-12-07-77d3f: who may write in a PoC conversation now (a principal), and since when (UTC ticks) — claimed
+    /// by each message, lapsing pocs.chat.claim_idle_seconds after it unless the turn still runs.</summary>
+    public string? HolderId { get; set; }
+
+    /// <inheritdoc cref="HolderId"/>
+    public long? HeldAtTicks { get; set; }
+
     /// <summary>False once the session is closed or forked away from.</summary>
     public bool IsOpen { get; set; } = true;
 
@@ -88,6 +99,10 @@ public static class SpecDialogOrigin
 
     /// <summary>A series opened it in the person's name, writing to a member ticket that had no conversation.</summary>
     public const string Series = "series";
+
+    /// <summary>2026-12-07-77d3f: a PoC conversation (Chat a PoC) — its turns build an app; it has a workspace of its own and
+    /// is not one of the bar's tabs.</summary>
+    public const string Poc = "poc";
 
     /// <summary>Both, in the order the list shows them.</summary>
     public static IReadOnlyList<string> All => [Person, Series];

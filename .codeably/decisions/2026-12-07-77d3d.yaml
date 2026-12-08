@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-77d3d
+
+decisions:
+  - category: Architecture
+    chose: "ask_human gains an optional questions list answered together; choices travel through bus, pump, pending store and hub to Work it out"
+    over: "A second question tool; sequential single questions"
+    reason: "decider: operator for the goal (2026-12-07: 'die LLM sollte die Fragen als Liste von Optionen stellen, genau wie du das machst, aber hübsch gerendert'); claude for the shape. Review found choices never reached Work it out (the pump kept only the text), so this is its own spec ahead of the chat."
+  - category: Implementation
+    chose: "Batch size bound dialog.question_batch_max, default 4"
+    over: "No bound"
+    reason: "decider: claude. One card stays readable; the approved mock shows four. In config per the limits rule."
+  - category: Architecture
+    chose: "The key is dialogue.question_batch_max on the existing DialogueGlobalConfig, with a field in the Dialogue settings"
+    over: "A new dialog: section as the spec names it (dialog.question_batch_max)"
+    reason: "decider: claude. Spec fact correction: no dialog: section exists; the dialogue: block already holds the design conversation's limits (mock caps, MCP talk wait) and the Studio edits it. Extending it is the existing path."
+  - category: Architecture
+    chose: "The batch travels as DialogQuestion.Batch (DialogBatchQuestion: text, choices, recommended index); the question's own Text is the line above the batch"
+    over: "Text carrying the whole numbered list; one bus message per question"
+    reason: "decider: claude. One id and one wait per batch, as the spec asks. A surface that renders only text gets the numbered list from DialogQuestionText.Plain (chat threads via the pump, the CLI console), so nothing asked is lost there; the page gets the line and the structure apart."
+  - category: Implementation
+    chose: "Choices, recommended index and batch ride the job stream as JSON fields (choiceSet, recommendedIndex, batch) beside the old bar-joined choices labels"
+    over: "Replacing the choices field"
+    reason: "decider: claude. The bar-joined field lost every description; nothing reads it, but replacing it would change the stream shape for no gain. QuestionStreamFields writes and reads the new fields in one place."
+  - category: Architecture
+    chose: "On the dashboard a question with choices or a batch is posted as its line (an ordinary message, which also ends the page's working line) and then pushed as the typed SpecDialogQuestion; a free-text question and every chat thread keep the text post"
+    over: "Pushing only the typed question; posting the numbered text on the dashboard too"
+    reason: "decider: claude. The mock shows the agent's line above the card and no second copy of the questions. Chat platforms keep text as the spec's out-of-scope says; their text now lists a batch's questions so a batch is answerable there."
+  - category: Implementation
+    chose: "The card answers in one message: a single question by the picked label or the written words, a batch as one line per question, 'question — answer', in the order asked; each question starts on its recommended choice"
+    over: "A JSON answer; answers without their questions"
+    reason: "decider: claude. The answer is an ordinary message the turn reads and the transcript shows, so it carries its questions. The mock pre-selects the recommended option; Send waits until every question has an answer."
+  - category: Architecture
+    chose: "The hub payload is SpecDialogChannelQuestion (Server/Models) with RecommendedIndex and Batch, mirrored in types/spec-dialog.ts"
+    over: "A new record under Contracts/Events"
+    reason: "decider: claude. Spec fact correction: the push that shows a pending question is the SpecDialogQuestion hub method, not a Contracts event, so gen:hub-events does not see it (it passes unchanged); its TypeScript mirror is SpecDialogQuestionPush, extended here."
+  - category: Testing
+    chose: "The design-turn proof runs the real ask_human tool, Redis dialogue transport, message bus, pump, pending store and dashboard adapter over one in-memory stream (SpecDialogQuestionPumpTests), not a PipelineHarness design turn"
+    over: "A harness design turn whose master calls ask_human"
+    reason: "decider: claude. Spec fact correction: since 2026-11-10-fc66 the design-partner surface carries no ask_human (questions go in the reply), so a harness design turn cannot ask a batch and the definition of done's live path opens only when a turn's surface offers ask_human again — the poc-builder surface of 2026-12-07-77d3f is expected to. This spec does not re-add ask_human to the design surface, which would reverse fc66."

@@ -30,6 +30,9 @@ internal sealed class PocScanRig : IAsyncDisposable
 
     internal FakeScanStore Store { get; } = new();
 
+    /// <summary>2026-12-07-77d3c: what a branch revision's read answers.</summary>
+    internal AgentSmith.Tests.Pocs.Branch.FakeBranchFiles Branch { get; } = new();
+
     internal OsvSandbox Osv { get; } = new();
 
     internal ExplainChats Chats { get; } = new();
@@ -47,7 +50,8 @@ internal sealed class PocScanRig : IAsyncDisposable
     internal PocRevisionFiles Files()
     {
         var archives = new ServiceCollection().AddArchiveRules().BuildServiceProvider();
-        return new PocRevisionFiles(Store, new PocManifestFiles(archives.GetRequiredService<PocArchiveLayout>(), archives.GetRequiredService<BoundedZipInflater>()));
+        return new PocRevisionFiles(Store, new PocManifestFiles(archives.GetRequiredService<PocArchiveLayout>(), archives.GetRequiredService<BoundedZipInflater>()),
+            Branch, new AgentSmith.Application.Services.Pocs.Branch.PocFilesZip(), new PocArchiveLimitsSource());
     }
 
     internal PocCodeScanContext Context(int revision, bool overrule = false, string? reason = null, IReadOnlyList<string>? ids = null)

@@ -108,4 +108,8 @@ public sealed class DialogueGlobalConfig
     /// runs, in seconds — below a common MCP client's 60-second tool-call timeout, so the caller gets an answer rather than
     /// a cut call. A turn takes minutes; the caller calls talk again for its reply. Default 40.</summary>
     public int McpTalkWaitSeconds { get; set; } = 40;
+
+    /// <summary>2026-12-07-77d3d: the most questions one ask_human call asks together — what one card on Work it out
+    /// keeps readable. Default 4.</summary>
+    public int QuestionBatchMax { get; set; } = 4;
 }

@@ -18,9 +18,11 @@ namespace AgentSmith.Server.Services.Pocs.Naming;
 /// A PoC not deployed yet takes it at its first deploy. A deployed one gets a poc-apply run at once, which commits its file
 /// with the new {host}; when that launch is refused the old address is written back, so the database never names an
 /// address the cluster will not get. Namespace, branch, file and image stay: they are named by the key.
+/// 2026-12-07-77d3e: an awake preview is woken again, so it is rendered at &lt;new address&gt;-preview.
 /// </summary>
 internal sealed class PocAddressChange(
-    TicketProjects projects, PocAddressCheck addresses, PocNamingRepository naming, PocRunGate gate, PocActLauncher acts)
+    TicketProjects projects, PocAddressCheck addresses, PocNamingRepository naming, PocRunGate gate, PocActLauncher acts,
+    Preview.PocPreviewWakeLauncher previews)
 {
     public async Task<(PocAddressAnswer? Answer, PocRefusal? Refusal)> ChangeAsync(
         ClaimsPrincipal user, Poc poc, string? address, CancellationToken ct)
@@ -31,6 +33,7 @@ internal sealed class PocAddressChange(
         var target = Target(poc)!;
         if (wanted == poc.Address && poc.LiveName == poc.Address) return (new PocAddressAnswer(wanted, target.HostOf(wanted), null), null);
         if (!await naming.SetAddressAsync(poc.Id, wanted, ct)) return (null, PocImportRefusals.AddressTaken(wanted, target.Name));
+        await previews.RerenderAsync(poc, SpecDialogOwnership.PrincipalOf(user), ct); // 2026-12-07-77d3e: an up preview moves too
         if (poc.Revision is null) return (new PocAddressAnswer(wanted, target.HostOf(wanted), null), null);
         var (applied, refused) = await acts.LaunchAsync(poc, PocActKinds.Apply, new PocActRequest(), SpecDialogOwnership.PrincipalOf(user), ct);
         if (applied is not null) return (new PocAddressAnswer(wanted, target.HostOf(wanted), applied.RunId), null);

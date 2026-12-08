@@ -15,7 +15,7 @@ public sealed class PocLifetimeRecheck(
     {
         ArgumentNullException.ThrowIfNull(pocs);
         if (await store.ReadAsync(pocId, ct) is not { } poc) return (null, $"PoC {pocId} is gone");
-        if (poc.Revision is null) return (null, $"'{poc.Name}' is not deployed"); // 2026-12-02-765fc
+        if (poc.Revision is null && poc.State != PocStates.Drafting) return (null, $"'{poc.Name}' is not deployed"); // 765fc, 77d3f
         var now = clock.GetUtcNow();
         var state = lifetime.TargetOf(pocs, poc.Target) is { } target ? lifetime.Of(poc.Lifetime, target, now) : null;
         var due = plan.CaseOf(poc, state);

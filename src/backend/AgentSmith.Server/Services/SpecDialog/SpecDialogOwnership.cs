@@ -11,7 +11,7 @@ namespace AgentSmith.Server.Services.SpecDialog;
 /// otherwise post into someone else's design conversation and approve its filing, on the
 /// one surface that files real tickets.
 /// </summary>
-public sealed class SpecDialogOwnership(SpecDialogSessionRepository sessions)
+public sealed class SpecDialogOwnership(SpecDialogSessionRepository sessions, Pocs.Chat.IPocConversationReach? pocChats = null)
 {
     /// <summary>
     /// The owner an unauthenticated caller is recorded as. An installation that has not
@@ -36,20 +36,31 @@ public sealed class SpecDialogOwnership(SpecDialogSessionRepository sessions)
     /// speaking into a dialog is delivered into it, whether they may POST there too.
     /// An id with no open session is free to take: it is the id a page mints for the dialog
     /// it is about to open, and nothing is delivered into it until somebody opens one.
-    /// <para>
-    /// 2026-09-22-2a86: the RESUME route asks this about the dialog it is moving a
-    /// conversation ONTO. It used to be reached by parsing a posted "/spec resume &lt;id&gt;",
-    /// and the resumer's own guards are all about the source session — so the check that the
-    /// target thread is the caller's had to be carried by the route when the spelling went,
-    /// or a caller could resume their own conversation onto another principal's live dialog
-    /// and close whatever was open there.
-    /// </para>
+    /// <para>2026-09-22-2a86: the RESUME route asks this about the dialog it moves a conversation ONTO — the resumer's
+    /// guards only cover the source session, so without it a caller could resume onto another principal's live dialog.</para>
     /// </summary>
-    public async Task<bool> MayWatchAsync(string dialogId, string owner, CancellationToken ct)
+    public async Task<bool> MayWatchAsync(string dialogId, ClaimsPrincipal? user, CancellationToken ct)
     {
         var session = await sessions.GetOpenByThreadAsync(
             DispatcherDefaults.PlatformDashboard, dialogId, ct);
-        return session is null || MayReach(session, owner);
+        return session is null || await MayReachAsync(session, user, ct);
+    }
+
+    /// <summary>2026-12-07-77d3f: the same for an open conversation's state (a PoC one by the PoC access rule).</summary>
+    public async Task<bool> MayReachAsync(Models.ConversationState open, ClaimsPrincipal? user, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        if (!open.IsPocChat) return open.MayBeReachedBy(OwnerOf(user));
+        return pocChats is not null && await pocChats.MayReachAsync(user, open.UserId, open.PocId, ct);
+    }
+
+    /// <summary>2026-12-07-77d3f: <see cref="MayReach"/> for a caller in hand; a PoC conversation by the PoC access rule.</summary>
+    public async Task<bool> MayReachAsync(
+        Infrastructure.Persistence.Entities.SpecDialogSession session, ClaimsPrincipal? user, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (session.Origin != Infrastructure.Persistence.Entities.SpecDialogOrigin.Poc) return MayReach(session, OwnerOf(user));
+        return pocChats is not null && await pocChats.MayReachAsync(user, session.UserId, session.PocId, ct);
     }
 
     /// <summary>
@@ -69,7 +80,9 @@ public sealed class SpecDialogOwnership(SpecDialogSessionRepository sessions)
         Infrastructure.Persistence.Entities.SpecDialogSession session, string owner)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return session.UserId == owner || session.TicketKey is not null;
+        // 2026-12-07-77d3f: a PoC conversation is never reached by an owner alone; MayReachAsync asks the PoC rule.
+        return session.Origin != Infrastructure.Persistence.Entities.SpecDialogOrigin.Poc
+            && (session.UserId == owner || session.TicketKey is not null);
     }
 
     /// <inheritdoc cref="MayReach"/>
@@ -84,14 +97,8 @@ public sealed class SpecDialogOwnership(SpecDialogSessionRepository sessions)
     /// 2026-09-18-7a05: whether this principal may DELETE this conversation. Keyed on the
     /// session id and scoped to the dashboard platform, and an absent row is a REFUSAL — the
     /// opposite of the watch check above, and deliberately not that check.
-    /// <para>
-    /// The watch check is keyed on the THREAD id and passes on a miss, because the id a page
-    /// mints for the dialog it is about to open has nothing delivered into it yet. A delete
-    /// opens nothing, so no such id exists here. Reusing it would authorise a delete twice
-    /// over: a dialog id is client-supplied and checked only for emptiness, so a caller
-    /// passing another principal's SESSION id meets a lookup that either misses — and passes —
-    /// or finds the conversation they themselves opened under it, which they own.
-    /// </para>
+    /// <para>The watch check passes on a miss because a page mints the id of the dialog it is about to open; a delete
+    /// opens nothing, and a client-supplied id that misses would otherwise authorise deleting another's conversation.</para>
     /// </summary>
     public Task<bool> MayDeleteAsync(string sessionId, string owner, CancellationToken ct) =>
         OwnsAsync(sessionId, owner, ct);

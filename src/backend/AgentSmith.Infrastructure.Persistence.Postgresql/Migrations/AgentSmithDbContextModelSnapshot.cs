@@ -1164,6 +1164,10 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("DatabaseKind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<long?>("ExpiresAtTicks")
                         .HasColumnType("bigint");
 
@@ -1208,6 +1212,29 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
 
                     b.Property<string>("PlainVariablesJson")
                         .HasColumnType("text");
+
+                    b.Property<long?>("PreviewActiveAtTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PreviewOrigin")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("PreviewRendered")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("PreviewRunId")
+                        .HasMaxLength(191)
+                        .HasColumnType("character varying(191)");
+
+                    b.Property<string>("PreviewState")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("PreviewTemplateVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<string>("Project")
                         .IsRequired()
@@ -1360,6 +1387,19 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                     b.ToTable("PocMakers", (string)null);
                 });
 
+            modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.PocPreviewSlot", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Awake")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PocPreviewSlots", (string)null);
+                });
+
             modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.PocRevision", b =>
                 {
                     b.Property<long>("Id")
@@ -1454,6 +1494,10 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                     b.Property<string>("RunId")
                         .HasMaxLength(191)
                         .HasColumnType("character varying(191)");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<string>("State")
                         .IsRequired()
@@ -3641,6 +3685,13 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<long?>("HeldAtTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("HolderId")
+                        .HasMaxLength(191)
+                        .HasColumnType("character varying(191)");
+
                     b.Property<bool>("IsOpen")
                         .HasColumnType("boolean");
 
@@ -3661,6 +3712,9 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                         .IsRequired()
                         .HasMaxLength(191)
                         .HasColumnType("character varying(191)");
+
+                    b.Property<long?>("PocId")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Project")
                         .IsRequired()
@@ -3714,6 +3768,8 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                         .HasColumnType("character varying(2000)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PocId");
 
                     b.HasIndex("SessionId")
                         .IsUnique();

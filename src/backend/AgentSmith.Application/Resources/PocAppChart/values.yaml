@@ -1,0 +1,17 @@
+# @@MARKER@@
+# Each PoC's Application sets app, image, replicas, port, host, variablesChecksum, readinessPath, configMap and secret;
+# an empty readinessPath probes the port over TCP. The gateway is the target's pocs.targets[].gateway at Install.
+app: ""
+image: ""
+replicas: 1
+port: 8080
+host: ""
+variablesChecksum: ""
+readinessPath: ""
+configMap: poc-config
+secret:
+  name: poc-secrets
+  optional: true
+gateway:
+  name: @@GATEWAY_NAME@@
+  namespace: @@GATEWAY_NAMESPACE@@

@@ -35,6 +35,8 @@ public sealed class SpecDialogSessionConfiguration : IEntityTypeConfiguration<Sp
         builder.Property(s => s.TicketKey).HasMaxLength(PersistenceLimits.IndexedString);
         builder.Property(s => s.Origin).HasMaxLength(PersistenceLimits.ConversationOrigin)
             .HasDefaultValue(SpecDialogOrigin.Person); // 2026-12-07-0861
+        builder.Property(s => s.HolderId).HasMaxLength(PersistenceLimits.IndexedString); // 2026-12-07-77d3f
+        builder.HasIndex(s => s.PocId); // 2026-12-07-77d3f: a PoC's conversation
         builder.HasIndex(s => s.SessionId).IsUnique();
         builder.HasIndex(s => new { s.Platform, s.ThreadId });
         builder.HasIndex(s => s.UserId);

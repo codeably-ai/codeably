@@ -28,11 +28,16 @@ public sealed class SpecDialogConversationResolver(
 {
     private const string Platform = DispatcherDefaults.PlatformDashboard;
 
-    /// <summary>For a caller that arrives as a principal — an HTTP route with the request in hand.</summary>
-    public Task<SpecDialogConversationTarget> ResolveOrOpenAsync(
+    /// <summary>For a caller that arrives as a principal — an HTTP route with the request in hand. 2026-12-07-77d3f: an open
+    /// PoC conversation is reached by the PoC access rule (SpecDialogOwnership.MayReachAsync), never by its owner rule.</summary>
+    public async Task<SpecDialogConversationTarget> ResolveOrOpenAsync(
         string dialogId, string? project, ClaimsPrincipal? caller, CancellationToken ct,
-        TicketBinding? ticket = null) =>
-        ResolveOrOpenAsync(dialogId, project, ownership.OwnerOf(caller), ct, ticket);
+        TicketBinding? ticket = null)
+    {
+        if (await sessions.GetOpenByThreadAsync(Platform, dialogId, ct) is { IsPocChat: true } poc)
+            return await ownership.MayReachAsync(poc, caller, ct) ? SpecDialogConversationTarget.On(poc.JobId) : SpecDialogConversationTarget.Foreign;
+        return await ResolveOrOpenAsync(dialogId, project, ownership.OwnerOf(caller), ct, ticket);
+    }
 
     /// <summary>
     /// For a caller that already holds the owner — a dispatched task, which runs after the
@@ -44,8 +49,10 @@ public sealed class SpecDialogConversationResolver(
         TicketBinding? ticket = null, string origin = SpecDialogOrigin.Person)
     {
         var open = await sessions.GetOpenByThreadAsync(Platform, dialogId, ct);
+        // 2026-12-07-77d3f: a dispatched writer into a PoC conversation was admitted by its route (PocChatAdmission on the
+        // message route); a route with the caller in hand comes through the principal overload above.
         if (open is not null)
-            return open.MayBeReachedBy(owner)
+            return open.IsPocChat || open.MayBeReachedBy(owner)
                 ? SpecDialogConversationTarget.On(open.JobId)
                 : SpecDialogConversationTarget.Foreign;
 

@@ -61,6 +61,21 @@ public sealed class SpecDialogMessenger(
     }
 
     /// <summary>
+    /// 2026-12-07-77d3d: a question with choices — <paramref name="line"/>, the agent's own sentence, goes to the dialog
+    /// with the typed question under it; the chat thread linked to it reads <paramref name="chatText"/>, the whole
+    /// question as text, because a thread answers in words.
+    /// </summary>
+    public async Task<DialogAnswer?> AskQuestionAsync(
+        string platform, string channelId, string threadId, string line, DialogQuestion question,
+        ComposedReply chatText, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(chatText);
+        await DeliverAsync(platform, channelId, threadId, line, cancellationToken);
+        await MirrorAsync(channelId, threadId, chatText.In(SpecDialogMarkup.ChatMrkdwn), cancellationToken);
+        return await AskQuestionAsync(platform, channelId, threadId, question, cancellationToken);
+    }
+
+    /// <summary>
     /// p0315c: posts a typed question threaded via the platform's generic
     /// question blocks/cards (Slack Block Kit approve/reject buttons, Teams
     /// Adaptive Card actions — the p0058 surface) and waits for the button

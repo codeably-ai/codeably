@@ -19,7 +19,9 @@ public sealed class PocLifetimePlan
     public string? CaseOf(PocLifetimeSubject poc, PocLifetimeState? state)
     {
         ArgumentNullException.ThrowIfNull(poc);
-        if (!PocStates.IsLive(poc.State) || poc.Revision is null) return null;
+        if (!PocStates.IsLive(poc.State)) return null;
+        if (poc.State == PocStates.Drafting) return state is { IsExpired: true } ? PocLifetimeCases.DraftExpiry : null; // 77d3f
+        if (poc.Revision is null) return null;
         return state is { IsExpired: true } ? PocLifetimeCases.Expiry : null;
     }
 
@@ -29,6 +31,6 @@ public sealed class PocLifetimePlan
     {
         if (lastRunLive) return true;
         if (lastRun is not { Status: RunStatuses.Failed, FinishedAt: { } finished }) return false;
-        return lastRun.Pipeline == PipelinePresets.PocDeleteName && now - finished < RetryAfter;
+        return lastRun.Pipeline is PipelinePresets.PocDeleteName or PipelinePresets.PocDraftRemoveName && now - finished < RetryAfter;
     }
 }

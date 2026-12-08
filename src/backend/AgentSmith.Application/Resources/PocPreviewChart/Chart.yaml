@@ -1,0 +1,6 @@
+# @@MARKER@@
+apiVersion: v2
+name: poc-preview
+description: The chart every PoC preview's Application poc-<key>-preview deploys; codeably's, rewritten by every poc-target-install.
+type: application
+version: 1.0.0

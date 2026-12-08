@@ -1,4 +1,5 @@
 using AgentSmith.Application.Services.SpecDialog;
+using AgentSmith.Contracts.Models;
 using AgentSmith.Server.Models;
 
 namespace AgentSmith.Server.Services.SpecDialog;
@@ -15,7 +16,11 @@ internal static class SpecDialogShownTranscript
             turn.Role.ToString().ToLowerInvariant(),
             turn.Role == TranscriptRole.Assistant ? SpecDialogDraftBlocks.Strip(turn.Text) : turn.Text,
             turn.At,
-            Applied(turn)?.ToString().ToLowerInvariant()) { RunId = turn.RunId })]; // 2026-11-10-d854c
+            Applied(turn)?.ToString().ToLowerInvariant())
+        {
+            RunId = turn.RunId, // 2026-11-10-d854c
+            FrameworkLine = turn.Kind is SpecDialogTurnKind.Notice or SpecDialogTurnKind.Filing ? true : null, // b471b
+        })];
 
     /// <summary>2026-11-11-205fe review: a decision that names a proposal shows only once the decision path marked it
     /// applied; a row from before 205fe names none and shows as stored.</summary>

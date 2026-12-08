@@ -64,7 +64,7 @@ public sealed class JsonSchemaLoader
         try
         {
             using var doc = JsonDocument.Parse(text);
-            var result = MetaSchemas.Draft202012.Evaluate(doc.RootElement,
+            var result = MetaSchemas.Draft202012.EvaluateSerially(doc.RootElement,
                 new EvaluationOptions { OutputFormat = OutputFormat.List });
             if (!result.IsValid)
                 throw new JsonSchemaLoadException(resourceName,

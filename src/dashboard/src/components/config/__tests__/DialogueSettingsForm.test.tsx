@@ -46,6 +46,17 @@ describe("Dialogue settings", () => {
     expect(screen.getByText(/40 by default\..*tool-call timeout.*Key: dialogue\.mcp_talk_wait_seconds/)).toBeTruthy();
   });
 
+  it("offers the question batch bound, reading an absent value as 4 (2026-12-07-77d3d)", () => {
+    const onChange = vi.fn();
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={onChange} capabilities={null} />);
+
+    const field = screen.getByTestId("setting-dialogue-question-batch") as HTMLInputElement;
+    expect(field.value).toBe("4");
+    fireEvent.change(field, { target: { value: "3" } });
+    expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ questionBatchMax: 3 });
+    expect(screen.getByText(/4 by default\..*one readable card.*Key: dialogue\.question_batch_max/)).toBeTruthy();
+  });
+
   it("names value, reason and key in both help texts", () => {
     render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={vi.fn()} capabilities={null} />);
 

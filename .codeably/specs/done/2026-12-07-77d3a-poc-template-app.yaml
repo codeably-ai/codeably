@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-77d3a
+goal: "codeably ships one PoC template app (React + Vite, NestJS, TypeORM) that passes the import checks, has a separate dev image, and can be downloaded from the PoCs page."
+
+applies_to: "default (Application Resources/PocTemplateApp, Pocs/TemplateApp, Server PocEndpoints, release workflow) + dashboard (PocList actions)"
+
+requires: [2026-11-23-933da]
+
+upgrade_impact: "New route GET /api/pocs/template-app (pocs.read). The release publishes two images per template version (poc-template, poc-template-dev) next to codeably's own; an air-gapped installation mirrors them like the others."
+
+facts:
+  - claim: "No React/Vite/NestJS template exists; the only sample is a FastAPI app."
+    evidence: "samples/poc-weather/Dockerfile; samples/poc-weather/README.md"
+  - claim: "An import is refused unless the root Dockerfile has a FROM, a numeric final USER when one is set, and exactly one TCP EXPOSE in the final stage."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/DockerfileRules.cs:16"
+  - claim: "The starter app template runs the container with a read-only root filesystem, a small /tmp and tight memory and storage limits."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocAppTemplate/poc.yaml (Deployment app)"
+  - claim: "The installation's design.md exists as theme.design_md; empty means no theme."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/ThemeConfig.cs:11,23,39"
+  - claim: "The PoCs page's only action is Import ZIP."
+    evidence: "src/dashboard/src/components/pocs/PocList.tsx:21,37-40"
+
+scope:
+  in: >
+    TEMPLATE (embedded resource tree, TEMPLATE_VERSION file, committed lockfile): web/ (React + Vite + TypeScript), api/
+    (NestJS, TypeORM), DESIGN.md (the web's tokens come from it at build time), CLAUDE.md telling a local vibe coder the
+    rules (one image, port 8080, no secrets in code, where data and sign-in come from), /healthz. Data: TypeORM reads
+    DB_PROVIDER (mssql|postgres|none), DB_URL, DB_SCHEMA; none keeps data in localStorage through one store module.
+    Sign-in: with POC_SIGN_IN=proxy the api trusts the user headers of the auth proxy in front (header names in one config
+    file) — offered only on a target whose pocs.targets[].sign_in_proxy says it has one that strips them (77d3f); none otherwise.
+    PROD IMAGE: multi-stage Dockerfile at the root (api serves the built web, EXPOSE 8080, USER 10001); no dev code in it.
+    DEV IMAGE (Dockerfile.dev, separate tag): vite dev server + nest --watch behind one port, working tree copied to a
+    writable /work at start (the preview mounts an emptyDir, 77d3e) — node_modules and the Vite cacheDir live under /work
+    too — dependencies preinstalled for the template's package set; POST /__codeably/sync (bearer POC_SYNC_TOKEN, constant-time compare) takes a tar of changed paths and a
+    delete list: size bound from POC_SYNC_MAX_BYTES, symlink/hardlink/absolute/.. entries refused, writes under /work only;
+    a changed package.json runs npm install (see decisions). Vite server.fs.strict with /proc, /etc and dotfiles denied.
+    Content-Security-Policy frame-ancestors from POC_FRAME_ANCESTORS.
+    DOWNLOAD GET /api/pocs/template-app (pocs.read): the tree as a zip, DESIGN.md = theme.design_md when set. Dashboard:
+    "Download template app" beside Import ZIP; the target strip names the template version.
+    RELEASE builds and pushes both images tagged TEMPLATE_VERSION and writes the dev image's digest per version into the
+    embedded template (dev-images.json), so a preview pins it by digest without a registry read; old tags stay so a PoC
+    seeded on an older version keeps a matching dev image.
+  out: "Seeding a branch (77d3f); the preview deployment (77d3e); other stacks."
+
+steps:
+  - id: tree
+    action: "Resources/PocTemplateApp: web, api, Dockerfile, Dockerfile.dev, DESIGN.md, CLAUDE.md, TEMPLATE_VERSION, lockfile."
+  - id: reader
+    action: "Pocs/TemplateApp/PocTemplateAppFiles: enumerates the tree, swaps DESIGN.md for theme.design_md when set."
+  - id: route
+    action: "GET /api/pocs/template-app; dashboard button and version (i18n en+de)."
+  - id: release
+    action: "Release workflow builds and pushes poc-template and poc-template-dev:<TEMPLATE_VERSION>."
+  - id: tests
+    action: "Dockerfile passes DockerfileRules; zip carries the theme; sync endpoint guards (template's own jest tests, run in CI)."
+
+tests:
+  - "PocTemplateAppFilesTests: Dockerfile passes DockerfileRules.Check; DESIGN.md is theme.design_md when set"
+  - "PocTemplateAppRouteTests: 403 without pocs.read; zip with Dockerfile at its root"
+  - "PocTemplateAppImportTests: the zip passes PocArchiveReader.Intake and the code scan (Dockerfile.dev, layout, no binaries refused)"
+  - "template sync tests (jest): wrong token, oversized tar, symlink and ../ entries refused; delete list applied"
+  - "PocList.test.tsx: Download template app link"
+
+definition_of_done:
+  - "A downloaded template app, zipped unchanged, imports green through the existing ZIP chain"
+  - "The dev image applies a sync tar with hot reload and refuses the hostile cases"
+  - "Affected test classes green; spec gate green; upgrading.md line"

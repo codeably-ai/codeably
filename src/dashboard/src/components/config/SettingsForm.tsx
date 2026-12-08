@@ -495,6 +495,10 @@ function DialogueForm({ value, onChange }: { value: DialogueSetting; onChange: (
       <NumberField label={t("config.dialogue.mcpTalkWait.label")} value={value.mcpTalkWaitSeconds ?? 40}
         onChange={(v) => set({ mcpTalkWaitSeconds: keep(v, value.mcpTalkWaitSeconds ?? 40) })} testId="setting-dialogue-mcp-talk-wait"
         help={t("config.dialogue.mcpTalkWait.help")} />
+      {/* 2026-12-07-77d3d: absent reads as the server's default, 4. */}
+      <NumberField label={t("config.dialogue.questionBatch.label")} value={value.questionBatchMax ?? 4}
+        onChange={(v) => set({ questionBatchMax: keep(v, value.questionBatchMax ?? 4) })} testId="setting-dialogue-question-batch"
+        help={t("config.dialogue.questionBatch.help")} />
       <NumberField label={t("config.dialogue.seriesBudget.label")} value={value.seriesMasterBudgetUsd}
         onChange={(v) => set({ seriesMasterBudgetUsd: keep(v, value.seriesMasterBudgetUsd) })} testId="setting-dialogue-seriesbudget"
         help={t("config.dialogue.seriesBudget.help")} />

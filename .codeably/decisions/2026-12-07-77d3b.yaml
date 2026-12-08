@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-77d3b
+
+decisions:
+  - category: Architecture
+    chose: "One shared database per target, a schema and login per PoC (plus one preview schema)"
+    over: "A database or server per PoC; databases deployed through the app template"
+    reason: "decider: operator (2026-12-07: 'eine DB, splitten mit Schema, das sind PoCs, keine Rocket Science'). SQL Server first, Postgres after."
+  - category: Architecture
+    chose: "The connection reaches the app as secret variables (DB_URL, DB_SCHEMA) sealed by the existing step"
+    over: "A new secret path for database credentials"
+    reason: "decider: claude. No second path: PoC secret variables are already sealed per PoC."
+  - category: Scope
+    chose: "Blob storage left out"
+    over: "Blob storage as a third data option"
+    reason: "decider: operator (2026-12-07: 'Blob ist im ersten Run nicht so wichtig')."
+  - category: Security
+    chose: "The preview has its own schema and login, its connection in the preview's secret scope; DB_URL, DB_SCHEMA, DB_PROVIDER reserved"
+    over: "One login for both schemas; the preview's values among the PoC's variables"
+    reason: "decider: claude, after review. One login per schema keeps isolation provable; reserved names stop the variables page from overwriting them."
+  - category: Architecture
+    chose: "The codeably server provisions and drops schema and login itself, from pocs.targets[].database {provider sqlserver|postgres, admin_secret holding the admin connection string}"
+    over: "A Kubernetes Job committed through GitOps with the admin secret sealed into the cluster"
+    reason: "decider: operator (2026-12-07: the server does it; the database is part of the PoC config, a secret and a connection string per database type; both types codeably itself supports). The server is in the database's network; the admin secret never leaves codeably."
+  - category: Architecture
+    chose: "DB_URL as a URL — mssql://login:password@host:port/database or postgres://… — with host, port and database taken from the admin connection string; DB_PROVIDER mssql|postgres (the template's TypeORM types)"
+    over: "An ADO.NET connection string in DB_URL"
+    reason: "decider: claude. TypeORM reads a url for both drivers and 77d3a's template reads DB_PROVIDER mssql|postgres; TLS settings belong to the app template, not the admin login."
+  - category: Architecture
+    chose: "A second run reuses the password carried in the stored DB_URL; a new one is 32 letters and digits from RandomNumberGenerator"
+    over: "A separate stored password secret"
+    reason: "decider: claude. Every value in the PoC's secret scope is sealed into the app, so a separate password secret would become a variable too; the URL already holds it. Letters and digits only keep it safe as a SQL literal and in a URL."
+  - category: Architecture
+    chose: "SQL Server: a server login plus a database user owning the schema; a contained user on Azure SQL Database (engine edition 5) or a partially contained database. Postgres: a login role owning the schema with search_path set to it; the admin joins the role (GRANT role TO CURRENT_USER) so it may hand it the schema and DROP OWNED later"
+    over: "Login-based users everywhere; requiring a superuser admin"
+    reason: "decider: claude. Azure SQL Database cannot create a server login from the database; on Postgres 16 a non-superuser admin may only give a schema to a role it can SET."
+  - category: Security
+    chose: "Postgres isolation is proven through information_schema and a refused SELECT; pg_catalog stays readable to every login, so another schema's table names are visible in pg_class"
+    over: "Claiming full catalog invisibility on Postgres"
+    reason: "decider: claude. Postgres catalogs are world-readable by design; data stays unreadable, which the NeedsDocker test proves. Said in pocs-platform.md."
+  - category: Architecture
+    chose: "PocRemove drops the PoC's and the preview's schema first, only for a PoC whose DatabaseKind is database; a refusal fails the run before anything is deleted; a target the settings no longer hold leaves the schemas, said in the result"
+    over: "Dropping on every PoC of a target with a database; failing when the target is gone"
+    reason: "decider: claude. A ZIP PoC must not depend on the database being reachable to be deleted; a retry finds everything when the drop fails."
+  - category: Implementation
+    chose: "The provisioners live in AgentSmith.Infrastructure.Persistence (Services/PocDatabases), registered with the PoC stores; the server-side Test is a draft check beside the Argo CD one (POST /api/config/pocs/database/check)"
+    over: "A new infrastructure project or adding SqlClient/Npgsql to AgentSmith.Infrastructure"
+    reason: "decider: claude. Persistence already carries both drivers; PoCs need the database composition anyway."
+  - category: Testing
+    chose: "Testcontainers.MsSql and .PostgreSql 3.10.0 in AgentSmith.Tests, classes tagged Category NeedsDocker like the Redis tests; the reserved-name tests live in PocVariableRulesTests (the spec's PocVariablesValidationTests), where the rule's other tests are"
+    over: "Testcontainers 4.x; a new test class for one rule"
+    reason: "decider: claude. 4.x brings Docker.DotNet.Enhanced, whose types clash with the server's Docker.DotNet in the same test assembly."
+  - category: Scope
+    chose: "The step appears in the run log's deliver section; the PoC rollout chain gets no stage of its own"
+    over: "A new database stage on the rollout page"
+    reason: "decider: claude. The spec names no UI for the step; a failed EnsurePocDatabase still fails the run with its sentence. A chain stage can come with the chat builder (77d3f) if wanted."
+  - category: Implementation
+    chose: "Re-grounded 77d3e's fact path to src/backend/AgentSmith.Server/Services/Pocs/Naming/PocAddressChange.cs"
+    over: "Leaving it"
+    reason: "decider: claude. SpecEvidenceRuleTests failed on the planned sibling's wrong path at HEAD and would block this spec's gate; only the path changed."
+  - category: Architecture
+    chose: "SQL Server's Encrypt=False and TrustServerCertificate=True travel from the admin connection into DB_URL (encrypt=false, trustServerCertificate=true)"
+    over: "Leaving TLS to the template, which encrypts and verifies the certificate by default"
+    reason: "decider: claude, found when joining 77d3a and 77d3b. A database the server reaches only with a self-signed certificate would refuse every PoC; the PoC runs in the same network as the server."
+  - category: Architecture
+    chose: "Schema and login are poc_<id> and poc_<id>_preview from the PoC's id, zero-padded to six digits"
+    over: "Names from the PoC's key"
+    reason: "decider: claude, after the code review of PR #1132. A PoC named 'foo-preview' took the preview schema and login of PoC 'foo'; an id is unique and a digit run never ends in '_preview'. Six digits because DB_SCHEMA is a secret value and one under six characters is never masked. Nothing is deployed, so no rename of existing schemas."
+  - category: Architecture
+    chose: "PocRemove drops both schemas and logins (drop-if-exists) whenever the target names a database, whatever the PoC's DatabaseKind; a refusal fails the removal only for a PoC that keeps data now, for any other it is said and the removal goes on"
+    over: "Deciding from the current DatabaseKind alone"
+    reason: "decider: claude, after the code review of PR #1132, amending the earlier choice. A PoC reshaped to 'no database' kept the schemas it had made; a PoC without data still never depends on the database being reachable to be deleted."

@@ -25,6 +25,7 @@ public sealed class PipelineMasterRoutingTests
     [InlineData("mad-discussion", "mad-discussion-master")]
     [InlineData("pr-review", "pr-review-master")]
     [InlineData("spec-dialog", "design-partner-master")]
+    [InlineData("poc-build", "poc-builder-master")]
     public void MasterFor_MappedPipeline_ResolvesItsOwnMaster(string pipeline, string master) =>
         PipelinePresets.MasterFor(pipeline).Should().Be(master);
 

@@ -225,17 +225,39 @@ public sealed class PocAppRenderTests
     public void Render_TheDefaultTemplate_PlacesTheChecksumByTheDeploymentSetter() =>
         PocRenderRig.Render().Render(PocRenderRig.DefaultTemplate(), PocRenderRig.Input()).Rendered!.ChecksumPlaced.Should().BeTrue();
 
-    // 2026-12-01-ebf3c: the Gateway API starter renders as it is, the image, host, replicas and checksum filled in.
+    // 2026-12-07-77d3c: the starter renders to the Namespace and one Application poc-{app} over the installed chart — its
+    // finalizer, project, namespace and repo URL from the config, the sync wave after the sealed secrets, every value the
+    // chart reads filled in — and the ConfigMap poc-config beside them.
     [Fact]
-    public void Render_TheGatewayStarter_FillsTheHttpRouteAndTheDeployment()
+    public void Render_TheStarter_RendersTheNamespaceAndOneApplication_AndPocConfigBeside()
     {
-        var files = PocRenderRig.Files(PocRenderRig.Input(seal: PocRenderRig.Seal(secrets: true)), PocRenderRig.StarterTemplate());
+        var target = PocRenderRig.Target();
+        (target.Argo!.Namespace, target.Argo.RepoUrl) = ("gitops", "https://argo.example.internal/poc-gitops.git");
+        var files = PocRenderRig.Files(PocRenderRig.Input(readiness: "/healthz", target: target, seal: PocRenderRig.Seal(secrets: true)),
+            PocRenderRig.StarterTemplate(target));
 
-        files.Select(f => f.Name).Should().Contain(["namespace.yaml", "deployment.yaml", "service.yaml", "httproute.yaml", "configmap.yaml"]);
-        PocRenderRig.File(files, "httproute.yaml").Should().Contain("shop.poc.example.internal").And.Contain("name: \"poc-gateway\"")
-            .And.Contain("namespace: \"gateway-system\"");
-        PocRenderRig.File(files, "deployment.yaml").Should().Contain($"@{PocRenderRig.Digest}").And.Contain("replicas: 1")
-            .And.Contain("codeably.ai/variables-checksum: checksum-1");
+        files.Select(f => f.Name).Should().Equal("namespace.yaml", "application.yaml", "configmap.yaml");
+        PocRenderRig.File(files, "namespace.yaml").Should().Contain("name: \"poc-shop\"");
+        PocRenderRig.File(files, "application.yaml").Should().Contain("name: \"poc-shop\"").And.Contain("namespace: \"gitops\"")
+            .And.Contain("project: \"pocs\"").And.Contain("resources-finalizer.argocd.argoproj.io")
+            .And.Contain("argocd.argoproj.io/sync-wave: \"1\"").And.Contain("repoURL: \"https://argo.example.internal/poc-gitops.git\"")
+            .And.Contain("path: \"poc-template/chart\"").And.Contain("targetRevision: \"main\"")
+            .And.Contain($"@{PocRenderRig.Digest}").And.Contain("replicas: 1").And.Contain("port: 8080")
+            .And.Contain("host: \"shop.poc.example.internal\"").And.Contain("variablesChecksum: \"checksum-1\"")
+            .And.Contain("readinessPath: \"/healthz\"").And.Contain("namespace: \"poc-shop\"");
+    }
+
+    // 2026-12-07-77d3c: without an argo block the Application lives in argocd, in the default project, and reads the chart
+    // from the GitOps clone URL; no readiness path leaves the value empty, so the chart probes the port over TCP.
+    [Fact]
+    public void Render_TheStarterWithoutArgo_TakesTheDefaults_AndAnEmptyReadinessPath()
+    {
+        var target = PocRenderRig.Target();
+        target.Argo = null;
+        var files = PocRenderRig.Files(PocRenderRig.Input(target: target), PocRenderRig.StarterTemplate(target));
+
+        PocRenderRig.File(files, "application.yaml").Should().Contain("namespace: \"argocd\"").And.Contain("project: \"default\"")
+            .And.Contain($"repoURL: \"{PocRenderRig.Source.RepoUrl}\"").And.Contain("readinessPath: \"\"");
     }
 
     // 2026-12-01-f674: codeably generates the ConfigMap poc-config, and the sealed documents follow it in the file.

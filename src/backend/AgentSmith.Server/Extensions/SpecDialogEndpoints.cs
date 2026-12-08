@@ -28,11 +28,9 @@ internal static class SpecDialogEndpoints
     /// <param name="Source">2026-12-06-d153b: where the message is written from — a chat thread, or what an outside
     /// agent calls itself; shown beside the message in the conversation's other windows.</param>
     internal sealed record SpecDialogMessageRequest(
-        string DialogId, string Text, string? Project = null, string? TicketId = null, string? ProposalId = null,
-        string? Source = null);
+        string DialogId, string Text, string? Project = null, string? TicketId = null, string? ProposalId = null, string? Source = null);
 
-    internal static async Task<IResult> IngestAsync(
-        SpecDialogMessageRequest body, HttpContext ctx)
+    internal static async Task<IResult> IngestAsync(SpecDialogMessageRequest body, HttpContext ctx)
     {
         if (string.IsNullOrWhiteSpace(body.DialogId) || string.IsNullOrWhiteSpace(body.Text))
             return Results.BadRequest("dialogId and text are required");
@@ -42,9 +40,11 @@ internal static class SpecDialogEndpoints
             .AdmitAsync(ctx.User, body.DialogId, body.Project, body.Text, ctx.RequestAborted);
         if (admission.Refusal is { } refusal) return Results.Json(new { error = refusal }, statusCode: StatusCodes.Status403Forbidden);
         if (!admission.Admitted) return Results.NotFound();
+        if (ctx.RequestServices.GetService<Services.Pocs.Chat.PocChatAdmission>() is { } pocChat // 2026-12-07-77d3f: makers, one at a time
+            && await pocChat.AdmitAsync(ctx.User, body.DialogId, ctx.RequestAborted) is { } poc) return poc;
         var ownership = ctx.RequestServices.GetRequiredService<SpecDialogOwnership>();
         var owner = ownership.OwnerOf(ctx.User);
-        if (!await ownership.MayWatchAsync(body.DialogId, owner, ctx.RequestAborted))
+        if (!await ownership.MayWatchAsync(body.DialogId, ctx.User, ctx.RequestAborted))
         {
             await EmitChatAsync(ctx, body.DialogId, actioned: false, skipReason: "not-the-owner");
             return Results.StatusCode(StatusCodes.Status403Forbidden);
@@ -68,7 +68,7 @@ internal static class SpecDialogEndpoints
     /// <para>2026-09-22-476a: the scope is ASYNC — the turn resolves the transient, async-only
     /// sandbox coordinator, and a synchronous Dispose throws after the reply is written.</para>
     /// </summary>
-    private static void Dispatch(
+    internal static void Dispatch(
         HttpContext ctx, SpecDialogMessageRequest body, string owner,
         (bool MayStartRuns, bool MayWriteSecrets, bool ByChatAct) holds, string? author, TurnSurface surface)
     {

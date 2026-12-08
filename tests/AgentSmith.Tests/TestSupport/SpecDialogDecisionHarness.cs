@@ -57,7 +57,7 @@ internal sealed class SpecDialogDecisionHarness(
     {
         var queue = inbox ?? new SpecDialogOperatorInbox(gate);
         var delivery = new SpecDialogTurnDelivery(turns, keeper, Messenger, Flow());
-        var queued = new SpecDialogQueuedTurns(queue, gate, sessions ?? Sessions, admission, delivery, Messenger,
+        var queued = new SpecDialogQueuedTurns(queue, gate, sessions ?? Sessions, admission, delivery, Notices,
             new SpecDialogReplyComposer(), NullLogger<SpecDialogQueuedTurns>.Instance);
         return new(new SpecCommandParser(), commands, delivery, queued, new SpecDialogDecisionOutcome(Decisions(), admission),
             gate, queue, admission, keeper, NullLogger<SpecDialogRouter>.Instance, runs);

@@ -1,4 +1,5 @@
 using AgentSmith.Application.Services.Pocs.Pipeline;
+using AgentSmith.Application.Services.Pocs.Preview;
 using AgentSmith.Contracts.Models.ConfigStudio;
 using AgentSmith.Contracts.Services;
 using Microsoft.Extensions.Logging;
@@ -15,11 +16,12 @@ namespace AgentSmith.Application.Services.Pocs.GitOps;
 /// item saying why. 2026-12-01-d644a: the template is read from a sparse clone of the GitOps repo in a sandbox, so the
 /// connection's token needs repository read access only, no API scope. 2026-12-02-a44d: it fills the template a second
 /// time for the example without variables and answers that file too, so a key left out for want of variables shows.
+/// 2026-12-07-77d3e: one more item names a missing or outdated &lt;template_path&gt;/preview-chart.
 /// </summary>
 public sealed class PocTemplateCheck(
     PocsConfigSource config, PocTargetRepos repos, IPocGitOpsCheckout checkout, PocTemplateRead read, PocAppRender render,
     PocTemplateExample example, PocTemplateChecklist checklist, PocDeployFile file, PocSealedDocuments sealedDocuments,
-    ILogger<PocTemplateCheck> logger) : IPocTemplateCheck
+    PocPreviewChartFiles previewChart, ILogger<PocTemplateCheck> logger) : IPocTemplateCheck
 {
     public const string WithoutVariablesKey = "without_variables";
     public const string WithoutVariablesSuffix = "(without variables)";
@@ -33,14 +35,14 @@ public sealed class PocTemplateCheck(
             var all = config.All();
             var (repo, unresolved) = repos.GitOps(all, target);
             if (repo is null) return Broken(unresolved!);
-            await using var tree = await checkout.OpenAsync(repo, target, [PocTemplateRead.Pattern(target)], cancellationToken);
+            await using var tree = await checkout.OpenAsync(repo, target, [PocTemplateRead.Pattern(target), PocPreviewChartFiles.Pattern(target)], cancellationToken);
             var (template, unreadable) = await read.ReadAsync(tree, target, all.Pocs.Gitops.MaxFolderFiles, cancellationToken);
             if (template is null) return Broken(unreadable!);
             var input = example.For(target);
             var (rendered, refused) = render.Render(template, input);
             if (rendered is null) return Broken(refused!);
             var text = file.Compose(input.Name, rendered.Documents, Sealed(input, rendered));
-            var items = checklist.Check(template, rendered, input, text);
+            IReadOnlyList<PocTemplateCheckItem> items = [.. checklist.Check(template, rendered, input, text), await previewChart.CheckAsync(tree, target, cancellationToken)];
             var bare = example.WithoutVariables(target);
             var (renderedBare, refusedBare) = render.Render(template, bare);
             List<PocTemplateCheckFile> files = [new(target.DeployFile(input.Name), text)];

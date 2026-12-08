@@ -9,7 +9,7 @@ import type { PocTarget } from "@/lib/pocsApi";
 
 export const POCS_SETTINGS_PATH = "/config/settings/pocs";
 
-export function PocTargetStrip({ targets, showSettings }: { targets: PocTarget[]; showSettings: boolean }) {
+export function PocTargetStrip({ targets, showSettings, templateVersion }: { targets: PocTarget[]; showSettings: boolean; templateVersion?: string | null }) {
   const t = useT();
   return (
     <div className="poc-targets" data-testid="pocs-targets">
@@ -21,6 +21,9 @@ export function PocTargetStrip({ targets, showSettings }: { targets: PocTarget[]
           <span>{t("pocs.target.folder")} <b className="mono">{target.root}/</b></span>
         </div>
       ))}
+      {templateVersion && (
+        <span data-testid="pocs-template-version">{t("pocs.target.template")} <b className="mono">{templateVersion}</b></span>
+      )}
       {showSettings && (
         <Link className="poc-target-settings" href={POCS_SETTINGS_PATH} data-testid="pocs-target-settings">
           {t("pocs.target.settings")} →

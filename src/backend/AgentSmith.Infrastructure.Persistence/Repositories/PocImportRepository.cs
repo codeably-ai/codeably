@@ -93,6 +93,21 @@ public sealed class PocImportRepository(IUnitOfWork unitOfWork, IUniqueViolation
         return revision;
     }
 
+    /// <summary>2026-12-07-77d3c: an admitted revision whose files are <paramref name="commitSha"/> on the PoC's branch (null:
+    /// its head, resolved by the intake) — numbered after every revision before it, uploads included; it names no upload.</summary>
+    public async Task<PocRevision> AddBranchRevisionAsync(long pocId, string? commitSha, string actor, CancellationToken ct)
+    {
+        var latest = await unitOfWork.Set<PocRevision>().Where(r => r.PocId == pocId).MaxAsync(r => (int?)r.Number, ct) ?? 0;
+        var revision = new PocRevision
+        {
+            PocId = pocId, Number = latest + 1, State = PocRevisionStates.Admitted, Actor = actor,
+            Source = PocRevisionSources.Branch, CommitSha = commitSha,
+        };
+        unitOfWork.Add(revision);
+        await unitOfWork.SaveChangesAsync(ct);
+        return revision;
+    }
+
     /// <summary>Removes a revision no run took, so a lost claim burns no number.</summary>
     public Task DeleteUnclaimedRevisionAsync(long revisionId, CancellationToken ct) =>
         unitOfWork.Set<PocRevision>().Where(r => r.Id == revisionId && r.RunId == null).ExecuteDeleteAsync(ct);

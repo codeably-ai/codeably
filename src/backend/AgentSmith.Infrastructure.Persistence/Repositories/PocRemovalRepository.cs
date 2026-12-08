@@ -26,7 +26,7 @@ public sealed class PocRemovalRepository(IUnitOfWork unitOfWork)
 
     private async Task DeleteUploadsAsync(long pocId, CancellationToken ct)
     {
-        var uploads = await unitOfWork.Set<PocRevision>().AsNoTracking().Where(r => r.PocId == pocId)
+        var uploads = await unitOfWork.Set<PocRevision>().AsNoTracking().Where(r => r.PocId == pocId && r.UploadId != "") // 2026-12-07-77d3c: a branch revision names no upload
             .Select(r => new { r.UploadSession, r.UploadId }).ToListAsync(ct);
         foreach (var session in uploads.GroupBy(u => u.UploadSession))
         {

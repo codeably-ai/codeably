@@ -111,6 +111,13 @@ draft is offered, its proposal id and its open questions. It waits for the turn 
 A turn can take a few minutes; past the wait, `talk` says the turn still runs and to call it again with the
 conversation id alone. A refusal, such as a project you hold no `dialog.write` in, comes back as an error result.
 
+`talk` says "still running" only while the conversation is open and nothing has answered the message yet. Every
+other ending is answered as text, with the line the dashboard shows: a turn that failed, ran out of its cost cap
+or was cancelled; a message no turn will take, because a turn that cannot take it is already running or the
+dispatch failed; a conversation that is no longer open (closed, deleted or continued under another id). A first
+call whose conversation has not opened within the wait is told so; calling `talk` with that id alone then gives
+the reply, or says there is no open conversation.
+
 The server marks the turns `talk` starts as an agent's with a per-process value only its own MCP calls carry,
 never by the credential, which reaches every route.
 

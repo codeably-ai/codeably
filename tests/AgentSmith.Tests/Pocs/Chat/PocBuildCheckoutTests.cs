@@ -1,0 +1,82 @@
+using System.Text;
+using AgentSmith.Application.Services.Pocs;
+using AgentSmith.Application.Services.Pocs.Branch;
+using AgentSmith.Application.Services.Pocs.Chat;
+using AgentSmith.Application.Services.Pocs.TemplateApp;
+using AgentSmith.Application.Services.Sandbox;
+using AgentSmith.Contracts.Models.Configuration;
+using AgentSmith.Contracts.Pocs;
+using AgentSmith.Contracts.Sandbox;
+using FluentAssertions;
+using Moq;
+
+namespace AgentSmith.Tests.Pocs.Chat;
+
+/// <summary>2026-12-07-77d3f: a turn opens on the build sandbox of the PoC's template version, its folder written once as
+/// files only, the snapshot taken and the preview woken.</summary>
+public sealed class PocBuildCheckoutTests
+{
+    private readonly RecordingBuildSandbox _sandbox = new RecordingBuildSandbox().Answer(s => s.Args?.Contains("/work/poc") == true, "end\n");
+    private readonly Mock<IPocBuildSandboxes> _sandboxes = new();
+    private readonly Mock<ISandboxFileReader> _files = new();
+    private readonly Mock<IPocPreviewWakes> _wakes = new();
+    private readonly PocBuildTurn _turn = new("conv-1", "ann-person", 7) { Project = new ResolvedProject { Name = "poc-ann" } };
+
+    public PocBuildCheckoutTests()
+    {
+        _sandboxes.Setup(s => s.GetOrCreateAsync("conv-1", It.IsAny<string>(), It.IsAny<ResolvedProject>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new PocBuildSandbox("key", "conv-1", _sandbox), (string?)null));
+        _wakes.Setup(w => w.WakeAsync(7, "ann-person", It.IsAny<CancellationToken>())).ReturnsAsync("The preview is waking (run w-1).");
+    }
+
+    [Fact]
+    public async Task Open_AnEmptySandbox_GetsTheFolderAsFilesOnly_OnItsTemplatesDevImage()
+    {
+        await Checkout().OpenAsync(_turn, CancellationToken.None);
+
+        _sandboxes.Verify(s => s.GetOrCreateAsync("conv-1", "1.2.0", It.IsAny<ResolvedProject>(), It.IsAny<CancellationToken>()));
+        var written = _files.Invocations.Where(i => i.Method.Name == nameof(ISandboxFileReader.WriteAsync)).Select(i => (string)i.Arguments[0]).ToList();
+        written.Should().Contain(["/work/poc/web/a.ts", "/work/poc/TEMPLATE_VERSION"]).And.NotContain(p => p.Contains("/.git"));
+        _turn.Sandbox!.Sandbox.Should().BeSameAs(_sandbox);
+    }
+
+    [Fact]
+    public async Task Open_AHeldSandboxThatHoldsTheFolder_WritesNothing()
+    {
+        _files.Setup(f => f.ExistsAsync("/work/poc/.codeably-reference", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        await Checkout().OpenAsync(_turn, CancellationToken.None);
+
+        _files.Verify(f => f.WriteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Open_WakesThePreview_AndSaysSo()
+    {
+        (await Checkout().OpenAsync(_turn, CancellationToken.None)).Should().Contain("waking");
+        _wakes.Verify(w => w.WakeAsync(7, "ann-person", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Open_BeforeShaping_UsesThePlainTemplate_AndWakesNothing()
+    {
+        var turn = new PocBuildTurn("conv-1", "ann-person", null) { Project = new ResolvedProject { Name = "poc-ann" } };
+
+        (await Checkout().OpenAsync(turn, CancellationToken.None)).Should().Contain("No PoC yet");
+        _sandboxes.Verify(s => s.GetOrCreateAsync("conv-1", new PocTemplateAppFiles().Version(), It.IsAny<ResolvedProject>(), It.IsAny<CancellationToken>()));
+        _wakes.VerifyNoOtherCalls();
+    }
+
+    private PocBuildCheckout Checkout()
+    {
+        var subject = new PocPreviewSubject(7, "shop", "shop", "main", "poc/main/shop", "pocs/shop", null, PocPreviewStates.Asleep, null, null);
+        var branches = new Mock<IPocBranchFiles>();
+        branches.Setup(b => b.HeadAsync(It.IsAny<PocBranchRevision>(), It.IsAny<PocArchiveLimits>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PocBranchRead([new ReferenceSetFile("TEMPLATE_VERSION", Encoding.UTF8.GetBytes("1.2.0\n")),
+                new ReferenceSetFile("web/a.ts", Encoding.UTF8.GetBytes("export {}"))], "head-1", null, null));
+        var readers = Mock.Of<ISandboxFileReaderFactory>(f => f.Create(It.IsAny<ISandbox>()) == _files.Object);
+        return new PocBuildCheckout(_sandboxes.Object, Mock.Of<IPocPreviewStore>(p => p.ReadAsync(7, It.IsAny<CancellationToken>()) == Task.FromResult<PocPreviewSubject?>(subject)),
+            branches.Object, new PocTemplateAppFiles(), new ReferenceSetMaterialiser(Mock.Of<IReferenceSetReader>(), readers, new SandboxBinaryFileWriter()),
+            readers, new PocBuildManifest(), _wakes.Object, new PocsConfigSource());
+    }
+}

@@ -36,6 +36,12 @@ public static class SourceProvidersExtensions
         {
             AllowAutoRedirect = false, UseProxy = false, ConnectCallback = AgentSmith.Infrastructure.Services.Pocs.PocAddressDial.ConnectAsync,
         });
+        // 2026-12-07-77d3e: the preview sync — the same dial rules as the address check.
+        services.AddSingleton<AgentSmith.Contracts.Pocs.IPocPreviewSyncTransport, AgentSmith.Infrastructure.Services.Pocs.HttpPocPreviewSyncTransport>();
+        services.AddHttpClient(AgentSmith.Infrastructure.Services.Pocs.HttpPocPreviewSyncTransport.ClientName).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false, UseProxy = false, ConnectCallback = AgentSmith.Infrastructure.Services.Pocs.PocAddressDial.ConnectAsync,
+        });
         return services;
     }
 }

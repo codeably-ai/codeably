@@ -75,7 +75,7 @@ public sealed class GitOpsCommitHandlerTests
         var result = await _rig.RunAsync(PocRenderRig.Seal());
 
         result.IsSuccess.Should().BeTrue(result.Message);
-        _rig.Branch.Opened.Should().ContainSingle().Which.Should().Equal("poc-template/app/", "deploy/shop.yaml", "deploy/shop/");
+        _rig.Branch.Opened.Should().ContainSingle().Which.Should().Equal("poc-template/app/", "deploy/shop.yaml", "deploy/shop-preview.yaml", "deploy/shop/"); // 2026-12-07-77d3e: + the preview file
     }
 
     // 2026-12-01-d644b: the deploy and the delete push with the target's GitOps push token; empty pushes as the repo.

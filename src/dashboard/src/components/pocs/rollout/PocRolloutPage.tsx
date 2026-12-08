@@ -7,7 +7,7 @@ import { stepDetailLines } from "@/components/jobs/runlog/stepDetailLines";
 import { useRunStepEvents } from "@/hooks/useRunStepEvents";
 import { useDateLocale, useT } from "@/hooks/useT";
 import type { TextKey } from "@/lib/i18n/translate";
-import { pocRevisionPagePath } from "@/lib/pocRevisionPath";
+import { isRevisionPipeline, pocRevisionPagePath } from "@/lib/pocRevisionPath";
 import { getPocRevision, getPocRollout, type PocRevisionView, type PocRolloutView } from "@/lib/pocsApi";
 import { runPath } from "@/lib/runPath";
 import { useShellScope } from "@/hooks/useShellScope";
@@ -41,12 +41,9 @@ type Load =
   | { status: "failed"; message: string }
   | { status: "ok"; view: PocRolloutView; steps: RunStepRow[] | null; revision: PocRevisionView | null };
 
-/** The pipeline that takes a revision its way; every other PoC pipeline is an act's (stop, start, apply, a delete). */
-const DEPLOY_PIPELINE = "poc-deploy";
-
 /** 2026-12-02-d593: the server names the run's pipeline; a run it knows no row of reads as a revision's way. */
 export function isActRun(view: PocRolloutView): boolean {
-  return !!view.pipeline && view.pipeline !== DEPLOY_PIPELINE;
+  return !!view.pipeline && !isRevisionPipeline(view.pipeline);
 }
 
 /** The run has ended once a revision's rollout settled, a step failed, or every step was reached and none is running.

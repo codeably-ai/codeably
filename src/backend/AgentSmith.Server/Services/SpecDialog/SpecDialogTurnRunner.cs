@@ -38,7 +38,8 @@ public sealed class SpecDialogTurnRunner(
     DashboardReadingChannel reading,
     DashboardActivityChannel activity, SpecDialogTurnMaterial material, SpecDialogThreadStore threads,
     SpecDialogTurnEnding ending, SpecDialogProposalContinuity continuity, SpecDialogTurnRunLink runLink,
-    DesignTurnResourcesFactory turnResources, SpecDialogThreadWriteLink threadWrites, SpecDialogOperatorInbox inbox) : ISpecDialogTurnRunner
+    DesignTurnResourcesFactory turnResources, SpecDialogThreadWriteLink threadWrites, SpecDialogOperatorInbox inbox,
+    Pocs.Chat.PocChatTurnRunner pocTurns) : ISpecDialogTurnRunner // 2026-12-07-77d3f
 {
     /// <summary>2026-11-10-d854c: a turn that throws or is cancelled, before its pipeline starts or inside it, leaves a
     /// Notice turn with its run id (null when no run started); a thrown turn answers null, a cancelled one rethrows.</summary>
@@ -65,6 +66,7 @@ public sealed class SpecDialogTurnRunner(
     private async Task<SpecDialogTurnResult> RunAsync(
         ConversationState state, TurnPoster poster, SpecDialogReplySlot slot, CancellationToken cancellationToken)
     {
+        if (state.IsPocChat) return await pocTurns.RunAsync(state, poster, slot, cancellationToken); // 2026-12-07-77d3f: poc-build
         var project = turnScope.Project(state.Project);
         var scopeRepos = turnScope.Repos(project, state.Scope);
         // 2026-09-22-2d11b: every scope names the CONVERSATION, so its inner sandbox outlives

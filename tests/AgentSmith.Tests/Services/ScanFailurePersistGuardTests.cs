@@ -86,6 +86,7 @@ public sealed class ScanFailurePersistGuardTests
     [InlineData(PipelinePresets.RepairName, false)] // 2026-11-29-c7c2f
     [InlineData(PipelinePresets.DeployName, false)] // 2026-11-18-3863c: a deploy writes a manifest branch, never WIP
     [InlineData(PipelinePresets.PocDeployName, false)] // 2026-11-23-933db: the intake checks an archive and commits nothing
+    [InlineData(PipelinePresets.PocPublishName, false)] // 2026-12-07-77d3c: the commit exists on the PoC's branch; the run commits only manifests
     [InlineData(PipelinePresets.PocVariablesName, false)] // 2026-11-23-933dg: it writes variables, no code
     [InlineData(PipelinePresets.ProjectSecretsName, false)] // 2026-11-30-9f35a: it writes secret values, no code
     [InlineData(PipelinePresets.PocStopName, false)] // 2026-11-23-c81ed: the acts commit manifests through GitOpsCommit, no code
@@ -96,6 +97,10 @@ public sealed class ScanFailurePersistGuardTests
     [InlineData(PipelinePresets.PocRemoveName, false)] // 2026-12-02-765fb: it deletes the PoC's branch and rows, no code
     [InlineData(PipelinePresets.PocExtendName, false)] // 2026-11-23-c81ee: an extension writes the row, no code
     [InlineData(PipelinePresets.PocTransferName, false)] // 2026-12-01-bfd2a: it copies a PoC onto a project branch itself, no work branch
+    [InlineData(PipelinePresets.PocPreviewWakeName, false)] // 2026-12-07-77d3e: the preview commits its own manifest and syncs files, no code
+    [InlineData(PipelinePresets.PocPreviewSleepName, false)]
+    [InlineData(PipelinePresets.PocBuildName, false)] // 2026-12-07-77d3f: a PoC turn writes through PocFolderWrite, no work branch
+    [InlineData(PipelinePresets.PocDraftRemoveName, false)] // 2026-12-07-77d3f: it removes an expired draft, no code
     [InlineData(PipelinePresets.PocUploadPurgeName, false)] // 2026-11-23-c81ee: the purge deletes stored uploads, no code
     [InlineData(PipelinePresets.ThemeReadName, false)] // 2026-12-03-2ab4d: the theme read drafts a DESIGN.md as an event, no code
     public void PersistPolicy_PerPreset_MatchesTruthTable(string preset, bool persists) =>
@@ -107,10 +112,10 @@ public sealed class ScanFailurePersistGuardTests
             "api-security-scan", "legal-analysis", PipelinePresets.SpecDialogName, "init-project", PipelinePresets.SpecDeriveName,
             PipelinePresets.FileName, PipelinePresets.BranchCleanupName, PipelinePresets.RefreshBaseName, PipelinePresets.CloseName, PipelinePresets.ReopenName,
             PipelinePresets.StartName, PipelinePresets.AmendName, PipelinePresets.CommentName,
-            PipelinePresets.RetargetName, PipelinePresets.MergeGreenName, PipelinePresets.DeployName, PipelinePresets.SeriesRunName, PipelinePresets.SeriesVerifyName, PipelinePresets.PocDeployName, PipelinePresets.PocVariablesName, PipelinePresets.ProjectSecretsName, .. PocActPresets, .. InstallationPresets]);
+            PipelinePresets.RetargetName, PipelinePresets.MergeGreenName, PipelinePresets.DeployName, PipelinePresets.SeriesRunName, PipelinePresets.SeriesVerifyName, PipelinePresets.PocDeployName, PipelinePresets.PocPublishName, PipelinePresets.PocVariablesName, PipelinePresets.ProjectSecretsName, .. PocActPresets, .. InstallationPresets]);
 
     // 2026-11-23-c81ed: the PoC lifecycle acts.
-    private static readonly string[] PocActPresets = [PipelinePresets.PocStopName, PipelinePresets.PocStartName, PipelinePresets.PocRollbackName, PipelinePresets.PocApplyName, PipelinePresets.PocDeleteName, PipelinePresets.PocExtendName, PipelinePresets.PocTransferName, PipelinePresets.PocRemoveName];
+    private static readonly string[] PocActPresets = [PipelinePresets.PocStopName, PipelinePresets.PocStartName, PipelinePresets.PocRollbackName, PipelinePresets.PocApplyName, PipelinePresets.PocDeleteName, PipelinePresets.PocExtendName, PipelinePresets.PocTransferName, PipelinePresets.PocRemoveName, PipelinePresets.PocPreviewWakeName, PipelinePresets.PocPreviewSleepName, PipelinePresets.PocBuildName, PipelinePresets.PocDraftRemoveName]; // 77d3f: a PoC turn and the draft removal
 
     // 2026-11-17-f3a8a: the runs on the installation, none of which commits work.
     private static readonly string[] InstallationPresets = [PipelinePresets.AdminTurnName, PipelinePresets.ConfigName, PipelinePresets.SecretName, PipelinePresets.RepairName, PipelinePresets.PocTargetInstallName, PipelinePresets.PocUploadPurgeName, PipelinePresets.ThemeReadName, PipelinePresets.FrontDeskTurnName]; // 933dd, c81ee, c7c2f, 2ab4d, d153d: the install commits its pipeline itself

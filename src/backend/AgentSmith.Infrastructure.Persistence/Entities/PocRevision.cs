@@ -92,4 +92,8 @@ public sealed class PocRevision : EntityBase
     /// <summary>2026-12-02-d5ff: after a follow without Argo CD, the address that answered the check (scheme://host) —
     /// the PoC's link from then on; null when none answered or nothing was checked.</summary>
     public string? LiveUrl { get; set; }
+
+    /// <summary>2026-12-07-77d3c: PocRevisionSources — 'branch' when the files are a commit on the PoC's own branch
+    /// (<see cref="CommitSha"/> set at admission, or by the intake from the branch head; no upload); null is an upload.</summary>
+    public string? Source { get; set; }
 }

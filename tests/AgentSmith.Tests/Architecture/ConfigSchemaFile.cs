@@ -60,7 +60,7 @@ internal static class ConfigSchemaFile
 
     public static IReadOnlyList<string> Validate(string yaml)
     {
-        var result = Schema.Evaluate(YamlAsJson.Convert(yaml),
+        var result = Schema.EvaluateSerially(YamlAsJson.Convert(yaml),
             new EvaluationOptions { OutputFormat = OutputFormat.List });
         // A failed oneOf branch is listed even when another branch matched; only an
         // overall failure is a finding.

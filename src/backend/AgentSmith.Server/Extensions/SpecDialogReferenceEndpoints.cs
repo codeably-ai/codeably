@@ -44,7 +44,7 @@ internal static class SpecDialogReferenceEndpoints
         string dialogId, ClaimsPrincipal user, SpecDialogOwnership ownership,
         SpecDialogSessionRepository sessions, ConversationUploads uploads, CancellationToken cancellationToken)
     {
-        if (!await ownership.MayWatchAsync(dialogId, ownership.OwnerOf(user), cancellationToken))
+        if (!await ownership.MayWatchAsync(dialogId, user, cancellationToken))
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         var open = await sessions.GetOpenByThreadAsync(DispatcherDefaults.PlatformDashboard, dialogId, cancellationToken);
         if (open is null) return Results.Ok(Array.Empty<ReferenceSetView>());

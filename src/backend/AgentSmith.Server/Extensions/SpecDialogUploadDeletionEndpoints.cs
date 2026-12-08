@@ -84,7 +84,7 @@ internal static class SpecDialogUploadDeletionEndpoints
         SpecDialogTurnGate turnGate, Func<string, Task<ReferenceUploadRemoval>> remove, CancellationToken ct)
     {
         var open = await sessions.GetOpenByThreadAsync(DispatcherDefaults.PlatformDashboard, dialogId, ct);
-        if (open is null || !open.MayBeReachedBy(ownership.OwnerOf(user))) return Results.NotFound();
+        if (open is null || !await ownership.MayReachAsync(open, user, ct)) return Results.NotFound(); // 77d3f: a PoC one by the PoC rule
         if (!turnGate.TryEnter(open.JobId)) return Results.Conflict(TurnIsRunning);
         try
         {

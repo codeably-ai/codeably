@@ -1,7 +1,9 @@
 using System.Security.Claims;
+using AgentSmith.Application.Services.Pocs.TemplateApp;
 using AgentSmith.Server.Security;
 using AgentSmith.Server.Services.Pocs;
 using AgentSmith.Server.Services.Pocs.Import;
+using AgentSmith.Server.Services.Theme;
 using AgentSmith.Server.Services.Tickets;
 
 namespace AgentSmith.Server.Extensions;
@@ -14,6 +16,8 @@ namespace AgentSmith.Server.Extensions;
 /// of later slices are /api/pocs/{pocId:long}/… with InProject(ProjectFrom.Poc).
 /// 2026-11-23-933db: an upload (one ZIP, bounded at pocs.archive.max_zip_mb) and its Start need pocs.write, global and
 /// with no project source: the upload belongs to the caller, read back with their own key.
+/// 2026-12-07-77d3a: the template app downloads as a ZIP for every pocs.read holder, its DESIGN.md the installation's
+/// theme.design_md when one is set; a theme store that cannot be read answers 503 rather than the wrong look.
 /// </summary>
 internal static class PocEndpoints
 {
@@ -22,12 +26,15 @@ internal static class PocEndpoints
         var pocs = app.MapGroup("/api").AddEndpointFilter<PocsGate>();
         pocs.MapGet("/pocs", ListAsync).Needs(Permissions.PocsRead);
         pocs.MapPost("/pocs/uploads", UploadAsync).Needs(Permissions.PocsWrite);
+        pocs.MapGet("/pocs/template-app", TemplateApp).Needs(Permissions.PocsRead); // 2026-12-07-77d3a
         pocs.MapPost("/pocs/uploads/{uploadId}/import", ImportAsync).Needs(Permissions.PocsWrite);
         pocs.MapPocRevisionEndpoints(); // 2026-11-23-933dc
         pocs.MapPocTargetEndpoints(); // 2026-11-23-933dd
         pocs.MapPocVariableEndpoints(); // 2026-11-23-933dg
         pocs.MapPocActEndpoints(); // 2026-11-23-c81ed
         pocs.MapPocLifetimeEndpoints(); // 2026-11-23-c81ee
+        pocs.MapPocPreviewEndpoints(); // 2026-12-07-77d3e
+        pocs.MapPocChatEndpoints(); // 2026-12-07-77d3f
         pocs.MapPocImageEndpoints(); // 2026-12-01-b518c
         pocs.MapPocNamingEndpoints(); // 2026-12-01-b518d
         pocs.MapPocTransferEndpoints(); // 2026-12-01-bfd2a
@@ -38,6 +45,14 @@ internal static class PocEndpoints
     // Internal so the endpoint tests drive the real reader without a host.
     internal static async Task<IResult> ListAsync(ClaimsPrincipal user, PocListReader reader, CancellationToken cancellationToken) =>
         Results.Ok(await reader.ReadAsync(user, cancellationToken));
+
+    internal static IResult TemplateApp(InstallationThemeReader theme, PocTemplateAppFiles template, PocTemplateAppZip zip)
+    {
+        if (!theme.TryRead(out var installation))
+            return Results.Problem("The installation theme could not be read, so the template app's DESIGN.md is unknown.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        return Results.File(zip.Zip(template.Files(installation)), "application/zip", zip.FileName(template.Version()));
+    }
 
     internal static async Task<IResult> UploadAsync(
         HttpContext context, PocUploadBody body, PocUploadAdmission admission, TicketProjects projects, CancellationToken cancellationToken)

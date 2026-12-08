@@ -16,7 +16,7 @@ public sealed class ConversationReferenceFiles(
     public async Task<string?> SessionOfAsync(string dialogId, ClaimsPrincipal user, CancellationToken ct)
     {
         var open = await sessions.GetOpenByThreadAsync(DispatcherDefaults.PlatformDashboard, dialogId, ct);
-        return open is not null && SpecDialogOwnership.MayReach(open, ownership.OwnerOf(user)) ? open.SessionId : null;
+        return open is not null && await ownership.MayReachAsync(open, user, ct) ? open.SessionId : null;
     }
 
     /// <summary>One set's files with their sizes; empty for a set the conversation does not hold.</summary>

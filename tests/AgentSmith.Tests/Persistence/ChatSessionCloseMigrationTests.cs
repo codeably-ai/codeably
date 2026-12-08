@@ -17,8 +17,8 @@ namespace AgentSmith.Tests.Persistence;
 public sealed class ChatSessionCloseMigrationTests : IDisposable
 {
     // The last migration before AddChatThreadLinks — the one that closes chat sessions — so the session written here
-    // carries every column the entity has by then (AddSpecDialogOrigin, 2026-12-07-0861, sorts between the two).
-    private const string MigrationBefore = "AddSpecDialogOrigin";
+    // carries every column the entity has by then (the PoC chat series' migrations, 2026-12-07-77d3, sort before both).
+    private const string MigrationBefore = "AddChatIdentityLinks";
 
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
 

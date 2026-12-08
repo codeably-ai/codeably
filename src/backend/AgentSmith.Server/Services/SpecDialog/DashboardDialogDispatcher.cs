@@ -15,6 +15,8 @@ public sealed class DashboardDialogDispatcher(
     SpecDialogRouter router,
     DashboardDialogOpening opening,
     SpecDialogMessenger messenger,
+    SpecDialogSessionManager sessions,
+    SpecDialogNotices notices,
     ILogger<DashboardDialogDispatcher> logger)
 {
     private const string Platform = DispatcherDefaults.PlatformDashboard;
@@ -69,9 +71,28 @@ public sealed class DashboardDialogDispatcher(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "The spec dialog {DialogId} could not continue", dialogId);
-            await TellAsync(dialogId, new ComposedReply(_ => $"The spec dialog could not continue: {ex.Message}"),
-                CancellationToken.None);
+            await TellOpenAsync(dialogId, $"The spec dialog could not continue: {ex.Message}");
         }
+    }
+
+    // 2026-12-07-b471b: an open conversation keeps the line as a Notice turn as well, so a reader of it — talk, a reload —
+    // sees why the message got no answer. The cause is often the store itself: a read or keep that fails falls back to
+    // the push alone, as before.
+    private async Task TellOpenAsync(string dialogId, string text)
+    {
+        try
+        {
+            if (await sessions.GetOpenByThreadAsync(Platform, dialogId, CancellationToken.None) is { } state)
+            {
+                await notices.SayAsync(state, text, CancellationToken.None);
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "The spec dialog {DialogId} could not keep what happened; it is pushed alone", dialogId);
+        }
+        await TellAsync(dialogId, new ComposedReply(_ => text), CancellationToken.None);
     }
 
     // The page is the only place this conversation exists, so failing to reach it leaves

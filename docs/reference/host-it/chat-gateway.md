@@ -27,7 +27,7 @@ Merging, cancelling, closing, deploying and starting runs are not at the front d
 
 The front desk needs:
 
-- a linked chat account: a direct message from an unlinked account carries the link (see [Slack setup](../setup/slack.md#direct-messages-and-linking-your-account)), a mention from one gets a one-line pointer to it;
+- a linked chat account: a direct message from an unlinked account carries the link (see [Link your chat account](../../how-it-works/chat.md#link-your-chat-account-once)), a mention from one gets a one-line pointer to it;
 - the dashboard API, which serves the MCP tools it reads with;
 - `dialogue.admin_agent`. Without it the desk answers with one line naming its Settings field, Settings > Workflow > Dialogue > Admin assistant and chat front desk agent, and starts no run.
 
@@ -38,34 +38,14 @@ The front desk needs:
 | Slack    | `SlackAdapter` | Production-ready — [setup guide](../setup/slack.md) |
 | Teams    | `TeamsAdapter` | Beta — [setup guide](../setup/teams.md) |
 
-## Slack setup
+## Setting it up
 
-### 1. Create a Slack app
-
-1. Go to [api.slack.com/apps](https://api.slack.com/apps) and create a new app.
-2. Under **OAuth & Permissions**, add these scopes:
-    - `chat:write`
-    - `app_mentions:read`
-    - `im:history`
-    - `channels:history`
-3. Under **Event Subscriptions**, enable events and set the request URL to `https://your-host/slack/events`.
-4. Under **Interactivity**, set the request URL to `https://your-host/slack/interact` (buttons on a conversation's cards).
-5. Subscribe to bot events: `app_mention`, `message.im`.
-6. Install the app to your workspace.
-
-### 2. Configure secrets
-
-```bash
-# .env next to the compose file, or the agentsmith-secrets Secret on Kubernetes
-SLACK_BOT_TOKEN=xoxb-your-bot-token
-SLACK_SIGNING_SECRET=your-signing-secret
-```
-
-### 3. Run the server
-
-Nothing extra to deploy: the server from [docker-compose](../../host-it/docker-compose.md) or [Kubernetes](../../host-it/kubernetes.md) serves the Slack endpoints as soon as the two variables are set. Put a public HTTPS endpoint in front of port 8081 (the same one your webhooks use).
+Each platform has its own guide: [Slack](../setup/slack.md) and [Teams](../setup/teams.md). Both need, besides the platform's own credentials, dashboard sign-in, a master key, a database, `dialogue.dashboard_url` and `dialogue.admin_agent`. Nothing extra is deployed: the server serves the chat endpoints as soon as a platform's variables are set. Put a public HTTPS endpoint in front of port 8081, the same one your webhooks use.
 
 ## What a person writes
+
+The whole guide for people in chat is [Working from Slack and Teams](../../how-it-works/chat.md).
+
 
 | Message | What happens |
 |---------|--------------|
@@ -90,6 +70,23 @@ There are no chat commands besides `/spec` and the end words, and no Slack slash
 | `TEAMS_APP_ID` | Azure AD App Registration client ID | Teams |
 | `TEAMS_APP_PASSWORD` | Azure AD App Registration client secret | Teams |
 | `TEAMS_TENANT_ID` | Azure AD tenant ID | Teams |
+| `TEAMS_APP_TYPE` | `SingleTenant` (a bot created since 31 July 2025) or `MultiTenant` (default) | Teams |
 | `REDIS_URL` | Redis connection, `host:port` | Yes |
 
 The front desk's history and claims are rows in the server's database (`FrontDeskThreads`). The daily retention pass deletes a thread's row once it has seen no message for `dialogue.front_desk_retention_days` (30), so the next message there starts fresh; a thread a turn holds is never deleted. The only chat data in Redis is the id of each Slack event, kept for an hour.
+
+## Configuration keys
+
+All under `dialogue:` in `codeably.yml`, and on Settings > Workflow > Dialogue.
+
+| Key | Default | What it does |
+|---|---|---|
+| `dashboard_url` | none | The dashboard's address. The link a person opens to connect their chat account, and every dashboard link in chat, point here. Without it no link is offered. |
+| `admin_agent` | none | The agent the front desk and the admin conversation run on. Without it the front desk answers in one line naming this field. |
+| `chat_link_minutes` | 30 | How long a link, and then the six-digit code its page shows, keep working. |
+| `chat_link_attempts` | 3 | Wrong codes a chat account may type before the code stops working. |
+| `front_desk_history_chars` | 8000 | How much of a thread's earlier exchange with the front desk the next turn sees, newest first. Bounds what a long thread costs per message. |
+| `front_desk_retention_days` | 30 | Days a thread's exchange with the front desk is kept after its last message. 0 keeps it until the thread links to a conversation. |
+| `admin_result_max_chars` | 40000 | The longest result one front desk or admin assistant tool call returns; longer ones are cut and say so. |
+
+A chat link's token lives for `role_mapping.personal_token_max_days` (90), like every personal token. The server refuses to start when it has no config file and the environment sets neither the database nor sign-in; see [Upgrading](../../host-it/upgrading.md).

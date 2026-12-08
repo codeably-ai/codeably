@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-08-f088
+
+decisions:
+  - category: Scope
+    chose: "One usage page for people in chat (how-it-works/chat.md); the Slack and Teams pages keep setup only"
+    over: "Usage kept inside each setup guide and the chat gateway page"
+    reason: "Decider: operator, 2026-12-08 (asked for setup and usage described, followed the recommendations). The person in chat and the admin who installs the bot are different readers; usage was repeated across four pages and had begun to disagree."
+  - category: Scope
+    chose: "Paragraphs on the link page redesign, dashboard-only approval of config proposals and the /end command are written as approved and carry TODO(link-page-redesign), TODO(config-approval-dashboard-only) and TODO(chat-end-command)"
+    over: "Leaving them out until they land"
+    reason: "Decider: operator, 2026-12-08: describe them as approved and verify after merge. The command name /end is an assumption the TODO names."
+  - category: Implementation
+    chose: "Screenshot placeholders as HTML comments naming the file and its content; no screenshots taken"
+    over: "Taking the dashboard shots with tools/screenshots now; broken image links"
+    reason: "The demo seed (tools/demo-seed) holds no chat link, no Slack-labelled token and no link code, so /link-chat and the token row cannot be shot without extending the seed; the link page is also being redesigned. Image links to missing files fail mkdocs --strict. The Slack, Teams and Azure shots are manual captures."
+  - category: Implementation
+    chose: "The Teams guide warns that codeably requests its Bot Framework token as a multi-tenant app (botframework.com authority), marked TODO(teams-single-tenant)"
+    over: "Saying nothing about tenant models"
+    reason: "BotFrameworkTokenProvider asks login.microsoftonline.com/botframework.com; a bot registered single-tenant would need its own tenant authority. Whether Azure still creates multi-tenant bots is not checked here, so the warning is marked for verification. Supporting single-tenant is a code change, out of scope."
+  - category: Implementation
+    chose: "Fixed against the code: port 6000/DISPATCHER_PORT to 8081/SERVER_PORT, the manifest path, the assist scope in access control, the chat gateway's incomplete Slack setup replaced by a link, the stale Teams manifest description (security scans)"
+    over: "Rewriting only the new material"
+    reason: "Each was wrong against deploy/docker-compose.example.yml, PersonalTokenScopes.cs or the chat scope rulings of d153."

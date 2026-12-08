@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-08-f088
+goal: "The chat feature is documented end to end: Slack and Teams setup, a usage guide for people in chat, the token kinds chat uses, the operator keys, and the screenshots each page needs."
+
+applies_to: "default (docs)"
+
+requires: [2026-12-07-a771a, 2026-12-08-db59, 2026-12-08-6bf4]
+
+upgrade_impact: >
+  None. Docs only: no migration, permission, config key or default changes.
+
+facts:
+  - claim: "The Slack and Teams setup guides still tell the reader to curl and ngrok port 6000 via DISPATCHER_PORT, while the reference compose publishes the server on SERVER_PORT, default 8081."
+    evidence: "docs/reference/setup/slack.md:135-164, docs/reference/setup/teams.md:98-104, deploy/docker-compose.example.yml:208"
+  - claim: "The Teams guide points at docs/setup/teams for the manifest; it lives under docs/reference/setup/teams."
+    evidence: "docs/reference/setup/teams.md:137-145, docs/reference/setup/teams/manifest.json:1"
+  - claim: "The personal token scope table lists read, act and admin; assist, which a chat link carries, is missing."
+    evidence: "docs/reference/security/access-control.md:427-429, src/backend/AgentSmith.Server/Security/PersonalTokenScopes.cs:16-32"
+  - claim: "A chat link token is issued with scope assist for role_mapping.personal_token_max_days."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkConfirmation.cs:13,35"
+  - claim: "Chat's own MCP calls carry an act assertion valid for 60 seconds."
+    evidence: "src/backend/AgentSmith.Server/Security/ChatActAssertionIssuer.cs:10-13"
+  - claim: "The chat gateway page repeats a shorter Slack setup whose scope list misses im:write and whose events miss message.channels."
+    evidence: "docs/reference/host-it/chat-gateway.md:46-51, docs/reference/setup/slack.md:30-38"
+  - claim: "Slack routes are /slack/events and /slack/interact only; there is no slash-command endpoint."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SlackEndpoints.cs:14-15"
+  - claim: "Teams fetches its Bot Framework token from the botframework.com authority, i.e. as a multi-tenant app."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/BotFrameworkTokenProvider.cs:15"
+  - claim: "The dialogue keys chat reads are dashboard_url, admin_agent, chat_link_minutes, chat_link_attempts, front_desk_history_chars, front_desk_retention_days and admin_result_max_chars."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/DialogueGlobalConfig.cs:29-43,91-105"
+  - claim: "Usage is spread over the Slack guide, the Teams guide, the chat gateway page and the spec dialogue page; no page is written for the person in chat."
+    evidence: "docs/mkdocs.yml:100-101,212,221-224"
+  - claim: "Docs screenshots come from a headless rig over a seeded demo database that holds no chat link."
+    evidence: "tools/screenshots/README.md:1-30, tools/screenshots/shoot.mjs:38-95"
+
+scope:
+  in: >
+    NEW how-it-works/chat.md: linking, the front desk, /spec forms, ticket vs new feature, threads, private replies,
+    run notices and answers, the admin conversation, ending a conversation, refusals. access-control.md: assist row,
+    chat link tokens, the chat act assertion. slack.md/teams.md: setup only, ports fixed, prerequisites (token
+    authority, master key, dashboard_url, admin_agent), Teams tenant types, screenshot placeholders; usage moves to
+    chat.md. chat-gateway.md: operator view, config key table, duplicate setup replaced by a link. Nav entry.
+    Paragraphs on the link page redesign, dashboard-only approval of config proposals and the end command carry a
+    TODO comment naming the item, to verify after those land.
+  out: >
+    Taking the screenshots: the Slack, Teams and Azure ones are manual, and the dashboard ones need chat links in the
+    demo seed (listed in the decisions). Any code change, including Teams single-tenant support.
+
+decisions:
+  - "One usage page for people in chat, setup pages for the admin who installs — alternative: keep usage in the setup guides (they read as one wall for both readers)."
+  - "Screenshot placeholders as HTML comments naming the file — alternative: broken image links (mkdocs strict would fail the build)."
+
+steps:
+  - id: chat-page
+    action: "Write how-it-works/chat.md and add it to the nav after Spec dialogue."
+  - id: setup
+    action: "Rework slack.md and teams.md; fix ports and the manifest path; move usage to chat.md."
+  - id: tokens
+    action: "access-control.md: the assist row, chat link tokens, the act assertion."
+  - id: gateway
+    action: "chat-gateway.md: config key table, link to the setup guides, end command and dashboard-only approval with TODOs."
+
+done:
+  - "mkdocs build --strict passes, or is run as far as the toolchain here allows."
+  - "Every claim on tokens matches PersonalTokenScopes.cs and BuiltInRoles.cs."

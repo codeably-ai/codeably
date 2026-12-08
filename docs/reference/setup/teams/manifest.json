@@ -11,11 +11,11 @@
   },
   "name": {
     "short": "codeably",
-    "full": "codeably — AI-powered DevOps Agent"
+    "full": "codeably"
   },
   "description": {
-    "short": "Fix bugs, scan for security issues, and manage tickets from Teams.",
-    "full": "codeably is an AI-powered DevOps agent that fixes bugs, runs security scans, and manages tickets. Interact via natural language in Teams channels or direct messages."
+    "short": "Ask codeably, talk tickets through and answer runs from Teams.",
+    "full": "Ask what is going on in your projects, talk a ticket or a new feature through in a Work it out conversation, approve what comes out of it, and answer the questions your runs ask. Mention the bot in a channel or write to it directly."
   },
   "icons": {
     "outline": "outline.png",

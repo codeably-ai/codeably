@@ -99,6 +99,7 @@ nav:
     - Operator playbook: how-it-works/operator-playbook.md
     - Work it out:    how-it-works/work-it-out.md
     - Spec dialogue:  how-it-works/spec-dialogue.md
+    - Slack and Teams: how-it-works/chat.md
     - Lifecycle of a run: how-it-works/lifecycle.md
     - How a spec is checked: how-it-works/delivery-account.md
     - CI loop and merge policy: how-it-works/ci-loop.md

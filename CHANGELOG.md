@@ -1,5 +1,56 @@
 # Changelog
 
+## [0.261.0](https://github.com/codeably-ai/codeably/compare/v0.260.0...v0.261.0) (2026-12-08)
+
+
+### Features
+
+* **chat:** a chat thread is a window onto a Work it out conversation (2026-12-06-d153b) ([b063025](https://github.com/codeably-ai/codeably/commit/b063025e586dc7561d9bd9dfe017efe04f538e68))
+* **chat:** a front-desk thread exchange idle longer than dialogue.front_desk_retention_days (30, Settings field) is deleted by the daily retention pass; 0 keeps them (2026-12-07-dce3d) ([3377146](https://github.com/codeably-ai/codeably/commit/33771468998b6a280bc2ed803f4031438e81d1aa))
+* **chat:** a mention or direct message outside a linked thread reaches the chat front desk — a front-desk-turn run on dialogue.admin_agent with GET-only MCP read tools as the linked person and open_conversation; intent engine, chat commands, clarifications and the Slack modal removed (2026-12-06-d153d) ([b3bbaf1](https://github.com/codeably-ai/codeably/commit/b3bbaf148e5ccb76bb790dd0a48064906a56f863))
+* **chat:** a run on a ticket a chat-linked conversation filed or is about posts its question and its end into that thread (2026-12-06-d153e) ([1603d1f](https://github.com/codeably-ai/codeably/commit/1603d1fc398b8287bb78e01f6c6dad4e7ad1527f))
+* **chat:** link a Slack or Teams account to the dashboard sign-in in a direct message (2026-12-06-d153a) ([36d6639](https://github.com/codeably-ai/codeably/commit/36d6639c4d6c131ae3f01289c6c792a7ba9f46f7))
+* **chat:** outside a direct message the front desk answers the asker in their direct chat with the bot (Slack conversations.open, Teams created 1:1) and points there from the thread, else a fallback line; chat errors reach the writer the same way (2026-12-07-dce3b) ([212b12d](https://github.com/codeably-ai/codeably/commit/212b12daa4c50b5096b5e72e1f87341c92807bcb))
+* **chat:** Slack and Teams as a window onto Work it out (2026-12-06-d153a..f, 2026-12-07-8c7f) ([52f9384](https://github.com/codeably-ai/codeably/commit/52f9384fba2415f46a9657be126fbef32de8170b))
+* **cli:** retire the free-text run command and the pipeline string overload (2026-12-06-d153f) ([6890f52](https://github.com/codeably-ai/codeably/commit/6890f52d7dad4aceea5cc7d5bef391d81a2dc7dd))
+* **dialog:** questions as option lists on Work it out (2026-12-07-77d3d) ([f9db253](https://github.com/codeably-ai/codeably/commit/f9db253d4591d19155d538d54c49805ca3c5f621))
+* **dialog:** Work it out splits Mine from From tickets by a stored conversation origin, in a resizable bar whose rows lead with the ticket (2026-12-07-0861) ([4359ad2](https://github.com/codeably-ai/codeably/commit/4359ad2934c9672573151ed0cd5777f570dfe48b))
+* **dialog:** Work it out splits Mine from From tickets by a stored conversation origin, in a resizable bar whose rows lead with the ticket (2026-12-07-0861) ([4eb0050](https://github.com/codeably-ai/codeably/commit/4eb0050022fd2e5830fc5ddd70c4ab61f2d9de70))
+* **pocs:** a schema and login per PoC in the target's shared database (2026-12-07-77d3b) ([94ff15a](https://github.com/codeably-ai/codeably/commit/94ff15a9cb669e77fbd11cbbc480d82569b9cf21))
+* **pocs:** build a PoC in its own conversation — writer claim, poc-build turn in a held dev-image sandbox, shape_poc, show_changes, draft expiry (2026-12-07-77d3f) ([09fcf55](https://github.com/codeably-ai/codeably/commit/09fcf55f8c92d699d35e0092b2bcd1855c28f7a9))
+* **pocs:** Chat a PoC — chat-built PoCs with a live preview, publish from the branch (2026-12-07-77d3) ([d1f3ee2](https://github.com/codeably-ai/codeably/commit/d1f3ee20429b1fc1d4b08fb207362676f75da058))
+* **pocs:** Chat a PoC workspace — conversation beside the live preview, Publish popover, Chat a PoC and Chat about it on the PoCs page (2026-12-07-77d3g) ([36bff4c](https://github.com/codeably-ai/codeably/commit/36bff4cf5b88bf7425a6d1d6a24d04a0d1707219))
+* **pocs:** PoC template app with dev image and download (2026-12-07-77d3a) ([7d554ae](https://github.com/codeably-ai/codeably/commit/7d554aea2671cdd2c153695eb285b906fb42fb3d))
+* **pocs:** preview app per chat-built PoC via GitOps and Argo, sleeper and max_awake (2026-12-07-77d3e) ([df0dc8b](https://github.com/codeably-ai/codeably/commit/df0dc8b1dbc2a083e94c8b157c31b08c2020ddff))
+* **pocs:** publish a PoC from a commit on its branch, starter as Argo Application over a chart (2026-12-07-77d3c) ([192edd2](https://github.com/codeably-ai/codeably/commit/192edd236883bf3b4468cd5d35395b15b84adea8))
+
+
+### Bug Fixes
+
+* **chat:** /spec reads a project, a ticket only when shaped like one (12, [#12](https://github.com/codeably-ai/codeably/issues/12), ABC-12) and the rest as the first message, which opens the conversation at once; a leading '#' binds the bare ticket on every path (2026-12-07-a771d) ([17a2c91](https://github.com/codeably-ai/codeably/commit/17a2c91bde198f54b0bc42cf3a5acb15431e54d3))
+* **chat:** a chat link takes effect only when the chat account types the page's code (2026-12-07-8c7f) ([ccdedf7](https://github.com/codeably-ai/codeably/commit/ccdedf75f401005b8a8e2880eadbc934345e6f7a))
+* **chat:** a Slack event delivered again with the same event_id is dispatched once across replicas, through a Redis claim that expires on its own (2026-12-07-dce3c) ([2d22adc](https://github.com/codeably-ai/codeably/commit/2d22adccc8089c668fe1595e2edad71b26c95e7b))
+* **chat:** chat replies name the Settings field, never a config key; an unlinked person on an installation without a dashboard address is told where an administrator sets it (2026-12-07-a771b) ([a541d6b](https://github.com/codeably-ai/codeably/commit/a541d6bd5349300889fb9650f984bea9e8ee2125))
+* **config:** a studio entity whose id holds a slash can be edited and deleted; a delete naming nothing answers 404 (2026-12-07-cadc) ([e36e94c](https://github.com/codeably-ai/codeably/commit/e36e94c9126b869265af8defd81d72a10cbd4a87))
+* **config:** a studio entity whose id holds a slash can be edited and deleted; a delete naming nothing answers 404 (2026-12-07-cadc) ([4fb8f92](https://github.com/codeably-ai/codeably/commit/4fb8f924eecf3c6f5e46891a145ee41f97724f9e))
+* **config:** the studio PUT and DELETE routes decode the id and a delete naming nothing answers 404 (2026-12-07-cadc) ([5865e70](https://github.com/codeably-ai/codeably/commit/5865e706513837cc0a1afc5e8d7d6d37611616fa))
+* **dashboard:** the access token is renewed before use once past its renewal point and when the tab turns visible, through one shared renewal; a 401 renews and repeats the call once (2026-12-07-a771c) ([eaca348](https://github.com/codeably-ai/codeably/commit/eaca348732e08ff2a1c4f369ae14a35308a7e0bb))
+* **git:** a force-stage adds the reference exclude only when a staged path contains it (2026-12-07-ccdf) ([15c5b33](https://github.com/codeably-ai/codeably/commit/15c5b33618820d240bcd22fbcb915dc8f5bc1082))
+* **git:** a force-stage adds the reference exclude only when a staged path contains it (2026-12-07-ccdf) ([38df43e](https://github.com/codeably-ai/codeably/commit/38df43eb1eff593b117f8b3ace5722ab1c5500a2))
+* **mcp:** talk answers every ending of a message (2026-12-07-b471b) ([e1c462a](https://github.com/codeably-ai/codeably/commit/e1c462ae875a20d5685e3ec51dc03a431009dd5e))
+* **mcp:** talk answers every ending of a message, never 'still running' for one that ended or never started (2026-12-07-b471b) ([d8b9af2](https://github.com/codeably-ai/codeably/commit/d8b9af258283f08457f15e9e563e395e06fa9f03))
+* **pocs:** dev-image record given through a factory, the slot key marked as no limit (2026-12-07-77d3e) ([a956c71](https://github.com/codeably-ai/codeably/commit/a956c71d056502577c58d3e5a2447fac3ab1ce46))
+* **pocs:** PoC conversations reached by the PoC access rule only; a draft's removal takes the preview gate (2026-12-07-77d3f) ([c509d32](https://github.com/codeably-ai/codeably/commit/c509d32183e8a975bb298520f135c857d322c82c))
+* **pocs:** PoC database names from the PoC id, dropped whenever the target names a database (2026-12-07-77d3b) ([0a651f7](https://github.com/codeably-ai/codeably/commit/0a651f76877924687bc4fa27fd1f7ee00638400c))
+* **pocs:** preview frames for the workspace's own origin, stale renders rendered again, slot recount as compare-and-swap (2026-12-07-77d3e) ([5b19069](https://github.com/codeably-ai/codeably/commit/5b190698be18f3ba552cba2ed38d324b955d1e05))
+* **pocs:** preview pod split into guard and app containers, cookie kept from the app, whole pushes replace the folder after the branch write (2026-12-07-77d3e) ([ecd1b47](https://github.com/codeably-ai/codeably/commit/ecd1b47b04911a4d71cb82b6c46fe908303d43cc))
+* **pocs:** SQL Server TLS options of the admin connection travel into DB_URL (2026-12-07-77d3b) ([d204686](https://github.com/codeably-ai/codeably/commit/d2046869c3c028622e2fd36102c34c241c50b097))
+* **polling:** publish a ticket's skip only when its outcome changes (2026-12-07-b471a) ([deb2550](https://github.com/codeably-ai/codeably/commit/deb255049b2de9476ffe85d568f672c844b0850a))
+* **polling:** publish a ticket's skip only when its outcome changes, keep cycle counts exact (2026-12-07-b471a) ([4ce68a3](https://github.com/codeably-ai/codeably/commit/4ce68a3d5c31c15c09ce83737c4f9b7f5382de88))
+* **runs:** a run question's answer names the question it answers; the route refuses one the run no longer asks, chat buttons and the dashboard card send it (2026-12-07-dce3a) ([b374946](https://github.com/codeably-ai/codeably/commit/b37494624f368a225c0c6c8c9af5f2a8765b2560))
+* **tests:** shared JSON schemas are evaluated one call at a time and a sub-agent wait never misses an answer (2026-12-07-b471c) ([014e4f6](https://github.com/codeably-ai/codeably/commit/014e4f664e10953903a4f36f66b11f6dc60dda23))
+* **tests:** shared JSON schemas evaluated one call at a time; sub-agent wait never misses an answer (2026-12-07-b471c) ([95f8300](https://github.com/codeably-ai/codeably/commit/95f8300af65053582e60e92fb9fae1b49b7637d1))
+
 ## [0.260.0](https://github.com/codeably-ai/codeably/compare/v0.259.1...v0.260.0) (2026-12-07)
 
 

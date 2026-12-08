@@ -23,6 +23,11 @@ public interface IPocPreviewStore
     /// <summary>Marks the preview active now (PreviewActiveAtTicks), so the sleeper leaves it awake.</summary>
     Task TouchAsync(long pocId, CancellationToken ct);
 
+    /// <summary>2026-12-07-77d3f: a draft's removal takes the preview gate (Poc.PreviewRunId) for its own run
+    /// <paramref name="runId"/>, so no wake or sleep starts after it; null when taken, else the preview run under way that
+    /// holds it (live as the run gate judges it with <paramref name="staleAfter"/>).</summary>
+    Task<string?> ClaimForRunAsync(long pocId, string runId, TimeSpan staleAfter, CancellationToken ct);
+
     /// <summary>After the PoC's deployment and its preview's file were deleted: no preview state, and its slot given back.</summary>
     Task ForgetAsync(long pocId, CancellationToken ct);
 }

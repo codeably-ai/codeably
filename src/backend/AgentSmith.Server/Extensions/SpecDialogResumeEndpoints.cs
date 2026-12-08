@@ -60,7 +60,7 @@ internal static class SpecDialogResumeEndpoints
         if (!await scope.MayEnterAsync(user, body.DialogId, cancellationToken)) return Results.NotFound();
 
         var owner = ownership.OwnerOf(user);
-        if (!await ownership.MayWatchAsync(body.DialogId, owner, cancellationToken))
+        if (!await ownership.MayWatchAsync(body.DialogId, user, cancellationToken))
             return Results.StatusCode(StatusCodes.Status403Forbidden);
 
         var resumed = await resumer.ResumeAsync(

@@ -16,5 +16,7 @@ public sealed class NoPocPreviewStore : IPocPreviewStore
 
     public Task TouchAsync(long pocId, CancellationToken ct) => Task.CompletedTask;
 
+    public Task<string?> ClaimForRunAsync(long pocId, string runId, TimeSpan staleAfter, CancellationToken ct) => Task.FromResult<string?>(null);
+
     public Task ForgetAsync(long pocId, CancellationToken ct) => Task.CompletedTask;
 }

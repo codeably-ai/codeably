@@ -122,6 +122,33 @@ public sealed class PocPreviewHandlerTests
         Encoding.UTF8.GetString(posted[1]).Should().Contain(PocPreviewTar.Replace);
     }
 
+    // 2026-12-07-77d3f, after the code review of PR #1132: a draft's removal takes the preview gate first, so a wake under way
+    // cannot commit the preview's file again after it was deleted.
+    [Fact]
+    public async Task DraftRemoval_WhileAPreviewRunIsUnderWay_FailsAndDeletesNothing()
+    {
+        var pipeline = Pipeline(PipelinePresets.PocDraftRemoveName);
+        pipeline.Set(ContextKeys.RunId, "remove-1");
+        _store.PreviewRunHeldBy = "wake-9";
+
+        var result = await Commit().ExecuteAsync(new PocPreviewCommitContext(pipeline, Project(), PocSeeds.From(pipeline)), default);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().Contain("wake-9").And.Contain("lifetime pass");
+        _store.Forgotten.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task DraftRemoval_TakesThePreviewGateForItsOwnRun()
+    {
+        var pipeline = Pipeline(PipelinePresets.PocDraftRemoveName);
+        pipeline.Set(ContextKeys.RunId, "remove-1");
+
+        await Commit().ExecuteAsync(new PocPreviewCommitContext(pipeline, Project(), PocSeeds.From(pipeline)), default);
+
+        _store.ClaimedFor.Should().Equal("remove-1");
+    }
+
     [Fact]
     public void Builders_CarryTheSeeds()
     {

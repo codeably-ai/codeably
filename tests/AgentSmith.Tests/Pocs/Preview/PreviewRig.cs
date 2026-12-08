@@ -71,6 +71,16 @@ internal sealed class FakePreviewStore(PocPreviewSubject? subject = null) : IPoc
         return Task.CompletedTask;
     }
 
+    public string? PreviewRunHeldBy { get; set; }
+
+    public List<string> ClaimedFor { get; } = [];
+
+    public Task<string?> ClaimForRunAsync(long pocId, string runId, TimeSpan staleAfter, CancellationToken ct)
+    {
+        if (PreviewRunHeldBy is null) ClaimedFor.Add(runId);
+        return Task.FromResult(PreviewRunHeldBy);
+    }
+
     public Task ForgetAsync(long pocId, CancellationToken ct)
     {
         Forgotten++;

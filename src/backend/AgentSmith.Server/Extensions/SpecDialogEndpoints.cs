@@ -43,7 +43,7 @@ internal static class SpecDialogEndpoints
             && await pocChat.AdmitAsync(ctx.User, body.DialogId, ctx.RequestAborted) is { } poc) return poc;
         var ownership = ctx.RequestServices.GetRequiredService<SpecDialogOwnership>();
         var owner = ownership.OwnerOf(ctx.User);
-        if (!await ownership.MayWatchAsync(body.DialogId, owner, ctx.RequestAborted))
+        if (!await ownership.MayWatchAsync(body.DialogId, ctx.User, ctx.RequestAborted))
         {
             await EmitChatAsync(ctx, body.DialogId, actioned: false, skipReason: "not-the-owner");
             return Results.StatusCode(StatusCodes.Status403Forbidden);

@@ -39,6 +39,22 @@ public sealed class PocPreviewGateRepository(
         return PocPreviewClaim.Taken;
     }
 
+    /// <summary>2026-12-07-77d3f: moves PreviewRunId to a run that already exists (a draft's removal) with the same
+    /// compare-and-swap, never over a live preview run; null when moved (or already its), else the live run holding it.</summary>
+    public async Task<string?> TakeOverAsync(long pocId, string runId, TimeSpan staleAfter, CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 2; attempt++) // not a limit: a second read after a wake moved the column meanwhile
+        {
+            var held = await unitOfWork.Set<Poc>().AsNoTracking().Where(p => p.Id == pocId).Select(p => p.PreviewRunId).FirstOrDefaultAsync(ct);
+            if (held == runId) return null;
+            if (held is not null && await gate.IsLiveAsync(held, staleAfter, ct)) return held;
+            if (await unitOfWork.Set<Poc>().Where(p => p.Id == pocId && p.PreviewRunId == held)
+                    .ExecuteUpdateAsync(set => set.SetProperty(p => p.PreviewRunId, runId), ct) == 1)
+                return null;
+        }
+        return await unitOfWork.Set<Poc>().AsNoTracking().Where(p => p.Id == pocId).Select(p => p.PreviewRunId).FirstOrDefaultAsync(ct);
+    }
+
     private Task<int> MoveAsync(PocClaimRequest request, string? held, string? state, bool wake, CancellationToken ct)
     {
         var rows = unitOfWork.Set<Poc>().Where(p => p.Id == request.PocId && p.PreviewRunId == held && p.PreviewState == state);

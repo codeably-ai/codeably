@@ -23,6 +23,12 @@ public sealed class DbPocPreviewStore(IServiceScopeFactory scopeFactory) : IPocP
 
     public Task ForgetAsync(long pocId, CancellationToken ct) => With(async r => { await r.ForgetAsync(pocId, ct); return true; });
 
+    public async Task<string?> ClaimForRunAsync(long pocId, string runId, TimeSpan staleAfter, CancellationToken ct)
+    {
+        using var scope = scopeFactory.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<PocPreviewGateRepository>().TakeOverAsync(pocId, runId, staleAfter, ct);
+    }
+
     private async Task<T> With<T>(Func<PocPreviewRepository, Task<T>> work)
     {
         using var scope = scopeFactory.CreateScope();

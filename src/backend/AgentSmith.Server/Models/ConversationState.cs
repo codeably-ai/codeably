@@ -23,8 +23,9 @@ public sealed record ConversationState
     /// <inheritdoc cref="Tracker"/>
     public string? TicketKey { get; init; }
 
-    /// <summary>True when this conversation belongs to a ticket, and is therefore shared.</summary>
-    public bool MayBeReachedBy(string owner) => UserId == owner || TicketKey is not null || PocId is not null; // 77d3f: the PoC gate decides
+    /// <summary>True when this conversation is the owner's or belongs to a ticket, and is therefore shared. A PoC
+    /// conversation is never reached by this rule: IPocConversationReach decides (after the code review of PR #1132).</summary>
+    public bool MayBeReachedBy(string owner) => !IsPocChat && (UserId == owner || TicketKey is not null);
     public required string Platform { get; init; }
     public required string Project { get; init; }
     public required string TicketId { get; init; }

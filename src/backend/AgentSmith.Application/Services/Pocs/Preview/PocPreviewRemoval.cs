@@ -11,7 +11,9 @@ namespace AgentSmith.Application.Services.Pocs.Preview;
 /// <summary>
 /// 2026-12-07-77d3f: a draft's preview removed — its file deleted from the target's GitOps repo when codeably wrote it, so
 /// Argo CD prunes its Application and namespace, and the preview forgotten on the row. A removal the lifetime re-check
-/// settled (the draft was extended or published meanwhile) does nothing.
+/// settled (the draft was extended or published meanwhile) does nothing. After the code review of PR #1132: it first takes
+/// the preview gate for its own run, so no wake commits the file again after it is deleted; a preview run under way fails
+/// the step, and the lifetime pass tries again once that run ended.
 /// </summary>
 public sealed class PocPreviewRemoval(
     PocPreviewRun run, PocTargetRepos repos, PocsConfigSource config, IPocGitOpsCheckout checkout, PocPreviewFile file, IPocPreviewStore store)
@@ -23,6 +25,11 @@ public sealed class PocPreviewRemoval(
             return CommandResult.Ok($"{settled}; the preview stays.");
         var (poc, target, refused) = await run.ResolveAsync(context.Seeds, ct);
         if (poc is null || target is null) return CommandResult.Fail(refused!);
+        var runId = context.Pipeline.TryGet<string>(ContextKeys.RunId, out var id) && !string.IsNullOrEmpty(id) ? id : null;
+        if (runId is null) return CommandResult.Fail($"The preview of '{poc.Name}' is not removed: this run has no run id to take the preview gate with.");
+        if (await store.ClaimForRunAsync(poc.PocId, runId, Lifecycle.ActiveRunReaper.LeaseFreshFor, ct) is { } held)
+            return CommandResult.Fail($"The preview of '{poc.Name}' is not removed: its preview run {held} is under way; the lifetime pass "
+                + "removes the draft once that run has ended.");
         var all = config.All();
         var (repo, noRepo) = repos.GitOps(all, target);
         if (repo is null) return CommandResult.Fail($"The preview of '{poc.Name}' is not removed: {noRepo}.");

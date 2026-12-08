@@ -13,6 +13,7 @@ namespace AgentSmith.Server.Services.Pocs.Chat;
 /// </summary>
 internal sealed class PocChatAdmission(
     SpecDialogSessionRepository sessions, PocRepository pocs, PocActAccess access, PocChatClaims claims, PocChatPosters posters)
+    : IPocConversationReach
 {
     public async Task<IResult?> AdmitAsync(ClaimsPrincipal user, string threadId, CancellationToken ct)
     {
@@ -36,9 +37,15 @@ internal sealed class PocChatAdmission(
     public async Task<bool> MayReadAsync(ClaimsPrincipal user, SpecDialogSession session, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(session);
-        if (session.Origin != SpecDialogOrigin.Poc) return false;
-        return session.PocId is { } pocId
-            ? await pocs.FindAsync(pocId, ct) is { } poc && access.MayAct(user, poc)
-            : session.UserId == SpecDialogOwnership.PrincipalOf(user);
+        return session.Origin == SpecDialogOrigin.Poc && await MayReachAsync(user, session.UserId, session.PocId, ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> MayReachAsync(ClaimsPrincipal? user, string openerId, long? pocId, CancellationToken ct)
+    {
+        if (user is null) return false;
+        return pocId is { } id
+            ? await pocs.FindAsync(id, ct) is { } poc && access.MayAct(user, poc)
+            : openerId == SpecDialogOwnership.PrincipalOf(user);
     }
 }

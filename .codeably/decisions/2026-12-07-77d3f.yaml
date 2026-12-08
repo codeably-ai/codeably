@@ -90,3 +90,11 @@ decisions:
     chose: "poc-builder-master is committed in the skills repo and wired through PipelinePresets.PocBuilderMaster; the SkillsCatalogVersion pin bump follows the skills release"
     over: "Pinning an unreleased catalog"
     reason: "decider: claude. The pin names a released catalog; until it carries the master, a poc-build turn cannot load it."
+  - category: Security
+    chose: "A PoC conversation is never reached by the conversation owner rule (ConversationState.MayBeReachedBy, SpecDialogOwnership.MayReach answer false for it); every check with the caller in hand — watch (MayWatchAsync now takes the principal), the upload and image routes through the resolver's principal overload, upload and image deletion, the reference file reads — asks IPocConversationReach, which PocChatAdmission implements with the PoC access rule (makers holding pocs.write, pocs.admin; the opener before shape_poc)"
+    over: "Letting every caller through when PocId is set and relying on the PoC gate of the message route"
+    reason: "decider: claude, after the code review of PR #1132. The upload and deletion routes never met the PoC gate, so anyone reaching the surface could write into or delete from a PoC conversation. The resolver's owner-only overload still lets a dispatched writer in: only the message route dispatches into a PoC conversation, after PocChatAdmission."
+  - category: Architecture
+    chose: "poc-draft-remove takes the preview gate (Poc.PreviewRunId, compare-and-swap, never over a live preview run) for its own run before it deletes the preview's file; a preview run under way fails the step and the lifetime pass tries again"
+    over: "The wake re-checking that the PoC still exists before it commits"
+    reason: "decider: claude, after the code review of PR #1132. The row exists until PocRemove at the end, so an existence check passes while the removal runs; holding the gate keeps every later wake and sleep out, and a running one is waited out by failing and retrying."

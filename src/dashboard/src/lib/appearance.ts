@@ -5,10 +5,13 @@
 // theme with a single variant fix the resolved one without touching the stored choice. Blocked storage leaves the
 // choice for this page only; a browser without matchMedia resolves dark.
 
+import { currentThemeChoice } from "@/lib/themeChoice";
+
 export type AppearanceChoice = "system" | "light" | "dark";
 export type Appearance = "light" | "dark";
 
-export const APPEARANCE_CHOICES: readonly AppearanceChoice[] = ["system", "light", "dark"];
+/** 2026-12-08-456f: the buttons the profile menu offers. "system" is no button: it is the choice nobody has made yet. */
+export const APPEARANCE_CHOICES: readonly Appearance[] = ["light", "dark"];
 
 const KEY = "codeably.appearance";
 /** 2026-12-03-2ab4c: the installation theme's last answer, kept by lib/installationTheme.ts: its style text and pin. */
@@ -25,9 +28,11 @@ const SYSTEM_LIGHT = "(prefers-color-scheme: light)";
  * Review of 2ab4c: and it marks <html> from the cached answer — data-theme-active for an active theme, and
  * data-theme-sidebar="brand" for its brand sidebar — so the server-rendered shell paints the brand sidebar and hides
  * the codeably wordmark before React has read anything (lib/installationTheme.ts keeps both marks after mount).
+ * 2026-12-08-456f: a browser whose theme choice is codeably (codeably.theme-choice) skips the cached theme entirely.
  */
 export const APPEARANCE_BOOT_SCRIPT =
   '(function(){var p=null,h=document.documentElement;try{var t=JSON.parse(window.localStorage.getItem("codeably.theme")||"null");'
+  + 'if(window.localStorage.getItem("codeably.theme-choice")==="codeably")t=null;'
   + 'if(t){if(typeof t.style==="string"){var s=document.createElement("style");s.id="installation-theme";'
   + 's.textContent=t.style;document.head.appendChild(s)}if(t.pin==="light"||t.pin==="dark")p=t.pin;'
   + 'if(t.answer&&t.answer.active===true){h.setAttribute("data-theme-active","true");'
@@ -68,6 +73,7 @@ function systemQuery(): MediaQueryList | null {
 }
 
 function cachedPin(): Appearance | null {
+  if (currentThemeChoice() === "codeably") return null; // 2026-12-08-456f: codeably's look pins nothing
   try {
     const pin = (JSON.parse(window.localStorage.getItem(THEME_CACHE_KEY) ?? "null") as { pin?: unknown } | null)?.pin;
     return pin === "light" || pin === "dark" ? pin : null;

@@ -13,7 +13,9 @@ import { useShellScope } from "@/hooks/useShellScope";
 import { useLanguage, useT } from "@/hooks/useT";
 import { chooseLanguage } from "@/lib/i18n/language";
 import { useAppearance } from "@/hooks/useAppearance";
-import { APPEARANCE_CHOICES, chooseAppearance, type AppearanceChoice } from "@/lib/appearance";
+import { APPEARANCE_CHOICES, chooseAppearance, type Appearance } from "@/lib/appearance";
+import { chooseTheme, type ThemeChoice } from "@/lib/themeChoice";
+import { useInstalledTheme, useThemeChoice } from "./InstallationThemeProvider";
 import { LANGUAGES, type Language, type TextKey } from "@/lib/i18n/translate";
 import type { SessionEndReason } from "@/lib/auth/AccessTokenStore";
 import { useRuntimeSettings } from "@/lib/runtimeSettings/RuntimeSettingsProvider";
@@ -49,9 +51,8 @@ const LANGUAGE_CHOICES: Record<Language, { flag: string; name: string }> = {
   de: { flag: "\u{1F1E9}\u{1F1EA}", name: "Deutsch" },
 };
 
-// 2026-12-03-2ab4a: the appearance choices, worded in the language in force.
-const APPEARANCE_LABELS: Record<AppearanceChoice, TextKey> = {
-  system: "shell.profile.appearanceSystem",
+// 2026-12-03-2ab4a: the appearance choices, worded in the language in force. 2026-12-08-456f: System is no button.
+const APPEARANCE_LABELS: Record<Appearance, TextKey> = {
   light: "shell.profile.appearanceLight",
   dark: "shell.profile.appearanceDark",
 };
@@ -228,21 +229,49 @@ function LanguageSwitch() {
   );
 }
 
-/** 2026-12-03-2ab4a: light, dark or system for this browser, beside the language; the one chosen is checked.
+/** 2026-12-03-2ab4a: light or dark for this browser, beside the language; the one in force is checked.
  *  2026-12-03-2ab4c: an installation theme that ships one variant fixes it — that variant is checked, the switch is
- *  disabled and a line says the installation set it. */
+ *  disabled and a line says the installation set it.
+ *  2026-12-08-456f: System is no button; a browser that never chose follows the operating system and the variant in
+ *  force is checked. An installation with a theme of its own adds codeably | its name in front, and with codeably
+ *  chosen nothing is pinned. */
+const THEME_CHOICES: readonly ThemeChoice[] = ["codeably", "installation"];
+
 function AppearanceSwitch() {
   const t = useT();
-  const { choice, pinned } = useAppearance();
+  const { resolved, pinned } = useAppearance();
+  const installed = useInstalledTheme();
+  const theme = useThemeChoice();
+  const themeName = installed?.productName || t("shell.profile.themeInstallation");
   return (
     <>
       <div className="sb-menu-lang" role="group" aria-label={t("shell.profile.appearance")} data-testid="profile-appearance">
+        {installed && (
+          <div className="sb-menu-theme" role="group" aria-label={t("shell.profile.theme")} data-testid="profile-theme">
+            {THEME_CHOICES.map((option) => {
+              const label = option === "codeably" ? "codeably" : themeName;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={option === theme}
+                  title={label}
+                  data-testid={`profile-theme-${option}`}
+                  onClick={() => chooseTheme(option)}
+                >
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         {APPEARANCE_CHOICES.map((option) => (
           <button
             key={option}
             type="button"
             role="menuitemradio"
-            aria-checked={option === (pinned ?? choice)}
+            aria-checked={option === resolved}
             disabled={pinned !== null}
             data-testid={`profile-appearance-${option}`}
             onClick={() => chooseAppearance(option)}

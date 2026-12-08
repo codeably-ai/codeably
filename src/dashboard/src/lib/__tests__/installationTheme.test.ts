@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { APPEARANCE_BOOT_SCRIPT, chooseAppearance, pinnedAppearance, resetAppearance, resolvedAppearance, THEME_CACHE_KEY } from "../appearance";
+import { resetThemeChoice } from "../themeChoice";
 import { applyTheme, FONT, readCachedTheme, THEME_STYLE_ID, themePin, themeStyleText, type ThemeAnswer } from "../installationTheme";
 
 // 2026-12-03-2ab4c: the installation theme as CSS — both variant blocks, the brand sidebar, the radius on every
@@ -46,6 +47,7 @@ describe("installationTheme", () => {
     document.documentElement.removeAttribute("data-theme-active");
     document.documentElement.removeAttribute("data-theme-sidebar");
     resetAppearance();
+    resetThemeChoice();
   });
 
   it("StyleText_TwoVariants_WritesADarkAndALightBlock", () => {
@@ -140,5 +142,22 @@ describe("installationTheme", () => {
   it("Font_AnUnderscoredName_TheServerAllows_IsWritten", () => {
     expect(FONT.test("Acme_Sans, sans-serif")).toBe(true);
     expect(themeStyleText(answer({ fontFamily: "Acme_Sans, sans-serif" }))).toContain("--font-sans:Acme_Sans, sans-serif;");
+  });
+
+  // 2026-12-08-456f: a browser that chose codeably shows none of the theme, yet keeps its answer for the menu and the
+  // switch back; a light-only theme pins nothing then.
+  it("Apply_ChoiceCodeably_AppliesNothing_ButCachesTheAnswer", () => {
+    chooseAppearance("dark");
+    applyTheme(answer({ sidebar: "brand", variants: { light: { colors: LIGHT, brandSidebar: null } } }), "codeably");
+    expect(styleElement()).toBeNull();
+    expect(document.documentElement.hasAttribute("data-theme-active")).toBe(false);
+    expect(document.documentElement.hasAttribute("data-theme-sidebar")).toBe(false);
+    expect(pinnedAppearance()).toBeNull();
+    expect(resolvedAppearance()).toBe("dark");
+    expect(readCachedTheme()?.answer.productName).toBe("Fleet Console");
+    expect(readCachedTheme()?.pin).toBe("light");
+    applyTheme(answer({ variants: { light: { colors: LIGHT, brandSidebar: null } } }), "installation");
+    expect(styleElement()).not.toBeNull();
+    expect(pinnedAppearance()).toBe("light");
   });
 });

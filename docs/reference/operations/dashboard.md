@@ -69,6 +69,8 @@ The sidebar collapses to icons, and does so by itself on the ticket and Work it 
 
 ### Language
 
+Below the language sit **Light** and **Dark**, kept per browser; until you pick one, the operating system decides. When the installation has a theme of its own, a pair in front of them chooses between that theme (named after it) and **codeably**: pick codeably to see the dashboard in codeably's own look in this browser, light or dark. A theme that comes in one variant only fixes that variant while it is chosen.
+
 The dashboard speaks English or German. Pick one with the flags (**English**, **Deutsch**) in the profile menu. The choice is kept per browser; without one, the browser's own language decides. Every page follows it, dates and numbers included. Configuration keys, provider names and the text agents write stay as they are.
 
 The home page (`/`) asks what to work on: a composer with the project picker beside the **+**, files held until you send, and beneath it **Your move** (at most three tickets that need you) and the recent tickets.

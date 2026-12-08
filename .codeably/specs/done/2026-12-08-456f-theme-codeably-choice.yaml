@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-08-456f
+goal: "Where an installation has its own theme, a person can switch their browser back to codeably in the profile menu; light and dark are two buttons, without System."
+
+applies_to: "dashboard (ProfileMenu appearance row, lib/appearance, lib/installationTheme, InstallationThemeProvider, boot script)"
+
+requires: [2026-12-03-2ab4c]
+
+upgrade_impact: "None on the server. In the profile menu the System button is gone; a browser that never chose still follows the operating system."
+
+facts:
+  - claim: "The profile menu's appearance row is System, Light, Dark; a theme with one variant disables all three and shows a note."
+    evidence: "src/dashboard/src/components/shell/ProfileMenu.tsx:230-260; src/dashboard/src/lib/appearance.ts:11"
+  - claim: "The installation theme applies to every browser: applyTheme writes the style, the html marks, the pin and the cache; the boot script applies the cache before the first paint."
+    evidence: "src/dashboard/src/lib/installationTheme.ts:183-190; src/dashboard/src/lib/appearance.ts:34-42"
+  - claim: "The sidebar's brand row, the powered-by line, the title and the icon read the theme from useInstallationTheme."
+    evidence: "src/dashboard/src/components/shell/AppSidebar.tsx:70,106-112,236; src/dashboard/src/components/shell/InstallationThemeProvider.tsx:18-21,76-93"
+
+scope:
+  in: >
+    THEME CHOICE per browser, kept like the appearance choice: localStorage codeably.theme-choice = installation |
+    codeably, default installation. With codeably the installation theme is not applied: no style element, no html
+    marks, no pin, and useInstallationTheme answers null, so the sidebar, title and icon are codeably's. The provider
+    still reads and caches the installation's answer; useInstalledTheme gives it to the menu. The boot script skips the
+    cached theme when the choice is codeably.
+    MENU: the appearance row is [codeably | <theme name>] Light Dark when an installation theme is active, Light Dark
+    otherwise. System is no button any more: a browser that never chose follows the operating system, and the button of
+    the resolved variant is checked. A theme with one variant, while chosen, disables Light and Dark and keeps its note;
+    with codeably both are free.
+  out: "A server-side default for the choice; a per-person (account) setting; the Appearance page."
+
+decisions:
+  - "The choice lives in the browser like language and light/dark: the menu already holds per-browser choices, and an account setting would need a server path for a look (operator approved the mock, 2026-12-08)."
+  - "System is dropped as a button, not as behaviour: unset still follows the operating system (operator, 2026-12-08: a System button that looks like Dark is not understood)."
+
+steps:
+  - id: store
+    action: "lib/themeChoice.ts: read, choose, subscribe; APPEARANCE_CHOICES becomes light, dark."
+  - id: apply
+    action: "applyTheme(answer, choice) applies nothing for codeably but caches the answer; boot script reads codeably.theme-choice; provider re-applies on a choice change and exposes useInstalledTheme."
+  - id: menu
+    action: "ProfileMenu AppearanceSwitch: theme segment + Light/Dark; checked = resolved variant; pin note only while the installation theme is chosen."
+  - id: tests
+    action: "themeChoice, installationTheme (codeably applies nothing, keeps the cache), appearance boot script, ProfileMenu and provider tests."
+
+tests:
+  - "themeChoice.test.ts: default installation; choose codeably is stored and notifies"
+  - "installationTheme.test.ts: with codeably no style, no marks, no pin, the answer still cached"
+  - "appearance.test.ts: the boot script ignores the cached theme when the choice is codeably"
+  - "ProfileMenu.test.tsx: no theme → Light/Dark only; theme → codeably and the theme's name; codeably frees a pinned Light/Dark; unset choice checks the resolved variant"
+  - "InstallationThemeProvider.test.tsx: codeably → useInstallationTheme null, useInstalledTheme the answer"
+
+done:
+  - "With a theme set, a person picks codeably in the profile menu and the dashboard shows codeably, light or dark, after a reload too"
+  - "Without a theme the menu shows Light and Dark only"
+  - "Dashboard tests and build green; spec gate green"

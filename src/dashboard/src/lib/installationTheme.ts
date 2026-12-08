@@ -1,5 +1,6 @@
 import { apiUrl } from "@/lib/apiResponse";
 import { pinAppearance, pinnedAppearance, THEME_CACHE_KEY, type Appearance } from "@/lib/appearance";
+import { currentThemeChoice, type ThemeChoice } from "@/lib/themeChoice";
 
 // 2026-12-03-2ab4c: the installation's theme as the dashboard applies it. GET /api/theme (2026-12-03-2ab4b, anonymous,
 // ETag) answers the resolved app-* colours per variant; this module turns them into ONE <style id="installation-theme">
@@ -179,15 +180,17 @@ export function markHtml(answer: ThemeAnswer | null): void {
 }
 
 /** Applies an answer: the style element, the marks on <html>, the pin, and the cache the boot script reads. An inactive
- *  answer removes all. */
-export function applyTheme(answer: ThemeAnswer | null): void {
+ *  answer removes all. 2026-12-08-456f: with the choice codeably nothing is applied, but the answer is still cached, so
+ *  the menu knows the theme's name and a switch back applies it at once (the boot script skips the cache then). */
+export function applyTheme(answer: ThemeAnswer | null, choice: ThemeChoice = currentThemeChoice()): void {
   const active = answer?.active ? answer : null;
   const style = active ? themeStyleText(active) : "";
-  writeStyle(THEME_STYLE_ID, style);
-  markHtml(active);
-  const pin = themePin(active);
+  const shown = choice === "codeably" ? null : active;
+  writeStyle(THEME_STYLE_ID, shown ? style : "");
+  markHtml(shown);
+  const pin = themePin(shown);
   if (pinnedAppearance() !== pin) pinAppearance(pin);
-  cache(active ? { style, pin, answer: active } : null);
+  cache(active ? { style, pin: themePin(active), answer: active } : null);
 }
 
 /** GET /api/theme. Anonymous; the browser revalidates with the ETag, so a repeat is a 304 it answers from its cache. */

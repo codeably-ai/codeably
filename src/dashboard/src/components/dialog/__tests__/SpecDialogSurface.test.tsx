@@ -2951,10 +2951,9 @@ describe("SpecDialogSurface", () => {
     expect(screen.queryByTestId("dialog-decision")).toBeNull();
   });
 
-  // A CHOICE question is a different question: it has no approve/reject pair to ride beside,
-  // and its own branch is untouched by this spec.
-  // 2026-11-12-92e9d: on this page an ask_human question arrives as the turn's text and needs no card.
-  it("SpecDialog_AChoiceQuestion_RendersNoCard", async () => {
+  // A CHOICE question is a different question: it has no approve/reject pair to ride beside.
+  // 2026-12-07-77d3d: on this page it is asked as an option list under the transcript, answered with one Send.
+  it("SpecDialog_AChoiceQuestion_RendersTheOptionCard", async () => {
     await renderSurface();
 
     act(() => questions.emit(question({
@@ -2962,9 +2961,31 @@ describe("SpecDialogSurface", () => {
       choices: [{ label: "the reader" }, { label: "the writer" }],
     })));
 
-    await waitFor(() => expect(screen.queryByTestId("dialog-answer-the reader")).toBeNull());
+    expect(await screen.findByTestId("question-batch")).toBeInTheDocument();
     expect(screen.queryByTestId("dialog-question")).toBeNull();
     expect(screen.queryByTestId("dialog-file")).toBeNull();
+    fireEvent.click(screen.getByTestId("question-batch-option-0-1"));
+    fireEvent.click(screen.getByTestId("question-batch-send"));
+    await waitFor(() => expect(postSpecDialogMessage).toHaveBeenCalledWith(heldDialogId(), "the writer", "sample"));
+    await waitFor(() => expect(screen.queryByTestId("question-batch")).toBeNull());
+  });
+
+  // 2026-12-07-77d3d: a batch shows every question on one card; a free-text question keeps the composer.
+  it("SpecDialog_ABatch_ShowsEveryQuestionOnOneCard", async () => {
+    await renderSurface();
+
+    act(() => questions.emit(question({
+      kind: "choice", text: "Two things first.", choices: [],
+      batch: [
+        { text: "Where does it keep its data?", choices: [{ label: "Database", description: "Its own schema" }, { label: "Browser" }], recommendedIndex: 0 },
+        { text: "Anything else?" },
+      ],
+    })));
+
+    expect(await screen.findAllByTestId("question-batch-question")).toHaveLength(2);
+    expect(screen.getByText("Its own schema")).toBeInTheDocument();
+    act(() => questions.emit(question({ questionId: "q-free", kind: "freetext", text: "Which repo?", choices: [] })));
+    await waitFor(() => expect(screen.queryByTestId("question-batch")).toBeNull());
   });
 
   // 2026-11-11-8714: the approval card counts the review in one line; the findings themselves sit under each spec

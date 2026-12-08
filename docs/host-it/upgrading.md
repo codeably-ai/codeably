@@ -19,6 +19,8 @@ How you upgrade depends on where the server runs: see Updating on [Docker Compos
 
 **PoC publish from a branch.** A migration adds the nullable column `Source` to `PocRevisions` (2026-12-07-77d3c; `upload` or `branch`, empty for older rows, which read as uploads). New preset `poc-publish` and new route `POST /api/pocs/{pocId}/publish` (`pocs.write`): it takes a commit on the PoC's own branch as the next revision, and the run checks it as an upload is checked, refusing a commit that changes files outside the PoC's folder (the pipeline file excepted when it equals the default branch's). The Argo CD keys `pocs.targets[].argo.namespace` (default `argocd`) and `argo.repo_url` (default: the GitOps repo's clone URL) are no longer retired: they place the starter's Application. The starter changed: Install now writes the Namespace plus one Argo CD Application `poc-{app}` into `<template_path>/app/` and a Helm chart into `<template_path>/chart/` whenever `chart/` is empty; a template you already edited is left alone. New template placeholder `{readiness_path}` (empty when the PoC has none).
 
+**Questions as option lists.** The `ask_human` tool can put up to four questions in one call, each with its choices, a hint per choice and the recommended one marked. Work it out shows them as one card of option lists with a "Something else…" line per question and one Send answers; Slack and Teams get the same questions as numbered text. New key `dialogue.question_batch_max` (4): the most questions asked together, in the Dialogue settings. No migration.
+
 **Before you upgrade.**
 
 - Every run has finished, and none is parked waiting for an answer.

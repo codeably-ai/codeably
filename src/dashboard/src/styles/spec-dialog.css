@@ -157,3 +157,22 @@
    the master's sentence. */
 .mock-dialog .dl-time { display: block; margin-top: 2px; font-size: 10.5px; line-height: 14px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mock-dialog .dl-acts { margin: 4px 0 0; font-size: 12px; line-height: 18px; color: var(--ink-3); overflow-wrap: anywhere; }
+
+/* 2026-12-07-77d3d: a turn's questions as option lists (QuestionBatchCard), in the approved mock's look, on app tokens. */
+.qb-card { display: flex; flex-direction: column; gap: 14px; }
+.qb-question { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.qb-title { padding: 0 0 6px; font-weight: 600; color: var(--color-app-text); }
+.qb-option { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; font: inherit; font-size: 14px; text-align: left; color: var(--color-app-text); background: transparent; border: 1px solid var(--color-app-line); cursor: pointer; }
+.qb-option:hover { background: var(--color-app-hover); }
+.qb-option[aria-pressed="true"] { background: var(--color-app-hover); border-color: var(--color-app-bright); }
+.qb-dot { flex: none; margin-top: 3px; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--color-app-line-strong); background: transparent; }
+.qb-option[aria-pressed="true"] .qb-dot { border-color: var(--color-app-bright); background: var(--color-app-bright); }
+.qb-text { display: flex; flex-direction: column; gap: 2px; }
+.qb-label { font-weight: 500; }
+.qb-rec { font-weight: 400; color: var(--color-app-mute); }
+.qb-hint { font-size: 12px; color: var(--color-app-mute); }
+.qb-other { font: inherit; font-size: 13px; padding: 8px 12px; border-radius: 8px; color: var(--color-app-text); background: transparent; border: 1px dashed var(--color-app-line-strong); }
+.qb-other.qb-words { border-style: solid; }
+.qb-other::placeholder { color: var(--color-app-mute); }
+.qb-send { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 8px; border: 0; cursor: pointer; color: var(--color-app-on-bright); background: var(--color-app-bright); }
+.qb-send:disabled { opacity: 0.5; cursor: default; }

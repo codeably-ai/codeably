@@ -87,10 +87,10 @@ public sealed class RedisMessageBus(
                     int.TryParse(dict.GetValueOrDefault("total"), out var t) ? t : 0,
                     dict.GetValueOrDefault("text") ?? ""),
 
-                BusMessageType.Question => BusMessage.Question(
+                BusMessageType.Question => QuestionStreamFields.Read(BusMessage.Question(
                     jobId,
                     dict.GetValueOrDefault("questionId") ?? "",
-                    dict.GetValueOrDefault("text") ?? ""),
+                    dict.GetValueOrDefault("text") ?? ""), dict),
 
                 BusMessageType.Done => BusMessage.Done(
                     jobId,

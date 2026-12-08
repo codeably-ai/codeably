@@ -307,6 +307,10 @@ export const accessMessages = {
     en: "admin: everything, never more than you hold",
     de: "admin: alles, nie mehr als du selbst hast",
   },
+  "identity.tokens.scope.assist": {
+    en: "assist: what an operator does, plus the admin assistant (chat links)",
+    de: "assist: was ein Operator tut, dazu der Admin-Assistent (Chat-Verknüpfungen)",
+  },
   "identity.tokens.days": { en: "Days until it expires", de: "Tage bis zum Ablauf" },
   "identity.tokens.create": { en: "Create token", de: "Token erstellen" },
   "identity.tokens.creating": { en: "Creating…", de: "Wird erstellt…" },

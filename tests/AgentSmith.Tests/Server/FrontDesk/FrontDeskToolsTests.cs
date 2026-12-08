@@ -73,6 +73,13 @@ public sealed class FrontDeskToolsTests : IDisposable
         call.Arguments["text"].Should().Be("let's talk about #12", "the person's own words open it, nothing the model wrote");
     }
 
+    [Fact]
+    public void FrontDeskTools_OpenConversation_NamesTheInstallationForConfiguration()
+    {
+        Tool("open_conversation").Description.Should().Contain($"\"{InstallationScope.Name}\"")
+            .And.Contain("configuration", "2026-12-07-a771a: the desk opens the admin conversation through the one opener");
+    }
+
     private AIFunction Tool(string name)
     {
         var person = _rig.Linked.TryGetValue("U1", out var linked) ? linked : _rig.Link("U1", "alice");

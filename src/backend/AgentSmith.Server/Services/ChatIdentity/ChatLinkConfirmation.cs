@@ -13,6 +13,7 @@ namespace AgentSmith.Server.Services.ChatIdentity;
 /// <c>role_mapping.personal_token_max_days</c>, labelled with the platform — and answers with a six-digit code; the
 /// token is issued, and the link stored, only when the chat account types that code in its direct message. A link sent
 /// to someone else therefore links nothing unless they hand the code back to the chat account.
+/// 2026-12-07-a771a: the scope is assist — act plus the admin assistant.
 /// </summary>
 internal sealed class ChatLinkConfirmation(
     OwnPersonalTokens own, IPersonalTokenStore tokens, PersonalTokenIssuer issuer, RoleMappingSource mapping,
@@ -31,7 +32,7 @@ internal sealed class ChatLinkConfirmation(
         if (Refusal(caller) is { } refusal) return refusal;
         if (await codes.PeekAsync(code, ct) is not { } link) return GoneAnswer;
         var request = new PersonalTokenRequest(
-            replies.Name(link.Platform), PersonalTokenScopes.Act, mapping.Current().Mapping.PersonalTokenMaxDays);
+            replies.Name(link.Platform), PersonalTokenScopes.Assist, mapping.Current().Mapping.PersonalTokenMaxDays);
         var (grant, refused) = issuer.Grant(caller, request);
         if (grant is null) return ChatLinkAnswer.Refused(refused!.Status, refused.Error!);
         return await codes.ConfirmAsync(code, new ChatLinkGrant(grant, by), ct) is { } confirmed

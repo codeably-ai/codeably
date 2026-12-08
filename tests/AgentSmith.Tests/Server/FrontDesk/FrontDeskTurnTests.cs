@@ -105,6 +105,17 @@ public sealed class FrontDeskTurnTests : IDisposable
     }
 
     [Fact]
+    public async Task FrontDesk_Caller_CarriesWhetherTheMessageWasDirect()
+    {
+        await _rig.FrontDesk(_turns).TakeAsync(
+            new ChatThreadMessage("slack", "D1", null, "U1", "add project shop2", IsDirectMessage: true), CancellationToken.None);
+        await TakeAsync("add project shop3");
+
+        _turns.Exchanges.Select(e => e.Caller.IsDirectMessage).Should().Equal([true, false],
+            "2026-12-07-a771a: the admin conversation opens only from a direct message");
+    }
+
+    [Fact]
     public async Task FrontDesk_PrivateReplyFails_PostsTheFallbackLineAndStoresIt()
     {
         _rig.Slack.RefusesPrivate = true;

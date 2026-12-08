@@ -4,7 +4,7 @@ The server (`AgentSmith.Server.dll`, the one long-running deployment) always sta
 
 ## No config file, no server
 
-When the file `CONFIG_PATH` names, or `/app/config/codeably.yml` when it is unset, does not exist, the server and `database migrate` stop at once with exit code 78 and one line on stderr that names the path and how to mount it. Without the file the server would run on an empty built-in SQLite database with sign-in off and look healthy, which is worse than not running. To run on the built-in defaults on purpose, point `CONFIG_PATH` at an empty file. A file that exists but can't be read is not refused; it's a blocking `config-file` finding.
+When the file `CONFIG_PATH` names, or `/app/config/codeably.yml` when it is unset, does not exist and the environment configures neither the database (`CODEABLY_PERSISTENCE_PROVIDER` with `CODEABLY_PERSISTENCE_CONNECTION`) nor sign-in (a `CODEABLY_AUTH_*` variable), the server and `database migrate` stop at once with exit code 78 and one line on stderr that names the path, says what stood there (nothing, a directory, or a directory the process can't read) and how to mount it. Without the file and those variables the server would run on an empty built-in SQLite database with sign-in off and look healthy, which is worse than not running. A setup configured only through those variables starts without a file. To run on the built-in defaults on purpose, point `CONFIG_PATH` at an empty file. On Kubernetes and Docker Compose the line is in the migrate container's log (`kubectl logs <pod> -c migrate`), since migrate runs before the server. A file that exists but can't be parsed is not refused; it's a blocking `config-file` finding.
 
 ## Startup findings
 

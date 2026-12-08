@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../spec.schema.json
 spec: 2026-12-08-6bf4
-goal: "The server and database migrate refuse to start, naming the path and CONFIG_PATH, when their config file is missing; set AGENTSMITH_* variables are logged as a warning with their new names."
+goal: "The server and database migrate refuse to start when the config file is missing and no CODEABLY_* variable names the database or sign-in; old AGENTSMITH_* names are a warning."
 
 applies_to: "default (server startup, startup probes)"
 
@@ -8,8 +8,9 @@ requires: [2026-12-02-01f0b]
 
 upgrade_impact: >
   Breaking default: `AgentSmith.Server.dll` (the server and `database migrate`) exits with code 78 and one line on
-  stderr when the file CONFIG_PATH names, or /app/config/codeably.yml, does not exist. It used to start on an empty
-  built-in SQLite database with sign-in off. A deliberate run on the built-in defaults points CONFIG_PATH at an empty
+  stderr when the file CONFIG_PATH names, or /app/config/codeably.yml, does not exist and the environment sets neither
+  the CODEABLY_PERSISTENCE_PROVIDER/CONNECTION pair nor a CODEABLY_AUTH_* variable. It used to start on an empty
+  built-in SQLite database with sign-in off. A setup configured only through those variables starts as before. A deliberate run on the built-in defaults points CONFIG_PATH at an empty
   file. A set AGENTSMITH_* variable is now a warning line and an advisory finding naming its CODEABLY_* name. No
   migration, permission or config key.
 
@@ -34,14 +35,16 @@ facts:
 scope:
   in: >
     REFUSAL a new ConfigFileRequirement (Server/Services/Startup) answers, for a path, whether it may start: null when
-    the file exists, else one line naming the path, who named it (--config, CONFIG_PATH or the default), the mount (/app/config, docker -v,
+    the file exists or the environment configures persistence (both CODEABLY_PERSISTENCE_* variables) or auth (any
+    CODEABLY_AUTH_* variable the overlay reads) — the env-only mode of 2026-09-04-102b and p0503b, review finding —
+    else one line saying what stood there (nothing, a directory, or a directory this process cannot read), naming the path, who named it (--config, CONFIG_PATH or the default), the mount (/app/config, docker -v,
     the k8s ConfigMap) and that the built-in defaults would mean an empty SQLite database with sign-in off; when an
     agentsmith.yml lies in the same directory the line says to rename it to codeably.yml. PROGRAM resolves the path
     (migrate: DatabaseMigrateMode.ConfigPath(args); server: ProductConfigFile.ForServer()), writes the line to stderr
-    and returns 78 (EX_CONFIG) before anything is built. Only existence is checked; an unreadable or unparseable file
-    stays the blocking finding it is today. LEGACY a LegacyVariableProbe replaces ConfigFileProbe: for each set
+    and returns 78 (EX_CONFIG) before anything is built. A file that is present but unparseable stays the blocking
+    finding it is today. LEGACY a LegacyVariableProbe replaces ConfigFileProbe: for each set
     environment variable starting AGENTSMITH_ it logs one warning and records one advisory config-file finding listing
-    every NAME -> CODEABLY_NAME. DEFAULTS-RUN a run on the built-in defaults sets CONFIG_PATH to an empty file; the
+    every NAME -> CODEABLY_NAME, except AGENTSMITH_SECRET_<HEX>__NAME, which became CODEABLY_REPO_SECRET_<HEX>__NAME. DEFAULTS-RUN a run on the built-in defaults sets CONFIG_PATH to an empty file; the
     reader already yields the defaults for it. DOCS server-resilience.md (the one exception to "always starts"),
     upgrading.md under ## Unreleased (and its line 47, "nothing warns"), ProductEnvironment's comment.
   out: >
@@ -71,6 +74,10 @@ tests:
   - "LegacyVariableProbe_OldNamesSet_AdvisoryFindingNamesEachReplacement"
   - "LegacyVariableProbe_NoOldNames_NoFinding"
   - "BootstrapConfigReader_EmptyFile_YieldsDefaultsWithoutFinding"
+  - "Refusal_EnvOnlyPersistence_Starts, Refusal_EnvOnlyAuth_Starts, Refusal_HalfPersistencePairOnly_StillRefuses"
+  - "Refusal_DirectoryAtPath_SaysItIsADirectory, Refusal_UnreachableDirectory_SaysItCannotBeReached, Inspect_RealDirectory_IsDirectory"
+  - "GivenPath_EmptyConfigValue_IsEmptyAndRefusedAsMissing"
+  - "NewName_ScopedSecretsGetTheRepoPrefix"
 
 done:
   - "CONFIG_PATH=/nope dotnet AgentSmith.Server.dll exits 78 with the refusal line; the same for 'database migrate'"

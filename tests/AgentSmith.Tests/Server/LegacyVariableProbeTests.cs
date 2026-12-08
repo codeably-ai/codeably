@@ -22,6 +22,13 @@ public sealed class LegacyVariableProbeTests
             + "AGENTSMITH_SECRET_MASTER_KEY -> CODEABLY_SECRET_MASTER_KEY").And.NotContain("CODEABLY_TRACE");
     }
 
+    [Theory]
+    [InlineData("AGENTSMITH_SECRET_73686F70__NPM_TOKEN", "CODEABLY_REPO_SECRET_73686F70__NPM_TOKEN")]
+    [InlineData("AGENTSMITH_SECRET_MASTER_KEY", "CODEABLY_SECRET_MASTER_KEY")]
+    [InlineData("AGENTSMITH_AUTH_ENFORCE", "CODEABLY_AUTH_ENFORCE")]
+    public void NewName_ScopedSecretsGetTheRepoPrefix(string oldName, string newName) =>
+        LegacyVariableProbe.NewName(oldName).Should().Be(newName);
+
     [Fact]
     public async Task LegacyVariableProbe_NoOldNames_NoFinding() =>
         (await new LegacyVariableProbe(NullLogger<LegacyVariableProbe>.Instance, () => ["PATH", "CODEABLY_TRACE"])

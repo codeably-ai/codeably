@@ -11,9 +11,9 @@ decisions:
     over: "An opt-out variable, or allowing a missing file outside a container"
     reason: "No new key and no second way to say it. Every shipped deployment mounts the file (k8s ConfigMap, compose example); the in-process test hosts build ServerHostFactory with CONFIG_PATH set and never run Program; the CLI, tool runner and chat dispatcher do not pass through Program."
   - category: Scope
-    chose: "Only existence is checked; an unreadable or unparseable file stays BootstrapConfigReader's blocking finding"
-    over: "Refusing on any bootstrap read failure"
-    reason: "The operator chose 'missing file'. A file that is there but broken is a different failure the findings route already reports."
+    chose: "Only a file that is not there is refused (nothing, a directory, or a directory this process cannot read, each with its own line); a present but unparseable file stays BootstrapConfigReader's blocking finding"
+    over: "Refusing on any bootstrap read failure, or one 'no config file' line for every case"
+    reason: "The operator chose 'missing file'. A file that is there but broken is a different failure the findings route already reports. Review finding: a directory (docker's single-file -v of a missing host file) and an unreadable directory were both reported as 'no config file' while ls showed the name, so each now says what stood there."
   - category: Architecture
     chose: "LegacyVariableProbe replaces ConfigFileProbe: each set AGENTSMITH_* variable is named with its CODEABLY_* name in one warning line and one advisory config-file finding; nothing is refused"
     over: "Keeping ConfigFileProbe beside it, or refusing on old names (level 3)"
@@ -22,3 +22,11 @@ decisions:
     chose: "The refusal names who named the path (--config, CONFIG_PATH or the default) and an agentsmith.yml lying beside it"
     over: "A generic 'config missing' line"
     reason: "The case that caused this was exactly a renamed file left as agentsmith.yml; the line points at the fix."
+  - category: Implementation
+    chose: "No refusal when the environment configures persistence (both CODEABLY_PERSISTENCE_* variables) or sign-in (any CODEABLY_AUTH_* variable the overlay reads); the refusal line claims SQLite with sign-in off only for that case"
+    over: "Refusing every missing file, which breaks setups configured only through variables"
+    reason: "Review finding after the build: BootstrapConfigReader reads both blocks from the environment without a file by design (2026-09-04-102b, p0503b) and kubernetes.md documents persistence from a Secret, so such a pod would sit in Init:CrashLoopBackOff with a line that misdescribed it. The operator's level 2 meant the silent SQLite/no-sign-in server, and that case is still refused; intent unchanged. A half persistence pair does not count: the overlay ignores it and the server would run on SQLite."
+  - category: Implementation
+    chose: "The legacy probe names AGENTSMITH_SECRET_<HEX>__NAME as CODEABLY_REPO_SECRET_<HEX>__NAME"
+    over: "The plain prefix swap for every variable"
+    reason: "Review finding: ScopedSecretNames moved that family to CODEABLY_REPO_SECRET_ so it never shares CODEABLY_SECRET_ with the master key; the swap named a variable that would collide with it."

@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-08-8126a: CHAT CONFIG APPROVAL ON THE DASHBOARD (chat thread cards, decision path, config sink). A config proposal shows a line and the dashboard link in chat, no buttons; a chat-act approval is refused before the claim and in ConfigOutcomeSink. -> .codeably/specs/done/2026-12-08-8126a-chat-config-approval-dashboard.yaml
 - 2026-12-07-a771a: CHAT ADMIN CONVERSATION (token scope, opener, front desk). Chat links get the new scope assist (operator bundle + admin.assistant); open_conversation with @agent-smith opens the codeably admin conversation in a direct message for an admin, a channel gets a pointer; proposals apply on their card. -> .codeably/specs/done/2026-12-07-a771a-chat-admin-conversation.yaml
 - 2026-12-08-db59: CHAT UNKNOWN TICKET REFUSAL (chat opener, dashboard dialog opening). A ticket the tracker does not return opens nothing: ChatTicketCheck refuses /spec and the front desk before linking, with a plain line; DashboardDialogOpening refuses when nothing is open on the dialog -> .codeably/specs/done/2026-12-08-db59-chat-unknown-ticket-refusal.yaml
 - 2026-12-08-6bf4: STARTUP CONFIG FILE REQUIRED (Program, startup probes). The server and database migrate exit 78 with one line naming the path when the config file is missing and no CODEABLY_ persistence/auth variable is set; LegacyVariableProbe replaces ConfigFileProbe and names set AGENTSMITH_* variables -> .codeably/specs/done/2026-12-08-6bf4-startup-config-file-required.yaml

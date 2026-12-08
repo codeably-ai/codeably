@@ -92,7 +92,6 @@ integrations:
 state:
   active: {}
   planned:
-    2026-12-08-8126a: "CHAT CONFIG APPROVAL ON THE DASHBOARD (ChatThreadCards, SpecDialogDecisionPath, ConfigOutcomeSink). A config proposal's chat card has no buttons, and a chat-act approval of it is refused. requires a771a. -> .codeably/specs/planned/2026-12-08-8126a-chat-config-approval-dashboard.yaml"
     2026-12-08-8126b: "CHAT END COMMAND (ChatThreadWindow). 'end', 'beenden' or '/spec end' detaches a linked thread or DM; the conversation stays on the dashboard. requires 8126a. -> .codeably/specs/planned/2026-12-08-8126b-chat-conversation-end-command.yaml"
     2026-11-29-8070: "MCP CLIENT TOOL PINS (p0342 client, mcp-servers entity). An external server's tool is used only while its hash matches the admin-approved pin; drift withheld and shown. p0306's client half. requires p0342. -> .codeably/specs/planned/2026-11-29-8070-mcp-client-tool-pins.yaml"
     2026-11-28-5e0b: "SPEC SET LEGACY IMPORT RETIRED (StoredSeriesReader, TicketBranchSeries, SeriesReader). Once no TicketSeries row lacks a stored set, the one-time branch import and every manifest-reading class go. requires db88a. -> .codeably/specs/planned/2026-11-28-5e0b-spec-set-legacy-import-retired.yaml"

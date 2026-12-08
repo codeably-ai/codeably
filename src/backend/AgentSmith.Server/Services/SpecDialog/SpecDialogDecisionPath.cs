@@ -20,6 +20,8 @@ public enum SpecDialogDecided
 /// second decision on the same card — another replica, another surface — finds it gone.
 /// <para>Review fixes: an approval the conversation's shape refuses is told before anything is claimed, and one the sink
 /// refuses after the claim goes back to awaiting.</para>
+/// <para>2026-12-08-8126a: a configuration change approved from chat is refused before the claim, so it waits for the
+/// dashboard.</para>
 /// <para>2026-12-06-d153c: the chat thread's typed words, bound by its post time, left with the chat-platform sessions.</para>
 /// </summary>
 public sealed class SpecDialogDecisionPath(
@@ -30,7 +32,8 @@ public sealed class SpecDialogDecisionPath(
     SpecDialogOutcomeComposer composer,
     SpecDialogNotices notices,
     SpecDialogChatCard chatCards,
-    Contracts.IChatThreadCards? threadCards = null) // 2026-12-06-d153b: a decided card loses its buttons in chat too
+    Contracts.IChatThreadCards? threadCards = null, // 2026-12-06-d153b: a decided card loses its buttons in chat too
+    DialogDeciderGrants? decider = null) // 2026-12-08-8126a: whether the deciding message came from chat
 {
     internal const string Approved = "Approved";
     internal const string Rejected = "Rejected";
@@ -58,7 +61,8 @@ public sealed class SpecDialogDecisionPath(
             return SpecDialogDecided.Decided;
         }
         if (await proposals.AwaitingAsync(state, outcomes, ct) is { } awaiting && awaiting.Id == id
-            && SpecDialogApprovalRefusal.Of(state, awaiting.Proposal) is { } refusal)
+            && (SpecDialogApprovalRefusal.Of(state, awaiting.Proposal)
+                ?? SpecDialogApprovalRefusal.FromChat(awaiting.Proposal, decider?.ByChatAct == true)) is { } refusal)
         {
             await notices.SayAsync(state, refusal, ct);
             return SpecDialogDecided.Refused;

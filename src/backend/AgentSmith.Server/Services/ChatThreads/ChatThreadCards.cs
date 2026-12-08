@@ -11,6 +11,7 @@ namespace AgentSmith.Server.Services.ChatThreads;
 /// 2026-12-06-d153b: the proposal card in a linked thread. Its question id is the proposal id, so a click names the
 /// card it was made on; it carries approve, reject and the offered shapes, and the conversation's dashboard address.
 /// Only the caller that takes a card off the link clears its buttons, so two replicas never clear one twice.
+/// 2026-12-08-8126a: a configuration proposal is a plain line pointing at the dashboard, with no buttons.
 /// </summary>
 internal sealed class ChatThreadCards(
     ChatThreadLinks links, ChatThreadMirror mirror, ChatThreadAdapters threads, SpecDialogOutcomeComposer composer,
@@ -25,6 +26,11 @@ internal sealed class ChatThreadCards(
             var link = target.Link;
             if (link.CardProposalId == proposalId) return; // this card already stands in the thread
             if (link.CardProposalId is { } older && older != proposalId) await ClearAsync(link, older, Replaced, ct);
+            if (proposal is ConfigChangeOutcome)
+            {
+                await threads.PostAsync(ChatThreadMirror.ThreadOf(link), DashboardOnly(state, proposal, link, dialogId), ct);
+                return;
+            }
             var posted = await threads.TryPostQuestionAsync(ChatThreadMirror.ThreadOf(link), Card(state, proposal, proposalId, link, dialogId), ct);
             if (posted?.Id is { } messageId) await links.SetCardAsync(link, messageId, proposalId, ct);
         });
@@ -45,6 +51,15 @@ internal sealed class ChatThreadCards(
             Context: address.For(link.SessionId ?? state.JobId, dialogId) is { } url
                 ? SpecDialogMarkup.ChatMrkdwn.Link("Open it in codeably", url) : null,
             Choices: OutcomeShapes.For(proposal, bound: state.TicketKey is not null), DefaultAnswer: "", TimeSpan.Zero);
+
+    // 2026-12-08-8126a: no buttons — a configuration change is approved on the dashboard, which shows it before and after.
+    private string DashboardOnly(
+        ConversationState state, OutcomeProposal proposal, Infrastructure.Persistence.Entities.ChatThreadLink link, string dialogId)
+    {
+        var m = SpecDialogMarkup.ChatMrkdwn;
+        var text = composer.ComposeDashboardOnly(proposal).In(m);
+        return address.For(link.SessionId ?? state.JobId, dialogId) is { } url ? $"{text} {m.Link("Open it in codeably", url)}" : text;
+    }
 
     private async Task GuardAsync(ConversationState state, Func<ChatThreadTarget, string, Task> act)
     {

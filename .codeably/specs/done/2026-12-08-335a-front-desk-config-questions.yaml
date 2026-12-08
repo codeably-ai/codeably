@@ -8,16 +8,18 @@ requires: [2026-12-07-a771a]
 
 upgrade_impact: >
   None for operators: no config key, migration or permission. The chat front desk now also opens the codeably admin
-  conversation for questions about the configuration (which agents, projects, trackers, connections, settings, secret
-  names exist), under the same checks as a change: admin assistant held, direct message only.
+  conversation for questions about the installation's own configuration (which agents, models, connections, trackers,
+  global settings exist), under the same checks as a change: admin assistant held, direct message only. Such a question
+  holds the direct message for that conversation until the person ends it (the end command, 2026-12-08-8126b) or
+  deletes it on the dashboard.
 
 facts:
   - claim: "The front desk prompt routes only a change of configuration to open_conversation with project @agent-smith."
     evidence: "src/backend/AgentSmith.Application/Prompts/Resources/front-desk-master.md:27-31"
   - claim: "open_conversation's description names the installation only for a change of configuration."
     evidence: "src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskToolSurface.cs:36-41"
-  - claim: "The front desk's other tools are the person's read tools of codeably's MCP catalog; it holds no configuration read."
-    evidence: "src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskToolSurface.cs:27-29"
+  - claim: "The front desk's other tools are the person's read tools of codeably's MCP catalog; they hold no installation-level configuration read, but read_project gives a project's repositories (bootstrap) and its secret names."
+    evidence: "src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskToolSurface.cs:27-29, src/backend/AgentSmith.Server/Mcp/Tools/ReadProjectTool.cs:9-10,19"
   - claim: "The admin assistant reads the configuration and secret names with read_config and read_secrets."
     evidence: "src/backend/AgentSmith.Server/Services/Admin/AdminToolSurface.cs:41"
   - claim: "open_conversation passes the person's words at the desk as the conversation's first message, so the question is answered there at once."
@@ -30,16 +32,20 @@ facts:
 scope:
   in: >
     PROMPT front-desk-master.md, section "Changing configuration" kept in place and renamed "codeably's configuration":
-    a question about codeably's own configuration and a request to change it both call open_conversation with project
-    "@agent-smith" and no ticket, with examples of each; the refusal and direct-message pointer still answered in one
-    line. TOOL open_conversation's description names questions as well as changes. TEST the description names a
-    question about the configuration.
+    a question about the installation's own configuration (agents, models, connections, trackers, global settings) and
+    any change of configuration call open_conversation with project "@agent-smith" and no ticket, with examples of each;
+    a project's repositories and secret names are read with read_project; the refusal and direct-message pointer still
+    answered in one line. TOOL open_conversation's description names those questions as well as changes. REPLIES
+    Opened for the installation fits a question and a change; AdminOnly covers asking as well as changing. TESTS the
+    description, the prompt section and both lines. Whether the model routes a question this way is proven only live;
+    the tests pin the words it is given.
   out: >
     Configuration read tools at the front desk. Any change to the opener, its checks, or the admin assistant.
 
 decisions:
   - "Questions about the configuration go to the admin conversation, where read_config answers them under the admin assistant's checks; the front desk gains no configuration read of its own."
-  - "Project and ticket questions stay with the read tools: 'which projects are there' is answered at the desk; only how codeably itself is set up (agents, models, trackers, connections, repositories, settings, secret names, a project's configuration) goes to the admin conversation."
+  - "Project and ticket questions stay with the read tools, and a project's repositories and secret names with read_project; only installation-level configuration (agents, models, connections, trackers, global settings) and changes of any kind go to the admin conversation."
+  - "A question opens the admin conversation and holds the direct message until it is ended; the end command (2026-12-08-8126b) is the way out."
   - "The prompt section stays where it is and only its content changes, so the cached prefix before it is unchanged."
 
 steps:
@@ -52,6 +58,10 @@ steps:
 
 tests:
   - "FrontDeskTools_OpenConversation_RoutesConfigurationQuestionsToTheInstallation"
+  - "FrontDeskPrompt_ConfigurationSection_RoutesQuestionsAndChangesToTheAdminConversation"
+  - "ChatThreadReplies_AdminConversationOpened_FitsAQuestionAndAChange"
+  - "ChatThreadReplies_AdminOnly_CoversAskingAndChanging"
 
 done:
   - "Build and the front desk tests pass; the spec gate passes."
+  - "Live: in a Slack direct message, a linked admin's 'which agents are configured?' opens the admin conversation and is answered there."

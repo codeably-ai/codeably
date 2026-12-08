@@ -7,9 +7,13 @@ decisions:
     over: "Giving the front desk configuration read tools of its own"
     reason: "The admin assistant already reads the configuration under its own checks (admin.assistant, direct message only); a second read path at the desk would be a second path to the same data. A live Slack test showed the desk answering 'I cannot see the agents' with no tool call."
   - category: Implementation
-    chose: "Projects, tickets, runs and conversations stay with the desk's read tools; only how codeably itself is set up goes to the admin conversation"
-    over: "Routing every question about projects to the admin conversation"
-    reason: "A person without the admin assistant still asks which projects there are, and the desk answers that from what their sign-in may see."
+    chose: "Only installation-level configuration (agents, models, connections, trackers, global settings) and changes of any kind go to the admin conversation; a project's repositories and secret names are read with read_project, and projects, tickets, runs and conversations with the other read tools"
+    over: "Routing every question about configuration, a project's included, to the admin conversation"
+    reason: "read_project already gives a project's repositories and secret names (ReadProjectTool.cs:9-10,19) to whoever may see the project; the admin conversation is for what only the admin assistant reads. Reviewer finding."
+  - category: Scope
+    chose: "A question opens the admin conversation and holds the direct message until it is ended; the end command (2026-12-08-8126b, 'end' or 'beenden') is the way out, or deleting it on the dashboard"
+    over: "Answering a question without linking the direct message"
+    reason: "There is one opener and one link per thread (2026-12-07-a771a); a second, unlinked path would be a second way into the admin assistant."
   - category: Implementation
     chose: "The prompt section keeps its place and changes only its content"
     over: "A new section"

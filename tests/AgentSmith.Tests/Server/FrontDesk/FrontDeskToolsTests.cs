@@ -85,7 +85,7 @@ public sealed class FrontDeskToolsTests : IDisposable
     [Fact]
     public void FrontDeskTools_OpenConversation_RoutesConfigurationQuestionsToTheInstallation()
     {
-        Tool("open_conversation").Description.Should().Contain("question about codeably's own configuration")
+        Tool("open_conversation").Description.Should().Contain("question about the installation's own configuration")
             .And.Contain($"\"{InstallationScope.Name}\"").And.Contain("reads and changes the configuration");
     }
 

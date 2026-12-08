@@ -18,7 +18,7 @@ internal sealed class ChatThreadCards(
     ChatConversationAddress address, ILogger<ChatThreadCards> logger) : IChatThreadCards
 {
     internal const string Replaced = "Replaced by a newer proposal";
-    private const string CardTitle = "Proposal";
+    internal const string CardTitle = "Proposal";
 
     public Task ProposeAsync(ConversationState state, OutcomeProposal proposal, string proposalId, CancellationToken ct) =>
         GuardAsync(state, async (target, dialogId) =>

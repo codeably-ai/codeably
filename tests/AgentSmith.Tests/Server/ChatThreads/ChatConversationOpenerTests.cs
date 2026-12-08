@@ -95,7 +95,7 @@ public sealed class ChatConversationOpenerTests : IDisposable
         var said = await OpenAsync(person, directMessage: true);
 
         said.Should().Be(new ChatThreadReplies().AlreadyLinkedInDirectMessage("shop"));
-        said.Should().Contain("shop").And.Contain("delete that conversation under Work it out").And.NotContain("new thread",
+        said.Should().Contain("shop").And.Contain("send end (or beenden)").And.NotContain("new thread",
             "a direct message has no new threads");
         (await LinkAsync())!.Project.Should().Be("shop");
     }

@@ -74,10 +74,11 @@ Nothing extra to deploy: the server from [docker-compose](../../host-it/docker-c
 | `@codeably let's talk about #12 in my-api` | It opens a Work it out conversation on ticket 12 in this thread |
 | `@codeably /spec my-api #12` | Links the thread to a new conversation; the next message there opens it |
 | `@codeably /spec my-api #12 the login fails` | Opens the conversation on ticket 12 at once, with the rest as its first message |
+| `end` or `beenden` (or `/spec end`) in a thread or direct message that shows a conversation | Frees the thread for a new `/spec`; the conversation stays under Work it out on the dashboard. The person who linked the thread, or anyone who may write into the conversation, may end it |
 
 When Slack does not get an answer in time, it delivers the same event again. codeably starts one reply, on whichever replica takes the event first, and reports the repeat as `retry-duplicate`. While Redis is unreachable, a repeat is let through and may be answered twice.
 
-There are no chat commands besides `/spec`, and no Slack slash command or modal. Runs are started inside a conversation or on the dashboard, and they run like any other run: admitted against capacity, queued, and executed in the server's sandboxes.
+There are no chat commands besides `/spec` and the end words, and no Slack slash command or modal. A direct message shows one conversation at a time, so the end words are how it takes a new one (2026-12-08-8126b). Runs are started inside a conversation or on the dashboard, and they run like any other run: admitted against capacity, queued, and executed in the server's sandboxes.
 
 ## Environment variables
 

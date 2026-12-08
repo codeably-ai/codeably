@@ -68,7 +68,9 @@ internal sealed class ChatThreadRig : IDisposable
         NullLogger<ChatThreadCards>.Instance);
 
     public ChatThreadWindow Window() => new(new SpecCommandParser(), Opener(),
-        new ChatThreadInbound(new ChatConversationCalls(Tools), Person(), Links(), Mirror(), Threads, new ChatThreadReplies()), Links());
+        new ChatThreadInbound(new ChatConversationCalls(Tools), Person(), Links(), Mirror(), Threads, new ChatThreadReplies()), Links(),
+        new ChatConversationEnding(Person(), Links(), Threads, new ChatThreadReplies(),
+            new SpecDialogOwnership(new SpecDialogSessionRepository(Context))));
 
     public ChatThreadPerson Person() =>
         new(Principals.Object, Offer.Object, _store.Availability(), Threads, new ChatThreadReplies());

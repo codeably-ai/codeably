@@ -1,0 +1,17 @@
+# @@MARKER@@
+# Gateway API: the preview's host <address>-preview on the target's Gateway — no PoC sign-in proxy in front of it; the
+# dev server guards every path but /healthz itself.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: app
+spec:
+  parentRefs:
+    - name: {{ .Values.gateway.name | quote }}
+      namespace: {{ .Values.gateway.namespace | quote }}
+  hostnames:
+    - {{ .Values.host | quote }}
+  rules:
+    - backendRefs:
+        - name: app
+          port: 80

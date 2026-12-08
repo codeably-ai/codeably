@@ -131,9 +131,11 @@ public sealed class SettingsRoundTripTests
         Wire(h.Store.GetSetting("pocs")).GetProperty("gitops").GetProperty("maxFolderFiles").GetInt32().Should().Be(40);
         // 2026-11-23-c81ec: the Argo CD block, pocs.rollout and the PoC run budget round-trip; absent keys read their defaults.
         (target.Argo!.Url, target.Argo.Project, target.Argo.TokenWarnDays).Should().Be(("https://argocd.example.internal", "pocs", 14));
-        // 2026-12-01-f674: the stored ApplicationSet keys (repoUrl, generatorRequeueSeconds) are retired; they load and leave on save.
-        foreach (var gone in new[] { "repoUrl", "generatorRequeueSeconds" })
-            Wire(h.Store.GetSetting("pocs")).GetProperty("targets")[0].GetProperty("argo").TryGetProperty(gone, out _).Should().BeFalse(gone);
+        // 2026-12-01-f674: the stored generatorRequeueSeconds is retired; it loads and leaves on save. 2026-12-07-77d3c: repoUrl
+        // names the repository the starter's Application reads its chart from again, so it round-trips.
+        Wire(h.Store.GetSetting("pocs")).GetProperty("targets")[0].GetProperty("argo").TryGetProperty("generatorRequeueSeconds", out _).Should().BeFalse();
+        (target.Argo.RepoUrl, target.Argo.Namespace).Should().Be(("https://git.example.internal/poc-src.git", "argocd"));
+        Wire(h.Store.GetSetting("pocs")).GetProperty("targets")[0].GetProperty("argo").GetProperty("repoUrl").GetString().Should().Be("https://git.example.internal/poc-src.git");
         (pocs.Rollout.DeadlineSeconds, pocs.Rollout.PollSeconds, pocs.Rollout.EndMarginSeconds, pocs.RunWallTimeSeconds).Should().Be((900, 5, 60, 3600));
         Wire(h.Store.GetSetting("pocs")).GetProperty("targets")[0].GetProperty("argo").GetProperty("tokenSecret").GetString().Should().Be("poc_argo");
         // 2026-11-23-c81ee: pocs.lifetime round-trips; its absent keys read their defaults. 2026-12-02-765fc: the retired

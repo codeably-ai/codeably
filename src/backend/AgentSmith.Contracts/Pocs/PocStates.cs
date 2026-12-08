@@ -19,8 +19,13 @@ public static class PocStates
     /// and is deployed again by a rollback to one of its deployed revisions.</summary>
     public const string Undeployed = "undeployed";
 
+    /// <summary>2026-12-07-77d3f: shaped in a PoC chat and never published — it holds its address and a per-person slot, its
+    /// lifetime runs from its creation, and it has no deployment (never read as a pending delete: its revision is null by
+    /// design, not because a delete took it).</summary>
+    public const string Drafting = "drafting";
+
     /// <summary>Every state, in lifecycle order.</summary>
-    public static IReadOnlyList<string> All { get; } = [Importing, Refused, Blocked, Ready, Failed, Stopped, Undeployed];
+    public static IReadOnlyList<string> All { get; } = [Drafting, Importing, Refused, Blocked, Ready, Failed, Stopped, Undeployed];
 
     /// <summary>A PoC holds its name and a per-person slot unless its import was refused; 2026-12-02-765fb: an undeployed
     /// PoC holds them too, until it is deleted with its row.</summary>

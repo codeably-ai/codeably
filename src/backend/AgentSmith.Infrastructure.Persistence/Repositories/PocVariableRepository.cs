@@ -10,7 +10,7 @@ public sealed class PocVariableRepository(IUnitOfWork unitOfWork)
 {
     public Task<PocVariableSubject?> ReadAsync(long pocId, CancellationToken ct) =>
         unitOfWork.Set<Poc>().AsNoTracking().Where(p => p.Id == pocId)
-            .Select(p => new PocVariableSubject(p.Id, p.Name, p.Project, p.Target, p.SealFingerprint, p.PlainVariablesJson))
+            .Select(p => new PocVariableSubject(p.Id, p.Name, p.Project, p.Target, p.SealFingerprint, p.PlainVariablesJson, p.DatabaseKind))
             .FirstOrDefaultAsync(ct);
 
     public Task WritePlainAsync(long pocId, string? json, CancellationToken ct) =>

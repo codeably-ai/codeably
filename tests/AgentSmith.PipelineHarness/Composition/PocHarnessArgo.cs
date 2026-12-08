@@ -7,7 +7,7 @@ namespace AgentSmith.PipelineHarness.Composition;
 /// <summary>
 /// 2026-11-23-c81ec: the target's Argo CD and cluster, faked for a composition run the way auto-sync behaves — an
 /// Application poc-&lt;name&gt; exists while deploy/&lt;name&gt;.yaml (2026-12-01-f674: one file per PoC) on main holds a
-/// Deployment, is Synced and Healthy, and its live Deployment is exactly what that document declares (image, checksum
+/// Deployment (2026-12-07-77d3c: or an Application whose chart values carry it), is Synced and Healthy, and its live Deployment is exactly what that document declares (image, checksum
 /// annotation, replicas), all of it ready. So whichever PoC's commit moved the branch last, each follow reads its own file.
 /// </summary>
 internal sealed class PocHarnessArgo(Func<string[], Task<string>> origin) : IArgoCdClientFactory, IArgoCdClient
@@ -23,31 +23,47 @@ internal sealed class PocHarnessArgo(Func<string[], Task<string>> origin) : IArg
     public async Task<ArgoApplicationState?> GetApplicationAsync(string name, CancellationToken cancellationToken)
     {
         Reads++;
-        return await DeploymentAsync(name) is null ? null : new ArgoApplicationState("Synced", "Healthy", null, "Succeeded", null);
+        return await LiveAsync(name) is null ? null : new ArgoApplicationState("Synced", "Healthy", null, "Succeeded", null);
     }
 
     public Task<ArgoApplicationState?> RefreshAsync(string name, CancellationToken cancellationToken) => GetApplicationAsync(name, cancellationToken);
 
-    public async Task<IReadOnlyList<ArgoLiveDeployment>> GetLiveDeploymentsAsync(string application, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ArgoLiveDeployment>> GetLiveDeploymentsAsync(string application, CancellationToken cancellationToken) =>
+        await LiveAsync(application) is { } live
+            ? [new ArgoLiveDeployment("app", [live.Image], live.Checksum, live.Replicas, 1, 1, live.Replicas, live.Replicas)]
+            : [];
+
+    // 2026-12-07-77d3c: the starter is an Application over the starter chart, whose Deployment takes image, checksum and
+    // replicas from the values; a template of plain manifests declares the Deployment itself.
+    private async Task<(string Image, string? Checksum, int Replicas)?> LiveAsync(string application)
     {
-        if (await DeploymentAsync(application) is not { } root) return [];
-        var spec = (YamlMappingNode)root["spec"];
-        var template = (YamlMappingNode)spec["template"];
-        var annotations = (YamlMappingNode)((YamlMappingNode)template["metadata"])["annotations"];
-        var container = ((YamlSequenceNode)((YamlMappingNode)template["spec"])["containers"]).Cast<YamlMappingNode>()
-            .First(c => ((YamlScalarNode)c["name"]).Value == "app");
-        var replicas = int.Parse(((YamlScalarNode)spec["replicas"]).Value!, System.Globalization.CultureInfo.InvariantCulture);
-        return [new ArgoLiveDeployment("app", [((YamlScalarNode)container["image"]).Value!],
-            ((YamlScalarNode)annotations["codeably.ai/variables-checksum"]).Value, replicas, 1, 1, replicas, replicas)];
+        var documents = await DocumentsAsync(application);
+        if (documents.FirstOrDefault(d => Kind(d) == "Application") is { } app
+            && Child(Child(Child(app, "spec"), "source"), "helm") is { } helm && Child(helm, "valuesObject") is { } values)
+            return (Text(values, "image")!, Text(values, "variablesChecksum"), Count(Text(values, "replicas")));
+        if (documents.FirstOrDefault(d => Kind(d) == "Deployment") is not { } deployment) return null;
+        var spec = Child(deployment, "spec")!;
+        var template = Child(spec, "template")!;
+        var container = ((YamlSequenceNode)Child(template, "spec")!["containers"]).Cast<YamlMappingNode>().First(c => Text(c, "name") == "app");
+        return (Text(container, "image")!, Text(Child(Child(template, "metadata"), "annotations")!, "codeably.ai/variables-checksum"), Count(Text(spec, "replicas")));
     }
 
-    private async Task<YamlMappingNode?> DeploymentAsync(string application)
+    private async Task<IReadOnlyList<YamlMappingNode>> DocumentsAsync(string application)
     {
         var text = await origin(["show", $"main:deploy/{application["poc-".Length..]}.yaml"]);
-        if (!text.Contains("kind: Deployment", StringComparison.Ordinal)) return null;
+        if (!text.Contains("kind: Deployment", StringComparison.Ordinal) && !text.Contains("kind: Application", StringComparison.Ordinal)) return [];
         var stream = new YamlStream();
         stream.Load(new StringReader(text));
-        return stream.Documents.Select(d => d.RootNode).OfType<YamlMappingNode>()
-            .FirstOrDefault(d => d.Children.TryGetValue(new YamlScalarNode("kind"), out var kind) && kind is YamlScalarNode { Value: "Deployment" });
+        return [.. stream.Documents.Select(d => d.RootNode).OfType<YamlMappingNode>()];
     }
+
+    private static string? Kind(YamlMappingNode document) => Text(document, "kind");
+
+    private static YamlMappingNode? Child(YamlMappingNode? node, string key) =>
+        node is not null && node.Children.TryGetValue(new YamlScalarNode(key), out var child) ? child as YamlMappingNode : null;
+
+    private static string? Text(YamlMappingNode node, string key) =>
+        node.Children.TryGetValue(new YamlScalarNode(key), out var value) ? (value as YamlScalarNode)?.Value : null;
+
+    private static int Count(string? text) => int.Parse(text ?? "0", System.Globalization.CultureInfo.InvariantCulture);
 }

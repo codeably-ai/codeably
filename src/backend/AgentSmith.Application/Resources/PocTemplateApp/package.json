@@ -1,0 +1,20 @@
+{
+  "name": "poc-app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A PoC app: React + Vite web, NestJS api, one image on port 8080.",
+  "workspaces": [
+    "web",
+    "api",
+    "devserver"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build --workspace web && npm run build --workspace api",
+    "start": "node api/dist/main.js",
+    "test": "npm test --workspace devserver"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

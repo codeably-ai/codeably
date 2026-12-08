@@ -24,4 +24,13 @@ public sealed record PocListItem(
 
     /// <summary>2026-12-01-9351b: the caller works on it as a co-maker — the card's 'Shared with you'.</summary>
     public bool SharedWithYou { get; init; }
+
+    /// <summary>2026-12-07-77d3g: its first revision was an uploaded ZIP — the card's 'from ZIP', and no live preview.</summary>
+    public bool FromZip { get; init; }
+
+    /// <summary>2026-12-07-77d3g: its preview app's state (PocPreviewStates), null when never woken — 'preview running'.</summary>
+    public string? PreviewState { get; init; }
+
+    /// <summary>2026-12-07-77d3g: whether the caller may change it (PocActAccess.MayAct) — the card's Chat about it.</summary>
+    public bool MayChange { get; init; }
 }

@@ -24,7 +24,7 @@ public static partial class PipelinePresets
     /// <summary>True for a preset whose run is launched with context no ticket carries, so a
     /// label map or a default pipeline naming it routes a ticket to a run that cannot start.</summary>
     public static bool NeedsHostContext(string pipelineName) =>
-        string.Equals(pipelineName, SpecDialogName, StringComparison.OrdinalIgnoreCase)
+        IsConversationTurn(pipelineName) // 2026-12-07-77d3f: a PoC conversation's turn needs the same
         || string.Equals(pipelineName, FileName, StringComparison.OrdinalIgnoreCase)
         || string.Equals(pipelineName, SeriesRunName, StringComparison.OrdinalIgnoreCase) // 2026-11-17-0207a
         || string.Equals(pipelineName, SeriesVerifyName, StringComparison.OrdinalIgnoreCase) // 2026-11-17-0207d
@@ -56,6 +56,11 @@ public static partial class PipelinePresets
         [SeriesVerifyName] = "it checks a series whose tickets all landed, and the series' beat starts it", // 0207d
         [DeployName] = "it delivers a version to an environment a person chose, and the server starts it", // 2026-11-18-3863c
         [PocDeployName] = "it takes in a PoC archive a person uploaded, and the server starts it at the import", // 2026-11-23-933db
+        [PocPublishName] = "it publishes a commit on a PoC's branch a person chose, and the server starts it", // 2026-12-07-77d3c
+        [PocPreviewWakeName] = "it wakes the preview app of a PoC a person is chatting on, and the server starts it", // 2026-12-07-77d3e
+        [PocPreviewSleepName] = "it puts an idle PoC preview to sleep, and the server's sleeper starts it", // 2026-12-07-77d3e
+        [PocBuildName] = "its run is one turn of a PoC conversation, with a transcript and a reply slot only the chat supplies", // 77d3f
+        [PocDraftRemoveName] = "it removes an expired draft PoC, and the server's lifetime pass starts it", // 2026-12-07-77d3f
         [PocVariablesName] = "it writes a PoC's variables a person entered, and the server starts it in memory", // 933dg
         [ProjectSecretsName] = "it writes a project's secret values a person entered, and the server starts it in memory", // 9f35a
         [PocStopName] = PocActReason, [PocStartName] = PocActReason, [PocRollbackName] = PocActReason, // 2026-11-23-c81ed

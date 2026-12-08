@@ -28,6 +28,10 @@ public static partial class CommandNames
     /// GitOps commit.</summary>
     public const string SealPocVariables = "SealPocVariablesCommand";
 
+    /// <summary>2026-12-07-77d3b: ensures the schema and login of a PoC that keeps data in its target's database and writes
+    /// DB_URL, DB_SCHEMA and DB_PROVIDER as its variables for the seal.</summary>
+    public const string EnsurePocDatabase = "EnsurePocDatabaseCommand";
+
     /// <summary>2026-11-23-c81eb: renders a PoC's hardened manifests from the source repo's app template and the desired
     /// state, and commits them with the sealed secrets straight onto the default branch.</summary>
     public const string GitOpsCommit = "GitOpsCommitCommand";

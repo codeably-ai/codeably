@@ -34,7 +34,7 @@ internal sealed class PocOverruleLauncher(
         if (Acts.PocActSubjects.Map(poc).IsDeletePending) return (null, PocImportRefusals.DeletePending(poc));
         var (row, latest) = found;
         if (rule.WhyNot(row, latest) is { } whyNot) return (null, PocRefusal.BadRequest(Sentence(whyNot)));
-        if (await uploads.ReadAsync(row.UploadSession, row.UploadId, ct) is null)
+        if (!PocRevisionSources.IsBranch(row.Source) && await uploads.ReadAsync(row.UploadSession, row.UploadId, ct) is null) // 77d3c: a branch revision has none
             return (null, PocImportRefusals.Purged(row.Number, projects.Config().Pocs.BlockedRetentionDays));
         var ids = PocOverruleRule.Blocking(row)!.Blocks.Select(b => b.Id).ToList();
         var (runId, heldBy) = await gate.QueueDeployAsync(poc, row, SpecDialogOwnership.PrincipalOf(user), ct, extraSeeds: Seeds(reason.Trim(), ids));

@@ -116,7 +116,31 @@ describe("PocsSettingsForm", () => {
       readinessPathMaxChars: 256,
       lifetime: { intervalSeconds: 3600, extendDays: 90, maxOwnerExtensions: 2 },
       display: { imageMaxKb: 512, titleMaxChars: 80 }, // 2026-12-01-b518c, b518d
+      preview: { idleSeconds: 300, wakeDeadlineSeconds: 120, maxAwake: null, syncMaxBytes: 26214400, memoryLimit: "1Gi", storageLimit: "2Gi" }, // 77d3e
+      chat: { claimIdleSeconds: 300 }, // 77d3f
     });
+  });
+
+  // 2026-12-07-77d3f: the writer's claim is a field of its own and saves as pocs.chat.claim_idle_seconds.
+  it("PocsSettingsForm_ChatClaimIdleSeconds_SavesTheValue", () => {
+    const seen: SettingValue[] = [];
+    render(<Harness seen={seen} />);
+    fireEvent.click(screen.getByTestId("setting-pocs-chat-toggle"));
+    expect(screen.getByTestId("setting-pocs-chat-claimIdleSeconds")).toHaveValue(300);
+    fireEvent.change(screen.getByTestId("setting-pocs-chat-claimIdleSeconds"), { target: { value: "600" } });
+    expect((seen[seen.length - 1] as PocsSetting).chat).toEqual({ claimIdleSeconds: 600 });
+  });
+
+  // 2026-12-07-77d3e: the preview's bounds are fields of their own; an emptied max awake saves as null, no bound.
+  it("PocsSettingsForm_Preview_SavesItsBounds_AndAnEmptyMaxAwakeIsNull", () => {
+    const seen: SettingValue[] = [];
+    render(<Harness seen={seen} />);
+    fireEvent.click(screen.getByTestId("setting-pocs-preview-toggle"));
+    fireEvent.change(screen.getByTestId("setting-pocs-preview-maxAwake"), { target: { value: "4" } });
+    fireEvent.change(screen.getByTestId("setting-pocs-preview-memoryLimit"), { target: { value: "768Mi" } });
+    expect((seen[seen.length - 1] as PocsSetting).preview).toMatchObject({ maxAwake: 4, memoryLimit: "768Mi", idleSeconds: 300 });
+    fireEvent.change(screen.getByTestId("setting-pocs-preview-maxAwake"), { target: { value: "" } });
+    expect((seen[seen.length - 1] as PocsSetting).preview?.maxAwake).toBeNull();
   });
 
   // 2026-12-01-b518c: the picture's bound is a field of its own and saves as pocs.display.image_max_kb.

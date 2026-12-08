@@ -21,6 +21,10 @@ internal static class PocRevisionEndpoints
         // project, then PocActAccess.MayAct in the launcher.
         pocs.MapPost("/pocs/{pocId:long}/revisions/{n:int}/retry", RetryAsync)
             .Needs(Permissions.PocsWrite).InProject(ProjectFrom.Poc);
+        // 2026-12-07-77d3c: Publish — the next revision from a commit on the PoC's branch; the upload's permission in the
+        // PoC's project, then PocActAccess.MayAct in the launcher.
+        pocs.MapPost("/pocs/{pocId:long}/publish", PublishAsync)
+            .Needs(Permissions.PocsWrite).InProject(ProjectFrom.Poc);
         // 2026-11-23-c81ec: a run's Rollout page — the PoC facts beside the run's steps.
         pocs.MapGet("/pocs/{pocId:long}/rollouts/{runId}", RolloutAsync)
             .Needs(Permissions.PocsRead).InProject(ProjectFrom.Poc);
@@ -39,6 +43,14 @@ internal static class PocRevisionEndpoints
         long pocId, int n, ClaimsPrincipal user, PocRetryLauncher launcher, CancellationToken cancellationToken)
     {
         var (answer, refusal) = await launcher.RetryAsync(user, pocId, n, cancellationToken);
+        return answer is not null ? Results.Json(answer, statusCode: StatusCodes.Status201Created) : refusal!.Answer();
+    }
+
+    internal static async Task<IResult> PublishAsync(
+        long pocId, Services.Pocs.Publish.PocPublishRequest? request, ClaimsPrincipal user, Services.Pocs.Publish.PocPublishLauncher launcher,
+        CancellationToken cancellationToken)
+    {
+        var (answer, refusal) = await launcher.PublishAsync(user, pocId, request ?? new(null, null), cancellationToken);
         return answer is not null ? Results.Json(answer, statusCode: StatusCodes.Status201Created) : refusal!.Answer();
     }
 

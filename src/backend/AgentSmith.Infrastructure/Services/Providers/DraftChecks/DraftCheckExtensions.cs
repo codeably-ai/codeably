@@ -29,6 +29,7 @@ public static class DraftCheckExtensions
         services.AddSingleton<IConnectionDraftCheckRunner, ConnectionDraftCheckRunner>();
         services.AddSingleton<ITrackerDraftCheckRunner, TrackerDraftCheckRunner>();
         services.AddSingleton<IPocArgoDraftCheck, PocArgoDraftCheck>(); // 2026-11-23-c81ec
+        services.AddSingleton<IPocDatabaseDraftCheck, PocDatabaseDraftCheck>(); // 2026-12-07-77d3b
         return services;
     }
 }

@@ -23,6 +23,7 @@ public sealed class PocScanRepository(IUnitOfWork unitOfWork)
         {
             Target = poc.Target, Project = poc.Project, Branch = poc.Branch, BlockedStage = row.BlockedStage, ImageVerdictJson = row.ImageVerdictJson, Digest = row.Digest,
             PipelineRunId = row.PipelineRunId, PipelineUrl = row.PipelineUrl,
+            Source = row.Source, // 2026-12-07-77d3c
         };
     }
 

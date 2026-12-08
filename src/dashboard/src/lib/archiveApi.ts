@@ -9,6 +9,7 @@
 // ran and how many bytes arrived, so the surface can say so.
 
 import { apiFetch, apiUrl, refused } from "@/lib/apiResponse";
+import { saveThroughALink } from "@/lib/saveFile";
 
 /** One table's row count, as the manifest would carry it. */
 export interface ArchivedTable {
@@ -143,15 +144,6 @@ async function streamInto(
   });
   await body.pipeThrough(counting).pipeTo(await handle.createWritable());
   return { fileName, bytes, streamedToDisk: true };
-}
-
-function saveThroughALink(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 function archiveFileName(): string {

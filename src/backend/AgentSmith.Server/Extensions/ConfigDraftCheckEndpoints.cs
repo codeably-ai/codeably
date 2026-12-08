@@ -33,6 +33,12 @@ internal static class ConfigDraftCheckEndpoints
                 CancellationToken ct) => Results.Ok(await check.RunAsync(draft, ct)))
            .Needs(Permissions.ConfigWrite, Permissions.DiagnosticsProbe);
 
+        // 2026-12-07-77d3b: a PoC target's database block — the admin secret and whether the server reaches it (the version).
+        app.MapPost("/api/config/pocs/database/check",
+            async ([FromBody] PocDatabaseCheckRequest draft, [FromServices] IPocDatabaseDraftCheck check,
+                CancellationToken ct) => Results.Ok(await check.RunAsync(draft, ct)))
+           .Needs(Permissions.ConfigWrite, Permissions.DiagnosticsProbe);
+
         // 2026-12-01-ebf3b: a saved PoC target's build status — its pipeline file and, on Azure DevOps, its pipeline and push
         // variables; read-only, outside the PoCs switch like the Argo CD check.
         app.MapPost("/api/config/pocs/build/check",

@@ -1,3 +1,4 @@
+using AgentSmith.Application.Services.Pocs.Preview;
 using AgentSmith.Application.Services.Pocs.Transfer;
 using AgentSmith.Application.Services.Pocs.Rollout;
 using AgentSmith.Application.Models;
@@ -7,8 +8,10 @@ using AgentSmith.Application.Services.Pocs.Build;
 using AgentSmith.Application.Services.Pocs.GitOps;
 using AgentSmith.Application.Services.Pocs.Lifetime;
 using AgentSmith.Application.Services.Pocs.Scan;
+using AgentSmith.Application.Services.Pocs.TemplateApp;
 using AgentSmith.Contracts.Commands;
 using AgentSmith.Contracts.Pocs;
+using AgentSmith.Application.Services.Pocs.Chat;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -29,10 +32,15 @@ public static class PocHandlersExtensions
         services.AddSingleton<Secrets.RunMasking>().AddSingleton<Secrets.SecretNameRule>().AddSingleton<Pocs.Variables.PocVariableRules>()
             .AddTransient<Pocs.Sealing.PocSealPlanner>().AddTransient<Pocs.Sealing.PocSealer>()
             .AddTransient<ICommandHandler<SealPocVariablesContext>, SealPocVariablesHandler>();
+        services.AddSingleton<Pocs.Database.PocDatabasePasswordMint>().AddTransient<Pocs.Database.PocDatabaseAdmin>() // 2026-12-07-77d3b
+            .AddTransient<Pocs.Database.PocDatabaseProvisioning>().AddTransient<Pocs.Database.PocDatabaseRemoval>();
         return services.AddSingleton<PocProjectPresetGuard>().AddTransient<PocArchiveLimitsSource>()
             .AddTransient<PocImportedPublisher>()
             .AddTransient<ICommandHandler<PocIntakeContext>, PocIntakeHandler>()
             .AddPocScan().AddPocBuild().AddPocGitOps().AddPocRollout().AddPocActs().AddPocLifetime() // 2026-11-23-933dc, 933dd, c81eb, c81ec, c81ed, c81ee
-            .AddPocTransfer(); // 2026-12-01-bfd2a
+            .AddPocTransfer() // 2026-12-01-bfd2a
+            .AddPocTemplateApp() // 2026-12-07-77d3a
+            .AddPocPreview() // 2026-12-07-77d3e
+            .AddPocChat(); // 2026-12-07-77d3f
     }
 }

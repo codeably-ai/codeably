@@ -17,10 +17,17 @@ public sealed class PocIntakeRepository(IUnitOfWork unitOfWork, ReferenceSetRepo
         var poc = await unitOfWork.Set<Poc>().AsNoTracking().FirstOrDefaultAsync(p => p.Id == pocId, ct);
         var row = await unitOfWork.Set<PocRevision>().AsNoTracking()
             .FirstOrDefaultAsync(r => r.PocId == pocId && r.Number == revision, ct);
-        return poc is null || row is null
-            ? null
-            : new PocIntakeSubject(poc.Id, poc.Name, poc.State, row.Number, row.State, row.UploadSession, row.UploadId);
+        if (poc is null || row is null) return null;
+        return new PocIntakeSubject(poc.Id, poc.Name, poc.State, row.Number, row.State, row.UploadSession, row.UploadId)
+        {
+            Source = row.Source, CommitSha = row.CommitSha, Target = poc.Target, Folder = poc.Folder, Branch = poc.Branch,
+            PublishedCommitSha = poc.Revision is { } running ? await PublishedAsync(poc.Id, running, ct) : null, // 2026-12-07-77d3c
+        };
     }
+
+    private Task<string?> PublishedAsync(long pocId, int running, CancellationToken ct) =>
+        unitOfWork.Set<PocRevision>().AsNoTracking().Where(r => r.PocId == pocId && r.Number == running)
+            .Select(r => r.CommitSha).FirstOrDefaultAsync(ct);
 
     public async Task<byte[]?> ArchiveAsync(string uploadSession, string uploadId, CancellationToken ct) =>
         (await uploads.FilesAsync(uploadSession, uploadId, ct)) is [var file, ..] ? file.Content : null;
@@ -34,7 +41,8 @@ public sealed class PocIntakeRepository(IUnitOfWork unitOfWork, ReferenceSetRepo
                 .SetProperty(r => r.State, outcome.State).SetProperty(r => r.RunId, outcome.RunId)
                 .SetProperty(r => r.ManifestJson, outcome.ManifestJson).SetProperty(r => r.Port, outcome.Port)
                 .SetProperty(r => r.Entrypoint, outcome.Entrypoint).SetProperty(r => r.BaseImage, outcome.BaseImage)
-                .SetProperty(r => r.Reason, outcome.Reason), ct);
+                .SetProperty(r => r.Reason, outcome.Reason)
+                .SetProperty(r => r.CommitSha, r => outcome.CommitSha ?? r.CommitSha), ct); // 2026-12-07-77d3c: a branch head resolved
         if (written > 0 && outcome.State == PocRevisionStates.Refused)
             await unitOfWork.Set<Poc>().Where(p => p.Id == outcome.PocId && (p.State == PocStates.Importing || p.State == PocStates.Blocked))
                 .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, PocStates.Refused), ct);

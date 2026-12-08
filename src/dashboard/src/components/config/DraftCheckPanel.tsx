@@ -5,9 +5,11 @@ import {
   checkConnectionDraft,
   checkPocArgoDraft,
   checkPocBuild,
+  checkPocDatabaseDraft,
   checkTrackerDraft,
   type DraftCheckReport,
   type PocArgoSetting,
+  type PocDatabaseSetting,
   type StudioConnection,
   type StudioTracker,
 } from "@/lib/configApi";
@@ -27,7 +29,9 @@ type Props =
   // 2026-11-23-c81ec: a PoC target's Argo block, checked under the target's name.
   | { kind: "poc-argo"; target: string; draft: PocArgoSetting; label: string; help: string; testId: string }
   // 2026-12-01-ebf3b: a saved PoC target's build status — no draft, the target's name only.
-  | { kind: "poc-build"; target: string; label: string; help: string; testId: string };
+  | { kind: "poc-build"; target: string; label: string; help: string; testId: string }
+  // 2026-12-07-77d3b: a PoC target's database block — the server connects with the admin secret and says the version.
+  | { kind: "poc-database"; target: string; draft: PocDatabaseSetting; label: string; help: string; testId: string };
 
 export function DraftCheckPanel(props: Props) {
   const t = useT();
@@ -58,7 +62,9 @@ export function DraftCheckPanel(props: Props) {
           ? checkTrackerDraft(props.draft, controller.signal)
           : props.kind === "poc-argo"
             ? checkPocArgoDraft(props.target, props.draft, controller.signal)
-            : checkPocBuild(props.target, controller.signal);
+            : props.kind === "poc-database"
+              ? checkPocDatabaseDraft(props.target, props.draft, controller.signal)
+              : checkPocBuild(props.target, controller.signal);
     ask
       .then(setReport)
       .catch((err: Error) => {
@@ -67,7 +73,7 @@ export function DraftCheckPanel(props: Props) {
       .finally(() => setRunning(false));
   };
 
-  const poc = props.kind === "poc-argo" || props.kind === "poc-build" ? props : null;
+  const poc = props.kind === "poc-argo" || props.kind === "poc-build" || props.kind === "poc-database" ? props : null;
   const id = poc?.testId ?? "draft-check";
   return (
     <div className="field" data-testid={id}>

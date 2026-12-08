@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-77d3d
+goal: "A design turn's ask_human questions reach Work it out with their choices, alone or as a batch answered together, and render there as option lists."
+
+applies_to: "default (HumanToolHost, Contracts Dialogue, Infrastructure BusMessage, Server SpecDialogQuestionPump + SpecDialogPendingQuestions + hub event) + dashboard (dialog question card on the Work it out surface)"
+
+requires: [2026-11-12-92e9a, 2026-11-12-92e9c]
+
+upgrade_impact: "New key dialog.question_batch_max (default 4). Hub event payload gains choices; the dashboard mirror follows."
+
+facts:
+  - claim: "ask_human takes one question with optional choices and a recommended index."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/HumanToolHost.cs:33-58"
+  - claim: "The design-turn pump keeps only a question's text: it stores and sends message.Text, no choices."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogQuestionPump.cs:52-58; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogPendingQuestions.cs:47-53"
+  - claim: "BusMessage has no choices field."
+    evidence: "src/backend/AgentSmith.Infrastructure/Models/BusMessage.cs:22-50"
+  - claim: "DialogQuestionCard renders choices but only the ticket composer uses it; the Work it out surface has no question card."
+    evidence: "src/dashboard/src/components/dialog/DialogQuestionCard.tsx:9-35; src/dashboard/src/components/tickets/detail/TicketComposer.tsx:114; src/dashboard/src/components/dialog/SpecDialogSurface.tsx"
+
+scope:
+  in: >
+    TOOL: ask_human gains an optional questions list ({question, choices, recommended_index} each, at most
+    dialog.question_batch_max — readability of one card, the operator's mock shows four); the single form stays and is a
+    batch of one. One batch id, one wait, the answers returned in order.
+    TRANSPORT: BusMessage carries the choices, recommended index and batch; the pump and the pending-question store keep
+    them; the hub event that shows a pending question carries them (TypeScript mirror).
+    DASHBOARD: the Work it out surface shows the pending batch at the end of the transcript as option lists — radio rows
+    with label and description, the recommended one marked, a free-text "Something else…" per question, one Send answers;
+    a question without choices stays a text answer. The answers go back as one message the turn reads.
+  out: "Chat platforms (Slack, Teams) keep text; their rendering is unchanged."
+
+steps:
+  - id: contract
+    action: "DialogQuestion batch shape + BusMessage fields + hub event + TS mirror."
+  - id: tool
+    action: "HumanToolHost questions list and limit from config."
+  - id: pump
+    action: "SpecDialogQuestionPump and SpecDialogPendingQuestions keep choices and batch."
+  - id: ui
+    action: "Question batch card on the Work it out surface (i18n en+de)."
+  - id: tests
+    action: "Tool, pump, store, hub event and card tests; a harness design turn asking a batch of two."
+
+tests:
+  - "HumanToolHostTests: a batch publishes once and returns each answer; over the limit refused naming dialog.question_batch_max; single form unchanged"
+  - "SpecDialogQuestionPumpTests: choices and batch survive to the pending store and the hub event"
+  - "QuestionBatchCard.test.tsx: four questions, recommended marked, Something else, one send"
+
+definition_of_done:
+  - "A design turn asking a batch shows option lists on Work it out and continues with all answers"
+  - "Affected test classes green; dashboard tests green; spec gate green; upgrading.md line"

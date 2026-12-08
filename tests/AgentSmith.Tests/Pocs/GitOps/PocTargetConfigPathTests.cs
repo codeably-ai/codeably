@@ -23,5 +23,5 @@ public sealed class PocTargetConfigPathTests
 
     [Fact]
     public void PocDeployPaths_Of_TakesBothFromTheTarget() =>
-        PocDeployPaths.Of(new PocTargetConfig { DeployRoot = "deploy" }, "shop").Should().Be(new PocDeployPaths("shop", "deploy/shop.yaml", "deploy/shop"));
+        PocDeployPaths.Of(new PocTargetConfig { DeployRoot = "deploy" }, "shop").Should().Be(new PocDeployPaths("shop", "deploy/shop.yaml", "deploy/shop") { PreviewFile = "deploy/shop-preview.yaml" }); // 2026-12-07-77d3e
 }

@@ -3,11 +3,12 @@ using AgentSmith.Contracts.Providers;
 namespace AgentSmith.Application.Services.Pocs.GitOps;
 
 /// <summary>
-/// 2026-12-01-f674 (replaces c81ed's PocAbsentPlan): a delete's plan — the PoC's file when codeably wrote it, and its old
+/// 2026-12-01-f674 (replaces c81ed's PocAbsentPlan): a delete's plan — the PoC's file when codeably wrote it (2026-12-07-77d3e:
+/// and its preview's file), and its old
 /// folder of the folder-per-PoC model (<see cref="PocLegacyDeployFolder"/>). A file at that path codeably did not write is
 /// left and said. Nothing found plans nothing; a truncated old-folder listing is refused.
 /// </summary>
-public sealed class PocDeployRemovalPlan(PocDeployFile file, PocLegacyDeployFolder legacy)
+public sealed class PocDeployRemovalPlan(PocDeployFile file, PocLegacyDeployFolder legacy, Preview.PocPreviewFile preview)
 {
     public async Task<(PocDeployChanges? Plan, string? Refusal, string? Kept)> PlanAsync(
         IPocGitOpsTree tree, PocDeployPaths paths, int maxFiles, CancellationToken ct)
@@ -23,6 +24,9 @@ public sealed class PocDeployRemovalPlan(PocDeployFile file, PocLegacyDeployFold
             if (file.IsOurs(current, paths.Poc)) changes.Add(RepoFile.Deletion(paths.File));
             else kept = $"{paths.File} was not written by codeably and is left as it is.";
         }
+        // 2026-12-07-77d3e: the preview's file goes with the PoC's; its Application and namespace are pruned with it.
+        if (paths.PreviewFile is { } previewFile && await tree.TryReadFileAsync(previewFile, ct) is { } previewText && preview.IsOurs(previewText, paths.Poc))
+            changes.Add(RepoFile.Deletion(previewFile));
         changes.AddRange(old.Select(RepoFile.Deletion));
         return (new PocDeployChanges(changes, []), null, kept);
     }

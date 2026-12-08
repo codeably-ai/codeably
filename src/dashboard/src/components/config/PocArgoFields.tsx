@@ -11,13 +11,14 @@ import { DrawerSection, NumberField, SelectField, TextField, keep } from "./form
 // 2026-12-01-f674: read-only status — the operator's app-of-apps deploys each PoC's file, so the ApplicationSet fields
 // are gone; http to any host is accepted, and the URL's (i) and Test connection say what it costs.
 // 2026-12-02-d5ff: the section says it is optional; a url without a token is saved and counts as not connected.
+// 2026-12-07-77d3c: namespace and repo URL — where Install's starter puts each PoC's Application, and the repo it reads.
 
 export const ARGO_URL_PLACEHOLDER = "https://argocd.example.internal";
 
 /** The server's defaults (PocArgoConfig). A target without an argo block shows these; the URL, token and project have
  *  none. */
 export function newPocArgo(): PocArgoSetting {
-  return { url: "", tokenSecret: "", project: "", tokenWarnDays: 14 };
+  return { url: "", tokenSecret: "", project: "", tokenWarnDays: 14, namespace: "argocd", repoUrl: "" };
 }
 
 /** Whether the block holds nothing but the defaults: such a block is no block, and is sent as null. */
@@ -46,6 +47,10 @@ export function PocArgoFields({ argo, target, secrets, testId, onChange }: {
         onChange={(v) => set({ tokenSecret: v })} />
       <TextField label={t("config.pocs.argo.project")} info={t("config.pocs.argo.project.info")} value={value.project} mono testId={`${testId}-argo-project`}
         help={t("config.pocs.argo.project.help")} onChange={(v) => set({ project: v.trim() })} />
+      <TextField label={t("config.pocs.argo.namespace")} info={t("config.pocs.argo.namespace.info")} value={value.namespace} mono testId={`${testId}-argo-namespace`}
+        help={t("config.pocs.argo.namespace.help")} onChange={(v) => set({ namespace: v.trim() })} />
+      <TextField label={t("config.pocs.argo.repoUrl")} info={t("config.pocs.argo.repoUrl.info")} value={value.repoUrl} mono testId={`${testId}-argo-repo-url`}
+        help={t("config.pocs.argo.repoUrl.help")} onChange={(v) => set({ repoUrl: v.trim() })} />
       <NumberField label={t("config.pocs.argo.tokenWarnDays")} info={t("config.pocs.argo.tokenWarnDays.info")} value={value.tokenWarnDays} testId={`${testId}-argo-token-warn-days`}
         help={t("config.pocs.argo.tokenWarnDays.help")} onChange={(v) => set({ tokenWarnDays: keep(v, value.tokenWarnDays) })} />
       <DraftCheckPanel kind="poc-argo" target={target} draft={value} label={t("config.pocs.argo.test")}
@@ -54,7 +59,10 @@ export function PocArgoFields({ argo, target, secrets, testId, onChange }: {
   );
 }
 
-/** Only the four keys the server reads: a block loaded before 2026-12-01-f674 may still carry the retired ones. */
+/** Only the keys the server reads: a block loaded before 2026-12-01-f674 may still carry the retired ones. */
 function pick(argo: PocArgoSetting): PocArgoSetting {
-  return { url: argo.url, tokenSecret: argo.tokenSecret, project: argo.project, tokenWarnDays: argo.tokenWarnDays };
+  return {
+    url: argo.url, tokenSecret: argo.tokenSecret, project: argo.project, tokenWarnDays: argo.tokenWarnDays,
+    namespace: argo.namespace, repoUrl: argo.repoUrl,
+  };
 }

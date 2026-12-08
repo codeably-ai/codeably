@@ -20,6 +20,10 @@ public sealed record DialogQuestion(
     /// gives once the project holds it. Null for any other question.</summary>
     public string? SecretName { get; init; }
 
+    /// <summary>2026-12-07-77d3d: the questions asked together and answered in one message; Text is then the line
+    /// shown above them. Null for a single question.</summary>
+    public IReadOnlyList<DialogBatchQuestion>? Batch { get; init; }
+
     /// <summary>The answerers, the target's when none was stored.</summary>
     [JsonIgnore]
     public IReadOnlyList<string> AnswerersOrTarget =>

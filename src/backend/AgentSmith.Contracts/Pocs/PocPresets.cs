@@ -5,7 +5,7 @@ namespace AgentSmith.Contracts.Pocs;
 /// <summary>
 /// 2026-11-23-933db: the ONE list of PoC presets — the only presets a server-provisioned poc- project runs. Each later
 /// slice adds its constant here with its preset: poc-variables (933dg), poc-stop, poc-start, poc-rollback, poc-apply and
-/// poc-delete (c81ed), poc-extend (c81ee), poc-transfer (2026-12-01-bfd2a). The installation presets (poc-target-install, poc-upload-purge) run on
+/// poc-delete (c81ed), poc-extend (c81ee), poc-transfer (2026-12-01-bfd2a), poc-publish (2026-12-07-77d3c). The installation presets (poc-target-install, poc-upload-purge) run on
 /// '@agent-smith' and are not in it.
 /// </summary>
 public static class PocPresets
@@ -16,6 +16,9 @@ public static class PocPresets
         PipelinePresets.PocApplyName, PipelinePresets.PocDeleteName, PipelinePresets.PocExtendName, // 2026-11-23-c81ee
         PipelinePresets.PocTransferName, // 2026-12-01-bfd2a
         PipelinePresets.PocRemoveName, // 2026-12-02-765fb
+        PipelinePresets.PocPublishName, // 2026-12-07-77d3c
+        PipelinePresets.PocPreviewWakeName, PipelinePresets.PocPreviewSleepName, // 2026-12-07-77d3e
+        PipelinePresets.PocBuildName, PipelinePresets.PocDraftRemoveName, // 2026-12-07-77d3f: a turn is a design turn (RunKindOf)
     ];
 
     public static bool Contains(string pipeline) => Names.Contains(pipeline, StringComparer.OrdinalIgnoreCase);

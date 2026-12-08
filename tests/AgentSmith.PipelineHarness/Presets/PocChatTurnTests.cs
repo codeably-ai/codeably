@@ -1,3 +1,4 @@
+using AgentSmith.Application.Services.Pocs.TemplateApp;
 using AgentSmith.Contracts.Models;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Services;
@@ -39,6 +40,9 @@ public sealed class PocChatTurnTests
         {
             services.RemoveAll<ISkillsCatalogResolver>();
             services.AddSingleton<ISkillsCatalogResolver>(new StubSkillsCatalogResolver());
+            // The release records real dev images in dev-images.json; this turn pins the case where none is recorded.
+            services.RemoveAll<PocTemplateDevImages>();
+            services.AddSingleton(PocTemplateDevImages.Given("ghcr.io/example/poc-template-dev", new Dictionary<string, string>()));
             services.RemoveAll<IProjectMapStore>();
             services.AddSingleton<IProjectMapStore>(new CannedProjectMapStore(new ProjectMap(
                 "csharp", ["net8"], [new Module("src", ModuleRole.Production, [])], [], [], new Conventions(null, null, null),

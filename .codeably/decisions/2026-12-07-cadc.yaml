@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-cadc
+
+decisions:
+  - category: Implementation
+    chose: "Turn only %2F (either case) back into a slash in the PUT and DELETE route id"
+    over: "Uri.UnescapeDataString over the whole route value"
+    reason: |
+      ASP.NET Core routing already decodes every escape in a route value except %2F. Decoding the
+      whole value a second time would turn an id that literally holds %41 into A and address the
+      wrong entity. The one id this leaves unreachable is one that literally holds the three
+      characters %2F, which no catalog id does.
+  - category: Architecture
+    chose: "DELETE answers 404 when the entity list holds no entity with the decoded id, decided in the route"
+    over: "Changing IConfigStore's eight Delete methods to return whether a row was removed"
+    reason: |
+      One place instead of an interface change across two stores and eight methods. The check runs
+      before the write guard, so a delete that removes nothing raises no config-changed signal. It
+      compares ordinal because the store's own lookup is exact; a case-insensitive check would let a
+      differently-cased id pass and the store would still commit nothing.
+  - category: Scope
+    chose: "Leave ids holding a slash legal at create"
+    over: "Refusing a slash in an entity id"
+    reason: |
+      A repo whose id is its URL is a reasonable thing for an operator to enter, and an existing
+      catalog may already hold one. The defect was that such an entity could not be edited or
+      deleted, not that it existed.

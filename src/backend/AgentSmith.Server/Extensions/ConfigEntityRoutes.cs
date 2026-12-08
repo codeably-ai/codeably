@@ -22,31 +22,31 @@ internal static class ConfigEntityRoutes
     {
         MapEntity<AgentEntity>(app, "agents", Permissions.ConfigRead, Permissions.ConfigWrite,
             s => s.GetAgents(), (s, e, by) => s.UpsertAgent(e, by), (s, id, by) => s.DeleteAgent(id, by),
-            (e, id) => e with { Id = id });
+            (e, id) => e with { Id = id }, e => e.Id);
         MapEntity<TrackerEntity>(app, "trackers", Permissions.ConfigRead, Permissions.ConfigWrite,
             s => s.GetTrackers(), (s, e, by) => s.UpsertTracker(e, by), (s, id, by) => s.DeleteTracker(id, by),
-            (e, id) => e with { Id = id });
+            (e, id) => e with { Id = id }, e => e.Id);
         MapEntity<RepoEntity>(app, "repos", Permissions.ConfigRead, Permissions.ConfigWrite,
             s => s.GetRepos(), (s, e, by) => s.UpsertRepo(e, by), (s, id, by) => s.DeleteRepo(id, by),
-            (e, id) => e with { Id = id });
+            (e, id) => e with { Id = id }, e => e.Id);
         MapEntity<ProjectEntity>(app, "projects", Permissions.ConfigRead, Permissions.ConfigWrite,
             s => s.GetProjects(), (s, e, by) => s.UpsertProject(e, by), (s, id, by) => s.DeleteProject(id, by),
-            (e, id) => e with { Id = id });
+            (e, id) => e with { Id = id }, e => e.Id);
         MapEntity<McpServerEntity>(app, "mcp-servers", Permissions.ConfigRead, Permissions.ConfigWrite,
             s => s.GetMcpServers(), (s, e, by) => s.UpsertMcpServer(e, by), (s, id, by) => s.DeleteMcpServer(id, by),
-            (e, id) => e with { Id = id });
+            (e, id) => e with { Id = id }, e => e.Id);
         MapEntity<SecretEntity>(app, "secrets", Permissions.SecretsRead, Permissions.SecretsWrite,
             s => s.GetSecrets(), (s, e, by) => s.UpsertSecret(e, by), (s, id, by) => s.DeleteSecret(id, by),
-            (e, id) => e with { Id = id });
+            (e, id) => e with { Id = id }, e => e.Id);
         // p0345b: git-host connections (the p0281a discovery catalog) — the
         // entity connection-scoped project repo refs validate against.
         MapEntity<ConnectionEntity>(app, "connections", Permissions.ConfigRead, Permissions.ConfigWrite,
             s => s.GetConnections(), (s, e, by) => s.UpsertConnection(e, by), (s, id, by) => s.DeleteConnection(id, by),
-            (e, id) => e with { Id = id });
+            (e, id) => e with { Id = id }, e => e.Id);
         // 2026-10-01-7f7aa: design tools a project reads designs from.
         MapEntity<DesignSourceEntity>(app, "design-sources", Permissions.ConfigRead, Permissions.ConfigWrite,
             s => s.GetDesignSources(), (s, e, by) => s.UpsertDesignSource(e, by), (s, id, by) => s.DeleteDesignSource(id, by),
-            (e, id) => e with { Id = id });
+            (e, id) => e with { Id = id }, e => e.Id);
 
         return app;
     }
@@ -59,7 +59,8 @@ internal static class ConfigEntityRoutes
         Func<IConfigStore, IReadOnlyList<TEntity>> getAll,
         Action<IConfigStore, TEntity, ChangeAttribution> upsert,
         Action<IConfigStore, string, ChangeAttribution> delete,
-        Func<TEntity, string, TEntity> withId)
+        Func<TEntity, string, TEntity> withId,
+        Func<TEntity, string> idOf)
     {
         var basePath = $"/api/config/{route}";
 
@@ -74,14 +75,21 @@ internal static class ConfigEntityRoutes
                 [FromServices] ConfigChangedSignal signal, HttpContext ctx) =>
             GuardSignalingAsync(ctx, signal, () =>
             {
-                var withRouteId = withId(entity, id);
+                var withRouteId = withId(entity, ConfigRouteId.Decode(id));
                 upsert(store, withRouteId, Attribution(ctx));
                 return Results.Ok(withRouteId);
             })).Needs(write);
 
         app.MapDelete(basePath + "/{id}", (string id, IConfigStore store,
                 [FromServices] ConfigChangedSignal signal, HttpContext ctx) =>
-            GuardSignalingAsync(ctx, signal,
-                () => { delete(store, id, Attribution(ctx)); return Results.NoContent(); })).Needs(write);
+        {
+            // 2026-12-07-cadc: a delete that names no entity answers 404 before the guard runs, so no change
+            // signal is raised for a delete that removed nothing; compared ordinal like the store's own lookup.
+            var entityId = ConfigRouteId.Decode(id);
+            if (!getAll(store).Any(e => string.Equals(idOf(e), entityId, StringComparison.Ordinal)))
+                return Task.FromResult(Results.NotFound(new { error = $"No {route} entry has the id '{entityId}'." }));
+            return GuardSignalingAsync(ctx, signal,
+                () => { delete(store, entityId, Attribution(ctx)); return Results.NoContent(); });
+        }).Needs(write);
     }
 }

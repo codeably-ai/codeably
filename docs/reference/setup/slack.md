@@ -187,7 +187,7 @@ messages tab", then reinstall the app (the `im:history` scope and the `message.i
 the bot a direct message and is not linked yet gets a link to `/link-chat` on the dashboard. It works once, for
 `dialogue.chat_link_minutes` (30). They sign in, check that the page names their Slack user id, and confirm; the page
 shows a six-digit code, which they type in the same direct message to finish (`dialogue.chat_link_attempts`, 3, wrong
-codes void it). The link is a personal access token in their name, scope `act`, labelled Slack, shown on Your
+codes void it). The link is a personal access token in their name, scope `assist` (act plus the admin assistant), labelled Slack, shown on Your
 identity; revoking it ends the link. The link is never posted in a channel. It needs
 a token authority, a master key, a database and `dialogue.dashboard_url`; without them no link is offered and the person
 is told what is missing: without the dashboard address, that an administrator enters it in Settings > Workflow >

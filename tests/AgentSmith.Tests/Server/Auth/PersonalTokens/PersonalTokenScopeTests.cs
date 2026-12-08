@@ -22,11 +22,20 @@ public sealed class PersonalTokenScopeTests
     [Fact]
     public void PersonalTokenScopes_AreTheBuiltInRoleBundles()
     {
-        PersonalTokenScopes.All.Keys.Should().BeEquivalentTo(["read", "act", "admin"]);
+        PersonalTokenScopes.All.Keys.Should().BeEquivalentTo(["read", "act", "admin", "assist"]);
         PersonalTokenScopes.All["read"].Should().Equal(BuiltInRoles.All[BuiltInRoles.Reader]);
         PersonalTokenScopes.All["act"].Should().Equal(BuiltInRoles.All[BuiltInRoles.Operator]);
         PersonalTokenScopes.All["admin"].Should().Equal(Permissions.All);
         PersonalTokenScopes.All["read"].Should().NotContain(Permissions.DialogWrite, "read reaches no conversation");
+    }
+
+    [Fact]
+    public void PersonalTokenScopes_Assist_IsTheOperatorBundleWithTheAdminAssistant()
+    {
+        PersonalTokenScopes.All["assist"].Should().BeEquivalentTo(
+            [.. BuiltInRoles.All[BuiltInRoles.Operator], Permissions.AdminAssistant]);
+        PersonalTokenScopes.All["assist"].Should().NotContain([Permissions.SecretsWrite, Permissions.ConfigRead],
+            "2026-12-07-a771a: chat reaches the admin conversation and nothing else of the admin catalog");
     }
 
     [Fact]

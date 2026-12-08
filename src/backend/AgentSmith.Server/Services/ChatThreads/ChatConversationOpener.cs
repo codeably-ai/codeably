@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Infrastructure.Persistence.Entities;
 using AgentSmith.Server.Models;
+using AgentSmith.Server.Security;
 using AgentSmith.Server.Services.Adapters;
 using AgentSmith.Server.Services.SpecDialog;
 
@@ -13,10 +15,14 @@ namespace AgentSmith.Server.Services.ChatThreads;
 /// 2026-12-06-d153d: the front desk's open_conversation links the same way and opens the conversation at once with the
 /// person's own words. This is the one place a thread link is written.
 /// 2026-12-07-a771d: a /spec that carries text after the project and ticket opens at once with that text, the same way.
+/// 2026-12-07-a771a: the installation's name opens the codeably admin conversation — for a person holding the admin
+/// assistant, in a direct message only, without a ticket. Anything else is one line and no link; the messages route
+/// still decides.
 /// </summary>
 internal sealed class ChatConversationOpener(
     ChatConversationCalls calls, ChatThreadPerson persons, ChatThreadLinks links, SpecDialogScopeResolver scopes,
-    SpecDialogReplyComposer composer, ChatThreadAdapters threads, ChatThreadReplies replies, TimeProvider clock)
+    SpecDialogReplyComposer composer, ChatThreadAdapters threads, ChatThreadReplies replies, TimeProvider clock,
+    ProjectAccess access)
 {
     public async Task OpenAsync(ChatThreadMessage message, SpecOpenCommand command, CancellationToken ct)
     {
@@ -30,20 +36,21 @@ internal sealed class ChatConversationOpener(
         if (await persons.ResolveAsync(thread, message.Account, message.IsDirectMessage, ct) is not { } person) return;
         if (command is { Project: { } project, Text: { } text })
         {
-            await threads.PostAsync(thread, await OpenNowAsync(thread, person, project, command.TicketId, text, ct), ct);
+            await threads.PostAsync(thread,
+                await OpenNowAsync(thread, person, project, command.TicketId, text, message.IsDirectMessage, ct), ct);
             return;
         }
-        var (link, refusal) = await LinkAsync(thread, person, command.Project, command.TicketId, ct);
+        var (link, refusal) = await LinkAsync(thread, person, command.Project, command.TicketId, message.IsDirectMessage, ct);
         await threads.PostAsync(thread, link is null ? refusal! : replies.NextMessageOpens(link.Project), ct);
     }
 
     /// <summary>2026-12-06-d153d: links the thread and opens its conversation as <paramref name="person"/> with
     /// <paramref name="text"/> as the first message; what happened, in a line. A refused open leaves the thread unlinked.</summary>
-    public async Task<string> OpenNowAsync(
-        ChatThread thread, ClaimsPrincipal person, string project, string? ticketId, string text, CancellationToken ct)
+    public async Task<string> OpenNowAsync(ChatThread thread, ClaimsPrincipal person, string project, string? ticketId,
+        string text, bool isDirectMessage, CancellationToken ct)
     {
         if (!calls.IsAvailable) return replies.ApiOff();
-        var (link, refusal) = await LinkAsync(thread, person, project, ticketId, ct);
+        var (link, refusal) = await LinkAsync(thread, person, project, ticketId, isDirectMessage, ct);
         if (link is null) return refusal!;
         var answer = await calls.OpenAsync(person, link, text, ct);
         if (answer.Outcome == ChatToolOutcome.Done) return replies.Opened(link.Project);
@@ -51,12 +58,18 @@ internal sealed class ChatConversationOpener(
         return answer.Outcome == ChatToolOutcome.NotOwner ? replies.NotOwner() : replies.Refused(answer.Detail);
     }
 
-    private async Task<(ChatThreadLink? Link, string? Refusal)> LinkAsync(
-        ChatThread thread, ClaimsPrincipal person, string? project, string? ticketId, CancellationToken ct)
+    private async Task<(ChatThreadLink? Link, string? Refusal)> LinkAsync(ChatThread thread, ClaimsPrincipal person,
+        string? project, string? ticketId, bool isDirectMessage, CancellationToken ct)
     {
         if (await links.ForThreadAsync(thread.Platform, thread.ThreadId!, ct) is { } linked
             && !await links.FreeIfClosedAsync(linked, ct)) return (null, replies.AlreadyLinked());
-        switch (scopes.Resolve(project))
+        if (InstallationScope.Is(project))
+        {
+            if (!access.SeesInstallation(person)) return (null, replies.AdminOnly());
+            if (!isDirectMessage) return (null, replies.AdminInDirectMessage());
+            ticketId = null;
+        }
+        switch (scopes.Resolve(project, installation: true))
         {
             case ScopeChoiceRequired choice:
                 return (null, composer.ComposeChoiceRequired(choice.Projects).In(SpecDialogMarkup.ChatMrkdwn));

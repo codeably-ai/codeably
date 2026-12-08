@@ -2,6 +2,7 @@ using System.ComponentModel;
 using AgentSmith.Application.Services.FrontDesk;
 using AgentSmith.Application.Services.Tools;
 using AgentSmith.Contracts.Commands;
+using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Services.Admin.Read;
@@ -32,8 +33,10 @@ internal sealed class FrontDeskToolSurface(
         ([Description("The project the conversation is in, as the read tools name it.")] string project,
          [Description("The ticket it is about, when the person named one.")] string? ticket_id,
          CancellationToken ct) =>
-            opener.OpenNowAsync(caller.Thread, caller.Person, project, ticket_id, caller.Words, ct),
+            opener.OpenNowAsync(caller.Thread, caller.Person, project, ticket_id, caller.Words, caller.IsDirectMessage, ct),
         "open_conversation",
         "Opens a Work it out conversation in a project, as the person who wrote here, with what they wrote here as its "
-        + "first message; this thread then shows it. Use it when they want to discuss, change, build, fix or file something.");
+        + "first message; this thread then shows it. Use it when they want to discuss, change, build, fix or file something. "
+        + "For a change to codeably's own configuration (projects, repositories, trackers, agents, settings) pass project "
+        + $"\"{InstallationScope.Name}\" and no ticket: that opens the codeably admin conversation."); // 2026-12-07-a771a
 }

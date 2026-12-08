@@ -11,6 +11,8 @@ How you upgrade depends on where the server runs: see Updating on [Docker Compos
 
 ## Unreleased
 
+**Configuration from chat.** A new personal-token scope `assist` holds the operator bundle plus `admin.assistant` (2026-12-07-a771a). Chat links are now issued at scope `assist` instead of `act`, so an admin can ask the chat front desk for a configuration change in a direct message; it opens the codeably admin conversation, and nothing changes before they approve the proposal card. A link made before keeps `act` until the person revokes the chat token under Your identity and links again. A chat Apply never holds `secrets.write`, so deleting a stored secret value stays on the dashboard. No migration or config key.
+
 **Rename to codeably.** This release renames the product. In each project repository the `.agentsmith/` directory becomes `.codeably/`. New work gets `codeably/<ticket>` branches and the git identity `codeably <codeably@noreply.local>`, and new trackers get `codeably:<state>` labels. Posted comments, pull request texts, Slack, the CLI and the dashboard say codeably, and the texts that name a comment command name `/codeably`. codeably composes a ticket's branch from the ticket every time it reads it and never stores it, so work started before the upgrade can't continue after it. Upgrade with nothing in flight.
 
 **Conversation origin.** A migration adds `Origin` to `SpecDialogSessions` (default `person`). Work it out lists the conversations a series opened on a ticket under From tickets; conversations from before the upgrade stay under Mine.

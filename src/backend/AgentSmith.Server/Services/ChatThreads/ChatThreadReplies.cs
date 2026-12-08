@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Server.Services.SpecDialog;
 
 namespace AgentSmith.Server.Services.ChatThreads;
@@ -7,12 +8,24 @@ internal sealed class ChatThreadReplies
 {
     private static readonly SpecDialogMarkup Chat = SpecDialogMarkup.ChatMrkdwn;
 
-    public string NextMessageOpens(string project) =>
-        $"Your next message here opens a Work it out conversation in {Chat.Bold(project)}.";
+    public string NextMessageOpens(string project) => InstallationScope.Is(project)
+        ? "Your next message here opens the codeably admin conversation."
+        : $"Your next message here opens a Work it out conversation in {Chat.Bold(project)}.";
 
     /// <summary>2026-12-06-d153d: what open_conversation tells the front desk once the conversation is open.</summary>
-    public string Opened(string project) =>
-        $"A Work it out conversation in {Chat.Bold(project)} is open; this thread shows it, so its replies appear here and the next messages here go to it.";
+    public string Opened(string project) => InstallationScope.Is(project)
+        ? "The codeably admin conversation is open in this thread. It drafts the change as a proposal; nothing changes until you approve it."
+        : $"A Work it out conversation in {Chat.Bold(project)} is open; this thread shows it, so its replies appear here and the next messages here go to it.";
+
+    /// <summary>2026-12-07-a771a: the admin conversation asked for by someone whose chat link does not hold the admin assistant.</summary>
+    public string AdminOnly() =>
+        "Changing codeably's configuration from chat needs the admin role on the sign-in this chat account is linked to. "
+        + "If you hold it, revoke this chat account's token under Your identity and link again; otherwise ask an administrator.";
+
+    /// <summary>2026-12-07-a771a: the admin conversation asked for outside a direct message.</summary>
+    public string AdminInDirectMessage() =>
+        "The codeably admin conversation opens only in a direct message with me, because it reads the whole installation. "
+        + "Send me your request there.";
 
     public string AlreadyLinked() =>
         "This thread already shows a Work it out conversation. Start another one with /spec in a new thread.";

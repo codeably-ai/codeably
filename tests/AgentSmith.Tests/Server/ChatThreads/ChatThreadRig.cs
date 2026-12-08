@@ -3,7 +3,9 @@ using AgentSmith.Application.Services.SpecDialog;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Services;
 using AgentSmith.Infrastructure.Persistence;
+using AgentSmith.Contracts.Models.Access;
 using AgentSmith.Server.Contracts;
+using AgentSmith.Server.Security;
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Services;
 using AgentSmith.Server.Services.Adapters;
@@ -12,6 +14,7 @@ using AgentSmith.Server.Services.ChatThreads;
 using AgentSmith.Server.Services.Acts;
 using AgentSmith.Server.Services.FrontDesk;
 using AgentSmith.Server.Services.SpecDialog;
+using AgentSmith.Tests.Server.Auth;
 using AgentSmith.Tests.Server.ChatIdentity;
 using AgentSmith.Tests.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -66,7 +69,24 @@ internal sealed class ChatThreadRig : IDisposable
         new(Principals.Object, Offer.Object, _store.Availability(), Threads, new ChatThreadReplies());
 
     public ChatConversationOpener Opener() => new(new ChatConversationCalls(Tools), Person(), Links(),
-        new SpecDialogScopeResolver(Loader()), new SpecDialogReplyComposer(), Threads, new ChatThreadReplies(), _store.Clock);
+        new SpecDialogScopeResolver(Loader()), new SpecDialogReplyComposer(), Threads, new ChatThreadReplies(), _store.Clock,
+        Access());
+
+    /// <summary>2026-12-07-a771a: whether this installation enforces permissions; off by default, as before.</summary>
+    public bool Enforcing { get; set; }
+
+    public ProjectAccess Access()
+    {
+        var auth = new TokenAuthorityConfig { Authority = _store.Auth.Authority, NameClaim = "sub", Enforce = Enforcing };
+        return ProjectScopeUnderTest.Access(auth, ResolverUnderTest.With(auth), "shop");
+    }
+
+    /// <summary>2026-12-07-a771a: links a chat user to a personal token of <paramref name="scope"/> whose owner holds
+    /// <paramref name="role"/> — the principal chat acts as, narrowed to its scope.</summary>
+    public ClaimsPrincipal LinkToken(string chatUserId, string subject, string role, string scope) =>
+        Linked[chatUserId] = new PersonalTokenPrincipal(_store.Auth, _store.Source()).Build(new PersonalTokenRecord(
+            Guid.NewGuid().ToString("N")[..16], subject, subject, "Slack", scope, [role], [], [], DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow.AddDays(1), null, null, null, "k"));
 
     /// <summary>2026-12-06-d153d: the installation's configuration, where dialogue.admin_agent is set per case.</summary>
     public AgentSmithConfig Config => _store.Config;

@@ -7,12 +7,15 @@ namespace AgentSmith.Server.Security;
 /// <see cref="BuiltInRoles"/> rather than listed again. read is the reader bundle (no dialog.write, so no
 /// conversation), act the operator bundle, admin the whole catalog. A scope only NARROWS: it is intersected with what
 /// the owner holds, never added to it.
+/// 2026-12-07-a771a: assist is the operator bundle plus admin.assistant — what a chat link carries, so an admin's chat
+/// reaches the admin conversation and nothing else of the admin catalog.
 /// </summary>
 internal static class PersonalTokenScopes
 {
     internal const string Read = "read";
     internal const string Act = "act";
     internal const string Admin = "admin";
+    internal const string Assist = "assist";
 
     internal static IReadOnlyDictionary<string, IReadOnlyList<string>> All { get; } =
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
@@ -20,6 +23,7 @@ internal static class PersonalTokenScopes
             [Read] = BuiltInRoles.All[BuiltInRoles.Reader],
             [Act] = BuiltInRoles.All[BuiltInRoles.Operator],
             [Admin] = BuiltInRoles.All[BuiltInRoles.Admin],
+            [Assist] = [.. BuiltInRoles.All[BuiltInRoles.Operator], Permissions.AdminAssistant],
         };
 
     /// <summary>

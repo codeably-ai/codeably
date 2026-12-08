@@ -78,12 +78,13 @@ steps:
 
 tests:
   - "PersonalTokenScopes_Assist_IsTheOperatorBundleWithTheAdminAssistant"
-  - "ChatLinkCompletion_Linked_IssuesTheTokenAtScopeAssist"
+  - "ChatLinkComplete_RightCodeFromSameAccount_LinksAndIssuesToken (scope assist)"
   - "ChatConversationOpener_InstallationByAssistAdminInDirectMessage_LinksAndOpens"
   - "ChatConversationOpener_InstallationByActScopedLink_RefusesAndWritesNoLink"
   - "ChatConversationOpener_InstallationWithoutTheGrant_RefusesAndWritesNoLink"
   - "ChatConversationOpener_InstallationInAChannel_PointsToADirectMessageAndWritesNoLink"
   - "ChatConversationOpener_InstallationWithATicket_LinksWithoutIt"
+  - "ChatConversationOpener_ProjectInAChannel_StillOpens"
   - "FrontDeskTools_OpenConversation_NamesTheInstallationForConfiguration"
 
 done:

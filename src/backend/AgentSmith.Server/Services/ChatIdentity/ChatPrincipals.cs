@@ -9,7 +9,8 @@ namespace AgentSmith.Server.Services.ChatIdentity;
 /// <summary>
 /// 2026-12-06-d153a: a chat account to its person. The link names a personal token by id; the token's stored record
 /// is read on every call and its principal built as the token handler builds it — so the person holds exactly what a
-/// request with that token would, scope act, and a revoked, expired or retired-key token resolves to nobody.
+/// request with that token would, at its scope (assist since 2026-12-07-a771a), and a revoked, expired or retired-key
+/// token resolves to nobody.
 /// </summary>
 internal sealed class ChatPrincipals(
     ChatLinkAvailability availability, IServiceScopeFactory scopes, IPersonalTokenStore tokens,

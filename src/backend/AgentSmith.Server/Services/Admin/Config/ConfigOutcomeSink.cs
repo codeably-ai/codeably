@@ -13,6 +13,7 @@ namespace AgentSmith.Server.Services.Admin.Config;
 /// to awaiting, with the reason in the conversation, so the assistant can revise the draft.
 /// 2026-11-18-78efa: a draft deleting a stored secret value is refused before any run for a decider without
 /// secrets.write — secret rights stay with secrets — and the run checks the grant again.
+/// 2026-12-08-8126a: and one approved from chat is refused before any run; the decision path refuses it first.
 /// </summary>
 public sealed class ConfigOutcomeSink(
     IConfigApplyRun apply, DialogDeciderGrants decider, SpecDialogConfirmedSlot confirmed, SpecDialogMessenger messenger,
@@ -25,7 +26,8 @@ public sealed class ConfigOutcomeSink(
         ArgumentNullException.ThrowIfNull(state);
         if (proposal is not ConfigChangeOutcome changes)
             throw new InvalidOperationException($"The config sink applies configuration changes, not {proposal.GetType().Name}.");
-        var report = SecretValuesApproval.Refusal(changes.Changes, decider.MayWriteSecrets) is { } refused
+        var report = (SpecDialogApprovalRefusal.FromChat(changes, decider.ByChatAct)
+                ?? SecretValuesApproval.Refusal(changes.Changes, decider.MayWriteSecrets)) is { } refused
             ? new ConfigApplyReport(false, refused)
             : await apply.RunAsync(changes, state.UserId, decider.MayWriteSecrets);
         var ct = report.Applied ? CancellationToken.None : cancellationToken;

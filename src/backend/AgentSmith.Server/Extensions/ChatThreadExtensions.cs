@@ -21,6 +21,7 @@ internal static class ChatThreadExtensions
         services.AddSingleton<IChatThreadCards, ChatThreadCards>();
         // Scoped: the person is offered the link through the scoped chat replies.
         services.AddScoped<ChatThreadPerson>().AddScoped<ChatTicketCheck>().AddScoped<ChatConversationOpener>().AddScoped<ChatThreadInbound>()
+            .AddScoped<ChatConversationEnding>() // 2026-12-08-8126b
             .AddScoped<IChatThreadWindow, ChatThreadWindow>()
             .AddScoped<IChatRunQuestionClicks, Services.ChatRuns.ChatRunQuestionClicks>(); // 2026-12-06-d153e
         return services.AddChatFrontDesk(); // 2026-12-06-d153d: a message outside a linked thread

@@ -64,6 +64,24 @@ public sealed class ChatThreadCardTests : IDisposable
         (await _rig.Links().ForThreadAsync("teams", "T1", default))!.CardProposalId.Should().BeNull();
     }
 
+    // 2026-12-08-8126a: a configuration change is approved on the dashboard; the thread gets a line and the link, no buttons.
+    [Fact]
+    public async Task ChatThreadCards_ConfigProposal_PostsTheDashboardLineWithoutButtons()
+    {
+        _rig.Link("U1", "ada");
+        var dialog = await _rig.LinkThreadAsync();
+        var state = await _rig.OpenDashboardAsync(dialog);
+
+        await _rig.Harness().Flow().HandleAsync(state,
+            new ConfigChangeOutcome([new ConfigChangeItem(ConfigChangeItem.Upsert, "connections", "github", "{}", null)]), default);
+
+        _rig.Slack.Questions.Should().BeEmpty("no Approve button stands in chat for a configuration change");
+        var line = _rig.Slack.Posts.Should().ContainSingle(p => p.Text.Contains("connections/github")).Subject.Text;
+        line.Should().Contain(SpecDialogApprovalRefusal.ConfigFromChat).And.Contain("https://codeably.example/spec-dialog?open=")
+            .And.NotContain("Approve to file");
+        (await _rig.Links().ForThreadAsync("slack", "T1", default))!.CardProposalId.Should().BeNull();
+    }
+
     private async Task<(ConversationState State, string ProposalId)> ProposedAsync(string platform)
     {
         _rig.Link("U1", "ada");

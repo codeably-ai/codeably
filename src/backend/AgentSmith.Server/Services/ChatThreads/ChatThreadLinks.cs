@@ -54,6 +54,11 @@ internal sealed class ChatThreadLinks(IServiceScopeFactory scopes)
         link.SessionId is { } sessionId && await CurrentDialogAsync(sessionId, ct) is null
         && await InScopeAsync<ChatThreadLinkRepository, bool>(r => r.RemoveAsync(link.Id, sessionId, ct));
 
+    /// <summary>2026-12-08-8126b: takes a link away, bound or not — the thread stops showing its conversation.</summary>
+    public Task<bool> RemoveAsync(ChatThreadLink link, CancellationToken ct) =>
+        InScopeAsync<ChatThreadLinkRepository, bool>(r => link.SessionId is { } sessionId
+            ? r.RemoveAsync(link.Id, sessionId, ct) : r.RemoveUnboundAsync(link.Id, ct));
+
     public Task SetCardAsync(ChatThreadLink link, string messageId, string proposalId, CancellationToken ct) =>
         InScopeAsync<ChatThreadLinkRepository, bool>(async r =>
         {

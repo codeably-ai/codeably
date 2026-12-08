@@ -42,10 +42,27 @@ internal sealed class ChatThreadReplies
     /// <summary>2026-12-07-a771a: a direct message is one thread for good, so it names what it shows and how to free it.</summary>
     public string AlreadyLinkedInDirectMessage(string project) =>
         $"Our direct chat already shows {Conversation(project)}, and it holds one conversation at a time: what you write "
-        + "here goes to it. To start another one here, delete that conversation under Work it out on the dashboard.";
+        + "here goes to it. To start another one here, send end (or beenden) first, or /spec end while it waits on your answer; "
+        + "the conversation stays on the dashboard.";
 
     private static string Conversation(string project) => InstallationScope.Is(project)
         ? "the codeably admin conversation" : $"a Work it out conversation in {Chat.Bold(project)}";
+
+    /// <summary>2026-12-08-8126b: the thread no longer shows its conversation, which stays on the dashboard.</summary>
+    public string Ended(string project) =>
+        $"Ended here: this chat no longer shows {Conversation(project)}. It stays under Work it out on the dashboard, "
+        + "where you can continue or delete it. Send /spec to start a new one here. (While a conversation waits on your "
+        + "answer, end or beenden is that answer; /spec end ends it.)";
+
+    /// <summary>2026-12-08-8126b: the link changed under the end twice — nothing was removed.</summary>
+    public string EndNotDone() => "This chat's conversation changed while I was ending it, so nothing was ended. Send /spec end again.";
+
+    /// <summary>2026-12-08-8126b: "/spec end" where the thread shows nothing.</summary>
+    public string NothingToEnd() => "This chat shows no conversation, so there is nothing to end.";
+
+    /// <summary>2026-12-08-8126b: an end asked by someone who neither linked the thread nor may write into its conversation.</summary>
+    public string NotYoursToEnd() =>
+        "Only the person who started this conversation here, or someone who may write in it, can end it.";
 
     public string NotOwner() => "This conversation belongs to someone else.";
 

@@ -31,6 +31,11 @@ public sealed class SpecDialogOutcomeComposer
             + "buttons — any other reply is an edit note I will revise the proposal with.",
             string.Empty));
 
+    /// <summary>2026-12-08-8126a: a proposal approved only on the dashboard — what it would change and where to approve it,
+    /// with no approve/reject sentence, since no button stands beside it.</summary>
+    public ComposedReply ComposeDashboardOnly(OutcomeProposal proposal) => new(m =>
+        $"{Describe(proposal, m)}\n\n{SpecDialogApprovalRefusal.ConfigFromChat}");
+
     /// <summary>
     /// 2026-09-17-042ed: what the turn's own review found, above the question it is asked with —
     /// the person approving reads the objection and the line that proves it, not a summary.

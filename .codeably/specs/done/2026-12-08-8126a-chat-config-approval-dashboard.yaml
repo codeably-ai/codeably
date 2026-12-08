@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-08-8126a
+goal: "A configuration proposal of the admin conversation is approved only on the dashboard: its chat card has no Approve button, and an approval arriving from chat is refused server-side."
+
+applies_to: "default (chat thread cards, spec-dialog decision path, admin config sink)"
+
+requires: [2026-12-07-a771a]
+
+upgrade_impact: >
+  Behaviour: in Slack or Teams, a configuration proposal of the codeably admin conversation shows a plain line and a
+  link to the dashboard instead of approve/reject buttons; an approval sent with a chat act assertion is refused and the
+  proposal keeps waiting for the dashboard. Work it out proposals keep their chat buttons. No migration, permission or
+  config key.
+
+facts:
+  - claim: "The chat card of a proposal is an Approval question with the confirmation text, the dashboard link and the offered shapes as choices, posted for every outcome kind."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadCards.cs:22-47"
+  - claim: "A configuration proposal's confirmation names only operation and kind/id per change."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOutcomeComposer.cs:89-90"
+  - claim: "The dashboard renders each drafted change with what the store holds now and what it will hold."
+    evidence: "src/dashboard/src/components/dialog/DialogConfigChanges.tsx:4-20"
+  - claim: "A chat click reaches the conversation as the answer tool's proposal binding, a POST to the messages route with the proposal id; typed chat messages go through send_message with no proposal id."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Tools/AnswerTool.cs:30-32, src/backend/AgentSmith.Server/Services/ChatThreads/ChatConversationCalls.cs:25-41"
+  - claim: "Chat's tool calls are made with a chat act assertion, and the messages route records whether the bearer was one on DialogDeciderGrants for the dispatched scope."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/McpChatToolCalls.cs:10-14, src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:55-60,84-86, src/backend/AgentSmith.Server/Services/SpecDialog/DialogDeciderGrants.cs:1-17"
+  - claim: "A message decides a card only when it names a proposal id; the decision path refuses by shape before the claim, so the card keeps waiting, and a sink refusal after the claim releases it."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogDecisionPath.cs:39-73, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogRouter.cs:78-83"
+  - claim: "The config sink applies a draft for the owner and checks only secrets.write for secret-value deletion."
+    evidence: "src/backend/AgentSmith.Server/Services/Admin/Config/ConfigOutcomeSink.cs:21-37"
+
+scope:
+  in: >
+    CARD ChatThreadCards: a ConfigChangeOutcome proposal is posted as a plain message — the confirmation text, then
+    "Configuration changes are approved on the dashboard, where each change is shown before and after:" and the
+    conversation's dashboard link — not a question; no card id is recorded, and a standing older card is cleared as
+    replaced. REFUSAL SpecDialogApprovalRefusal gains ConfigFromChat; SpecDialogDecisionPath takes DialogDeciderGrants
+    and refuses an approval of a ConfigChangeOutcome whose message came with a chat act assertion BEFORE the claim (the
+    proposal keeps waiting); ConfigOutcomeSink refuses the same as a second guard. Reject from chat stays allowed.
+    DOCS chat-gateway.md and upgrading.md.
+  out: >
+    Work it out proposals (tickets, specs, comments), which keep chat approval. Showing before/after on the chat card
+    (operator chose dashboard-only). Outside MCP clients approving with a personal token (not chat).
+
+decisions:
+  - "Dashboard-only approval for config from chat — alternative: before/after on the card (operator chose b: a Slack card fits only a short diff, and text the assistant reads can steer a harmful change behind a harmless summary)."
+  - "Refuse on the chat act assertion, not on the message's source field — alternative: source (a body field any caller sets)."
+  - "Refuse before the claim — alternative: only in the sink (the claim would be taken and released; the card flickers to decided)."
+
+steps:
+  - id: refusal
+    action: "SpecDialogApprovalRefusal.ConfigFromChat; DecisionPath and ConfigOutcomeSink refuse a chat-act approval of config."
+  - id: card
+    action: "ChatThreadCards posts a config proposal as a plain line with the dashboard link, no buttons."
+  - id: tests
+    action: "Decision path, sink and chat card cases."
+  - id: docs
+    action: "docs/reference/host-it/chat-gateway.md; docs/host-it/upgrading.md under ## Unreleased."
+
+tests:
+  - "SpecDialogDecisionPath_ConfigApprovalByChatAct_RefusedAndStillAwaiting"
+  - "SpecDialogDecisionPath_ConfigApprovalFromDashboard_Applies"
+  - "SpecDialogDecisionPath_TicketApprovalByChatAct_Applies"
+  - "ConfigOutcomeSink_ByChatAct_RefusesWithoutARun"
+  - "ChatThreadCards_ConfigProposal_PostsTheDashboardLineWithoutButtons"
+
+done:
+  - "A config proposal in a Slack thread shows the dashboard line and link, no buttons"
+  - "An approval of a config proposal sent with a chat act assertion is refused and the proposal still waits"
+  - "Backend tests green"

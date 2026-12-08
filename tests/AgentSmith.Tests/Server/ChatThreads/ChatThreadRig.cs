@@ -68,7 +68,16 @@ internal sealed class ChatThreadRig : IDisposable
         NullLogger<ChatThreadCards>.Instance);
 
     public ChatThreadWindow Window() => new(new SpecCommandParser(), Opener(),
-        new ChatThreadInbound(new ChatConversationCalls(Tools), Person(), Links(), Mirror(), Threads, new ChatThreadReplies()), Links());
+        new ChatThreadInbound(new ChatConversationCalls(Tools), Person(), Links(), Mirror(), Threads, new ChatThreadReplies()), Links(),
+        Ending());
+
+    /// <summary>2026-12-08-8126b: the end of what a thread shows, over this rig's links and access.</summary>
+    public ChatConversationEnding Ending() => new(Person(), Links(), Threads, new ChatThreadReplies(),
+        new SpecDialogOwnership(new SpecDialogSessionRepository(Context)), ProjectScopeUnderTest.Scope(Access(), Context),
+        Questions);
+
+    /// <summary>2026-12-08-8126b: the questions conversations wait on, as this process holds them.</summary>
+    public SpecDialogPendingQuestions Questions { get; } = new(new SpecDialogTurnGate(TimeProvider.System));
 
     public ChatThreadPerson Person() =>
         new(Principals.Object, Offer.Object, _store.Availability(), Threads, new ChatThreadReplies());

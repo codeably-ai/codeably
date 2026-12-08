@@ -19,6 +19,11 @@ public static class SpecDialogApprovalRefusal
 
     public const string FilingInsideInstallation = "The codeably conversation changes configuration; it files no tickets.";
 
+    /// <summary>2026-12-08-8126a: a configuration change is approved where it is shown before and after — never from chat,
+    /// where text the assistant read could have steered the change behind a harmless summary.</summary>
+    public const string ConfigFromChat = "Configuration changes are approved on the dashboard, where each change is shown "
+        + "before and after. Open this conversation in codeably and approve it there.";
+
     public const string NotOffered = "The design partner has not offered to file this draft. Say that you want it "
         + "filed, and it offers the draft or tells you what is still open.";
 
@@ -32,6 +37,11 @@ public static class SpecDialogApprovalRefusal
         { OfferLed: true, FilingOffer: null } => NotOffered, // 2026-11-15-bf77: File follows the master's offer
         _ => null,
     };
+
+    /// <summary>2026-12-08-8126a: the line an approval is refused with for where it came from, or null.</summary>
+    /// <param name="byChatAct">Whether the deciding message came with a chat act assertion.</param>
+    public static string? FromChat(OutcomeProposal proposal, bool byChatAct) =>
+        byChatAct && proposal is ConfigChangeOutcome ? ConfigFromChat : null;
 
     private static string BoundList(string ticketKey) => $"This conversation belongs to {ticketKey}; approving "
         + "here continues that ticket. File a list of tickets from Work it out without a ticket, or make this one ticket's series.";

@@ -38,9 +38,10 @@ public sealed class BotFrameworkTokenProvider(
             });
 
             using var response = await httpClient.PostAsync(tokenUrl, content, cancellationToken);
-            response.EnsureSuccessStatusCode();
-
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                throw new InvalidOperationException(Refusal(options, tokenUrl, (int)response.StatusCode, body));
+
             var json = JsonNode.Parse(body);
 
             _cachedToken = json?["access_token"]?.GetValue<string>()
@@ -59,17 +60,51 @@ public sealed class BotFrameworkTokenProvider(
     /// <summary>2026-12-08-48ab: the token endpoint for the bot's app type, or one line saying which setting is wrong.</summary>
     public static string TokenUrl(TeamsAdapterOptions options)
     {
-        var authority = options.AppType switch
-        {
-            TeamsAppType.MultiTenant => MultiTenantAuthority,
-            TeamsAppType.SingleTenant when !string.IsNullOrWhiteSpace(options.TenantId) => options.TenantId.Trim(),
-            TeamsAppType.SingleTenant => throw new InvalidOperationException(
-                $"{TeamsAdapterOptions.AppTypeVariable}=SingleTenant needs {TeamsAdapterOptions.TenantIdVariable}: set it to the " +
-                "Directory (tenant) ID of the bot's app registration."),
-            _ => throw new InvalidOperationException(
-                $"{TeamsAdapterOptions.AppTypeVariable}='{options.AppTypeSetting}' is not an app type codeably knows: set " +
-                $"{string.Join(" or ", Enum.GetNames<TeamsAppType>())}, as the bot's Azure Bot resource shows under Type of App."),
-        };
+        if (SettingProblem(options) is { } problem)
+            throw new InvalidOperationException(problem);
+        var authority = options.AppType == TeamsAppType.SingleTenant ? options.TenantId.Trim() : MultiTenantAuthority;
         return $"https://login.microsoftonline.com/{Uri.EscapeDataString(authority)}/oauth2/v2.0/token";
+    }
+
+    /// <summary>2026-12-08-48ab: why TEAMS_APP_TYPE and TEAMS_TENANT_ID name no token authority, or null when they do.</summary>
+    public static string? SettingProblem(TeamsAdapterOptions options) => options.AppType switch
+    {
+        TeamsAppType.MultiTenant => null,
+        TeamsAppType.SingleTenant when !string.IsNullOrWhiteSpace(options.TenantId) => null,
+        TeamsAppType.SingleTenant =>
+            $"{TeamsAdapterOptions.AppTypeVariable}=SingleTenant needs {TeamsAdapterOptions.TenantIdVariable}: set it to the " +
+            "Directory (tenant) ID of the bot's app registration.",
+        _ => $"{TeamsAdapterOptions.AppTypeVariable}='{options.AppTypeSetting}' is not an app type codeably knows: set " +
+             $"{string.Join(" or ", Enum.GetNames<TeamsAppType>())}, as the bot's Azure Bot resource shows under Type of App.",
+    };
+
+    /// <summary>
+    /// 2026-12-08-48ab: the token endpoint's refusal as one line: status, the AADSTS error and the first line of its
+    /// description (the request's secret is never part of the answer). A multi-tenant request refused because the app is
+    /// registered in one directory names the setting that fixes it.
+    /// </summary>
+    internal static string Refusal(TeamsAdapterOptions options, string tokenUrl, int status, string body)
+    {
+        string? error = null, description = null;
+        try
+        {
+            var json = JsonNode.Parse(body);
+            error = json?["error"]?.GetValue<string>();
+            description = json?["error_description"]?.GetValue<string>();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Not JSON: the status alone is the answer.
+        }
+        var firstLine = description?.Split('\n')[0].Trim();
+        var line = $"The Bot Framework token request to {tokenUrl} was refused ({status}"
+                   + (error is null ? ")" : $", {error})") + (string.IsNullOrEmpty(firstLine) ? "." : $": {firstLine}");
+        var appInOneDirectory = description is not null
+            && (description.Contains("AADSTS700016", StringComparison.Ordinal)
+                || description.Contains("not found in the directory", StringComparison.OrdinalIgnoreCase));
+        return options.AppType == TeamsAppType.MultiTenant && appInOneDirectory
+            ? $"{line} If the bot is Single Tenant, set {TeamsAdapterOptions.AppTypeVariable}=SingleTenant and " +
+              $"{TeamsAdapterOptions.TenantIdVariable} to its directory, then restart."
+            : line;
     }
 }

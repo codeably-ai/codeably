@@ -91,6 +91,63 @@ public sealed class TeamsBotAuthenticationTests
             .Should().BeFalse("the Bot Connector signs as api.botframework.com for every app type");
     }
 
+    [Fact]
+    public async Task BotFrameworkTokenProvider_RefusedMultiTenantRequestForAOneDirectoryApp_NamesTheSettingAndNotTheSecret()
+    {
+        _http.Answer = _ => new HttpResponseMessage(System.Net.HttpStatusCode.BadRequest)
+        {
+            Content = new StringContent("""{"error":"unauthorized_client","error_description":"AADSTS700016: Application with identifier 'app-1' was not found in the directory 'Bot Framework'.\r\nTrace ID: 1\r\nCorrelation ID: 2"}"""),
+        };
+
+        var act = () => Provider(new TeamsAdapterOptions { AppId = AppId, AppPassword = "s3cret-value", TenantId = "t-1" })
+            .GetTokenAsync(CancellationToken.None);
+
+        var message = (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Message;
+        message.Should().Contain("(400, unauthorized_client)").And.Contain("AADSTS700016")
+            .And.Contain("set TEAMS_APP_TYPE=SingleTenant and TEAMS_TENANT_ID")
+            .And.NotContain("Trace ID").And.NotContain("s3cret-value");
+    }
+
+    [Fact]
+    public async Task BotFrameworkTokenProvider_RefusedSingleTenantRequest_GivesTheErrorWithoutTheHint()
+    {
+        _http.Answer = _ => new HttpResponseMessage(System.Net.HttpStatusCode.Unauthorized)
+        {
+            Content = new StringContent("""{"error":"invalid_client","error_description":"AADSTS7000215: Invalid client secret provided."}"""),
+        };
+
+        var act = () => Provider(new TeamsAdapterOptions { AppId = AppId, AppPassword = "p", TenantId = "t-1", AppTypeSetting = "SingleTenant" })
+            .GetTokenAsync(CancellationToken.None);
+
+        (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Message
+            .Should().Contain("(401, invalid_client): AADSTS7000215: Invalid client secret provided.").And.NotContain("TEAMS_APP_TYPE");
+    }
+
+    [Fact]
+    public async Task BotFrameworkTokenProvider_RefusalThatIsNotJson_GivesTheStatus()
+    {
+        _http.Answer = _ => new HttpResponseMessage(System.Net.HttpStatusCode.BadGateway) { Content = new StringContent("<html>") };
+
+        var act = () => Provider(new TeamsAdapterOptions { AppId = AppId, AppPassword = "p" }).GetTokenAsync(CancellationToken.None);
+
+        (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Contain("was refused (502).");
+    }
+
+    [Theory]
+    [InlineData("", "SingleTenant", "", null)]
+    [InlineData("app-1", "SingleTenant", "", "TEAMS_TENANT_ID")]
+    [InlineData("app-1", "Bogus", "t-1", "'Bogus'")]
+    [InlineData("app-1", "SingleTenant", "t-1", null)]
+    [InlineData("app-1", "", "", null)]
+    public void TeamsAppTypeStartupCheck_Warning_OnlyForAConfiguredBotWithABadSetting(
+        string appId, string appType, string tenant, string? named)
+    {
+        var warning = TeamsAppTypeStartupCheck.Warning(new TeamsAdapterOptions { AppId = appId, AppTypeSetting = appType, TenantId = tenant });
+
+        if (named is null) warning.Should().BeNull();
+        else warning.Should().Contain(named);
+    }
+
     private BotFrameworkTokenProvider Provider(TeamsAdapterOptions options) => new(new HttpClient(_http), options);
 
     private static (TeamsJwtValidator Validator, RsaSecurityKey Key) Validator()

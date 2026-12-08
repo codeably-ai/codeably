@@ -36,7 +36,11 @@ scope:
     BotFrameworkTokenProvider takes its authority from the options: MultiTenant botframework.com, SingleTenant
     TEAMS_TENANT_ID. An invalid TEAMS_APP_TYPE, or SingleTenant without TEAMS_TENANT_ID, fails the token request with one
     line naming the variable, its value and the accepted values; the server still starts and the Teams probe shows that
-    line. INBOUND TeamsJwtValidator stays as it is for every app type (Microsoft's Connector-to-Bot rule); it gains an
+    line, and a configured bot with such a setting logs one warning at startup (TeamsAppTypeStartupCheck, AddWorker). A
+    refused token request names its status, AADSTS error and first description line; refused as AADSTS700016 for a
+    multi-tenant request it adds the TEAMS_APP_TYPE hint. INBOUND TeamsJwtValidator stays as it is for every app type
+    (the Bot Connector authentication article's Connector-to-Bot check, without its serviceUrl and endorsement items,
+    as before); it gains an
     internal constructor taking the OpenID configuration manager, so a test pins issuer and audience. DOCS teams.md: the
     app registration and Azure Bot steps for Single Tenant, TEAMS_APP_TYPE in the env block and the table, the TODO and
     warning replaced; chat-gateway.md table row; upgrading.md under ## Unreleased.
@@ -50,7 +54,7 @@ decisions:
   - "Cover Single Tenant only: it is what Azure offers for a new bot that a non-Azure host can authenticate as; managed identity needs Azure's MSI endpoint."
   - "Reuse TEAMS_TENANT_ID as the single-tenant authority: it already names the bot's directory; a second key for the same value would let the two disagree."
   - "Explicit TEAMS_APP_TYPE, no inference from TEAMS_TENANT_ID being set: every existing multi-tenant setup sets TEAMS_TENANT_ID (the guide asks for it), so inferring would switch them all to a token endpoint that refuses a multi-tenant app outside its home tenant."
-  - "Inbound validation unchanged: Microsoft's Connector-to-Bot rule is the same for every app type; widening the accepted issuers to tenant issuers would admit tokens the Connector never sends."
+  - "Inbound validation unchanged: the Bot Connector authentication article gives one Connector-to-Bot check for every app type; widening the accepted issuers to tenant issuers would admit tokens the Connector never sends. The serviceUrl claim and channel endorsement checks it also lists are skipped today; a successor spec, Teams inbound serviceUrl and endorsement checks, adds them."
   - "A bad value fails the token request, not startup: the server keeps serving Slack and the dashboard, and the Teams probe names the cause."
 
 steps:
@@ -71,6 +75,8 @@ tests:
   - "Given TEAMS_APP_TYPE=SingleTenant and no tenant id, or TEAMS_APP_TYPE=Bogus: GetTokenAsync throws one line naming the variable and the accepted values; no request is sent."
   - "Given a token signed by a Connector key with issuer https://api.botframework.com and audience the app id: the validator accepts it."
   - "Given the same token with issuer https://sts.windows.net/{tenant}/ or another audience: the validator refuses it, whatever the app type."
+  - "Given a 400 from the multi-tenant authority with AADSTS700016: the exception names the status, the error and the TEAMS_APP_TYPE hint, never the secret or the trace lines."
+  - "Given a configured bot with an invalid TEAMS_APP_TYPE or SingleTenant without a tenant: the startup check returns the warning; unconfigured Teams gives none."
   - "Given TEAMS_APP_TYPE read at composition: singletenant, SINGLETENANT and SingleTenant parse alike; empty is MultiTenant."
 done:
   - "A Single Tenant bot gets its token from its own tenant; a multi-tenant bot's request is byte-for-byte unchanged."

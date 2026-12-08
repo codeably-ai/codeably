@@ -37,6 +37,7 @@ internal static class ChatAdaptersExtensions
             AppTypeSetting = Environment.GetEnvironmentVariable(TeamsAdapterOptions.AppTypeVariable) ?? string.Empty,
         });
         services.AddSingleton(new TeamsJwtValidator(appId));
+        services.AddWorker<TeamsAppTypeStartupCheck>();
         services.AddTransient<TeamsQuestionCardBuilder>();
         services.AddTransient<TeamsStatusCardBuilder>();
         services.AddTransient<TeamsCardBuilder>();

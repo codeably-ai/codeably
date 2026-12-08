@@ -196,13 +196,21 @@ Where the app is installed only in a group chat, the thread asks you to write to
 1. Watch the server log while you write to the bot: `docker compose -f deploy/docker-compose.yml logs server -f`
 2. Check that the messaging endpoint is your public address plus `/api/teams/messages`
 3. Check that the Teams channel is enabled on the Azure Bot
+4. Check the connection check (`/config/connection-check`) and the server log for the bot's token. A single-tenant bot
+   without `TEAMS_APP_TYPE=SingleTenant` asks the multi-tenant authority, which refuses an app registered in one
+   directory. Messages then arrive and get no answer, and codeably prints:
+
+   ```text
+   The Bot Framework token request to https://login.microsoftonline.com/botframework.com/oauth2/v2.0/token was refused (400, unauthorized_client): AADSTS700016: Application with identifier '<app id>' was not found in the directory 'Bot Framework'. If the bot is Single Tenant, set TEAMS_APP_TYPE=SingleTenant and TEAMS_TENANT_ID to its directory, then restart.
+   ```
+
+   A wrong `TEAMS_APP_TYPE`, or `SingleTenant` without `TEAMS_TENANT_ID`, is logged once at startup as
+   `Teams will not answer: …` with the variable to fix.
 
 ### "Teams JWT validation failed" in the log
 
 `TEAMS_APP_ID` must match the app registration's Application ID exactly. The client secret may have expired: create a
-new one and update `TEAMS_APP_PASSWORD`. A single-tenant bot without `TEAMS_APP_TYPE=SingleTenant` asks the
-multi-tenant authority, which refuses an app registered in one directory (`AADSTS700016`, application not found in the
-directory 'Bot Framework'): set the variable and restart.
+new one and update `TEAMS_APP_PASSWORD`.
 
 ### The upload fails, or "Upload a custom app" is missing
 

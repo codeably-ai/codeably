@@ -30,6 +30,14 @@ internal sealed class ChatThreadReplies
     public string AlreadyLinked() =>
         "This thread already shows a Work it out conversation. Start another one with /spec in a new thread.";
 
+    /// <summary>2026-12-07-a771a: a direct message is one thread for good, so it names what it shows and how to free it.</summary>
+    public string AlreadyLinkedInDirectMessage(string project) =>
+        $"Our direct chat already shows {Conversation(project)}, and it holds one conversation at a time: what you write "
+        + "here goes to it. To start another one here, delete that conversation under Work it out on the dashboard.";
+
+    private static string Conversation(string project) => InstallationScope.Is(project)
+        ? "the codeably admin conversation" : $"a Work it out conversation in {Chat.Bold(project)}";
+
     public string NotOwner() => "This conversation belongs to someone else.";
 
     public string ApiOff() =>

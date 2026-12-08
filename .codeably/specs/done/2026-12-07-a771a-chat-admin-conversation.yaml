@@ -13,7 +13,9 @@ upgrade_impact: >
   installation's own conversation (the admin assistant, "codeably" on the dashboard) when a person holding
   admin.assistant asks it to change configuration, in a direct message only (a channel gets a one-line pointer); its
   proposal reaches the thread as a card and is applied only when that person approves it. A chat Apply never holds
-  secrets.write, so a draft deleting a stored secret value is refused from chat. On an installation that does not
+  secrets.write, so a draft deleting a stored secret value is refused from chat; it does read configuration and secret
+  names through the admin assistant. A direct message that already shows a conversation names it and says that deleting
+  it under Work it out frees the chat. On an installation that does not
   enforce permissions every linked person may, as on the dashboard. No migration or config key.
 
 facts:
@@ -59,7 +61,7 @@ scope:
     create picker. Any change to the admin assistant, its proposal, ConfigOutcomeSink or the config run.
 
 decisions:
-  - "Operator ruling 1b: chat links are issued at a new scope assist (operator bundle plus admin.assistant), not admin — no secret deletion and no config or secret reads from chat."
+  - "Operator ruling 1b: chat links are issued at a new scope assist (operator bundle plus admin.assistant), not admin. Through the admin assistant, assist reaches read_config, read_config_entity, read_secrets (names and metadata, never values) and the configuration an approved proposal applies; ConfigOutcomeSink checks only secrets.write, and only for deleting a secret value. Out of reach: the role mapping (access.write), repairs and archives, secret values, and deleting a secret value (DialogDeciderGrants.MayWriteSecrets is false)."
   - "Operator ruling 2: the admin conversation opens only in a direct message; a channel gets a one-line pointer."
   - "The existing open_conversation and ChatConversationOpener open the admin conversation with the installation's name as the project, not a second opener."
   - "The opener checks SeesInstallation before linking, beside the route's check, so the refusal is one plain line and no link is written."
@@ -85,6 +87,13 @@ tests:
   - "ChatConversationOpener_InstallationInAChannel_PointsToADirectMessageAndWritesNoLink"
   - "ChatConversationOpener_InstallationWithATicket_LinksWithoutIt"
   - "ChatConversationOpener_ProjectInAChannel_StillOpens"
+  - "ChatConversationOpener_DirectMessageAlreadyShowingAConversation_NamesItAndHowToFreeIt"
+  - "ChatConversationOpener_SpecInstallationInDirectMessage_LinksForTheNextMessage"
+  - "ChatConversationOpener_SpecInstallationInAChannel_PointsToADirectMessage"
+  - "ChatConversationOpener_InstallationNotEnforcing_OpensForAnyLinkedPerson"
+  - "FrontDesk_Caller_CarriesWhetherTheMessageWasDirect"
+  - "SlackPayloadExtractor_ChannelType_IsDirectOnlyForIm (mpim is not a direct message)"
+  - "TeamsActivitySender_ConversationType_IsDirectOnlyForPersonal (groupChat is not a direct message)"
   - "FrontDeskTools_OpenConversation_NamesTheInstallationForConfiguration"
 
 done:

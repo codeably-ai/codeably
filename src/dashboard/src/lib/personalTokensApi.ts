@@ -4,8 +4,10 @@
 
 import { apiFetch, getJson, refused, sendJson } from "@/lib/apiResponse";
 
-/** The three scopes: the reader bundle, the operator bundle, the whole catalog — each no more than the owner holds. */
-export type PersonalTokenScope = "read" | "act" | "admin";
+/** The scopes: the reader bundle, the operator bundle, the whole catalog, and — 2026-12-07-a771a — assist, the operator
+ * bundle plus the admin assistant, which chat links carry; each no more than the owner holds. The picker offers the
+ * first three. */
+export type PersonalTokenScope = "read" | "act" | "admin" | "assist";
 
 export const PERSONAL_TOKEN_SCOPES: readonly PersonalTokenScope[] = ["read", "act", "admin"];
 

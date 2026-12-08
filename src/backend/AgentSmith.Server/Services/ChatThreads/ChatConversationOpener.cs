@@ -62,7 +62,8 @@ internal sealed class ChatConversationOpener(
         string? project, string? ticketId, bool isDirectMessage, CancellationToken ct)
     {
         if (await links.ForThreadAsync(thread.Platform, thread.ThreadId!, ct) is { } linked
-            && !await links.FreeIfClosedAsync(linked, ct)) return (null, replies.AlreadyLinked());
+            && !await links.FreeIfClosedAsync(linked, ct))
+            return (null, isDirectMessage ? replies.AlreadyLinkedInDirectMessage(linked.Project) : replies.AlreadyLinked());
         if (InstallationScope.Is(project))
         {
             if (!access.SeesInstallation(person)) return (null, replies.AdminOnly());

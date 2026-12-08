@@ -5,7 +5,7 @@ decisions:
   - category: Security
     chose: "A chat link is issued at a new personal-token scope assist: the operator bundle plus admin.assistant"
     over: "Scope admin (the whole catalog: secret deletion, config and secret-name reads from chat, in channels too), or keeping act (the admin conversation never opens on an enforcing installation)"
-    reason: "Chat gets exactly what the admin conversation needs and no more; a secret deletion still needs the dashboard. The operator ruled 1b on 2026-12-08."
+    reason: "Chat gets what the admin conversation needs and not the rest of the admin catalog. Through the admin assistant, assist reaches read_config, read_config_entity, read_secrets (names and metadata, never values) and the configuration an approved proposal applies; ConfigOutcomeSink checks only secrets.write, and only for deleting a secret value. Out of reach: the role mapping (access.write), repairs and archives, secret values, and deleting a secret value (DialogDeciderGrants.MayWriteSecrets is false). The operator ruled 1b on 2026-12-08."
     decider: operator
   - category: Security
     chose: "The admin conversation from chat opens only in a direct message; in a channel the opener answers one line pointing to a direct message and writes no link"
@@ -20,3 +20,7 @@ decisions:
     chose: "The opener checks SeesInstallation and the direct message before linking, beside the route's admission"
     over: "Relying on the route alone"
     reason: "The route's refusal arrives as raw JSON after a link was written and removed; the opener's check answers one plain line and writes nothing. The route stays the authority."
+  - category: Implementation
+    chose: "In a direct message that already shows a conversation, the opener names that conversation and says that deleting it under Work it out on the dashboard frees the chat"
+    over: "The thread line 'Start another one with /spec in a new thread'"
+    reason: "A direct message is one thread for good (ChatThreadLinks.FreeIfClosedAsync); it has no new threads, and the link is freed only once its conversation is gone, which chat itself cannot do."

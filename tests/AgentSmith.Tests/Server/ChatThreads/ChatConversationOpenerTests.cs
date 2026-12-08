@@ -2,6 +2,7 @@ using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Security;
 using AgentSmith.Server.Services.ChatThreads;
+using AgentSmith.Server.Services.SpecDialog;
 using FluentAssertions;
 
 namespace AgentSmith.Tests.Server.ChatThreads;
@@ -84,6 +85,57 @@ public sealed class ChatConversationOpenerTests : IDisposable
 
         said.Should().Be(new ChatThreadReplies().Opened("shop"), "only the admin conversation is kept to direct messages");
     }
+
+    [Fact]
+    public async Task ChatConversationOpener_DirectMessageAlreadyShowingAConversation_NamesItAndHowToFreeIt()
+    {
+        var person = _rig.LinkToken("U1", "alice", BuiltInRoles.Admin, PersonalTokenScopes.Assist);
+        await _rig.Opener().OpenNowAsync(Thread, person, "shop", null, "fix it", true, CancellationToken.None);
+
+        var said = await OpenAsync(person, directMessage: true);
+
+        said.Should().Be(new ChatThreadReplies().AlreadyLinkedInDirectMessage("shop"));
+        said.Should().Contain("shop").And.Contain("delete that conversation under Work it out").And.NotContain("new thread",
+            "a direct message has no new threads");
+        (await LinkAsync())!.Project.Should().Be("shop");
+    }
+
+    [Fact]
+    public async Task ChatConversationOpener_SpecInstallationInDirectMessage_LinksForTheNextMessage()
+    {
+        _rig.LinkToken("U1", "alice", BuiltInRoles.Admin, PersonalTokenScopes.Assist);
+
+        await _rig.Opener().OpenAsync(Message(directMessage: true), new SpecOpenCommand(InstallationScope.Name), CancellationToken.None);
+
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Be(new ChatThreadReplies().NextMessageOpens(InstallationScope.Name));
+        (await LinkAsync())!.Project.Should().Be(InstallationScope.Name);
+    }
+
+    [Fact]
+    public async Task ChatConversationOpener_SpecInstallationInAChannel_PointsToADirectMessage()
+    {
+        _rig.LinkToken("U1", "alice", BuiltInRoles.Admin, PersonalTokenScopes.Assist);
+
+        await _rig.Opener().OpenAsync(Message(directMessage: false), new SpecOpenCommand(InstallationScope.Name), CancellationToken.None);
+
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Be(new ChatThreadReplies().AdminInDirectMessage());
+        await NothingHappenedAsync();
+    }
+
+    [Fact]
+    public async Task ChatConversationOpener_InstallationNotEnforcing_OpensForAnyLinkedPerson()
+    {
+        using var rig = new ChatThreadRig();
+        var person = rig.LinkToken("U1", "bob", BuiltInRoles.Operator, PersonalTokenScopes.Act);
+
+        var said = await rig.Opener().OpenNowAsync(Thread, person, InstallationScope.Name, null, "add project shop2", true,
+            CancellationToken.None);
+
+        said.Should().Be(new ChatThreadReplies().Opened(InstallationScope.Name), "without enforcement everyone counts, as on the dashboard");
+    }
+
+    private static ChatThreadMessage Message(bool directMessage) =>
+        new("slack", "D1", "T1", "U1", $"/spec {InstallationScope.Name}", IsDirectMessage: directMessage);
 
     private Task<string> OpenAsync(System.Security.Claims.ClaimsPrincipal person, bool directMessage, string? ticket = null) =>
         _rig.Opener().OpenNowAsync(Thread, person, InstallationScope.Name, ticket, "add project shop2", directMessage,

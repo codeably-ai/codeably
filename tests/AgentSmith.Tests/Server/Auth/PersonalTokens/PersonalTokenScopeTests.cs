@@ -34,8 +34,9 @@ public sealed class PersonalTokenScopeTests
     {
         PersonalTokenScopes.All["assist"].Should().BeEquivalentTo(
             [.. BuiltInRoles.All[BuiltInRoles.Operator], Permissions.AdminAssistant]);
-        PersonalTokenScopes.All["assist"].Should().NotContain([Permissions.SecretsWrite, Permissions.ConfigRead],
-            "2026-12-07-a771a: chat reaches the admin conversation and nothing else of the admin catalog");
+        PersonalTokenScopes.All["assist"].Should().NotContain([Permissions.SecretsWrite, Permissions.AccessWrite, Permissions.AdminRepair],
+            "2026-12-07-a771a: secret values, the role mapping and repairs stay on the dashboard; what the admin "
+            + "assistant reads and applies (configuration, secret names) is reachable through admin.assistant");
     }
 
     [Fact]

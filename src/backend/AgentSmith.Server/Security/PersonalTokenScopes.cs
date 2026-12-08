@@ -7,8 +7,10 @@ namespace AgentSmith.Server.Security;
 /// <see cref="BuiltInRoles"/> rather than listed again. read is the reader bundle (no dialog.write, so no
 /// conversation), act the operator bundle, admin the whole catalog. A scope only NARROWS: it is intersected with what
 /// the owner holds, never added to it.
-/// 2026-12-07-a771a: assist is the operator bundle plus admin.assistant — what a chat link carries, so an admin's chat
-/// reaches the admin conversation and nothing else of the admin catalog.
+/// 2026-12-07-a771a: assist is the operator bundle plus admin.assistant — what a chat link carries. Through the admin
+/// assistant it reaches what that conversation reads (read_config, read_config_entity, read_secrets: names and metadata,
+/// never values) and the configuration an approved proposal applies. It holds no secrets.write, access.write or
+/// admin.repair, so secret values, the role mapping, repairs, archives and deleting a secret value stay out of reach.
 /// </summary>
 internal static class PersonalTokenScopes
 {

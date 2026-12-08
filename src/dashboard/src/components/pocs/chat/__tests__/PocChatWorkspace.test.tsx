@@ -101,8 +101,8 @@ describe("PocChatWorkspace", () => {
     render(<PocChatWorkspace pocId={7} />);
 
     expect(await screen.findByTestId("poc-preview-waking")).toHaveTextContent("Waking the preview");
-    expect(api.wakePocPreview).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("poc-chat-sandbox")).toHaveTextContent("Sandbox waking");
+    await waitFor(() => expect(api.wakePocPreview).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByTestId("poc-chat-sandbox")).toHaveTextContent("Sandbox waking"));
     await act(async () => { await vi.advanceTimersByTimeAsync(WAKING_POLL_MS); });
     expect(await screen.findByTestId("poc-preview-frame")).toHaveAttribute("src", PREVIEW_URL);
   });

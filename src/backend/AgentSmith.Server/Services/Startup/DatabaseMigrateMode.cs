@@ -35,9 +35,10 @@ public sealed class DatabaseMigrateMode
     }
 
     /// <summary>The --config value (either form), else CONFIG_PATH, else /app/config/codeably.yml.</summary>
-    public string ConfigPath(string[] args) => Given(args) ?? ProductConfigFile.ForServer();
+    public string ConfigPath(string[] args) => GivenPath(args) ?? ProductConfigFile.ForServer();
 
-    private static string? Given(string[] args)
+    /// <summary>The --config value, either form, or null when none is given.</summary>
+    public static string? GivenPath(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
         for (var i = 0; i < args.Length; i++)

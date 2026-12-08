@@ -30,7 +30,7 @@ Nothing falls back to an old name and nothing warns about one: an old variable, 
 
 4. **Configuration file.** Rename `agentsmith.yml` to `codeably.yml`. In Kubernetes that is the key of the ConfigMap mounted at `/app/config`; in Docker Compose it is the file in the directory you mount there. A migrate command with `--config /app/config/agentsmith.yml` must name the new file or leave `--config` out. `CONFIG_PATH`, when set, is used as given.
 
-5. **Environment variables.** Rename every `AGENTSMITH_<NAME>` to `CODEABLY_<NAME>` in `.env`, compose files, Kubernetes manifests and secrets, and in `deploy/apply-k8s-secret.sh`'s input. An old name left behind is ignored. That matters most for these:
+5. **Environment variables.** Rename every `AGENTSMITH_<NAME>` to `CODEABLY_<NAME>` in `.env`, compose files, Kubernetes manifests and secrets, and in `deploy/apply-k8s-secret.sh`'s input. An old name left behind is ignored, and the server names it in a startup warning and an advisory finding. That matters most for these:
 
     | Old | New | If left behind |
     |---|---|---|

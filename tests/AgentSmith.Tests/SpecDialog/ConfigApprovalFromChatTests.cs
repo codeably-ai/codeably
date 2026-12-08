@@ -72,6 +72,18 @@ public sealed class ConfigApprovalFromChatTests : IDisposable
     }
 
     [Fact]
+    public async Task SpecDialogDecisionPath_RefusedFromChatThenApprovedOnTheDashboard_Applies()
+    {
+        var (state, id) = await ProposedAsync(InstallationScope.Name, Config);
+        await Harness().Decisions(Grants(byChatAct: true)).DecideAsync(state, SpecDialogDecision.Approved, id, false, default);
+
+        var decided = await Harness().Decisions(Grants(byChatAct: false)).DecideAsync(state, SpecDialogDecision.Approved, id, false, default);
+
+        decided.Should().Be(SpecDialogDecided.Decided, "the refused proposal kept waiting under the same id");
+        Filed().Should().Be(1);
+    }
+
+    [Fact]
     public async Task SpecDialogDecisionPath_TicketApprovalByChatAct_Applies()
     {
         var (state, id) = await ProposedAsync("sample", new SpecOutcome(new SpecDraft("p1", "goal", "spec: p1", [])));

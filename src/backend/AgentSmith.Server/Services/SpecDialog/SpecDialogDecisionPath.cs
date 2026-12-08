@@ -32,8 +32,8 @@ public sealed class SpecDialogDecisionPath(
     SpecDialogOutcomeComposer composer,
     SpecDialogNotices notices,
     SpecDialogChatCard chatCards,
-    Contracts.IChatThreadCards? threadCards = null, // 2026-12-06-d153b: a decided card loses its buttons in chat too
-    DialogDeciderGrants? decider = null) // 2026-12-08-8126a: whether the deciding message came from chat
+    DialogDeciderGrants decider, // 2026-12-08-8126a: whether the deciding message came from chat
+    Contracts.IChatThreadCards? threadCards = null) // 2026-12-06-d153b: a decided card loses its buttons in chat too
 {
     internal const string Approved = "Approved";
     internal const string Rejected = "Rejected";
@@ -62,7 +62,7 @@ public sealed class SpecDialogDecisionPath(
         }
         if (await proposals.AwaitingAsync(state, outcomes, ct) is { } awaiting && awaiting.Id == id
             && (SpecDialogApprovalRefusal.Of(state, awaiting.Proposal)
-                ?? SpecDialogApprovalRefusal.FromChat(awaiting.Proposal, decider?.ByChatAct == true)) is { } refusal)
+                ?? SpecDialogApprovalRefusal.FromChat(awaiting.Proposal, decider.ByChatAct)) is { } refusal)
         {
             await notices.SayAsync(state, refusal, ct);
             return SpecDialogDecided.Refused;

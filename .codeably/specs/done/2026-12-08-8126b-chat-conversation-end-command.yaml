@@ -29,9 +29,12 @@ scope:
   in: >
     WORDS ChatEndWords (chat only, not the shared parser): the trimmed message, case-insensitive, without trailing
     punctuation, is "end", "beenden" or "/spec end". WINDOW ChatThreadWindow checks it first: in a linked thread a new
-    ChatConversationEnding resolves the person, allows the link's opener or anyone MayWatchAsync admits on the
-    conversation's current dialog (a closed one: anyone resolved), clears a standing card ("Ended in chat"), removes the
-    link (ChatThreadLinks.RemoveAsync, bound or unbound) and answers ChatThreadReplies.Ended(project). "/spec end" in an
+    ChatConversationEnding resolves the person, allows the link's opener or a writer of the conversation's current
+    dialog — MayWatchAsync AND DialogMessageScope.MayEnterAsync (dialog.write in its project) — (a closed one: anyone
+    resolved), clears a standing card ("Ended in chat"), removes the
+    link (ChatThreadLinks.RemoveAsync, bound or unbound; a removal that misses re-reads the link once and retries,
+    else says what the thread shows now) and answers ChatThreadReplies.Ended(project). While the conversation waits on
+    an ask_human question this process holds, a bare word goes on as the answer; only "/spec end" ends it then. "/spec end" in an
     unlinked thread answers NothingToEnd; a bare word there is left to the caller (the front desk). REPLY the a771a DM
     line names "end". DOCS chat-gateway.md, upgrading.md.
   out: >
@@ -41,6 +44,7 @@ scope:
 decisions:
   - "End detaches the thread and keeps the conversation — alternatives: delete it through work_it_out delete (destroys the transcript from one chat word, with no undo), a new close route (a second way to close a conversation)."
   - "Recognised in the chat window, not in SpecCommandParser — alternative: a new SpecCommand case (the dashboard router would throw on it; '/spec end' there keeps its meaning)."
+  - "A waiting question takes a bare end word as its answer — alternative: end anyway (the person's answer would be lost and the turn left blocked)."
   - "A project named 'end' can no longer be opened by '/spec end' from chat — alternative: none worth the ambiguity; it is opened from the dashboard."
 
 steps:
@@ -60,6 +64,9 @@ tests:
   - "ChatThreadWindow_EndByAnotherPersonOnUnboundLink_Refused"
   - "ChatThreadWindow_SpecEndUnlinked_SaysNothingToEnd; bare end unlinked returns false"
   - "ChatThreadWindow_EndWithStandingCard_ClearsIt"
+  - "ChatConversationEnding_LinkBoundSinceItWasRead_RetriesAndEnds; ChatConversationEnding_LinkGoneMeanwhile_SaysNothingToEnd"
+  - "ChatThreadWindow_EndOnBoundTicketConversation: by a writer ends, by a reader refused; closed conversation frees"
+  - "ChatThreadWindow_EndWhileAQuestionWaits_IsTheAnswer; ChatThreadWindow_SpecEndWhileAQuestionWaits_Ends"
 
 done:
   - "'beenden' in a linked DM answers the ended line and a following /spec opens a new conversation"

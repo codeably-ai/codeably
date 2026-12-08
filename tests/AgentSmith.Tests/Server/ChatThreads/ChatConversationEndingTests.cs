@@ -3,6 +3,9 @@ using AgentSmith.Server.Models;
 using AgentSmith.Server.Services;
 using AgentSmith.Server.Services.ChatThreads;
 using AgentSmith.Server.Services.SpecDialog;
+using AgentSmith.Contracts.Models.Access;
+using AgentSmith.Server.Security;
+using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
 
 namespace AgentSmith.Tests.Server.ChatThreads;
@@ -101,6 +104,123 @@ public sealed class ChatConversationEndingTests : IDisposable
         _rig.Slack.Cleared.Should().ContainSingle().Which.Outcome.Should().Be(ChatConversationEnding.Ended);
         (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().BeNull();
     }
+
+    // Review fix 1: a link read unbound and bound since is removed as it now is.
+    [Fact]
+    public async Task ChatConversationEnding_LinkBoundSinceItWasRead_RetriesAndEnds()
+    {
+        var person = _rig.Link("U1", "ada");
+        var dialog = await _rig.LinkThreadAsync();
+        var stale = (await _rig.Links().ForThreadAsync("slack", "T1", default))!;
+        await _rig.OpenDashboardAsync(dialog);
+        (await _rig.Links().ForDialogAsync(dialog, default))!.Link.SessionId.Should().NotBeNull("bound after it was read");
+
+        (await _rig.Links().RemoveAsync(stale, default)).Should().BeFalse("the unbound removal misses a bound row");
+        await Ending().EndAsync(stale, Message("U1", "end"), default);
+
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().BeNull();
+        _rig.Slack.Posts[^1].Text.Should().Be(new ChatThreadReplies().Ended("shop"));
+    }
+
+    [Fact]
+    public async Task ChatConversationEnding_LinkGoneMeanwhile_SaysNothingToEnd()
+    {
+        _rig.Link("U1", "ada");
+        await _rig.LinkThreadAsync();
+        var stale = (await _rig.Links().ForThreadAsync("slack", "T1", default))!;
+        await _rig.Links().RemoveAsync(stale, default);
+
+        await Ending().EndAsync(stale, Message("U1", "end"), default);
+
+        _rig.Slack.Posts[^1].Text.Should().Be(new ChatThreadReplies().NothingToEnd());
+    }
+
+    // Review fix 2: ending takes what writing takes — reach the conversation and hold dialog.write in its project.
+    [Fact]
+    public async Task ChatThreadWindow_EndOnBoundTicketConversationByAWriter_Ends()
+    {
+        await BoundTicketConversationAsync();
+        _rig.LinkToken("U2", "bob", BuiltInRoles.Operator, PersonalTokenScopes.Act);
+        _rig.Enforcing = true;
+
+        await MessageAsync("U2", "end");
+
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ChatThreadWindow_EndOnBoundTicketConversationByAReader_Refused()
+    {
+        await BoundTicketConversationAsync();
+        _rig.Enforcing = true;
+        _rig.LinkReader("U2", "bob");
+
+        await MessageAsync("U2", "end");
+
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().NotBeNull("reaching a ticket's conversation is not writing in it");
+        _rig.Slack.Posts[^1].Text.Should().Be(new ChatThreadReplies().NotYoursToEnd());
+    }
+
+    [Fact]
+    public async Task ChatThreadWindow_EndOnClosedConversationByAnyone_Frees()
+    {
+        var dialog = await BoundTicketConversationAsync();
+        await _rig.Harness().Sessions.CloseAsync(DispatcherDefaults.PlatformDashboard, dialog, default);
+        _rig.Enforcing = true;
+        _rig.LinkReader("U2", "bob");
+
+        await MessageAsync("U2", "end");
+
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().BeNull("a closed conversation keeps nobody's thread");
+    }
+
+    // Review fix 3: a waiting question takes the bare word as its answer; "/spec end" still ends.
+    [Fact]
+    public async Task ChatThreadWindow_EndWhileAQuestionWaits_IsTheAnswer()
+    {
+        var session = await BoundSessionAsync();
+        _rig.Questions.Set(session, "q-1", "Which export format?");
+
+        await MessageAsync("U1", "end");
+
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().NotBeNull();
+        _rig.Tools.Calls.Should().ContainSingle().Which.Arguments.Should().Contain(new KeyValuePair<string, string?>("text", "end"));
+    }
+
+    [Fact]
+    public async Task ChatThreadWindow_SpecEndWhileAQuestionWaits_Ends()
+    {
+        var session = await BoundSessionAsync();
+        _rig.Questions.Set(session, "q-1", "Which export format?");
+
+        await MessageAsync("U1", "/spec end");
+
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().BeNull();
+        _rig.Tools.Calls.Should().BeEmpty();
+    }
+
+    private async Task<string> BoundSessionAsync()
+    {
+        _rig.Link("U1", "ada");
+        var dialog = await _rig.LinkThreadAsync();
+        var state = await _rig.OpenDashboardAsync(dialog);
+        await _rig.Links().ForDialogAsync(dialog, default);
+        return state.JobId;
+    }
+
+    // ada links T1 to a conversation on ticket #12 in shop, open on the dashboard and bound to the thread.
+    private async Task<string> BoundTicketConversationAsync()
+    {
+        _rig.Link("U1", "ada");
+        var dialog = await _rig.LinkThreadAsync();
+        await ProjectScopeRows.SessionAsync(_rig.Context, "s-ticket", dialog, "shop", ticketKey: "#12", owner: "ada");
+        (await _rig.Links().ForDialogAsync(dialog, default))!.Link.SessionId.Should().Be("s-ticket");
+        return dialog;
+    }
+
+    private ChatConversationEnding Ending() => _rig.Ending();
+
+    private static ChatThreadMessage Message(string user, string text) => new("slack", "C1", "T1", user, text);
 
     private Task<bool> MessageAsync(string user, string text) =>
         _rig.Window().TryMessageAsync(new ChatThreadMessage("slack", "C1", "T1", user, text), default);

@@ -33,7 +33,11 @@ internal sealed class ChatThreadWindow(
     private async Task<bool> EndAsync(ChatThreadMessage message, ChatEndWord end, CancellationToken ct)
     {
         if (await links.ForThreadAsync(message.Platform, message.ThreadId!, ct) is { } link)
-            await ending.EndAsync(link, message, ct);
+        {
+            // A question waiting in the conversation takes a bare word as its answer; "/spec end" still ends.
+            if (end == ChatEndWord.Word && ending.WaitsOnAnswer(link)) await inbound.MessageAsync(link, message, ct);
+            else await ending.EndAsync(link, message, ct);
+        }
         else if (end == ChatEndWord.Command)
             await ending.NothingToEndAsync(message, ct);
         else

@@ -203,7 +203,8 @@ internal sealed class ContinuationHarness : IDisposable
         var cards = new SpecDialogChatCard(messenger, composer);
         var path = new SpecDialogDecisionPath(proposals, sp.GetRequiredService<SpecDialogLatestOutcomeStore>(),
             sp.GetRequiredService<TicketFilingOutcomeSink>(), RatifiedMockStamps.Over(sessions), composer,
-            new SpecDialogNotices(messenger, sp.GetRequiredService<SpecDialogSessionManager>()), cards);
+            new SpecDialogNotices(messenger, sp.GetRequiredService<SpecDialogSessionManager>()), cards,
+            new DialogDeciderGrants());
         return await path.DecideAsync(State(), decision, id, mayStartRuns, default);
     });
 

@@ -76,11 +76,15 @@ describe("the divider", () => {
   it("SeriesDivider_ABlockedStorage_KeepsTheDefault_AndStillMoves", async () => {
     storage({}, true);
     render(<SeriesRunPage id="sr-1" />);
-    const divider = await screen.findByTestId("series-graph-divider");
+    expect(await screen.findByTestId("series-graph-divider")).toHaveAttribute("aria-valuenow", "40");
 
-    expect(divider).toHaveAttribute("aria-valuenow", "40");
-    fireEvent.keyDown(divider, { key: "End" });
-    expect(divider).toHaveAttribute("aria-valuenow", "90");
+    // With storage blocked the share lives only in the page's state, so a remount while the series loads would drop a
+    // key pressed before it; End is idempotent, so pressing it on the divider as it now stands until it holds is exact.
+    await waitFor(() => {
+      const divider = screen.getByTestId("series-graph-divider");
+      fireEvent.keyDown(divider, { key: "End" });
+      expect(divider).toHaveAttribute("aria-valuenow", "90");
+    });
   });
 
   it("SeriesDivider_AFoldedGraph_HasNoDivider", async () => {

@@ -71,6 +71,7 @@ The chat commands are `/spec` and `/end`, which closes the conversation a thread
 | `TEAMS_APP_ID` | Azure AD App Registration client ID | Teams |
 | `TEAMS_APP_PASSWORD` | Azure AD App Registration client secret | Teams |
 | `TEAMS_TENANT_ID` | Azure AD tenant ID | Teams |
+| `TEAMS_APP_TYPE` | `SingleTenant` (a bot created since 31 July 2025) or `MultiTenant` (default) | Teams |
 | `REDIS_URL` | Redis connection, `host:port` | Yes |
 
 The front desk's history and claims are rows in the server's database (`FrontDeskThreads`). The daily retention pass deletes a thread's row once it has seen no message for `dialogue.front_desk_retention_days` (30), so the next message there starts fresh; a thread a turn holds is never deleted. The only chat data in Redis is the id of each Slack event, kept for an hour.

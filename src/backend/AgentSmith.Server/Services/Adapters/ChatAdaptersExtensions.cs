@@ -33,7 +33,8 @@ internal static class ChatAdaptersExtensions
         services.AddSingleton(sp => new TeamsAdapterOptions(sp.GetRequiredService<ICredentialResolver>().Named)
         {
             AppId = appId,
-            TenantId = Environment.GetEnvironmentVariable("TEAMS_TENANT_ID") ?? string.Empty,
+            TenantId = Environment.GetEnvironmentVariable(TeamsAdapterOptions.TenantIdVariable) ?? string.Empty,
+            AppTypeSetting = Environment.GetEnvironmentVariable(TeamsAdapterOptions.AppTypeVariable) ?? string.Empty,
         });
         services.AddSingleton(new TeamsJwtValidator(appId));
         services.AddTransient<TeamsQuestionCardBuilder>();

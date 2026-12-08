@@ -44,8 +44,8 @@ create app registrations and an Azure Bot.
 
 1. In the [Azure Portal](https://portal.azure.com), open **Microsoft Entra ID** > **App registrations** > **New
    registration**
-2. Enter **Name** `codeably Bot`; **Supported account types**: *Accounts in any organizational directory
-   (Multitenant)*; leave the redirect URI empty
+2. Enter **Name** `codeably Bot`; **Supported account types**: *Accounts in this organizational directory only
+   (Single tenant)*; leave the redirect URI empty
 3. Click **Register**
 4. Copy the **Application (client) ID**: this is `TEAMS_APP_ID`
 5. Copy the **Directory (tenant) ID**: this is `TEAMS_TENANT_ID`
@@ -58,11 +58,12 @@ Then create a secret:
 
 <!-- screenshot: azure-app-registration.png — Azure Portal: the app registration's Overview with client and tenant id (manual capture) -->
 
-<!-- TODO(teams-single-tenant): verify whether Azure still lets a new Azure Bot use a multi-tenant app id. codeably requests its Bot Framework token from the botframework.com authority (BotFrameworkTokenProvider), i.e. as a multi-tenant app. -->
-!!! warning "Multi-tenant app id"
-    codeably requests its Bot Framework token as a multi-tenant app. Azure has been retiring multi-tenant for new Azure
-    Bot resources. If the portal only offers *Single Tenant* or *User-Assigned Managed Identity* when you create the bot
-    in Step 2, this version of codeably can't authenticate as that bot yet.
+!!! note "Single tenant or multi-tenant"
+    Azure has created no new multi-tenant bots since 31 July 2025, so a new bot is *Single Tenant* and codeably takes
+    its Bot Framework token from your own directory (`TEAMS_APP_TYPE=SingleTenant`, Step 3). A bot created as
+    multi-tenant before that date keeps working: leave `TEAMS_APP_TYPE` unset. A *User-Assigned Managed Identity* bot
+    isn't supported: its token comes from Azure App Service's identity endpoint, which a Docker or Kubernetes host
+    doesn't have.
 
 ---
 
@@ -70,7 +71,8 @@ Then create a secret:
 
 1. In the Azure Portal, search for **Azure Bot** and click **Create**
 2. Enter a **Bot handle** (`codeably`) and choose a pricing tier (F0, free, is enough to try it)
-3. Under **Microsoft App ID**, choose **Use existing app registration** and paste `TEAMS_APP_ID`
+3. Under **Microsoft App ID**, set **Type of App** to **Single Tenant**, choose **Use existing app registration**, and
+   paste `TEAMS_APP_ID` as the App ID and `TEAMS_TENANT_ID` as the App tenant ID
 4. Click **Create**
 
 Then, on the bot resource:
@@ -85,16 +87,21 @@ Then, on the bot resource:
 
 ## Step 3: Give codeably the credentials
 
-Set three variables on the server, in `.env` next to the compose file or in the server's Kubernetes Secret:
+Set four variables on the server, in `.env` next to the compose file or in the server's Kubernetes Secret:
 
 ```bash
 TEAMS_APP_ID=<Application (client) ID>
 TEAMS_APP_PASSWORD=<client secret value>
 TEAMS_TENANT_ID=<Directory (tenant) ID>
+TEAMS_APP_TYPE=SingleTenant
 ```
 
-Restart the server so it reads them. `TEAMS_TENANT_ID` is the tenant the bot opens one-to-one chats in when a message
-doesn't say its own.
+Restart the server so it reads them. `TEAMS_APP_TYPE` matches the **Type of App** on the Azure Bot's Configuration page:
+`SingleTenant` makes codeably ask your directory (`TEAMS_TENANT_ID`) for its Bot Framework token; unset or
+`MultiTenant` keeps the multi-tenant authority for a bot created before 31 July 2025. `TEAMS_TENANT_ID` is also the
+tenant the bot opens one-to-one chats in when a message doesn't say its own. A wrong `TEAMS_APP_TYPE`, or `SingleTenant`
+without `TEAMS_TENANT_ID`, leaves the server running; the connection check (`/config/connection-check`) shows Teams as unreachable with a
+line naming the variable to fix.
 
 ---
 
@@ -178,6 +185,7 @@ Where the app is installed only in a group chat, the thread asks you to write to
 | `TEAMS_APP_ID` | App registration's Application (client) ID | Yes |
 | `TEAMS_APP_PASSWORD` | App registration's client secret | Yes |
 | `TEAMS_TENANT_ID` | Directory (tenant) ID | Yes |
+| `TEAMS_APP_TYPE` | `SingleTenant` for a bot created since 31 July 2025; unset or `MultiTenant` for an older multi-tenant bot | For a single-tenant bot |
 
 ---
 
@@ -192,7 +200,9 @@ Where the app is installed only in a group chat, the thread asks you to write to
 ### "Teams JWT validation failed" in the log
 
 `TEAMS_APP_ID` must match the app registration's Application ID exactly. The client secret may have expired: create a
-new one and update `TEAMS_APP_PASSWORD`.
+new one and update `TEAMS_APP_PASSWORD`. A single-tenant bot without `TEAMS_APP_TYPE=SingleTenant` asks the
+multi-tenant authority, which refuses an app registered in one directory (`AADSTS700016`, application not found in the
+directory 'Bot Framework'): set the variable and restart.
 
 ### The upload fails, or "Upload a custom app" is missing
 
@@ -213,6 +223,7 @@ The bot names what's missing: sign-in, the master key, the database, or the dash
 - [ ] Sign-in, a master key, a database, `dialogue.dashboard_url` and `dialogue.admin_agent` set
 - [ ] App registration with a client secret
 - [ ] Azure Bot with the Teams channel and the messaging endpoint
-- [ ] `TEAMS_APP_ID`, `TEAMS_APP_PASSWORD`, `TEAMS_TENANT_ID` set on the server, server restarted
+- [ ] `TEAMS_APP_ID`, `TEAMS_APP_PASSWORD`, `TEAMS_TENANT_ID` and, for a single-tenant bot, `TEAMS_APP_TYPE=SingleTenant`
+  set on the server, server restarted
 - [ ] App package uploaded; app added to the teams it should serve
 - [ ] A one-to-one chat offers the link; after linking, a mention gets an answer

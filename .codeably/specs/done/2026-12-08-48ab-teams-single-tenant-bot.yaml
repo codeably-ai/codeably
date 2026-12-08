@@ -66,19 +66,12 @@ steps:
     action: "teams.md (Single Tenant steps, env block, table, checklist, TODO and warning resolved), chat-gateway.md table, upgrading.md."
 
 tests:
-  - given: "options with no app type"
-    then: "the token request goes to login.microsoftonline.com/botframework.com"
-  - given: "TEAMS_APP_TYPE=SingleTenant and TEAMS_TENANT_ID=t-1"
-    then: "the token request goes to login.microsoftonline.com/t-1 with scope https://api.botframework.com/.default"
-  - given: "TEAMS_APP_TYPE=SingleTenant and no tenant id, or TEAMS_APP_TYPE=Bogus"
-    then: "GetTokenAsync throws one line naming the variable and the accepted values; no request is sent"
-  - given: "a token signed by a Connector key with issuer https://api.botframework.com and audience the app id"
-    then: "the validator accepts it"
-  - given: "the same token with issuer https://sts.windows.net/{tenant}/ or another audience"
-    then: "the validator refuses it, whatever the app type"
-  - given: "TEAMS_APP_TYPE read at composition"
-    then: "singletenant, SINGLETENANT and SingleTenant parse alike; empty is MultiTenant"
-
+  - "Given options with no app type: the token request goes to login.microsoftonline.com/botframework.com."
+  - "Given TEAMS_APP_TYPE=SingleTenant and TEAMS_TENANT_ID=t-1: the token request goes to login.microsoftonline.com/t-1 with scope https://api.botframework.com/.default."
+  - "Given TEAMS_APP_TYPE=SingleTenant and no tenant id, or TEAMS_APP_TYPE=Bogus: GetTokenAsync throws one line naming the variable and the accepted values; no request is sent."
+  - "Given a token signed by a Connector key with issuer https://api.botframework.com and audience the app id: the validator accepts it."
+  - "Given the same token with issuer https://sts.windows.net/{tenant}/ or another audience: the validator refuses it, whatever the app type."
+  - "Given TEAMS_APP_TYPE read at composition: singletenant, SINGLETENANT and SingleTenant parse alike; empty is MultiTenant."
 done:
   - "A Single Tenant bot gets its token from its own tenant; a multi-tenant bot's request is byte-for-byte unchanged."
   - "teams.md walks through a Single Tenant setup and carries no TODO(teams-single-tenant)."

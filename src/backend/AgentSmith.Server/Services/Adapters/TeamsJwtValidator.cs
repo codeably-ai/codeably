@@ -8,6 +8,8 @@ namespace AgentSmith.Server.Services.Adapters;
 /// <summary>
 /// Validates JWT tokens from the Microsoft Bot Framework.
 /// Uses Microsoft's OpenID Connect metadata endpoint for signing key discovery.
+/// 2026-12-08-48ab: the same for every app type: the Bot Connector signs what it sends a single-tenant bot exactly as
+/// what it sends a multi-tenant one (issuer https://api.botframework.com, audience the app id).
 /// </summary>
 public sealed class TeamsJwtValidator
 {
@@ -17,15 +19,21 @@ public sealed class TeamsJwtValidator
     private const string BotFrameworkIssuer = "https://api.botframework.com";
 
     private readonly string _appId;
-    private readonly ConfigurationManager<OpenIdConnectConfiguration> _configManager;
+    private readonly IConfigurationManager<OpenIdConnectConfiguration> _configManager;
 
     public TeamsJwtValidator(string appId)
-    {
-        _appId = appId;
-        _configManager = new ConfigurationManager<OpenIdConnectConfiguration>(
+        : this(appId, new ConfigurationManager<OpenIdConnectConfiguration>(
             OpenIdMetadataUrl,
             new OpenIdConnectConfigurationRetriever(),
-            new HttpDocumentRetriever());
+            new HttpDocumentRetriever()))
+    {
+    }
+
+    /// <summary>2026-12-08-48ab: with the signing keys given, so a test pins what is accepted.</summary>
+    internal TeamsJwtValidator(string appId, IConfigurationManager<OpenIdConnectConfiguration> configManager)
+    {
+        _appId = appId;
+        _configManager = configManager;
     }
 
     public async Task<bool> ValidateAsync(string authorizationHeader, CancellationToken cancellationToken)

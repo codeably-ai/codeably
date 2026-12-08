@@ -19,7 +19,7 @@ internal static class PreviewRig
         new(7, name, address, "main", $"poc/main/{name}", $"pocs/{name}", null, state, null, null);
 
     public static PocTemplateDevImages DevImages() =>
-        new("ghcr.io/codeably-ai/poc-template-dev", new Dictionary<string, string> { [Version] = DevDigest });
+        PocTemplateDevImages.Given("ghcr.io/codeably-ai/poc-template-dev", new Dictionary<string, string> { [Version] = DevDigest });
 
     public static PocPreviewPlan Plan(int replicas = 1, string? head = "abc123") =>
         new("poc-shop-preview", "shop-preview.poc.example.internal", "ghcr.io", "codeably-ai/poc-template-dev", DevDigest, replicas,

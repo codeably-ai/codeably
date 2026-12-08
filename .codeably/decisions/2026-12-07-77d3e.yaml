@@ -87,9 +87,9 @@ decisions:
     over: "HasData seeding row 1"
     reason: "decider: claude. A data archive is imported into an empty database only, and a seeded row makes every database non-empty."
   - category: Architecture
-    chose: "PocTemplateDevImages takes a given record (repository and digests) beside the embedded dev-images.json"
-    over: "An interface over the embedded record"
-    reason: "decider: claude. The release has recorded no digest yet, so a plan could not be tested; the second constructor is the smallest seam and DI keeps the embedded one."
+    chose: "PocTemplateDevImages.Given(repository, digests) builds one over a given record beside the embedded dev-images.json"
+    over: "An interface over the embedded record; a second public constructor"
+    reason: "decider: claude. The release has recorded no digest yet, so a plan could not be tested; a factory is the smallest seam, and DI sees only the parameterless constructor."
   - category: Architecture
     chose: "PocPreviewSecrets and the seal step are registered with the other SecretWrite users in AdminPipelineExtensions"
     over: "Registering SecretWrite in the preview's own extension"

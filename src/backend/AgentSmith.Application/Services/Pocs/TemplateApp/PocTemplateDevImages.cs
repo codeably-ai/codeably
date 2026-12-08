@@ -20,13 +20,15 @@ public sealed class PocTemplateDevImages
     {
     }
 
+    private PocTemplateDevImages(Recorded given) => _given = given;
+
     /// <summary>2026-12-07-77d3e: a given record in place of the embedded one, so a preview can be planned against a digest
     /// before the release has recorded any.</summary>
-    public PocTemplateDevImages(string repository, IReadOnlyDictionary<string, string> digests)
+    public static PocTemplateDevImages Given(string repository, IReadOnlyDictionary<string, string> digests)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(repository);
         ArgumentNullException.ThrowIfNull(digests);
-        _given = new Recorded(repository, new Dictionary<string, string>(digests));
+        return new PocTemplateDevImages(new Recorded(repository, new Dictionary<string, string>(digests)));
     }
 
     /// <summary>The dev image of template <paramref name="version"/>, or null when none was recorded for it.</summary>

@@ -8,7 +8,7 @@ namespace AgentSmith.Infrastructure.Persistence.Entities;
 /// </summary>
 public sealed class PocPreviewSlot
 {
-    public const int TheRow = 1;
+    public const int TheRow = 1; // not a limit: the key of the table's one row
 
     public int Id { get; set; }
 

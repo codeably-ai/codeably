@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-08-9ac8
+
+decisions:
+  - category: Architecture
+    chose: "Read the card's data from a Teams message activity and hand it to the handler the invoke already reaches (TeamsInteractionHandler.HandleAsync), through one DispatchSubmit both cases call"
+    over: "A second handler for message submits, or turning the submit into text for SlackMessageDispatcher"
+    reason: "Microsoft's 'Universal Actions / executing actions' page for Teams (learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/executing-actions, read 2026-12-08) says an Action.Submit click in a conversation reaches the bot as a message activity with the data in value. That value is the same {questionId, answer, comment} object the invoke carries, so one path serves both, and the handler already shares ChatThreadClick with Slack (thread window, run-question clicks). No second path."
+  - category: TradeOff
+    chose: "Keep Action.Submit on every card"
+    over: "Switching the cards to Action.Execute (Universal Actions, an invoke named adaptiveCard/action)"
+    reason: "Action.Execute would make every click an invoke, but the bot must then answer each one with an invoke response carrying a message or a replacement card, and the card builders, the thread cards and the chat card updates would all change. The bug is only that a message's value went unread; Action.Submit's message form is documented and is what every card sends. Microsoft Q&A threads report messageBack actions arriving with an empty value, which is why some bots move to Action.Execute; codeably's buttons are plain Action.Submit, not messageBack. A move to Action.Execute, named in prose as Teams cards on Universal Actions, is worth its own spec once a card should refresh in place."
+  - category: Implementation
+    chose: "A message counts as a card submit only when its value is an object carrying questionId; it is routed before the empty-text check, and answers 200 like a message while the invoke keeps its invoke response"
+    over: "Any message with a value, or routing only messages without text"
+    reason: "Every codeably card's data names a questionId (TeamsQuestionCardBuilder.QuestionData), so the check matches exactly our cards; another app's card data or a messageBack without our data keeps its old handling. Teams may set text on some clients, so the text is not what decides."
+  - category: Scope
+    chose: "Correct the docs to say a typed approve or reject decides nothing in chat, rather than make a typed word decide the awaiting card"
+    over: "Making the chat path pass the awaiting proposal so a typed approve decides it"
+    reason: "Chat's send_message carries no proposal id and SpecDialogRouter decides only with one, then undoes the decision word; the docs claimed otherwise. With the buttons working the typed workaround is not needed; changing what a typed word does is a behaviour change of its own, not this bug."

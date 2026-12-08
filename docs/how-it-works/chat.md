@@ -92,7 +92,7 @@ Once a thread shows a conversation, every message you write there goes to it, an
 
 ## Proposals and approving
 
-When the conversation has a draft, it arrives as a card: **Approve**, **Reject**, and the other shapes the draft could take (make a bug into a spec, cut a spec into several, and so on). Picking a shape files nothing: it starts another turn in that shape. Writing anything else in the thread is taken as a note, and the draft is revised. Typing "approve" or "reject" works like the buttons.
+When the conversation has a draft, it arrives as a card: **Approve**, **Reject**, and the other shapes the draft could take (make a bug into a spec, cut a spec into several, and so on). Picking a shape files nothing: it starts another turn in that shape. Writing anything else in the thread is taken as a note, and the draft is revised. The buttons decide the proposal; a typed "approve" or "reject" is a message like any other and decides nothing.
 
 <!-- screenshot: chat-proposal-card.png — Slack thread: a spec proposal card with Approve, Reject and the shapes (manual capture) -->
 <!-- screenshot: teams-proposal-card.png — Teams: the same proposal as an Adaptive Card (manual capture) -->
@@ -118,7 +118,7 @@ which agents are configured?
 
 This opens the codeably admin conversation, the same [admin assistant](admin-assistant.md) as on the dashboard. It reads the installation's configuration and the names of stored secrets (never their values) and drafts the change as a proposal. Nothing changes until the proposal is approved.
 
-**Configuration changes are approved on the dashboard.** In chat, the proposal arrives as a message without buttons: it lists the changes and links to the conversation in codeably ("Open it in codeably"). There you see each changed setting as before and after, and you approve it. Typing "approve" in the thread gets the same pointer back. This is on purpose: the assistant reads text other people wrote (tickets, run output), and a change to a connection's address or a server command should be checked where the whole change is visible, not approved from a one-line summary.
+**Configuration changes are approved on the dashboard.** In chat, the proposal arrives as a message without buttons: it lists the changes and links to the conversation in codeably ("Open it in codeably"). There you see each changed setting as before and after, and you approve it. Typing "approve" in the thread approves nothing: it is a message to the conversation. This is on purpose: the assistant reads text other people wrote (tickets, run output), and a change to a connection's address or a server command should be checked where the whole change is visible, not approved from a one-line summary.
 
 <!-- screenshot: chat-admin-dm.png — Slack DM: a configuration request, the admin conversation's reply and the proposal card with its dashboard link (manual capture) -->
 <!-- screenshot: admin-assistant.png — existing dashboard screenshot of the drafted change as Now and After -->

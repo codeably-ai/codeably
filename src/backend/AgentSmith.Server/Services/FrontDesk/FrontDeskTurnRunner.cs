@@ -55,7 +55,8 @@ internal sealed class FrontDeskTurnRunner(
     // What the desk said to the person: the reply, or the line saying it could not be delivered privately.
     private async Task<string> AnswerAsync(ChatThread thread, ChatThreadMessage message, string reply, CancellationToken ct)
     {
-        var defused = reply.Defused(thread.Platform); // 2026-12-07-8c7f: no broadcast or mention
+        // 2026-12-07-8c7f: no broadcast or mention; 2026-12-08-c513b: converted for Slack first, so that holds for the result
+        var defused = reply.Rendered(thread.Platform).Defused(thread.Platform);
         if (message.IsDirectMessage) await threads.PostAsync(thread, defused, ct);
         else if (!await threads.PostPrivatelyAsync(thread, message.Writer, defused,
                      message.Writer.Pointer("I replied to you in our direct chat."), ct))

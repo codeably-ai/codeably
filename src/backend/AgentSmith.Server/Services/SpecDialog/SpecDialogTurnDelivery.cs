@@ -21,7 +21,7 @@ public sealed class SpecDialogTurnDelivery(
         // 2026-11-19-7c42a: a discard is withdrawn BEFORE the reply goes out, because the reply makes the page re-read
         // the conversation; read first, it would still find the proposal awaiting.
         await outcomeFlow.WithdrawIfDiscardedAsync(state, result.Outcome, ct);
-        await messenger.SendAsync(platform, channelId, threadId, result.Shown, ct);
+        await messenger.SendReplyAsync(platform, channelId, threadId, result.Shown, ct); // 2026-12-08-c513b
         // p0315e: a non-answer outcome is stored as the proposal awaiting a decision and shown; nothing waits.
         await outcomeFlow.HandleAsync(state, result.Outcome, ct, result.Stewarded, result.RunId);
     }

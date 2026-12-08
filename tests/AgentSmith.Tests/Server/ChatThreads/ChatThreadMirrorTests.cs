@@ -83,6 +83,34 @@ public sealed class ChatThreadMirrorTests : IDisposable
         _rig.Slack.Busy.Should().Equal(("show", "1700.07"), ("clear", "1700.07"));
     }
 
+    // 2026-12-08-c513b: the model's reply in the shapes the thread's platform renders.
+    [Fact]
+    public async Task ChatThreadMirror_Reply_SlackConvertedTeamsAsWritten()
+    {
+        var dialog = await OpenAsync();
+        var teams = await _rig.LinkThreadAsync(thread: "T2", platform: "teams");
+        await _rig.OpenDashboardAsync(teams);
+        _rig.Teams.Posts.Clear();
+
+        await _rig.Mirror().ReplyAsync(dialog, "**Plan:** see [the PR](https://example.com/1)", default);
+        await _rig.Mirror().ReplyAsync(teams, "**Plan:** see [the PR](https://example.com/1)", default);
+
+        _rig.Slack.Posts[^1].Text.Should().Be("*Plan:* see <https://example.com/1|the PR>");
+        _rig.Teams.Posts.Should().Contain(p => p.Text == "**Plan:** see [the PR](https://example.com/1)");
+    }
+
+    [Fact]
+    public async Task ChatThreadMirror_Reply_MentionInsideBoldStaysDefused()
+    {
+        var dialog = await OpenAsync();
+
+        await _rig.Mirror().ReplyAsync(dialog, "**<!channel> look** and [<@U9>](https://example.com)", default);
+
+        var text = _rig.Slack.Posts[^1].Text;
+        text.Should().Be("*&lt;!channel> look* and [&lt;@U9>](https://example.com)");
+        text.Should().NotContain("<!").And.NotContain("<@");
+    }
+
     [Fact]
     public async Task ChatThreadMirror_TeamsText_IsPostedAsWritten()
     {

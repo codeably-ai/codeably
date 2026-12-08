@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-08-c513b: CHAT SLACK MARKDOWN (front desk, conversation mirror, spec-dialog messenger). The model's replies reach Slack as mrkdwn: bold, italics, strike, safe links, headings and bullets converted, code untouched, defused after; framework lines and Teams as written. -> .codeably/specs/done/2026-12-08-c513b-chat-slack-markdown.yaml
 - 2026-12-08-c513a: CHAT PROGRESS INDICATOR (front desk, conversation mirror, Slack and Teams adapters). A message being answered shows a Slack hourglass reaction or Teams typing until its answer is posted on any replica, or it is refused or fails; marks in Redis; new Slack scope reactions:write. -> .codeably/specs/done/2026-12-08-c513a-chat-progress-indicator.yaml
 - 2026-12-07-a771a: CHAT ADMIN CONVERSATION (token scope, opener, front desk). Chat links get the new scope assist (operator bundle + admin.assistant); open_conversation with @agent-smith opens the codeably admin conversation in a direct message for an admin, a channel gets a pointer; proposals apply on their card. -> .codeably/specs/done/2026-12-07-a771a-chat-admin-conversation.yaml
 - 2026-12-08-db59: CHAT UNKNOWN TICKET REFUSAL (chat opener, dashboard dialog opening). A ticket the tracker does not return opens nothing: ChatTicketCheck refuses /spec and the front desk before linking, with a plain line; DashboardDialogOpening refuses when nothing is open on the dialog -> .codeably/specs/done/2026-12-08-db59-chat-unknown-ticket-refusal.yaml

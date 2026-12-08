@@ -104,6 +104,18 @@ public sealed class FrontDeskTurnTests : IDisposable
             p => p.Thread.ThreadId == "D1" && p.Text == "Two tickets are open in shop.");
     }
 
+    // 2026-12-08-c513b: the desk's reply is the model's CommonMark; Slack is given mrkdwn, defused after.
+    [Fact]
+    public async Task FrontDesk_Reply_SlackConverted()
+    {
+        _turns.Replies.Enqueue("**Two tickets** are open, <!here>.");
+
+        await _rig.FrontDesk(_turns).TakeAsync(
+            new ChatThreadMessage("slack", "D1", null, "U1", "what's open?", IsDirectMessage: true), CancellationToken.None);
+
+        _rig.Slack.Posts.Should().Contain(p => p.Text == "*Two tickets* are open, &lt;!here>.");
+    }
+
     // 2026-12-08-c513a: the message waits under a busy sign while the turn runs, and the answer takes it off.
     [Fact]
     public async Task FrontDesk_Turn_ShowsTheBusySignUntilItAnswers()

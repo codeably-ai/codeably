@@ -23,7 +23,7 @@ public static partial class PipelinePresets
         ["security-scan"] = PipelineOrigin.Work, ["api-security-scan"] = PipelineOrigin.Work, ["pr-review"] = PipelineOrigin.Work,
         [SpecDialogName] = PipelineOrigin.Work, [SpecDeriveName] = PipelineOrigin.Work, [FileName] = PipelineOrigin.Work,
         [DeployName] = PipelineOrigin.Work,
-        [PocDeployName] = PipelineOrigin.Work, [PocVariablesName] = PipelineOrigin.Work, [PocStopName] = PipelineOrigin.Work,
+        [PocDeployName] = PipelineOrigin.Work, [PocPublishName] = PipelineOrigin.Work, [PocVariablesName] = PipelineOrigin.Work, [PocStopName] = PipelineOrigin.Work,
         [PocStartName] = PipelineOrigin.Work, [PocRollbackName] = PipelineOrigin.Work, [PocApplyName] = PipelineOrigin.Work,
         [PocDeleteName] = PipelineOrigin.Work, [PocRemoveName] = PipelineOrigin.Work, [PocExtendName] = PipelineOrigin.Work, [PocTransferName] = PipelineOrigin.Work, // 2026-12-01-bfd2a
         [CloseName] = PipelineOrigin.Work, [ReopenName] = PipelineOrigin.Work, [AmendName] = PipelineOrigin.Work,

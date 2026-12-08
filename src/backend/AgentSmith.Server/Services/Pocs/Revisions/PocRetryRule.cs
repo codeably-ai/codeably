@@ -20,7 +20,7 @@ internal sealed class PocRetryRule(PocUploadStore uploads)
         ArgumentNullException.ThrowIfNull(row);
         if (poc.LiveName is null) return PocImportChoice.NoAddress(poc); // 2026-12-02-765fb
         if (WhyNot(row, latest, poc.LastRunId, last, uploadKept: true) is { } why) return why;
-        if (row.CommitSha is not null) return null;
+        if (row.CommitSha is not null || PocRevisionSources.IsBranch(row.Source)) return null; // 77d3c: git holds a branch revision's files
         return WhyNot(row, latest, poc.LastRunId, last, await uploads.ReadAsync(row.UploadSession, row.UploadId, ct) is not null);
     }
 
@@ -32,7 +32,7 @@ internal sealed class PocRetryRule(PocUploadStore uploads)
         if (row.State == PocRevisionStates.Refused) return $"revision {row.Number} was refused: upload a fixed ZIP";
         if (row.State == PocRevisionStates.Blocked) return $"revision {row.Number} is blocked by the scan: overrule it or upload a fixed ZIP";
         if (row.RunId is null || row.RunId != pocLastRunId || last is null || last.Id != row.RunId
-            || last.Pipeline != PipelinePresets.PocDeployName)
+            || last.Pipeline is not (PipelinePresets.PocDeployName or PipelinePresets.PocPublishName)) // 2026-12-07-77d3c
             return $"the PoC's last run is not the poc-deploy run of revision {row.Number}";
         if (!last.HasFailed) return $"the run {last.Id} of revision {row.Number} did not fail";
         return row.CommitSha is null && !uploadKept

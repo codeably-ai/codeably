@@ -32,4 +32,9 @@ public sealed record PocScanSubject(
     public string? PipelineRunId { get; init; }
 
     public string? PipelineUrl { get; init; }
+
+    /// <summary>2026-12-07-77d3c: PocRevisionSources — branch: the files are the PoC's folder at <see cref="CommitSha"/>.</summary>
+    public string? Source { get; init; }
+
+    public bool IsBranch => PocRevisionSources.IsBranch(Source);
 }

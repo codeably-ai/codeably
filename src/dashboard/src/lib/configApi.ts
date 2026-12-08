@@ -1238,12 +1238,17 @@ export interface PocDatabaseSetting {
 }
 
 /** 2026-11-23-c81ec: codeably.yml pocs.targets[].argo — the Argo CD, its AppProject and the role token's secret id.
- *  2026-12-01-f674: read-only status; the ApplicationSet keys are retired. */
+ *  2026-12-01-f674: read-only status; the ApplicationSet keys are retired. 2026-12-07-77d3c: namespace and repoUrl return
+ *  as the starter Application's place and source. */
 export interface PocArgoSetting {
   url: string;
   tokenSecret: string;
   project: string;
   tokenWarnDays: number;
+  /** 2026-12-07-77d3c: where the starter template's Application poc-<key> lives (default argocd). */
+  namespace: string;
+  /** 2026-12-07-77d3c: the GitOps repo as Argo CD knows it; empty means the GitOps repo's clone URL. */
+  repoUrl: string;
 }
 
 /** 2026-11-23-c81ec: codeably.yml pocs.rollout — how PocRolloutFollow reads Argo CD and how long it waits. */

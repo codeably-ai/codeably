@@ -83,7 +83,7 @@ describe("DraftCheckPanel", () => {
       ok: true, steps: [{ key: "token", label: "Token", ok: true, detail: "The token has no expiry." }],
     });
     const argo = {
-      url: "https://argocd.example.internal", tokenSecret: "argo_role_token", project: "pocs", tokenWarnDays: 14,
+      url: "https://argocd.example.internal", tokenSecret: "argo_role_token", project: "pocs", tokenWarnDays: 14, namespace: "argocd", repoUrl: "",
     };
     render(<DraftCheckPanel kind="poc-argo" target="main" draft={argo} label="Test connection" help="checks it" testId="argo-check" />);
 

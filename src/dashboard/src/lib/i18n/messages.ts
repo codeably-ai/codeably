@@ -2101,6 +2101,25 @@ export const coreMessages = {
     en: "the Argo CD project the PoC Applications belong to; optional",
     de: "das Argo-CD-Projekt, zu dem die PoC-Applications gehören; optional",
   },
+  // 2026-12-07-77d3c: where Install's starter puts each PoC's Application, and the repo it reads the chart from.
+  "config.pocs.argo.namespace": { en: "Application namespace", de: "Namespace der Applications" },
+  "config.pocs.argo.namespace.help": {
+    en: "where Install's starter puts each PoC's Application poc-<PoC>; default argocd",
+    de: "wohin der Starter von Install die Application poc-<PoC> jedes PoC legt; Standard argocd",
+  },
+  "config.pocs.argo.namespace.info": {
+    en: "The namespace Argo CD reads Applications from. Install writes it into the starter template once; an installed template keeps what it holds. Example: argocd",
+    de: "Der Namespace, aus dem Argo CD Applications liest. Install schreibt ihn einmal in die Startvorlage; eine installierte Vorlage behält, was darin steht. Beispiel: argocd",
+  },
+  "config.pocs.argo.repoUrl": { en: "GitOps repo URL for Argo CD", de: "GitOps-Repo-URL für Argo CD" },
+  "config.pocs.argo.repoUrl.help": {
+    en: "the GitOps repo as Argo CD knows it; empty uses the GitOps repo's clone URL",
+    de: "das GitOps-Repo, wie Argo CD es kennt; leer nimmt die Clone-URL des GitOps-Repos",
+  },
+  "config.pocs.argo.repoUrl.info": {
+    en: "The starter Application reads its chart from this repository. Set it when Argo CD reaches the repo under another URL than codeably does. Example: https://git.example.internal/platform/poc-gitops.git",
+    de: "Die Start-Application liest ihr Chart aus diesem Repository. Trag es ein, wenn Argo CD das Repo unter einer anderen URL erreicht als codeably. Beispiel: https://git.example.internal/platform/poc-gitops.git",
+  },
   "config.pocs.argo.tokenWarnDays": { en: "Warn before the token expires (days)", de: "Vor Ablauf des Tokens warnen (Tage)" },
   "config.pocs.argo.tokenWarnDays.help": {
     en: "a role token expires silently and every PoC run then fails; two weeks leaves time to mint and store a new one",

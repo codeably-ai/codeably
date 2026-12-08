@@ -98,7 +98,7 @@ public sealed class PocTargetInstallTests
 
         result.IsSuccess.Should().BeTrue(result.Message);
         _writes.Should().ContainSingle().Which.Single().Path.Should().Be(".github/workflows/poc-build.yml");
-        _gitopsWrites.Should().ContainSingle().Which.Should().OnlyContain(f => f.Path.StartsWith("poc-template/app/", StringComparison.Ordinal));
+        _gitopsWrites.Should().ContainSingle().Which.Should().OnlyContain(f => f.Path.StartsWith("poc-template/", StringComparison.Ordinal));
         result.Message.Should().Contain("poc-ops:poc-template/app/");
     }
 
@@ -141,22 +141,21 @@ public sealed class PocTargetInstallTests
         _definitions.VerifyNoOtherCalls();
     }
 
-    // 2026-12-01-ebf3c: the Gateway API starter is written once, under <template_path>/app/, routed through the gateway.
-    // 2026-12-01-f674: as one file, poc.yaml, holding the four documents.
+    // 2026-12-01-ebf3c: the starter is written once, under <template_path>/app/, routed through the gateway. 2026-12-07-77d3c:
+    // as the Application poc-{app} over the chart, which lands in <template_path>/chart/ with the gateway as its values.
     [Fact]
-    public async Task Execute_WritesTheGatewayStarterFileOnce()
+    public async Task Execute_WritesTheStarterAndItsChartOnce()
     {
         await Handler().ExecuteAsync(new PocTargetInstallContext(new PipelineContext(), "main"), default);
         await Handler().ExecuteAsync(new PocTargetInstallContext(new PipelineContext(), "main"), default);
 
         _writes.Should().HaveCount(2);
-        _writes[1].Select(f => f.Path).Should().Equal("poc-template/app/poc.yaml");
+        _writes[1].Select(f => f.Path).Should().Equal("poc-template/app/poc.yaml", "poc-template/chart/Chart.yaml", "poc-template/chart/values.yaml",
+            "poc-template/chart/templates/deployment.yaml", "poc-template/chart/templates/service.yaml", "poc-template/chart/templates/httproute.yaml");
         var starter = _held["poc-template/app/poc.yaml"];
-        foreach (var kind in new[] { "Namespace", "Deployment", "Service", "HTTPRoute" }) starter.Should().Contain($"kind: {kind}\n");
-        starter.Should().Contain("- name: \"poc-gateway\"").And.Contain("namespace: \"gateway-system\"")
-            .And.Contain("hostnames: [\"{host}\"]").And.NotContain("@@");
-        starter.Should().Contain("image: \"{image}\"").And.Contain("replicas: {replicas}")
-            .And.Contain("optional: true").And.Contain("codeably.ai/variables-checksum: \"{variables_checksum}\"");
+        foreach (var kind in new[] { "Namespace", "Application" }) starter.Should().Contain($"kind: {kind}\n");
+        starter.Should().Contain("repoURL: \"https://github.com/example/poc-src\"").And.Contain("image: \"{image}\"").And.NotContain("@@");
+        _held["poc-template/chart/values.yaml"].Should().Contain("name: \"poc-gateway\"").And.Contain("namespace: \"gateway-system\"");
     }
 
     [Fact]
@@ -210,8 +209,9 @@ public sealed class PocTargetInstallTests
     }
 
     // 2026-11-30-6917: a folder holding the operator's own template is never topped up with the defaults it replaced.
+    // 2026-12-07-77d3c: the chart beside it is still written into an empty chart/.
     [Fact]
-    public async Task Execute_TemplateFolderHoldingOnlyAnApplication_GetsNoDefaultFile()
+    public async Task Execute_TemplateFolderHoldingOnlyAnApplication_KeepsIt_AndGetsTheChart()
     {
         _held["poc-template/app/application.yaml"] = "kind: Application\n";
 
@@ -219,7 +219,8 @@ public sealed class PocTargetInstallTests
 
         result.IsSuccess.Should().BeTrue(result.Message);
         _held.Keys.Where(k => k.StartsWith("poc-template/app/", StringComparison.Ordinal)).Should().Equal("poc-template/app/application.yaml");
-        result.Message.Should().Contain("already holds the app template");
+        _held.Should().ContainKey("poc-template/chart/Chart.yaml");
+        result.Message.Should().Contain("poc-template/chart/").And.NotContain("poc-template/app/ and");
     }
 
     [Fact]

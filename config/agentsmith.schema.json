@@ -465,6 +465,8 @@
                   "url": { "type": "string", "description": "The Argo CD server's http or https URL. Over http to a host outside the cluster the role token travels unencrypted; Test connection says so." },
                   "token_secret": { "type": "string", "description": "The catalog secret holding the AppProject role JWT (argocd proj role create-token). Empty: Argo CD is not connected yet." },
                   "project": { "type": "string", "description": "The AppProject the PoC Applications belong to; set it when the role token is scoped to one, so a delete's follow sees the Application gone. Optional." },
+                  "namespace": { "type": "string", "description": "2026-12-07-77d3c: the namespace Argo CD reads Applications from; the starter template puts each PoC's Application poc-<key> there. Default argocd." },
+                  "repo_url": { "type": "string", "description": "2026-12-07-77d3c: the GitOps repository as Argo CD knows it, the starter Application's source. Empty: the GitOps repository's clone URL." },
                   "token_warn_days": { "type": "integer", "minimum": 0, "description": "How many days before the token expires the probe and the studio warn: a role token expires silently and every PoC run then fails; two weeks leaves time to mint and store a new one. Default 14." }
                 }
               },

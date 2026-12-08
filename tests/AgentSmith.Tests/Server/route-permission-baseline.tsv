@@ -188,6 +188,7 @@ POST	/api/pocs/uploads/{uploadId}/import	pocs.write	-
 POST	/api/pocs/{pocId:long}/acts/extend	pocs.write	poc
 POST	/api/pocs/{pocId:long}/acts/{act}	pocs.write	poc
 POST	/api/pocs/{pocId:long}/makers	pocs.write	poc
+POST	/api/pocs/{pocId:long}/publish	pocs.write	poc
 POST	/api/pocs/{pocId:long}/reminders/seen	pocs.read	poc
 POST	/api/pocs/{pocId:long}/revisions/{n:int}/overrule	pocs.overrule	poc
 POST	/api/pocs/{pocId:long}/revisions/{n:int}/retry	pocs.write	poc

@@ -33,7 +33,8 @@ describe("PocArgoFields", () => {
     fireEvent.click(screen.getByTestId(`${id}-toggle`));
 
     expect(screen.getByTestId(`${id}-token-warn-days`)).toHaveValue(14);
-    for (const gone of ["namespace", "destination-server", "repo-url", "application-set", "generator-requeue-seconds", "install-application-set"])
+    expect(screen.getByTestId(`${id}-namespace`)).toHaveValue("argocd");
+    for (const gone of ["destination-server", "application-set", "generator-requeue-seconds", "install-application-set"])
       expect(screen.queryByTestId(`${id}-${gone}`), gone).toBeNull();
 
     fireEvent.change(screen.getByTestId(`${id}-url`), { target: { value: "http://argocd.test.example.internal" } });
@@ -45,17 +46,32 @@ describe("PocArgoFields", () => {
     });
   });
 
-  // 2026-12-01-f674: a block stored before carries the retired keys; the form sends only the four the server reads.
-  it("PocArgoFields_AStoredBlockWithRetiredKeys_SendsOnlyTheFourKeys", () => {
+  // 2026-12-01-f674: a block stored before carries the retired keys; the form sends only the keys the server reads.
+  it("PocArgoFields_AStoredBlockWithRetiredKeys_SendsOnlyTheKeysTheServerReads", () => {
     const seen: (PocArgoSetting | null)[] = [];
     const stored = { url: "https://argocd.example.internal", tokenSecret: "argo_role_token", project: "", tokenWarnDays: 14,
-      namespace: "argocd", installApplicationSet: true } as unknown as PocArgoSetting;
+      namespace: "argocd", repoUrl: "", installApplicationSet: true } as unknown as PocArgoSetting;
     render(<PocArgoFields argo={stored} target="main" secrets={SECRETS} testId="t" onChange={(next) => seen.push(next)} />);
     fireEvent.click(screen.getByTestId("t-argo-toggle"));
 
     fireEvent.change(screen.getByTestId("t-argo-project"), { target: { value: "pocs" } });
 
-    expect(seen[seen.length - 1]).toEqual({ url: "https://argocd.example.internal", tokenSecret: "argo_role_token", project: "pocs", tokenWarnDays: 14 });
+    expect(seen[seen.length - 1]).toEqual({
+      url: "https://argocd.example.internal", tokenSecret: "argo_role_token", project: "pocs", tokenWarnDays: 14, namespace: "argocd", repoUrl: "",
+    });
+  });
+
+  // 2026-12-07-77d3c: the starter Application's namespace and repo URL are edited like the other keys.
+  it("PocArgoFields_NamespaceAndRepoUrl_RoundTrip", () => {
+    const seen: (PocArgoSetting | null)[] = [];
+    render(<Harness seen={seen} />);
+    const id = "setting-pocs-target-0-argo";
+    fireEvent.click(screen.getByTestId(`${id}-toggle`));
+
+    fireEvent.change(screen.getByTestId(`${id}-namespace`), { target: { value: "gitops" } });
+    fireEvent.change(screen.getByTestId(`${id}-repo-url`), { target: { value: "https://git.example.internal/poc-gitops.git" } });
+
+    expect(seen[seen.length - 1]).toEqual({ ...newPocArgo(), namespace: "gitops", repoUrl: "https://git.example.internal/poc-gitops.git" });
   });
 
   it("PocArgoFields_TestConnection_PostsTheTargetAndTheArgoBlock_AndShowsTheSteps", async () => {

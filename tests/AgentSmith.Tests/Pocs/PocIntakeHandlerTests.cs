@@ -1,12 +1,17 @@
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Handlers;
+using AgentSmith.Application.Services.Archives;
 using AgentSmith.Application.Services.Pocs;
+using AgentSmith.Application.Services.Pocs.Branch;
+using AgentSmith.Application.Services.Pocs.Scan;
+using AgentSmith.Contracts.Sandbox;
 using AgentSmith.Contracts.Commands;
 using AgentSmith.Contracts.Events;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Pocs;
 using AgentSmith.Contracts.Services;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
@@ -21,6 +26,7 @@ public sealed class PocIntakeHandlerTests
 {
     private readonly FakeIntakeStore _store = new();
     private readonly Mock<IEventPublisher> _events = new();
+    private readonly Branch.FakeBranchFiles _branch = new();
 
     [Fact]
     public async Task Intake_SeedsNamingNoPoc_FailsWithoutWriting()
@@ -118,11 +124,84 @@ public sealed class PocIntakeHandlerTests
         (await Handler().ExecuteAsync(Context(7, 1), CancellationToken.None)).Message.Should().Contain("upload the ZIP again");
     }
 
+    // 2026-12-07-77d3c: a branch revision's files are checked as a ZIP of them would be, and its commit is recorded.
+    [Fact]
+    public async Task Intake_ABranchRevision_IsValidatedFromItsCommit_AndRecordsTheSha()
+    {
+        _store.Source = PocRevisionSources.Branch;
+        _branch.Answer = new PocBranchRead(App(), "abc1234def", null, null);
+
+        var result = await Handler().ExecuteAsync(Context(7, 1), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue(result.Message);
+        var outcome = _store.Outcomes.Should().ContainSingle().Subject;
+        (outcome.State, outcome.CommitSha, outcome.Port).Should().Be((PocRevisionStates.Validated, "abc1234def", 8000));
+        PocManifest.FromJson(outcome.ManifestJson!).Files.Keys.Should().BeEquivalentTo(["Dockerfile", "app.py"]);
+        _branch.Asked.Should().ContainSingle().Which.Revision.Should().Be(new PocBranchRevision("main", "poc/main/7-todo", "pocs/7-todo", null, "0ld"));
+    }
+
+    [Fact]
+    public async Task Intake_ABranchRevisionWithAForbiddenFile_IsRefusedAsAZipWouldBe()
+    {
+        _store.Source = PocRevisionSources.Branch;
+        _branch.Answer = new PocBranchRead([.. App(), new("app/.env", PocZips.Text("KEY=1"))], "abc1234def", null, null);
+
+        var result = await Handler().ExecuteAsync(Context(7, 1), CancellationToken.None);
+
+        result.Message.Should().Contain(".env");
+        _store.Outcomes.Should().ContainSingle().Which.State.Should().Be(PocRevisionStates.Refused);
+    }
+
+    [Fact]
+    public async Task Intake_ABranchRevisionWithABadDockerfile_IsRefusedAsAZipWouldBe()
+    {
+        _store.Source = PocRevisionSources.Branch;
+        _branch.Answer = new PocBranchRead([new("Dockerfile", PocZips.Text("FROM python:3.12-slim\nCMD [\"python\", \"app.py\"]\n")), new("app.py", PocZips.Text("print(1)"))], "abc1234def", null, null);
+
+        var result = await Handler().ExecuteAsync(Context(7, 1), CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        _store.Outcomes.Should().ContainSingle().Which.State.Should().Be(PocRevisionStates.Refused);
+    }
+
+    [Fact]
+    public async Task Intake_ABranchCommitOutsideTheFolder_IsRefusedWithTheRule()
+    {
+        _store.Source = PocRevisionSources.Branch;
+        _branch.Answer = PocBranchRead.Refused(new PocRuleRefusal(PocArchiveChecks.Paths, "the commit abc changes 'README.md', outside the PoC's folder"));
+
+        var result = await Handler().ExecuteAsync(Context(7, 1), CancellationToken.None);
+
+        result.Message.Should().Contain("outside the PoC's folder");
+        _store.Outcomes.Should().ContainSingle().Which.State.Should().Be(PocRevisionStates.Refused);
+    }
+
+    [Fact]
+    public async Task Intake_ABranchThatCannotBeRead_FailsWithoutRecording()
+    {
+        _store.Source = PocRevisionSources.Branch;
+        _branch.Answer = PocBranchRead.Failed("git said no");
+
+        var result = await Handler().ExecuteAsync(Context(7, 1), CancellationToken.None);
+
+        (result.IsSuccess, result.Message.Contains("git said no", StringComparison.Ordinal)).Should().Be((false, true));
+        _store.Outcomes.Should().BeEmpty();
+    }
+
+    private static List<ReferenceSetFile> App() =>
+    [
+        new("Dockerfile", PocZips.Text(PocZips.Dockerfile)), new("app.py", PocZips.Text("print('hello')\n")),
+    ];
+
     private PocIntakeHandler Handler()
     {
         var loader = new Mock<IConfigurationLoader>();
         loader.Setup(l => l.LoadConfig(It.IsAny<string>())).Returns(() => new AgentSmithConfig { Pocs = new PocsConfig { Archive = _store.Limits } });
-        return new PocIntakeHandler(_store, PocZips.Reader(), new PocArchiveLimitsSource(loader.Object, new ServerContext("c.yml")),
+        var limits = new PocArchiveLimitsSource(loader.Object, new ServerContext("c.yml"));
+        var archives = new ServiceCollection().AddArchiveRules().BuildServiceProvider();
+        var files = new PocRevisionFiles(_store, new PocManifestFiles(archives.GetRequiredService<PocArchiveLayout>(), archives.GetRequiredService<BoundedZipInflater>()),
+            _branch, new PocFilesZip(), limits);
+        return new PocIntakeHandler(_store, files, PocZips.Reader(), limits,
             new PocImportedPublisher(_events.Object, TimeProvider.System), NullLogger<PocIntakeHandler>.Instance);
     }
 
@@ -139,9 +218,13 @@ public sealed class PocIntakeHandlerTests
         public string RevisionState { get; set; } = PocRevisionStates.Admitted;
         public PocArchiveLimits Limits { get; set; } = new();
         public List<PocIntakeOutcome> Outcomes { get; } = [];
+        public string? Source { get; set; }
 
         public Task<PocIntakeSubject?> ReadAsync(long pocId, int revision, CancellationToken ct) => Task.FromResult(pocId == 7
             ? new PocIntakeSubject(7, "todo", PocStates.Importing, revision, RevisionState, "poc-upload:x", "u1")
+            {
+                Source = Source, Target = "main", Branch = "poc/main/7-todo", Folder = "pocs/7-todo", PublishedCommitSha = "0ld",
+            }
             : null);
 
         public Task<byte[]?> ArchiveAsync(string uploadSession, string uploadId, CancellationToken ct) => Task.FromResult(Archive);

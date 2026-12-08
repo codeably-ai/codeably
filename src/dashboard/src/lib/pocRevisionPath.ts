@@ -35,3 +35,11 @@ export function pocSectionOf(pathname: string | null | undefined): PocSection {
 export function pocNewVersionPath(pocId: number): string {
   return `/pocs/import?poc=${encodeURIComponent(String(pocId))}`;
 }
+
+/** The pipelines that take a revision its way: poc-deploy for an uploaded ZIP and, 2026-12-07-77d3c, poc-publish for a
+ *  commit on the PoC's branch; every other PoC pipeline is an act's (stop, start, apply, a delete). */
+export const REVISION_PIPELINES: readonly string[] = ["poc-deploy", "poc-publish"];
+
+export function isRevisionPipeline(pipeline: string | null | undefined): boolean {
+  return !!pipeline && REVISION_PIPELINES.includes(pipeline);
+}

@@ -822,6 +822,10 @@ pocs:
   #      token_secret: poc_argo_token
   #      project: pocs
   #      token_warn_days: 14
+  #      # 2026-12-07-77d3c: where the starter template's Application poc-<key> lives, and the GitOps
+  #      # repo as Argo CD knows it (empty: the GitOps repo's clone URL).
+  #      namespace: argocd
+  #      repo_url: ""
   #    # 2026-12-07-77d3b: the one shared database PoCs that ask for data get a schema and login in
   #    # (optional). The codeably server creates them with the admin connection string, so it must
   #    # reach the database; so must the poc-* namespaces.

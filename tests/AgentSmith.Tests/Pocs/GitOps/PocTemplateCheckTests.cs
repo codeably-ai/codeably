@@ -17,7 +17,7 @@ public sealed class PocTemplateCheckTests
     private readonly FakeGitOpsBranch _branch = new();
 
     [Fact]
-    public async Task Run_TheGatewayStarterWithoutArgo_FillsTheOneFile_AndPassesEveryItem()
+    public async Task Run_TheStarterWithoutArgo_FillsTheOneFile_AndPassesEveryItem()
     {
         Seed(PocRenderRig.StarterTemplate().Files);
         var target = Target();
@@ -27,20 +27,21 @@ public sealed class PocTemplateCheckTests
 
         report.Files.Select(f => f.Name).Should().Equal("deploy/1-example.yaml", "deploy/1-example.yaml (without variables)");
         report.Items.Where(i => !i.Ok).Should().BeEmpty();
-        report.Files[0].Text.Should().Contain("1-example.poc.example.internal").And.Contain("kind: HTTPRoute")
+        report.Files[0].Text.Should().Contain("1-example.poc.example.internal").And.Contain("kind: Application")
             .And.Contain("kind: ConfigMap").And.Contain("kind: SealedSecret");
     }
 
-    // 2026-12-01-f674: with argo set the follow reads the Application poc-<name>, which the starter does not hold.
+    // 2026-12-01-f674: with argo set the follow reads the Application poc-<name>; 2026-12-07-77d3c: the starter holds it, in
+    // the target's AppProject.
     [Fact]
-    public async Task Run_TheGatewayStarterWithArgo_WarnsArgo()
+    public async Task Run_TheStarterWithArgo_HoldsTheApplication_AndPassesEveryItem()
     {
         Seed(PocRenderRig.StarterTemplate().Files);
 
         var report = await Sut().RunAsync(new PocTemplateCheckRequest(Target()), default);
 
-        report.Items.Where(i => !i.Ok).Select(i => i.Key).Should().Equal("argo");
-        report.Items.Single(i => i.Key == "argo").Sentence.Should().Contain("no Application poc-1-example");
+        report.Items.Where(i => !i.Ok).Should().BeEmpty();
+        report.Items.Single(i => i.Key == "argo").Sentence.Should().Contain("an Application poc-1-example");
     }
 
     // 2026-12-01-2e9e: deploy_root empty is the repo root, so the template folder lies in the root application's scope.

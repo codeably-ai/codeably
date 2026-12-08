@@ -18,3 +18,31 @@ decisions:
     chose: "Every PoC is its own Argo CD Application: the starter Install writes becomes an Application poc-{app} over a chart written beside it"
     over: "pocs.targets[].argo.parent_application, refreshing the parent and reading the PoC's Deployment through it"
     reason: "decider: operator (2026-12-07: an app added for the purpose must always work, from any side). The plain starter is the defect: the rollout already reads poc-{app}. One shape removes the second read path and the question whether the AppProject token sees the parent."
+  - category: Architecture
+    chose: "The folder-only diff and the branch-head resolution run in the poc-publish run's intake, inside the target's git sandbox; a commit they refuse becomes a refused revision"
+    over: "Checking the diff in the POST route as the spec placed it"
+    reason: "decider: claude (spec fact adapted). The server image holds no git and the source providers have no compare API; the intake already clones the target in a sandbox. A refused revision is how a ZIP's broken rule is recorded, so the person sees why on the revision as before."
+  - category: Scope
+    chose: "The route refuses up front only what the rows decide: not live, delete pending, no address, expired, an address other than the PoC's own (400), a malformed sha (400), the commit already running (409), a run under way (409)"
+    over: "Accepting an address for a PoC that has none yet"
+    reason: "decider: claude. No PoC is without an address today; drafting (2026-12-07-77d3f) takes it at shape. PocPublishRule is the one place a drafting state is added when 77d3f ships."
+  - category: Architecture
+    chose: "A branch revision's files reach the intake as an in-memory ZIP under one top folder 'poc/', Optimal compression, built from git's bytes read in planned base64 slices"
+    over: "A second intake path over loose files"
+    reason: "decider: claude. PocArchiveReader.Intake then applies every ZIP rule unchanged (bounds, ratio, forbidden names, Dockerfile); the top-folder strip makes the manifest's paths the folder's git paths. The tree is held to pocs.archive bounds before any byte is read."
+  - category: Architecture
+    chose: "Retry and overrule start the pipeline the revision's source names (PocRunGate.PipelineOf); a branch revision needs no kept upload"
+    over: "Always retrying with poc-deploy"
+    reason: "decider: claude. poc-deploy would try to commit a source that is already a commit and find no upload."
+  - category: Implementation
+    chose: "argo.namespace (default argocd) and argo.repo_url (default: the GitOps clone URL) are un-retired with their new meaning; the starter's project defaults to 'default' and its destination is the in-cluster server"
+    over: "New key names beside the retired ones; a destination_server key"
+    reason: "decider: claude. The spec names these two keys; a stored value of the old ApplicationSet meaning named the same thing (where Argo CD lives, which repo it reads). Argo CD runs in the PoC cluster in every supported setup, so no destination key earns its place."
+  - category: Scope
+    chose: "Install writes the starter chart whenever <template_path>/chart is empty, even when app/ already holds an edited template"
+    over: "Writing the chart only together with an empty app/"
+    reason: "decider: claude. The spec says 'whenever chart/ is empty'; a chart nobody references is harmless and an existing installation can switch its template to it."
+  - category: TradeOff
+    chose: "PocPublishLauncher is covered over HTTP by PocPublishEndpointTests (201 with the next number after uploads, empty 404, 409 unchanged and under way, 400 sha and address) instead of a launcher unit test"
+    over: "A PocPublishLauncherTests class with mocked repositories"
+    reason: "decider: claude. The launcher's value is in the real repositories and run gate; the endpoint fixture already runs them on a migrated store."

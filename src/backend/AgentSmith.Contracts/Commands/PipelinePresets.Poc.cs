@@ -20,6 +20,23 @@ public static partial class PipelinePresets
         CommandNames.PocRolloutFollow, // 2026-11-23-c81ec: Argo CD's rollout of this render, followed until it settles
     ];
 
+    /// <summary>2026-12-07-77d3c: the run that publishes a commit on a PoC's own branch — poc-deploy without the source
+    /// commit, because the commit exists: the intake reads the PoC's folder from git at the revision's sha and runs every
+    /// rule a ZIP meets, the scans follow, then the build and the steps after it as for an upload.</summary>
+    public const string PocPublishName = "poc-publish";
+
+    public static readonly IReadOnlyList<string> PocPublish =
+    [
+        CommandNames.LoadCatalog,
+        CommandNames.PocIntake,
+        CommandNames.PocCodeScan,
+        CommandNames.PocPipelineBuild,
+        CommandNames.EnsurePocDatabase,
+        CommandNames.SealPocVariables,
+        CommandNames.GitOpsCommit,
+        CommandNames.PocRolloutFollow,
+    ];
+
     /// <summary>2026-11-23-933dg: the run that writes a PoC's variables for its owner, in the PoC's poc- project, started
     /// only through IActRun by the variables route or the import — never queued, because a secret value is in its seed.</summary>
     public const string PocVariablesName = "poc-variables";

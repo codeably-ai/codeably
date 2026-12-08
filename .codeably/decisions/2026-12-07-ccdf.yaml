@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-ccdf
+
+decisions:
+  - category: Implementation
+    chose: "Add the reference exclude to a force-stage only when a staged path is the root or an ancestor of .codeably/reference"
+    over: "Stage without the exclude and unstage the reference directory afterwards with git reset"
+    reason: |
+      For a path outside the directory the exclude matched nothing, so leaving it out changes no result on
+      any git version, and it is exactly the form git 2.54 mishandles (answers 0, stages nothing). An
+      unstage afterwards would also undo reference changes an earlier `git add -A` staged on purpose, and
+      costs a second git process on every stage.
+  - category: Implementation
+    chose: "Drop paths inside the reference directory before the add"
+    over: "Keep the exclude whenever any path touches the directory"
+    reason: |
+      The exclude dropped them already. Mixed with an ordinary file, keeping it for them would bring back
+      the very pairing git 2.54 drops.

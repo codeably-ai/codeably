@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-08-9ac8
+goal: "A click on a Teams card button reaches codeably: a message activity carrying the card's data is handled like the invoke, so Approve, Reject and run-question choices work in Teams."
+
+applies_to: "default (Teams adapter: activity routing in TeamsEndpoints, card submit handling, Teams and chat docs)"
+
+requires: [2026-12-08-20ee]
+
+upgrade_impact: >
+  None to configure. Teams card buttons (a Work it out proposal's Approve and Reject, a run question's choices, the
+  question cards) answer again; before this a click was dropped as an empty message.
+
+facts:
+  - claim: "Every Teams card button is an Action.Submit whose data is {questionId, answer}."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/AdaptiveCardPrimitives.cs:47-58, src/backend/AgentSmith.Server/Services/Adapters/TeamsQuestionCardBuilder.cs:31-32,68-69,113-117"
+  - claim: "A message activity with no text is dropped as empty-text before anything reads its value; only an invoke activity's value reaches TeamsInteractionHandler."
+    evidence: "src/backend/AgentSmith.Server/Extensions/TeamsEndpoints.cs:44-50,83-93,122-139"
+  - claim: "TeamsInteractionHandler reads questionId and answer (and freetext, comment) from the value and routes it to a typed question, a linked thread's card or a run question."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/TeamsInteractionHandler.cs:21-36,55-68"
+  - claim: "In a Teams conversation a bot receives an Adaptive Card Action.Submit as a message activity whose value holds the action's data merged with the card's inputs; Action.Execute (Universal Actions) instead arrives as an invoke named adaptiveCard/action and expects an invoke response."
+    evidence: "observed: learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/executing-actions (Action.Submit: message activity, payload in value), read 2026-12-08"
+  - claim: "A typed approve or reject in a chat thread decides nothing: chat's send_message carries no proposal id, and the router decides only when the request names one; the word reaches the conversation as a message."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogRouter.cs:82-83, src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:27-31, src/backend/AgentSmith.Server/Services/ChatThreads/ChatConversationCalls.cs:33-38"
+  - claim: "The Teams guide tells people to type @codeably approve or reject because buttons are not read, and the chat page says typing approve works like the buttons."
+    evidence: "docs/reference/setup/teams.md:182-186, docs/how-it-works/chat.md:95"
+
+scope:
+  in: >
+    ROUTE TeamsCardSubmit.Of(activity): the value object of a message activity when it carries a questionId, else null.
+    TeamsEndpoints: a message activity with such a value goes to the same submit dispatch the invoke uses
+    (TeamsInteractionHandler.HandleAsync), before the empty-text check; it answers 200 like a message, the invoke keeps
+    its invoke response. One dispatch for both, no second handler. DOCS teams.md: the unverified-buttons note goes;
+    chat.md: typing approve or reject decides nothing, the card's buttons do; the config line no longer promises a
+    pointer back.
+  out: >
+    Moving to Action.Execute (Universal Actions): it needs an invoke response carrying a card for every click and a
+    refresh story, a larger change than the bug; Action.Submit is what every card sends today. A typed approve that
+    decides the awaiting card: a separate behaviour, not this bug.
+
+decisions:
+  - "Fix at the entry point, keep Action.Submit: Microsoft documents Action.Submit as a message activity with the data in value, so reading that value is the missing half; the handler, the card payload and Slack's path stay as they are."
+  - "A value counts as a card submit only when it carries questionId: every codeably card sends one, and a message whose value is something else (another app's card, a messageBack without our data) keeps its old handling."
+  - "Not Action.Execute: it changes every card and needs invoke responses with replacement cards; nothing here needs a card refresh."
+
+steps:
+  - id: route
+    action: "TeamsCardSubmit.Of; TeamsEndpoints routes a message with a card submit to the shared submit dispatch."
+  - id: tests
+    action: "The tests below, with real Teams payload JSON."
+  - id: docs
+    action: "teams.md note removed; chat.md typed-approve lines corrected."
+
+tests:
+  - "Given a Teams message activity with no text and value {questionId, answer: approve}: TeamsCardSubmit.Of returns that value."
+  - "Given a message with text and no value, or a value without questionId: TeamsCardSubmit.Of returns null."
+  - "Given that payload's value handed to TeamsInteractionHandler on a linked thread: the thread window gets the click with the question id and answer."
+  - "Given a run question's card submit (questionId of the run question, answer a choice, a comment): the run-question clicks answer it with that choice and comment."
+done:
+  - "A Teams card click on a proposal or a run question is handled; an empty message without a card submit is still skipped as empty-text."
+  - "teams.md carries no unverified-buttons note; chat.md does not say typing approve works like the buttons."
+  - "Tests above pass; spec gate green."

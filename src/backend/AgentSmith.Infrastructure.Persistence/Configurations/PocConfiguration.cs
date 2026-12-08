@@ -43,6 +43,8 @@ public sealed class PocConfiguration : IEntityTypeConfiguration<Poc>
         builder.Property(p => p.PreviewState).HasMaxLength(16); // 2026-12-07-77d3e: not a limit, one of four fixed words
         builder.Property(p => p.PreviewTemplateVersion).HasMaxLength(32); // 2026-12-07-77d3e: not a limit, a semantic version
         builder.Property(p => p.PreviewRunId).HasMaxLength(PersistenceLimits.IndexedString);
+        builder.Property(p => p.PreviewOrigin).HasMaxLength(256); // 2026-12-07-77d3e: not a limit, one URL origin
+        builder.Property(p => p.PreviewRendered).HasMaxLength(512); // 2026-12-07-77d3e: not a limit, a host and an origin
         builder.HasIndex(p => new { p.Target, p.LiveName }).IsUnique();
         builder.HasIndex(p => p.Project);
         builder.HasMany(p => p.Makers).WithOne().HasForeignKey(m => m.PocId).OnDelete(DeleteBehavior.Cascade); // 2026-12-01-9351b

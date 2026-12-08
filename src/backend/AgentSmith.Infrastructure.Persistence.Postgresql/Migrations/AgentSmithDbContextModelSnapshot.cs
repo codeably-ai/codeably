@@ -1036,6 +1036,14 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                     b.Property<long?>("PreviewActiveAtTicks")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("PreviewOrigin")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("PreviewRendered")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
                     b.Property<string>("PreviewRunId")
                         .HasMaxLength(191)
                         .HasColumnType("character varying(191)");

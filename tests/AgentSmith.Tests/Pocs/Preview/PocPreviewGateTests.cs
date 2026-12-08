@@ -190,15 +190,29 @@ public sealed class PocPreviewGateTests : IDisposable
         var slots = Slots(db);
 
         await slots.GiveBackAsync(_ct);
-        await slots.SetAsync(3, _ct);
+        (await slots.SetAsync(0, 3, _ct)).Should().BeTrue();
         await slots.EnsureAsync(_ct);
 
         (await slots.AwakeAsync(_ct)).Should().Be(3);
         (await slots.TakeAsync(3, _ct)).Should().BeFalse();
         (await slots.TakeAsync(null, _ct)).Should().BeTrue();
-        await slots.SetAsync(0, _ct);
+        (await slots.SetAsync(4, 0, _ct)).Should().BeTrue();
         await slots.GiveBackAsync(_ct);
         (await slots.AwakeAsync(_ct)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Slots_ARecountAfterATakeItDidNotSee_WritesNothing()
+    {
+        await using var db = Db();
+        var slots = Slots(db);
+        await slots.EnsureAsync(_ct);
+        var before = await slots.AwakeAsync(_ct);
+
+        (await slots.TakeAsync(null, _ct)).Should().BeTrue();
+
+        (await slots.SetAsync(before, 0, _ct)).Should().BeFalse("a wake took a slot between the sleeper's read and its write");
+        (await slots.AwakeAsync(_ct)).Should().Be(1);
     }
 
     private async Task<PocPreviewClaim> ClaimAsync(long pocId, string runId, bool wake, int? max)

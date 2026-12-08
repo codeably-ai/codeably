@@ -1005,6 +1005,14 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                     b.Property<long?>("PreviewActiveAtTicks")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("PreviewOrigin")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PreviewRendered")
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PreviewRunId")
                         .HasMaxLength(191)
                         .HasColumnType("TEXT");

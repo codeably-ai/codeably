@@ -14,7 +14,7 @@ public sealed class PocPreviewRepository(IUnitOfWork unitOfWork, PocPreviewSlotR
     public Task<PocPreviewSubject?> ReadAsync(long pocId, CancellationToken ct) =>
         unitOfWork.Set<Poc>().AsNoTracking().Where(p => p.Id == pocId)
             .Select(p => new PocPreviewSubject(p.Id, p.Name, p.Address, p.Target, p.Branch, p.Folder, p.DatabaseKind,
-                p.PreviewState, p.PreviewActiveAtTicks, p.PreviewTemplateVersion))
+                p.PreviewState, p.PreviewActiveAtTicks, p.PreviewTemplateVersion, p.PreviewOrigin))
             .FirstOrDefaultAsync(ct);
 
     public Task<string?> HolderAsync(string target, string address, string key, long self, CancellationToken ct) =>
@@ -33,6 +33,14 @@ public sealed class PocPreviewRepository(IUnitOfWork unitOfWork, PocPreviewSlotR
         if (moved == 1 && PocPreviewStates.HoldsSlot(old) && !PocPreviewStates.HoldsSlot(state)) await slots.GiveBackAsync(ct);
         await transaction.CommitAsync(ct);
     }
+
+    public Task RecordRenderedAsync(long pocId, string rendered, CancellationToken ct) =>
+        unitOfWork.Set<Poc>().Where(p => p.Id == pocId).ExecuteUpdateAsync(set => set.SetProperty(p => p.PreviewRendered, rendered), ct);
+
+    /// <summary>2026-12-07-77d3e: remembers the dashboard origin the workspace asked from; true when it changed.</summary>
+    public async Task<bool> RememberOriginAsync(long pocId, string origin, CancellationToken ct) =>
+        await unitOfWork.Set<Poc>().Where(p => p.Id == pocId && (p.PreviewOrigin == null || p.PreviewOrigin != origin))
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.PreviewOrigin, origin), ct) == 1;
 
     public Task TouchAsync(long pocId, CancellationToken ct) =>
         unitOfWork.Set<Poc>().Where(p => p.Id == pocId)

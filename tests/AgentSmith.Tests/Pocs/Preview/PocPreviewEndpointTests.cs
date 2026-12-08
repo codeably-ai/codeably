@@ -104,6 +104,30 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
         Queued(active.Id).Should().BeEmpty();
     }
 
+    // After the code review of PR #1132: the workspace's request names the dashboard origin; an up preview rendered for
+    // another one (or none) is rendered again, so the dashboard's iframe is not refused.
+    [Fact]
+    public async Task Touch_FromAnOriginTheRenderDidNotFrame_RemembersIt_AndRendersThePreviewAgain()
+    {
+        var poc = await SeedAsync("pv-origin", PocPreviewStates.Awake, activeAt: DateTimeOffset.UtcNow.UtcTicks);
+        var touch = await _client.CallFromAsync(Ann, HttpMethod.Post, $"/api/pocs/{poc.Id}/preview/touch", "https://dashboard.example.internal");
+
+        touch.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await RowAsync(poc.Id)).PreviewOrigin.Should().Be("https://dashboard.example.internal");
+        Queued(poc.Id).Should().ContainSingle().Which.PipelineName.Should().Be(PipelinePresets.PocPreviewWakeName);
+    }
+
+    [Fact]
+    public async Task Sleeper_AnUpPreviewWhoseRenderIsStale_IsRenderedAgain()
+    {
+        var moved = await SeedAsync("pv-moved", PocPreviewStates.Awake, activeAt: DateTimeOffset.UtcNow.UtcTicks, rendered: false);
+
+        await using (var scope = fixture.Server.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<PocPreviewSleeper>().RunAsync(fixture.Pocs.Preview, default);
+
+        Queued(moved.Id).Should().ContainSingle().Which.PipelineName.Should().Be(PipelinePresets.PocPreviewWakeName);
+    }
+
     // A wake that never reached its run's end stops counting after wake_deadline_seconds and is put to sleep.
     [Fact]
     public async Task Sleeper_AStaleWakingPreview_WithoutALiveRun_IsPutToSleep()
@@ -162,12 +186,24 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
 
     private Task<Poc> RowAsync(long pocId) => _client.ReadAsync(db => db.Set<Poc>().AsNoTracking().SingleAsync(p => p.Id == pocId));
 
-    private Task<Poc> SeedAsync(string name, string? state = null, long? activeAt = null) => _client.ReadAsync(async db =>
+    // A seeded preview was rendered as a render would give it now, unless the test says otherwise.
+    private async Task<Poc> SeedAsync(string name, string? state = null, long? activeAt = null, bool rendered = true)
     {
-        var poc = PocRows.Poc(name, "poc-ann");
-        (poc.Owner, poc.PreviewState, poc.PreviewActiveAtTicks) = ("ann-person", state, activeAt);
-        return await PocRows.AddAsync(db, poc);
-    });
+        var poc = await _client.ReadAsync(async db =>
+        {
+            var row = PocRows.Poc(name, "poc-ann");
+            (row.Owner, row.PreviewState, row.PreviewActiveAtTicks) = ("ann-person", state, activeAt);
+            return await PocRows.AddAsync(db, row);
+        });
+        if (!rendered) return poc;
+        await using var scope = fixture.Server.Services.CreateAsyncScope();
+        var now = scope.ServiceProvider.GetRequiredService<PocPreviewWakeLauncher>().RenderNow(poc);
+        return await _client.ReadAsync(async db =>
+        {
+            await db.Set<Poc>().Where(p => p.Id == poc.Id).ExecuteUpdateAsync(set => set.SetProperty(p => p.PreviewRendered, now));
+            return await db.Set<Poc>().AsNoTracking().SingleAsync(p => p.Id == poc.Id);
+        });
+    }
 
     private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement;
 }

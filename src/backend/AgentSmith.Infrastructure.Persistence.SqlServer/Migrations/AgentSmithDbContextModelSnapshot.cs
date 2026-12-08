@@ -1036,6 +1036,14 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                     b.Property<long?>("PreviewActiveAtTicks")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("PreviewOrigin")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("PreviewRendered")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
                     b.Property<string>("PreviewRunId")
                         .HasMaxLength(191)
                         .HasColumnType("nvarchar(191)");

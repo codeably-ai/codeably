@@ -57,6 +57,14 @@ internal sealed class FakePreviewStore(PocPreviewSubject? subject = null) : IPoc
         return Task.CompletedTask;
     }
 
+    public List<string> Rendered { get; } = [];
+
+    public Task RecordRenderedAsync(long pocId, string rendered, CancellationToken ct)
+    {
+        Rendered.Add(rendered);
+        return Task.CompletedTask;
+    }
+
     public Task TouchAsync(long pocId, CancellationToken ct)
     {
         Touched++;

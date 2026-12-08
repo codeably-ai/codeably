@@ -106,3 +106,15 @@ decisions:
     chose: "A wake's sync pushes the folder at the render's head replacing the preview's, then reads the head again and pushes again while it moved (at most three rounds)"
     over: "One push at the render's head"
     reason: "decider: claude, after the code review of PR #1132. A chat turn writes its branch before it pushes its diff, so any diff that landed before this push ended is in the head read after it; the wake never leaves the preview older than a turn's push."
+  - category: Security
+    chose: "The frame origin falls back to Poc.PreviewOrigin, the dashboard origin the workspace's own wake, url and touch requests came from (Origin header, else Referer), remembered on the row; Poc.PreviewRendered keeps '<host> <frame ancestors>' of the last committed wake, and an up preview whose render differs from what a render gives now is rendered again by the url, touch and wake routes and by the sleeper's pass"
+    over: "The wake request's Origin carried only as a seed, so a wake the chat started framed for 'none'; a new config key"
+    reason: "decider: claude, after the code review of PR #1132. dialogue.dashboard_url stays first, as the only server-known origin; without it the workspace is the one that knows. Two nullable columns (migration AddPocPreviewOrigin, three providers); nothing is deployed."
+  - category: Architecture
+    chose: "A re-render that loses the preview gate (a preview run under way) is logged and left to the sleeper, which renders again any up preview without a live run whose PreviewRendered is stale"
+    over: "A pending-re-render flag; retrying in the request"
+    reason: "decider: claude, after the code review of PR #1132. The rendered fingerprint already tells a stale render from a current one, so no second marker is needed; an address change during a wake is rendered at the next 30-second pass after that wake ends."
+  - category: Architecture
+    chose: "The sleeper reads the counter before the Poc rows and writes its recount with UPDATE … WHERE Awake = @before; a take or give-back in between leaves the count to the next pass"
+    over: "An unconditional SET Awake = @count"
+    reason: "decider: claude, after the code review of PR #1132. The unconditional write could overwrite a take made between the read and the write, letting one wake more than max_awake through; a compare-and-swap is one statement on all three providers."

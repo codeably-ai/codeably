@@ -16,6 +16,9 @@ public sealed class DbPocPreviewStore(IServiceScopeFactory scopeFactory) : IPocP
     public Task RecordAsync(long pocId, string state, string? templateVersion, CancellationToken ct) =>
         With(async r => { await r.RecordAsync(pocId, state, templateVersion, ct); return true; });
 
+    public Task RecordRenderedAsync(long pocId, string rendered, CancellationToken ct) =>
+        With(async r => { await r.RecordRenderedAsync(pocId, rendered, ct); return true; });
+
     public Task TouchAsync(long pocId, CancellationToken ct) => With(async r => { await r.TouchAsync(pocId, ct); return true; });
 
     public Task ForgetAsync(long pocId, CancellationToken ct) => With(async r => { await r.ForgetAsync(pocId, ct); return true; });

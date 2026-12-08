@@ -1,3 +1,4 @@
+using AgentSmith.Application.Services.Pocs.Preview;
 using AgentSmith.Contracts.Commands;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Pocs;
@@ -13,13 +14,18 @@ namespace AgentSmith.Server.Services.Pocs.Preview;
 /// 2026-12-07-77d3e: wakes a PoC's preview — an awake one is only marked active, a waking one answers its run; otherwise a
 /// slot of pocs.preview.max_awake is taken and poc-preview-wake queued through the preview gate. A wake beyond the bound is
 /// refused naming the value, the reason and the key. <see cref="RerenderAsync"/> wakes an up preview again after its
-/// address changed, so it is rendered at the new host.
+/// address changed, so it is rendered at the new host. After the code review of PR #1132: every request of the workspace
+/// remembers its dashboard origin on the PoC (<see cref="RefreshAsync"/>), so a wake the chat starts frames for it too, and
+/// an up preview whose last render differs from what a render gives now (another origin, another address, a re-render
+/// that lost its claim) is rendered again — by the workspace's request or by the sleeper's next pass.
 /// </summary>
-internal sealed class PocPreviewWakeLauncher(PocPreviewGate gate, PocPreviewRepository previews, TicketProjects projects)
+internal sealed class PocPreviewWakeLauncher(
+    PocPreviewGate gate, PocPreviewRepository previews, TicketProjects projects, PocPreviewFrame frame, ILogger<PocPreviewWakeLauncher> logger)
 {
     public async Task<(PocPreviewAnswer? Answer, PocRefusal? Refusal)> WakeAsync(Poc poc, string actor, string? origin, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(poc);
+        await RememberAsync(poc, origin, ct);
         var pocs = projects.Config().Pocs;
         if (!pocs.Targets.Any(t => string.Equals(t.Name, poc.Target, StringComparison.OrdinalIgnoreCase)))
             return (null, PocRefusal.Conflict($"'{poc.Name}' names the target '{poc.Target}', which pocs.targets no longer holds."));
@@ -28,6 +34,7 @@ internal sealed class PocPreviewWakeLauncher(PocPreviewGate gate, PocPreviewRepo
         if (PocPreviewStates.IsUp(poc.PreviewState))
         {
             await previews.TouchAsync(poc.Id, ct);
+            await RerenderWhenStaleAsync(poc, actor, ct);
             return (new PocPreviewAnswer(poc.Id, poc.PreviewState, null), null);
         }
         if (await gate.LiveRunAsync(poc, ct) is { } live && poc.PreviewState == PocPreviewStates.Waking)
@@ -35,11 +42,46 @@ internal sealed class PocPreviewWakeLauncher(PocPreviewGate gate, PocPreviewRepo
         return await QueueAsync(poc, actor, origin, pocs.Preview, ct);
     }
 
-    /// <summary>Renders an up preview again (an address change); nothing for a preview that is not up.</summary>
+    /// <summary>Renders an up preview again (an address change); nothing for a preview that is not up. A lost claim (a
+    /// preview run under way) is left to the sleeper's next pass, which finds the render stale and renders it again.</summary>
     public async Task RerenderAsync(Poc poc, string actor, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(poc);
-        if (PocPreviewStates.IsUp(poc.PreviewState)) await QueueAsync(poc, actor, null, projects.Config().Pocs.Preview, ct);
+        if (!PocPreviewStates.IsUp(poc.PreviewState)) return;
+        var (answer, refusal) = await QueueAsync(poc, actor, null, projects.Config().Pocs.Preview, ct);
+        if (answer is null)
+            logger.LogInformation("The preview of PoC {PocId} is rendered again at the sleeper's next pass: {Refusal}", poc.Id, refusal?.Reason);
+    }
+
+    /// <summary>The workspace's url and touch requests, and the sleeper's pass: remembers the dashboard origin asked from and
+    /// renders an up preview again when its last render is not what a render gives now.</summary>
+    public async Task RefreshAsync(Poc poc, string actor, string? origin, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(poc);
+        await RememberAsync(poc, origin, ct);
+        if (PocPreviewStates.IsUp(poc.PreviewState)) await RerenderWhenStaleAsync(poc, actor, ct);
+    }
+
+    /// <summary>What a wake would render now, '&lt;host&gt; &lt;frame ancestors&gt;'; null when the target is gone or has no domain.</summary>
+    public string? RenderNow(Poc poc)
+    {
+        ArgumentNullException.ThrowIfNull(poc);
+        var host = projects.Config().Pocs.Targets.FirstOrDefault(t => string.Equals(t.Name, poc.Target, StringComparison.OrdinalIgnoreCase))
+            ?.HostOf(PocPreviewNames.Address(poc.Address));
+        return host is null ? null : PocPreviewFrame.Rendered(host, frame.AncestorsFor(poc.PreviewOrigin));
+    }
+
+    private async Task RememberAsync(Poc poc, string? origin, CancellationToken ct)
+    {
+        if (PocPreviewFrame.OriginOf(origin) is not { } asked || asked == poc.PreviewOrigin) return;
+        await previews.RememberOriginAsync(poc.Id, asked, ct);
+        poc.PreviewOrigin = asked;
+    }
+
+    private async Task RerenderWhenStaleAsync(Poc poc, string actor, CancellationToken ct)
+    {
+        if (RenderNow(poc) is not { } now || now == poc.PreviewRendered || await gate.LiveRunAsync(poc, ct) is not null) return;
+        await RerenderAsync(poc, actor, ct);
     }
 
     private async Task<(PocPreviewAnswer?, PocRefusal?)> QueueAsync(Poc poc, string actor, string? origin, PocPreviewConfig preview, CancellationToken ct)

@@ -26,7 +26,7 @@ public sealed class PocPreviewRenderHandler(
         if (poc is null) return CommandResult.Fail(refused!);
         if (target is null) return await failure.FailAsync(poc.PocId, wakes, refused!, cancellationToken);
         if (!wakes && poc.PreviewTemplateVersion is null) return await SettleAsync(context, poc, cancellationToken);
-        var origin = context.Pipeline.TryGet<string>(ContextKeys.PocPreviewOrigin, out var asked) ? asked : null;
+        var origin = context.Pipeline.TryGet<string>(ContextKeys.PocPreviewOrigin, out var asked) ? asked : poc.PreviewOrigin;
         var (plan, unplanned) = wakes
             ? await planner.WakeAsync(poc, target, config.Current().Archive, origin, cancellationToken)
             : await planner.SleepAsync(poc, target, poc.PreviewTemplateVersion!, cancellationToken);

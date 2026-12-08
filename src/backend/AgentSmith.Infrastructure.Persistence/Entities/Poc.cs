@@ -101,6 +101,14 @@ public sealed class Poc : EntityBase, IProjectOwned
     /// compare-and-swap as <see cref="LastRunId"/>, so a running publish never blocks the preview.</summary>
     public string? PreviewRunId { get; set; }
 
+    /// <summary>2026-12-07-77d3e: the dashboard origin the PoC's workspace last asked from (wake, url, touch) — who may frame
+    /// the preview when dialogue.dashboard_url is not set.</summary>
+    public string? PreviewOrigin { get; set; }
+
+    /// <summary>2026-12-07-77d3e: what the last committed wake rendered, '&lt;host&gt; &lt;frame ancestors&gt;' — compared with what
+    /// a render would give now, so a changed address or dashboard origin is rendered again.</summary>
+    public string? PreviewRendered { get; set; }
+
     /// <summary>2026-12-01-9351b: the people working on it besides its owner; read with the row by PocRepository.</summary>
     public List<PocMaker> Makers { get; set; } = [];
 

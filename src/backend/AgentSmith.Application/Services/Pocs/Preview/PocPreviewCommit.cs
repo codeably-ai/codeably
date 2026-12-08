@@ -40,6 +40,7 @@ public sealed class PocPreviewCommit(
             : await tree.CommitAsync([new RepoFile(path, content)], $"poc {key}: preview {verb}", PocTargetRepos.PushAs(job.Repo, job.Target),
                 job.Bounds.CommitAttempts, ct);
         await store.RecordAsync(job.Poc.PocId, job.Plan.Wakes ? PocPreviewStates.Waking : PocPreviewStates.Asleep, job.Plan.TemplateVersion, ct);
+        if (job.Plan.Wakes) await store.RecordRenderedAsync(job.Poc.PocId, PocPreviewFrame.Rendered(job.Plan.Host, job.Plan.FrameAncestors), ct);
         return CommandResult.Ok(sha is null
             ? $"The file {path} already holds the preview of '{key}' {verb}; nothing was committed."
             : $"The preview of '{key}' is {verb} in commit {sha} ({job.Repo.Name}:{path}), {job.Plan.Replicas} replica(s).");

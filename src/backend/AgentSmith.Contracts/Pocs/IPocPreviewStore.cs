@@ -17,6 +17,9 @@ public interface IPocPreviewStore
     /// one that holds none gives the slot back.</summary>
     Task RecordAsync(long pocId, string state, string? templateVersion, CancellationToken ct);
 
+    /// <summary>After a wake's commit: what it rendered, '&lt;host&gt; &lt;frame ancestors&gt;' (Poc.PreviewRendered).</summary>
+    Task RecordRenderedAsync(long pocId, string rendered, CancellationToken ct);
+
     /// <summary>Marks the preview active now (PreviewActiveAtTicks), so the sleeper leaves it awake.</summary>
     Task TouchAsync(long pocId, CancellationToken ct);
 

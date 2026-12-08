@@ -14,6 +14,8 @@ namespace AgentSmith.Server.Services.Pocs.Import;
 /// ask it. An address is a PoC name (a DNS label of at most 40) not held on the target by another non-deleted PoC. The PoC
 /// named <c>self</c> holding it counts as free; the caller's own refused PoC holding it is answered as revivable (an import
 /// takes it back). Another person's holder is refused without saying a PoC holds it, unless the caller holds pocs.admin.
+/// 2026-12-07-77d3e: a NEW address may not end in '-preview' — &lt;address&gt;-preview is a PoC's preview host; a PoC that
+/// already holds such an address keeps it.
 /// </summary>
 internal sealed class PocAddressCheck(PocImportRepository imports, ProjectAccess access)
 {
@@ -25,6 +27,7 @@ internal sealed class PocAddressCheck(PocImportRepository imports, ProjectAccess
         ArgumentNullException.ThrowIfNull(target);
         if (!PocNameProposal.IsName(address)) return (null, PocImportRefusals.BadAddress(address));
         var holder = await imports.HolderOfAsync(target.Name, address, ct);
+        if (PocPreviewNames.EndsWithSuffix(address) && (self is null || holder?.Id != self)) return (null, PocImportRefusals.PreviewAddress(address));
         if (holder is null || holder.Id == self) return (null, null);
         var owner = SpecDialogOwnership.PrincipalOf(user);
         if (self is null && holder.State == PocStates.Refused && holder.HasMaker(owner)) return (holder, null); // 9351b: any maker

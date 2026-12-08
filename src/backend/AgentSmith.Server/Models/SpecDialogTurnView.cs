@@ -12,4 +12,8 @@ public sealed record SpecDialogTurnView(string Role, string Text, DateTimeOffset
     public string? RunId { get; init; }
 
     public SpecDialogProposalPush? Proposal { get; init; }
+
+    /// <summary>2026-12-07-b471b: true on a line the framework said (a Notice or Filing turn) rather than a turn's reply,
+    /// null otherwise — so a reader that cannot see whether a turn computes still knows such a line answers a message.</summary>
+    public bool? FrameworkLine { get; init; }
 }

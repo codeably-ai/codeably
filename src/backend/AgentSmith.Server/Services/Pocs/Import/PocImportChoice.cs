@@ -42,7 +42,8 @@ internal sealed class PocImportChoice(
     }
 
     public async Task<(Poc? Poc, PocRefusal? Refusal)> NewAsync(
-        ClaimsPrincipal user, PocImportRequest request, PocTargetConfig target, PocsConfig config, CancellationToken ct)
+        ClaimsPrincipal user, PocImportRequest request, PocTargetConfig target, PocsConfig config, CancellationToken ct,
+        string state = PocStates.Importing) // 2026-12-07-77d3f: a chat-built PoC is created a draft
     {
         var (title, address) = (request.Title?.Trim() ?? string.Empty, request.Address?.Trim() ?? string.Empty);
         if (title.Length == 0 || title.Length > config.Display.TitleMaxChars) return (null, PocImportRefusals.BadTitle(config.Display.TitleMaxChars));
@@ -56,7 +57,9 @@ internal sealed class PocImportChoice(
         if (revivable is not null) return await ReviveAsync(revivable, title, ct);
         var provisioned = await provisioner.EnsureAsync(user, config, target, ct);
         if (provisioned.Project is not { } project) return (null, PocRefusal.Conflict(provisioned.Refusal!));
-        return await InsertAsync(Row(user, owner, title, address, project, target), limit, target, admin, ct);
+        var row = Row(user, owner, title, address, project, target);
+        row.State = state;
+        return await InsertAsync(row, limit, target, admin, ct);
     }
 
     // A revived PoC keeps its key and folder and takes the new title.

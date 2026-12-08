@@ -10,11 +10,15 @@ import { PocCard } from "./PocCard";
 import { PocEmpty } from "./PocEmpty";
 import { PocStateLabel } from "./PocStateLabel";
 import { PocTargetStrip } from "./PocTargetStrip";
+import { PocTemplateDownload } from "./PocTemplateDownload";
 import { pocDot, statesPresent } from "./pocStates";
+import { pocChatPagePath } from "@/lib/pocRevisionPath";
 
 // 2026-11-23-933da: the PoCs a caller may see, as cards, with a pill per state present to narrow them, and the target
 // strip below. Import ZIP is shown to whoever may import and opens the import page (2026-11-23-933db).
 // 2026-12-02-7754: after Delete PoC the PoC page sends the reader here, and the list says which PoC was deleted.
+// 2026-12-07-77d3a: Download template app beside Import ZIP, for every reader; the target strip names its version.
+// 2026-12-07-77d3g: Chat a PoC is the primary action, for whoever may import; Import ZIP sits beside it as a plain button.
 
 const ALL = "";
 
@@ -34,9 +38,15 @@ export function PocList({ list, showSettings, deleted }: { list: PocListAnswer; 
           <h1>{t("pocs.title")}</h1>
           <div className="msub">{t("pocs.sub")}</div>
         </div>
+        <PocTemplateDownload version={list.templateVersion} />
         {list.mayImport && (
-          <Link className="btn primary poc-import" href={POCS_IMPORT_PATH} data-testid="pocs-import">
+          <Link className="btn poc-import" href={POCS_IMPORT_PATH} data-testid="pocs-import">
             {t("pocs.import")}
+          </Link>
+        )}
+        {list.mayImport && (
+          <Link className="btn primary poc-chat-start" href={pocChatPagePath()} data-testid="pocs-chat-start">
+            {t("pocs.chat.start")}
           </Link>
         )}
       </div>
@@ -61,7 +71,7 @@ export function PocList({ list, showSettings, deleted }: { list: PocListAnswer; 
         </div>
       )}
       {/* 2026-12-01-82f2: the target's repositories and folders are operator detail; a PoC maker never sees them. */}
-      {scope !== "pocs" && <PocTargetStrip targets={list.targets} showSettings={showSettings} />}
+      {scope !== "pocs" && <PocTargetStrip targets={list.targets} showSettings={showSettings} templateVersion={list.templateVersion} />}
     </>
   );
 }

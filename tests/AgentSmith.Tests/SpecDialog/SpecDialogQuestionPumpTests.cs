@@ -1,3 +1,4 @@
+using AgentSmith.Application.Services.Tools;
 using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Infrastructure.Services.Bus;
 using AgentSmith.Infrastructure.Services.Dialogue;
@@ -9,6 +10,7 @@ using AgentSmith.Tests.Server;
 using AgentSmith.Tests.TestHelpers;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 
 namespace AgentSmith.Tests.SpecDialog;
 
@@ -72,6 +74,94 @@ public sealed class SpecDialogQuestionPumpTests
         _pending.TryPeek(Session, out var pending).Should().BeTrue();
         pending.Question.QuestionId.Should().Be("q-1");
     }
+
+    // 2026-12-07-77d3d: a design turn's batch reaches Work it out with its choices, as the card's push and in the store
+    // a reloaded page reads; the line above it is posted as the agent's own sentence.
+    [Fact]
+    public async Task StartAsync_BatchOnTheDashboard_ChoicesAndBatchReachTheStoreAndTheHubEvent()
+    {
+        using var stop = new CancellationTokenSource();
+
+        var pumping = await _pump.StartAsync(State(), stop.Token);
+        await _transport.PublishQuestionAsync(Session, BatchOfTwo("q-b"), CancellationToken.None);
+        await TestWaits.UntilAsync(() => Pushed().Any(), "the typed question is pushed");
+        await stop.CancelAsync();
+        await pumping;
+
+        _pending.TryPeek(Session, out var pending).Should().BeTrue();
+        pending.Question.Batch.Should().HaveCount(2);
+        pending.Question.Batch![0].Choices.Should().Equal(new DialogChoice("Database", "Its own schema"), new DialogChoice("Browser"));
+        var card = Pushed().Single();
+        card.Kind.Should().Be("choice");
+        card.Text.Should().Be("Two things first.");
+        card.Batch![0].RecommendedIndex.Should().Be(0);
+        card.Batch[1].Choices.Should().BeNull("a question without choices stays a text answer");
+        Posted().Should().ContainSingle().Which.Should().Be("Two things first.");
+    }
+
+    [Fact]
+    public async Task StartAsync_BatchInAChatThread_IsPostedAsNumberedText()
+    {
+        var slack = new Mock<IPlatformAdapter>();
+        var posted = new List<string>();
+        slack.SetupGet(a => a.Platform).Returns("slack");
+        slack.Setup(a => a.SendInfoAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, string, string?, CancellationToken>((_, _, text, _, _) => posted.Add(text))
+            .Returns(Task.CompletedTask);
+        var pump = new SpecDialogQuestionPump(
+            new RedisMessageBus(_redis.Connection, NullLogger<RedisMessageBus>.Instance),
+            new SpecDialogMessenger([slack.Object], NullLogger<SpecDialogMessenger>.Instance),
+            _pending, new SpecDialogReplyComposer(), NullLogger<SpecDialogQuestionPump>.Instance);
+        using var stop = new CancellationTokenSource();
+
+        var pumping = await pump.StartAsync(State() with { Platform = "slack" }, stop.Token);
+        await _transport.PublishQuestionAsync(Session, BatchOfTwo("q-s"), CancellationToken.None);
+        await TestWaits.UntilAsync(() => posted.Count > 0, "the question is posted");
+        await stop.CancelAsync();
+        await pumping;
+
+        posted.Single().Should().Contain("1. Where does it keep its data?").And.Contain("Database — Its own schema (recommended)")
+            .And.Contain("2. Anything else?");
+        slack.Verify(a => a.AskTypedQuestionAsync(It.IsAny<string>(), It.IsAny<DialogQuestion>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+            Times.Never, "a chat thread keeps text");
+    }
+
+    // The design turn's own ask_human through the real transport and bus: one batch of two, one answer back.
+    [Fact]
+    public async Task AskHuman_BatchOfTwo_ShowsOneCardAndContinuesWithBothAnswers()
+    {
+        using var stop = new CancellationTokenSource();
+        var pumping = await _pump.StartAsync(State(), stop.Token);
+        var host = new HumanToolHost(_transport, Session);
+
+        var asking = host.AskHuman("Two things first.", questions:
+        [
+            new("Where does it keep its data?", [new("Database", "Its own schema"), new("Browser")], 0),
+            new("Anything else?"),
+        ]);
+        await TestWaits.UntilAsync(() => Pushed().Any(), "the card is pushed");
+        var card = Pushed().Single();
+        await _transport.PublishAnswerAsync(Session,
+            new DialogAnswer(card.QuestionId, "Where does it keep its data? Database\nAnything else? No", null, DateTimeOffset.UtcNow, "U1"),
+            CancellationToken.None);
+
+        (await asking).Should().Be("Answer: Where does it keep its data? Database\nAnything else? No");
+        await stop.CancelAsync();
+        await pumping;
+    }
+
+    private static DialogQuestion BatchOfTwo(string id) =>
+        new(id, QuestionType.Choice, "Two things first.", null, null, null, TimeSpan.Zero)
+        {
+            Batch =
+            [
+                new("Where does it keep its data?", [new("Database", "Its own schema"), new("Browser")], 0),
+                new("Anything else?"),
+            ],
+        };
+
+    private IEnumerable<SpecDialogChannelQuestion> Pushed() =>
+        _hub.Pushes.Where(push => push.Method == "SpecDialogQuestion").SelectMany(push => push.Args.OfType<SpecDialogChannelQuestion>());
 
     private Task AskAsync(string id, string text) =>
         _transport.PublishQuestionAsync(Session,

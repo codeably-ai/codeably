@@ -32,6 +32,10 @@ internal sealed class PocImportClient(PocImportFixture fixture)
     public Task<HttpResponseMessage> CallAsync(string group, HttpMethod method, string path, object? body = null) =>
         SendAsync(group, method, path, body is null ? null : JsonContent.Create(body));
 
+    /// <summary>2026-12-07-77d3e: a call as the dashboard at <paramref name="origin"/> makes it (its Origin header).</summary>
+    public Task<HttpResponseMessage> CallFromAsync(string group, HttpMethod method, string path, string origin) =>
+        SendAsync(group, method, path, null, origin);
+
     /// <summary>2026-12-01-b518c: any call with a body of its own (a raw picture).</summary>
     public Task<HttpResponseMessage> SendContentAsync(string group, HttpMethod method, string path, HttpContent content) =>
         SendAsync(group, method, path, content);
@@ -42,9 +46,10 @@ internal sealed class PocImportClient(PocImportFixture fixture)
         return await read(scope.ServiceProvider.GetRequiredService<AgentSmithDbContext>());
     }
 
-    private Task<HttpResponseMessage> SendAsync(string group, HttpMethod method, string path, HttpContent? content)
+    private Task<HttpResponseMessage> SendAsync(string group, HttpMethod method, string path, HttpContent? content, string? origin = null)
     {
         var request = new HttpRequestMessage(method, path) { Content = content };
+        if (origin is not null) request.Headers.Add("Origin", origin);
         request.Headers.Authorization = new AuthenticationHeaderValue(
             "Bearer", fixture.Issuer.Token(PocsAuthorityFixture.Audience, extra: [new Claim("groups", group)], subject: $"{group}-person"));
         return fixture.Server.Client.SendAsync(request);

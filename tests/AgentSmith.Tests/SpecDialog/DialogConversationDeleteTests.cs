@@ -123,7 +123,7 @@ public sealed class DialogConversationDeleteTests : IDisposable
     {
         var session = await OpenAsync("d-1");
         var theirs = await OpenAsync(session, Intruder);
-        (await _ownership.MayWatchAsync(session, Intruder, CancellationToken.None))
+        (await _ownership.MayWatchAsync(session, Principal(Intruder), CancellationToken.None))
             .Should().BeTrue("this is the check that must not decide a delete");
 
         var result = await DeleteAsync(session, Intruder);

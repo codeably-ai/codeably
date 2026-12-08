@@ -64,8 +64,9 @@ export function DialogComposer({
   placeholder,
 }: {
   onSend: (text: string) => void;
-  /** An image the operator picked. The conversation keeps it; the next turn is shown it. */
-  onAttach: (file: File) => void | Promise<unknown>;
+  /** An image the operator picked. The conversation keeps it; the next turn is shown it. 2026-12-07-77d3g: absent, the
+   *  composer offers no attachments (the PoC workspace's routes take none). */
+  onAttach?: (file: File) => void | Promise<unknown>;
   /** 2026-10-01-283db: a website the operator picked — its files, stored as one set.
    *  2026-10-02-075db: with what the selection card left out, when one was shown. */
   onAttachSite?: (files: File[], leftOut?: PickLeftOut) => void | Promise<unknown>;
@@ -161,7 +162,7 @@ export function DialogComposer({
     };
   }, [attaching, disabled]);
 
-  const attachControl = (
+  const attachControl = onAttach && (
     <div className="d-attach" ref={attach}>
       {/* The input itself is never shown: a file control styled by the browser cannot be
           made to read as this page's own, and a menu entry can. */}
@@ -174,7 +175,7 @@ export function DialogComposer({
         onChange={(event) => {
           const picked = event.target.files?.[0];
           event.target.value = "";
-          if (picked && fits([picked])) track(onAttach(picked));
+          if (picked && fits([picked])) track(onAttach!(picked));
         }}
       />
       {onAttachSite && (

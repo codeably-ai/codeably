@@ -87,6 +87,9 @@ public sealed class SpecDialogViewReader(
                 : new SpecDialogFilingPush(dialogId, latest.Filing.Filed, latest.Filing.Error,
                     latest.Filing.At, latest.Filing.Notes ?? []),
             card,
-            ticket);
+            ticket)
+        {
+            PocId = state.PocId, // 2026-12-07-77d3g
+        };
     }
 }

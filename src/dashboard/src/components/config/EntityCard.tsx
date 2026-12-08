@@ -304,7 +304,7 @@ export function secretUses(
     if (token === id || token === `\${${id}}`) used.push({ kind: "registry", host: r.host });
   }
   for (const target of pocTargets) {
-    if (same(target.argo?.tokenSecret) || same(target.registry?.pushPassword) || same(target.gitopsPushSecret)) used.push({ kind: "poc-target", name: target.name }); // ebf3b: + push password
+    if (same(target.argo?.tokenSecret) || same(target.registry?.pushPassword) || same(target.gitopsPushSecret) || same(target.database?.adminSecret)) used.push({ kind: "poc-target", name: target.name }); // ebf3b: + push password
   }
   return used;
 }
@@ -322,7 +322,7 @@ export function referencedSecretNames(
     ...catalog["design-sources"].map((d) => d.authSecret),
     ...catalog.repos.map((r) => r.authSecret),
     ...[...catalog.projects.map((p) => p.machine), pocMachine].flatMap((m) => (m ? [m.github?.auth, m.gitlab?.auth, m.azureDevops?.auth] : [])),
-    ...pocTargets.flatMap((target) => [target.argo?.tokenSecret, target.registry?.pushPassword, target.gitopsPushSecret]),
+    ...pocTargets.flatMap((target) => [target.argo?.tokenSecret, target.registry?.pushPassword, target.gitopsPushSecret, target.database?.adminSecret]),
   ];
   for (const r of registries) {
     const token = r.token.trim();

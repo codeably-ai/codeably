@@ -53,5 +53,20 @@ public sealed class PocVariableRulesTests
 
     private IReadOnlyList<string> Problems(params PocVariableEntry[] entries) => _rules.Problems(entries, [], _limits);
 
+    // 2026-12-07-77d3b: the three names EnsurePocDatabase sets are refused, whether set, written plain or deleted.
+    [Theory]
+    [InlineData("DB_URL")]
+    [InlineData("DB_SCHEMA")]
+    [InlineData("DB_PROVIDER")]
+    public void Problems_AReservedDatabaseName_IsRefusedInEveryKind(string name)
+    {
+        Problems(Plain(name, "x")).Should().ContainSingle().Which.Should().Contain($"{name} is reserved");
+        Problems(new PocVariableEntry(name, PocVariableKinds.Secret, new SecretInput("long-enough-value"))).Should().ContainSingle();
+        Problems(new PocVariableEntry(name, PocVariableKinds.Delete)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Problems_ANameThatOnlyStartsLikeAReservedOne_IsAccepted() => Problems(Plain("DB_URL_READONLY", "x")).Should().BeEmpty();
+
     private static PocVariableEntry Plain(string name, string value) => new(name, PocVariableKinds.Plain, Plain: value);
 }

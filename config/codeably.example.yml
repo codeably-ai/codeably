@@ -769,6 +769,7 @@ pocs:
   #    lifetime_days: 90
   #    reminder_days: [14, 7, 1]
   #    per_person_limit: 3
+  #    sign_in_proxy: false     # 2026-12-07-77d3f: true only behind a proxy that strips and sets the user headers
   #    # 2026-11-23-933de: the CONTAINER registry PoC images live in (required; a project's
   #    # registries: list is for package feeds). 2026-12-01-3515a: codeably holds no pull credential —
   #    # the cluster pulls by itself. Old images
@@ -822,6 +823,16 @@ pocs:
   #      token_secret: poc_argo_token
   #      project: pocs
   #      token_warn_days: 14
+  #      # 2026-12-07-77d3c: where the starter template's Application poc-<key> lives, and the GitOps
+  #      # repo as Argo CD knows it (empty: the GitOps repo's clone URL).
+  #      namespace: argocd
+  #      repo_url: ""
+  #    # 2026-12-07-77d3b: the one shared database PoCs that ask for data get a schema and login in
+  #    # (optional). The codeably server creates them with the admin connection string, so it must
+  #    # reach the database; so must the poc-* namespaces.
+  #    database:
+  #      provider: postgres            # sqlserver | postgres
+  #      admin_secret: poc_db_admin    # a secrets-catalog entry: the admin connection string
   # 2026-11-23-933db: what an uploaded PoC archive is held to (defaults shown), and when an import
   # asks whether a ZIP is really the same PoC: more than mismatch_ratio_percent of the files AND
   # more than mismatch_file_limit of them differ, or the port or the entrypoint changed.
@@ -865,6 +876,20 @@ pocs:
   #   end_margin_seconds: 60
   #   commit_allowance_seconds: 120
   #   address_wait_seconds: 180   # 2026-12-02-d5ff: without Argo CD, how long the PoC's address may take to answer
+  # 2026-12-07-77d3e: a chat-built PoC's preview app (defaults shown) — a dev server at <address>-preview in the
+  # namespace <poc namespace>-preview, put to sleep after idle_seconds without activity. max_awake bounds the previews
+  # awake or waking at once across the installation (empty: no bound); a wake beyond it is refused and says so.
+  # preview:
+  #   idle_seconds: 300
+  #   wake_deadline_seconds: 120
+  #   max_awake:
+  #   sync_max_bytes: 26214400
+  #   memory_limit: 1Gi
+  #   storage_limit: 2Gi
+  # 2026-12-07-77d3f: a PoC's conversation — one person writes at a time; the claim lapses after
+  # claim_idle_seconds without a message from the writer, never while a turn runs.
+  # chat:
+  #   claim_idle_seconds: 300
   # 2026-11-23-c81ee: a PoC's lifetime (defaults shown). A PoC expires lifetime_days after its creation;
   # its owner sees reminders on its page, may extend it max_owner_extensions times (an admin further);
   # 2026-12-02-765fc: on expiry its deployment is deleted, reminder seen or not; the PoC stays until someone deletes it.

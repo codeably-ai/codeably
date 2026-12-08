@@ -63,9 +63,16 @@ codeably holds as little as it can. The cluster pulls images by itself (for exam
 | GitOps push token | The target's `gitops_push_secret`, a secrets-catalog entry | GitLab `write_repository` on that one project, with a role that may push to the protected default branch: Maintainer, or an entry in the branch's "Allowed to push and merge". Install checks it with a dry-run push before writing anything. Leave it empty and the connection's token pushes too. |
 | Registry push user and password | The target's registry block; the password is a secrets-catalog entry | Push to the PoC repository path only: on ACR, a repository-scoped token with push on `<repository>/*`. On Azure DevOps, Install writes both into the pipeline as the secret variables `POC_REGISTRY_USER` and `POC_REGISTRY_PASSWORD`, and only the push step maps them; run Install again after you rotate the password. On GitHub and GitLab you store them yourself (an environment `poc-push`, or protected variables). |
 | Argo CD read token | An installation secret named in `argo.token_secret` | A role on the AppProject the PoC Applications live in, with the single policy `applications, get, <project>/*`. codeably never syncs, rolls back or deletes through Argo CD. Mint it with `--expires-in`, so the settings warn before it runs out. |
+| Database admin connection string | The target's `database.admin_secret`, a secrets-catalog entry | A login in the one shared PoC database that may create schemas and logins. On Postgres it should own the database, because codeably revokes `CREATE` on `public` and `CONNECT` and `TEMP` on the database from `PUBLIC`. On SQL Server it needs `CREATE SCHEMA`, `ALTER ANY USER` and, outside Azure SQL Database, `ALTER ANY LOGIN`. It never leaves codeably. |
 | Sealed Secrets certificate | The target's secrets block, as a plain field | Nothing: it is the controller's public certificate (`kubeseal --fetch-cert`). Check its fingerprint if you fetch it over http. |
 
 Install, the commits and the builds all run under the machine identity in `pocs.machine`, not under the person who clicked.
+
+### The PoC database
+
+A target can name one shared database in `database` (`provider` `sqlserver` or `postgres`, and `admin_secret`). A PoC that asks for data gets its own schema `poc_<id>`, named after the PoC's id (zero-padded to six digits, `poc_000042`), never its address, with a login of the same name that owns only that schema. Its preview gets a second pair, `poc_<id>_preview`. The deploy run's step EnsurePocDatabase creates them and hands the app `DB_URL` and `DB_SCHEMA` as sealed secrets and `DB_PROVIDER` (`mssql` or `postgres`) as a plain variable. Deleting a PoC drops both schemas and their logins wherever they exist, also for a PoC that later stopped keeping data; for a PoC without data a database that can't be reached is reported and doesn't stop the delete.
+
+The codeably server creates and drops them itself, so **the server must reach the database**. Test connection in the target's Database section connects from the server and shows the version. **The PoC namespaces must reach it too**: allow egress from `poc-*` namespaces to the database's host and port in their network policy, or the app can't connect. On Postgres the catalogs stay readable to every login, so a PoC can see another schema's table names in `pg_class`, but not read them or list them through `information_schema`.
 
 ## Build agents
 
@@ -108,7 +115,7 @@ So keep them apart:
 
 ## The app template
 
-Each PoC is deployed from one app template in the GitOps repo, at `<template_path>/app/`. Install writes a plain-manifest starter there (Namespace, Deployment, Service and a Gateway API HTTPRoute) while the folder is empty. From then on the template is yours. The common choice on a cluster that already runs Argo CD is to replace the starter with one Argo CD Application over your shared Helm chart.
+Each PoC is deployed from one app template in the GitOps repo, at `<template_path>/app/`. While its folders are empty, Install writes a starter there: the Namespace and one Argo CD Application `poc-{app}` (sync wave 1, the resources finalizer, in `argo.namespace`, default `argocd`) over a Helm chart it writes to `<template_path>/chart/` (a Deployment, a Service and a Gateway API HTTPRoute; a readiness probe on the PoC's readiness path, else a TCP probe). The Application reads the chart from `argo.repo_url`, default the GitOps repo's clone URL, at the GitOps branch. From then on the template is yours; a cluster with a shared platform chart points the Application at that chart instead.
 
 ### Placeholders
 
@@ -222,11 +229,33 @@ If the Application has to recurse, say because other folders below the deploy ro
 
 codeably cannot see this Application: the Argo CD read token may read only the PoC Applications, and nothing says which Application reads the deploy root. So whenever the template folder lies below the deploy root (always, when the deploy root is the repo root), **Check template** shows a `sync_scope` warning and Install ends with the same sentence. It is a reminder to check `recurse` or `exclude`, not a failure.
 
+## The live preview
+
+A PoC built in the chat from the template app gets a live preview: the template's dev server, running the PoC's folder, at `<address>-preview` on the PoC domain. Each change the chat makes is pushed into it at once, so the person sees it without a build. A PoC that wasn't built from the template has no live preview.
+
+**What is deployed.** The preview is a second app per PoC, deployed exactly like the PoC: through the GitOps repo and Argo CD, never by codeably calling the cluster. Its file is `<deploy_root>/<poc>-preview.yaml`, with its own first line, so it is never taken for a PoC's file. It holds the Namespace `<poc namespace>-preview`, one Argo CD Application `poc-<poc>-preview` over the chart `<template_path>/preview-chart`, the ConfigMap `poc-config` and the SealedSecret `poc-secrets`. The chart is codeably's own: Install writes it on every run and Check template names it when it is missing or outdated, so don't edit it. It runs the image `poc-template-dev` of the PoC's template version, pinned by the digest codeably's release recorded, as one pod with three containers sharing an `emptyDir` at `/work`: `seed` copies the template there once, `guard` listens on port 8080, checks who may view and takes codeably's pushes, and `app` runs the app's dev processes (Vite and `nest --watch`) and `npm install`. Only `guard` gets the sync token and view key; `app` gets the database connection and never sees the guard's processes. Every container has a read-only root filesystem; `app` gets the memory and storage limits from `pocs.preview`. The HTTPRoute attaches to the target's gateway, so the target needs `gateway` set. A namespace name over 63 characters is refused.
+
+**Its secrets.** The preview's sync token and view key are minted once and kept in the preview's own secret scope, apart from the PoC's variables. A PoC that keeps data in a database gets a second schema and login for its preview (`poc_<id>_preview`). The preview never gets the PoC's own variables.
+
+**Who sees it.** The preview isn't behind the PoC sign-in proxy: the dashboard's iframe gets a short-lived signed address, and the dev server turns it into its own cookie. Only the dashboard's origin may frame it: `dialogue.dashboard_url` when it's set, else the origin the PoC's workspace last asked from, which codeably remembers on the PoC so a wake the chat starts frames for it too. When that origin or the PoC's address changes, the next request of the workspace, or the 30-second pass, renders the preview again.
+
+**Waking and sleeping.** Opening the PoC's workspace wakes the preview: a run `poc-preview-wake` renders, seals and commits its file, follows `poc-<poc>-preview` on Argo CD (or, without Argo CD, waits for `https://<address>-preview.<domain>/healthz`), and then pushes the whole folder. After `pocs.preview.idle_seconds` without activity a pass that runs every 30 seconds starts `poc-preview-sleep`, which commits the same file with 0 replicas. A wake that fails is put to sleep by that pass too. A push that fails leaves the preview unsynced; the next push sends the whole folder, and the dev server deletes the files that push doesn't hold.
+
+**The first wake and the webhook.** A PoC's first wake commits a new file, so your app-of-apps has to read the GitOps repo before the preview's Application exists. Argo CD polls every 3 minutes by default, longer than `pocs.preview.wake_deadline_seconds` (120). Set up the GitOps repo's webhook to Argo CD (`/api/webhook`), or the first wake of each PoC fails and only the second one comes up. Later wakes change an existing Application, which codeably refreshes itself.
+
+**How many at once.** Every awake preview is a dev pod. `pocs.preview.max_awake` caps how many are awake or waking across the installation; a wake beyond it is refused and says how many are awake, why the cap exists and which key raises it. Leave it empty when the cluster's own quotas are enough.
+
+**Addresses.** `<address>-preview` must stay free, so a new PoC address may not end in `-preview`. An address change of a PoC whose preview is awake moves the preview to the new host. Delete deployment and Remove take the preview's file with them.
+
+## Building a PoC in the chat
+
+New PoC in the chat (`POST /api/pocs/chat`) opens a conversation that builds a PoC from the template app. The model asks the name, whether it keeps data, sign-in and the look as one batch of option lists, then `shape_poc` creates the PoC as a **draft** on its own branch, seeded from the template, and wakes its preview. The model works in a build sandbox of its own, from the template's dev image of this release, held while the preview is active; it edits files only. Each change is synced into the preview and written to the PoC's branch by codeably's own GitOps write, never by the model's clone. A draft counts toward the per-person limit and is removed by `poc-draft-remove` when its lifetime ends; a preview run under way makes that removal wait for the next lifetime pass. Sign-in is offered only on a target with `sign_in_proxy` set. One person writes at a time (`pocs.chat.claim_idle_seconds`); a second writer gets 409 naming the holder. Only the PoC's makers with `pocs.write` and `pocs.admin` reach its conversation, for reading, writing, uploads and deleting uploads alike.
+
 ## Install, check, upload
 
 1. **Fill the target** in Settings > **PoCs**: source repo, GitOps repo and push token, registry, host pattern, Sealed Secrets certificate, Argo CD URL, token and project, and the agent pool if you need one. Switch PoCs on.
 2. **Install.** In the target's section, Install writes the pipeline file into the source repo's default branch, creates the pipeline on Azure DevOps (`poc-build-<target>`) with its push variables, and writes the starter template into an empty template folder. **Check build setup** then shows what it found: the pipeline file, the pipeline and its variables.
-3. **Replace the starter** with your own template if you use a chart, and commit it to the GitOps repo.
+3. **Adapt the starter** to your own chart if you have one, and commit it to the GitOps repo.
 4. **Check template.** It fills the template for an example PoC and shows the one file a deploy would write, and the same file for a PoC without variables, with a checklist: the image and host reach the output, the variables reach the container, the scope fits `{sealed_variables}`, an Application `poc-1-example` is there when Argo CD is set, and no Service, release or chart name starts with a digit (the example key `1-example` is shaped like a real one). It writes nothing.
 5. **Grant makers** the `poc` role.
 6. **Upload the sample.** Zip the contents of `samples/poc-weather` so the `Dockerfile` is at the top level, import it with a title and an address, and add `DEFAULT_CITY` as a plain variable. Follow the stages on the PoC's page. Once it is live, set `/healthz` as its readiness path.

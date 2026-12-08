@@ -14,20 +14,19 @@ namespace AgentSmith.Server.Services.SpecDialog;
 /// </summary>
 public sealed class SpecDialogQueuedTurns(
     SpecDialogOperatorInbox inbox, SpecDialogTurnGate gate, SpecDialogSessionManager sessions,
-    SpecDialogAnswerAdmission admission, SpecDialogTurnDelivery delivery, SpecDialogMessenger messenger,
+    SpecDialogAnswerAdmission admission, SpecDialogTurnDelivery delivery, SpecDialogNotices notices,
     SpecDialogReplyComposer composer, ILogger<SpecDialogQueuedTurns> logger)
 {
     /// <summary>The gate was held: the message is queued for the running design turn, or answered that a turn runs —
-    /// or, the gate let go meanwhile, the gate is entered for a turn of its own (true).</summary>
-    public async Task<bool> EnterOrWaitAsync(
-        SpecDialogAdmitted admitted, TurnPoster poster, string channelId, string threadId, string platform,
-        CancellationToken ct)
+    /// or, the gate let go meanwhile, the gate is entered for a turn of its own (true). 2026-12-07-b471b: that answer is
+    /// kept as a Notice turn as well as sent, so a reader of the conversation — talk, a reload — sees why no turn ran.</summary>
+    public async Task<bool> EnterOrWaitAsync(SpecDialogAdmitted admitted, TurnPoster poster, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(admitted);
         if (await TryQueueAsync(admitted, poster, ct)) return false;
         if (gate.TryEnterTurn(admitted.State.JobId)) return true;
         await admission.UndecideAsync(admitted.State, ct);
-        await messenger.SendAsync(platform, channelId, threadId, composer.ComposeTurnInProgress(admitted.State), ct);
+        await notices.TellAsync(admitted.State, composer.ComposeTurnInProgress(admitted.State), ct);
         return false;
     }
 

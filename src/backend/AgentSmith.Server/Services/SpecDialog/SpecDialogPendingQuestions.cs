@@ -44,15 +44,20 @@ public sealed class SpecDialogPendingQuestions(SpecDialogTurnGate turns)
     }
 
     /// <summary>
-    /// A design turn's own ask_human, which arrives off the bus as an id and a line of text.
-    /// It is free text with no deadline: the wait ends when the person says something.
+    /// A design turn's own ask_human, which arrives off the bus as an id, a line of text and, since 2026-12-07-77d3d,
+    /// the choices or the batch it asks. Nothing ends the wait but the person saying something. Returns what it holds.
     /// </summary>
-    public void Set(string sessionId, string questionId, string text) =>
-        Set(sessionId,
-            new DialogQuestion(
-                questionId, QuestionType.FreeText, text, Context: null, Choices: null,
-                DefaultAnswer: null, Timeout: TimeSpan.Zero),
-            expiresAt: null);
+    public DialogQuestion Set(string sessionId, string questionId, string text,
+        IReadOnlyList<DialogChoice>? choices = null, int? recommendedIndex = null,
+        IReadOnlyList<DialogBatchQuestion>? batch = null)
+    {
+        var typed = choices is { Count: > 0 } || batch is { Count: > 0 };
+        var question = new DialogQuestion(
+            questionId, typed ? QuestionType.Choice : QuestionType.FreeText, text, Context: null, Choices: choices,
+            DefaultAnswer: null, Timeout: TimeSpan.Zero, recommendedIndex) { Batch = batch };
+        Set(sessionId, question, expiresAt: null);
+        return question;
+    }
 
     /// <summary>The question without consuming it — what a page rebuilding itself needs.</summary>
     public bool TryPeek(string sessionId, out PendingQuestion pending) =>

@@ -1,6 +1,7 @@
 using AgentSmith.Application.Services;
 using AgentSmith.Contracts.Commands;
 using AgentSmith.Contracts.Models;
+using AgentSmith.Contracts.Pocs;
 using AgentSmith.Infrastructure.Persistence.Entities;
 using AgentSmith.Infrastructure.Persistence.Repositories;
 using AgentSmith.Server.Services.Lifecycle;
@@ -27,14 +28,20 @@ internal sealed class PocRunGate(
     {
         ArgumentNullException.ThrowIfNull(poc);
         ArgumentNullException.ThrowIfNull(revision);
-        var (runId, heldBy) = await ClaimAsync(poc, PipelinePresets.PocDeployName,
+        var pipeline = PipelineOf(revision);
+        var (runId, heldBy) = await ClaimAsync(poc, pipeline,
             $"starting — {(extraSeeds is null ? "checking" : "overruling")} revision {revision.Number} of {poc.Name}", ct, revision.Id, handover);
         if (runId is null) return (null, heldBy);
-        await dispatch.DispatchAsync(new PipelineRequest(poc.Project, PipelinePresets.PocDeployName, TicketId: null, Headless: true,
+        await dispatch.DispatchAsync(new PipelineRequest(poc.Project, pipeline, TicketId: null, Headless: true,
             RunId: runId, Context: With(Seeds(poc.Id, revision.Number, actor), extraSeeds)), ct);
-        logger.LogInformation("poc-deploy of PoC {PocId} revision {Revision} queued (run {RunId})", poc.Id, revision.Number, runId);
+        logger.LogInformation("{Pipeline} of PoC {PocId} revision {Revision} queued (run {RunId})", pipeline, poc.Id, revision.Number, runId);
         return (runId, null);
     }
+
+    /// <summary>2026-12-07-77d3c: the run that takes a revision in — poc-publish for a commit on the PoC's branch (its commit
+    /// exists, so no source commit), poc-deploy for an upload; a retry and an overrule follow the revision's source.</summary>
+    public static string PipelineOf(PocRevision revision) =>
+        PocRevisionSources.IsBranch(revision.Source) ? PipelinePresets.PocPublishName : PipelinePresets.PocDeployName;
 
     /// <summary>2026-11-23-933dg: claims <paramref name="poc"/>'s slot for a run of <paramref name="pipeline"/> — a minted
     /// run id with its queued row, the caller then runs it (IActRun with that run id) or dispatches it; the run id, or

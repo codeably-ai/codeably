@@ -9,10 +9,14 @@ public static class PocLifetimeCases
 {
     public const string Expiry = "expiry";
 
-    public static IReadOnlyList<string> All { get; } = [Expiry];
+    /// <summary>2026-12-07-77d3f: an expired draft — a chat-built PoC never published — is removed with its branch, preview,
+    /// schemas and conversation's build sandbox.</summary>
+    public const string DraftExpiry = "draft-expiry";
+
+    public static IReadOnlyList<string> All { get; } = [Expiry, DraftExpiry];
 
     public static bool IsCase(string? text) => text is not null && All.Contains(text, StringComparer.Ordinal);
 
-    /// <summary>The act (PocActKinds) a case is carried out by: Delete deployment.</summary>
-    public static string ActOf(string lifetimeCase) => PocActKinds.Delete;
+    /// <summary>The act (PocActKinds) a case is carried out by: Delete deployment; 77d3f: a draft's removal.</summary>
+    public static string ActOf(string lifetimeCase) => lifetimeCase == DraftExpiry ? PocActKinds.RemoveDraft : PocActKinds.Delete;
 }

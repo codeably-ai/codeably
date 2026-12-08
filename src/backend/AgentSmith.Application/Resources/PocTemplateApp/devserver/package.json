@@ -1,0 +1,16 @@
+{
+  "name": "devserver",
+  "version": "0.0.0",
+  "private": true,
+  "description": "codeably's live preview: runs the app in development mode inside the preview image (Dockerfile.dev). Not part of the app.",
+  "main": "src/main.js",
+  "scripts": {
+    "test": "jest"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2"
+  },
+  "jest": {
+    "testEnvironment": "node"
+  }
+}

@@ -145,7 +145,8 @@ public sealed class SandboxOrphanReaperTests(ITestOutputHelper output)
                 new SandboxHoldWindowResolver(
                     UnconfiguredCatalog(), new AgentSmith.Contracts.Models.Configuration.ServerContext("agentsmith.yml"),
                     NullLogger<SandboxHoldWindowResolver>.Instance),
-                new NoConversationLivenessReader(), TimeProvider.System,
+                new NoConversationLivenessReader(), new AgentSmith.Application.Services.Pocs.Chat.NoPocChatStore(),
+                new AgentSmith.Application.Services.Pocs.PocsConfigSource(), TimeProvider.System,
                 NullLogger<HeldConversationReader>.Instance),
             new DockerSandboxRemover(docker, new SandboxBusCredentials(multiplexer,
                 new SandboxBusCredentialSetting(SandboxBusCredentialMode.PerJob), new StartupFindings(),

@@ -14,20 +14,28 @@ internal sealed record TalkView(
     IReadOnlyList<string> OpenQuestions,
     IReadOnlyList<string> Projects)
 {
-    /// <summary>Whether the turn has answered: it asks a new question, or no turn computes here and codeably has spoken
-    /// since the message (with none sent, since the caller's last one). Speaking is required even when nothing computes:
-    /// whether a turn computes is known only to the replica that runs it.</summary>
-    public bool Settled(TalkMark? sent) => Asking(sent) is not null || (!Computing && Replies(sent).Count > 0);
+    /// <summary>Whether the message has its answer: a new question, a closed conversation, a line the framework said
+    /// since the message (a refusal, a failure, a filing — 2026-12-07-b471b), or, once no turn computes here, anything
+    /// codeably said since the message (with none sent, since the caller's last one). Speaking is required even when
+    /// nothing computes: whether a turn computes is known only to the replica that runs it.</summary>
+    public bool Settled(TalkMark? sent) =>
+        Asking(sent) is not null || Closed(sent) || Since(sent).Any(t => t.Framework) || (!Computing && Replies(sent).Count > 0);
+
+    /// <summary>2026-12-07-b471b: the conversation was open when the message was sent (a call with none sent continues
+    /// one it found open) and is not now, so no turn runs for it.</summary>
+    public bool Closed(TalkMark? sent) => !Open && (sent?.WasOpen ?? true);
 
     /// <summary>The question the turn is blocked on, unless it is the one the message just answered.</summary>
     public string? Asking(TalkMark? sent) => sent is null || AskedId != sent.AskedBefore ? Asked : null;
 
     /// <summary>What codeably said since the message; with none sent, since the caller's last message.</summary>
-    public IReadOnlyList<string> Replies(TalkMark? sent) =>
-        [.. Transcript.Skip(sent?.SentAt ?? LastCallerTurn() + 1).Where(t => t.IsAssistant).Select(t => t.Text)];
+    public IReadOnlyList<string> Replies(TalkMark? sent) => [.. Since(sent).Select(t => t.Text)];
 
     /// <summary>Where a message sent now lands.</summary>
-    public TalkMark Mark() => new(Transcript.Count, AskedId);
+    public TalkMark Mark() => new(Transcript.Count, AskedId, Open);
+
+    private IEnumerable<TalkTurn> Since(TalkMark? sent) =>
+        Transcript.Skip(sent?.SentAt ?? LastCallerTurn() + 1).Where(t => t.IsAssistant);
 
     private int LastCallerTurn()
     {

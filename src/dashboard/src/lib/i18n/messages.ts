@@ -528,6 +528,12 @@ export const coreMessages = {
   },
   "dialog.question.yes": { en: "Yes", de: "Ja" },
   "dialog.question.no": { en: "No", de: "Nein" },
+  // 2026-12-07-77d3d: a turn's questions as option lists, answered together.
+  "dialog.batch.label": { en: "Questions waiting on you", de: "Fragen, die auf dich warten" },
+  "dialog.batch.somethingElse": { en: "Something else…", de: "Etwas anderes …" },
+  "dialog.batch.yourAnswer": { en: "Your answer", de: "Deine Antwort" },
+  "dialog.batch.send": { en: "Send answers", de: "Antworten senden" },
+  "dialog.batch.sendOne": { en: "Send answer", de: "Antwort senden" },
 
   // --- dialog: choosing a project and a ticket ---
   "dialog.project.reading": { en: "Reading the configured projects…", de: "Die konfigurierten Projekte werden gelesen…" },
@@ -1318,10 +1324,82 @@ export const coreMessages = {
   "pocs.nav": { en: "PoCs", de: "PoCs" },
   "pocs.title": { en: "PoCs", de: "PoCs" },
   "pocs.sub": {
-    en: "Upload a ZIP and your PoC runs at its own address once it passes the scan.",
-    de: "Lade ein ZIP hoch, und dein PoC läuft unter einer eigenen Adresse, sobald es den Scan besteht.",
+    en: "Chat one into being, or build it on your machine and upload a ZIP. Every PoC runs at its own address once it passes the scan.",
+    de: "Bau einen im Chat, oder bau ihn auf deinem Rechner und lade ein ZIP hoch. Jeder PoC läuft unter einer eigenen Adresse, sobald er den Scan besteht.",
   },
   "pocs.import": { en: "Import ZIP", de: "ZIP importieren" },
+  // --- PoC template app (2026-12-07-77d3a) ---
+  "pocs.template.download": { en: "Download template app", de: "Vorlage-App herunterladen" },
+  "pocs.template.downloading": { en: "Downloading…", de: "Wird heruntergeladen…" },
+  "pocs.template.version": { en: "Template app {version}", de: "Vorlage-App {version}" },
+  "pocs.template.failed": { en: "The download failed: {reason}", de: "Der Download ist fehlgeschlagen: {reason}" },
+  // --- Chat a PoC (2026-12-07-77d3g) ---
+  "pocs.chat.start": { en: "Chat a PoC", de: "PoC im Chat bauen" },
+  "pocs.card.chatAbout": { en: "Chat about it", de: "Darüber chatten" },
+  "pocs.card.continueChat": { en: "Continue chat", de: "Chat fortsetzen" },
+  "pocs.card.fromZip": { en: "from ZIP", de: "aus ZIP" },
+  "pocs.card.previewRunning": { en: "preview running", de: "Vorschau läuft" },
+  "pocs.card.notPublished": { en: "not published yet", de: "noch nicht veröffentlicht" },
+  "pocs.chat.back": { en: "Back to PoCs", de: "Zurück zu den PoCs" },
+  "pocs.chat.newTitle": { en: "New PoC", de: "Neuer PoC" },
+  "pocs.chat.fromZip": { en: "From ZIP · revision {revision}", de: "Aus ZIP · Revision {revision}" },
+  "pocs.chat.fromZipBare": { en: "From ZIP", de: "Aus ZIP" },
+  "pocs.chat.sandbox.waking": { en: "Sandbox waking", de: "Sandbox startet" },
+  "pocs.chat.sandbox.up": { en: "Sandbox up", de: "Sandbox läuft" },
+  "pocs.chat.sandbox.asleep": { en: "Sandbox asleep", de: "Sandbox schläft" },
+  "pocs.chat.sandbox.failed": { en: "Sandbox did not start", de: "Sandbox ist nicht gestartet" },
+  "pocs.chat.address.label": { en: "Preview address", de: "Adresse der Vorschau" },
+  "pocs.chat.address.none": { en: "No preview yet", de: "Noch keine Vorschau" },
+  "pocs.chat.reload": { en: "Reload preview", de: "Vorschau neu laden" },
+  "pocs.chat.openTab": { en: "Open preview in a new tab", de: "Vorschau in neuem Tab öffnen" },
+  "pocs.chat.conversation": { en: "Conversation", de: "Unterhaltung" },
+  "pocs.chat.app": { en: "Your app", de: "Deine App" },
+  "pocs.chat.placeholder": { en: "Ask for a change…", de: "Bitte um eine Änderung…" },
+  "pocs.chat.placeholderFirst": { en: "Describe the app you want…", de: "Beschreib die App, die du willst…" },
+  "pocs.chat.greeting": {
+    en: "Describe what the app should do. I'll ask a few things, then build a first version you can try on the right.",
+    de: "Beschreib, was die App können soll. Ich frage ein paar Dinge und baue dann eine erste Version, die du rechts ausprobieren kannst.",
+  },
+  "pocs.chat.loading": { en: "Opening the conversation…", de: "Die Unterhaltung wird geöffnet…" },
+  "pocs.chat.gone": { en: "This conversation is not open any more.", de: "Diese Unterhaltung ist nicht mehr offen." },
+  "pocs.chat.failed": { en: "That did not work: {message}", de: "Das hat nicht geklappt: {message}" },
+  "pocs.chat.readAlong.title": { en: "You are reading along", de: "Du liest mit" },
+  "pocs.chat.readAlong.retry": { en: "Write again", de: "Wieder schreiben" },
+  "pocs.preview.none": { en: "Your app appears here once its first version is built.", de: "Deine App erscheint hier, sobald ihre erste Version gebaut ist." },
+  "pocs.preview.zip": {
+    en: "This PoC came from a ZIP, so it has no live preview. Changes show at its address after Publish.",
+    de: "Dieser PoC kam aus einem ZIP und hat deshalb keine Live-Vorschau. Änderungen siehst du nach dem Veröffentlichen unter seiner Adresse.",
+  },
+  "pocs.preview.waking": { en: "Waking the preview… The first start takes a minute.", de: "Die Vorschau startet… Der erste Start dauert eine Minute." },
+  "pocs.preview.asleep": { en: "The preview is asleep.", de: "Die Vorschau schläft." },
+  "pocs.preview.wake": { en: "Wake it", de: "Aufwecken" },
+  "pocs.preview.failed": { en: "The preview did not start.", de: "Die Vorschau ist nicht gestartet." },
+  "pocs.preview.retry": { en: "Try again", de: "Noch einmal versuchen" },
+  "pocs.preview.refused": { en: "The preview did not wake: {reason}", de: "Die Vorschau ist nicht aufgewacht: {reason}" },
+  "pocs.preview.frame": { en: "Preview of {title}", de: "Vorschau von {title}" },
+  "pocs.publish.open": { en: "Publish", de: "Veröffentlichen" },
+  "pocs.publish.title": { en: "Publish your PoC", de: "Deinen PoC veröffentlichen" },
+  "pocs.publish.body": {
+    en: "The preview is only for you. Publishing gives it a fixed address for everyone you share it with.",
+    de: "Die Vorschau siehst nur du. Veröffentlichen gibt ihm eine feste Adresse für alle, mit denen du ihn teilst.",
+  },
+  "pocs.publish.address": { en: "Address", de: "Adresse" },
+  "pocs.publish.addressFixed": { en: "Fixed since the first publish.", de: "Fest seit dem ersten Veröffentlichen." },
+  "pocs.publish.checking": { en: "Checking…", de: "Wird geprüft…" },
+  "pocs.publish.free": { en: "Free", de: "Frei" },
+  "pocs.publish.stage.scan": { en: "Code and secret scan", de: "Code- und Secret-Scan" },
+  "pocs.publish.stage.build": { en: "Build and image scan", de: "Build und Image-Scan" },
+  "pocs.publish.stage.rollout": { en: "Rollout", de: "Rollout" },
+  "pocs.publish.first": {
+    en: "About 6 minutes the first time. You can keep chatting meanwhile.",
+    de: "Beim ersten Mal etwa 6 Minuten. Du kannst währenddessen weiterchatten.",
+  },
+  "pocs.publish.later": { en: "You can keep chatting meanwhile.", de: "Du kannst währenddessen weiterchatten." },
+  "pocs.publish.go": { en: "Publish revision {revision}", de: "Revision {revision} veröffentlichen" },
+  "pocs.publish.busy": { en: "Publishing…", de: "Wird veröffentlicht…" },
+  "pocs.publish.running": { en: "A run is under way; Publish waits for it.", de: "Ein Run läuft; Veröffentlichen wartet auf ihn." },
+  "pocs.publish.refused": { en: "Publish did not start: {reason}", de: "Veröffentlichen ist nicht gestartet: {reason}" },
+  "pocs.publish.noPoc": { en: "You can publish once the app has a name.", de: "Veröffentlichen geht, sobald die App einen Namen hat." },
   // --- PoC import (2026-11-23-933db) ---
   "pocs.import.title": { en: "Import a ZIP", de: "ZIP importieren" },
   "pocs.import.place": { en: "Import a PoC", de: "PoC importieren" },
@@ -1529,6 +1607,7 @@ export const coreMessages = {
   },
   "pocs.filter.all": { en: "All", de: "Alle" },
   "pocs.filter.label": { en: "Filter by state", de: "Nach Zustand filtern" },
+  "pocs.state.drafting": { en: "In chat", de: "Im Chat" }, // 2026-12-07-77d3g
   "pocs.state.importing": { en: "Importing", de: "Wird importiert" },
   "pocs.state.refused": { en: "Refused", de: "Abgelehnt" },
   "pocs.state.blocked": { en: "Blocked", de: "Blockiert" },
@@ -1606,6 +1685,7 @@ export const coreMessages = {
   "pocs.target.source": { en: "Source", de: "Quelle" },
   "pocs.target.folder": { en: "Folder", de: "Ordner" },
   "pocs.target.settings": { en: "Target settings", de: "Ziel-Einstellungen" },
+  "pocs.target.template": { en: "Template app", de: "Vorlage-App" },
   "pocs.target.none": { en: "No target is set up yet.", de: "Noch ist kein Ziel eingerichtet." },
   "pocs.loading": { en: "Loading PoCs…", de: "PoCs werden geladen…" },
   "pocs.off": { en: "PoCs are turned off on this installation.", de: "PoCs sind in dieser Installation ausgeschaltet." },
@@ -1688,6 +1768,25 @@ export const coreMessages = {
   "config.pocs.target.reminders.help": { en: "comma-separated, e.g. 14, 7, 1", de: "durch Kommas getrennt, z. B. 14, 7, 1" },
   "config.pocs.target.limit": { en: "PoCs per person", de: "PoCs pro Person" },
   "config.pocs.target.limit.help": { en: "admins have no limit", de: "für Admins gilt keine Grenze" },
+  "config.pocs.target.signInProxy": { en: "A sign-in proxy stands in front", de: "Ein Anmelde-Proxy steht davor" },
+  "config.pocs.target.signInProxy.help": {
+    en: "Turn on only when a proxy strips the user headers from every request and sets them for the signed-in person. Then a chat-built PoC can offer company sign-in.",
+    de: "Nur einschalten, wenn ein Proxy die Benutzer-Header aus jeder Anfrage entfernt und für die angemeldete Person setzt. Dann kann ein per Chat gebauter PoC die Firmenanmeldung anbieten.",
+  },
+  "config.pocs.target.signInProxy.info": {
+    en: "Company sign-in trusts the user headers a request carries. That is safe only when a proxy removes them from what the browser sends and sets them itself.",
+    de: "Die Firmenanmeldung vertraut den Benutzer-Headern einer Anfrage. Das ist nur sicher, wenn ein Proxy sie aus dem entfernt, was der Browser schickt, und sie selbst setzt.",
+  },
+  "config.pocs.chat.title": { en: "PoC conversations", de: "PoC-Gespräche" },
+  "config.pocs.chat.help": {
+    en: "One person writes in a PoC's conversation at a time; the others read along.",
+    de: "In einem PoC-Gespräch schreibt immer nur eine Person; die anderen lesen mit.",
+  },
+  "config.pocs.chat.claimIdleSeconds": { en: "Writer's turn lasts (seconds idle)", de: "Schreibrecht hält (Sekunden ohne Nachricht)" },
+  "config.pocs.chat.claimIdleSeconds.help": {
+    en: "After this many seconds without a message from the writer, another maker may write. Never while a turn runs.",
+    de: "Nach so vielen Sekunden ohne Nachricht der schreibenden Person darf ein anderer Macher schreiben. Nie während ein Zug läuft.",
+  },
   "config.pocs.registry.title": { en: "Container registry", de: "Container-Registry" },
   "config.pocs.registry.help": {
     en: "Where this target's PoC images live, as <login server>/<repository>/<PoC>. Not the package feeds under Registries. The cluster pulls by itself; codeably holds no pull credential. On Azure DevOps, Install hands the push user and password to the pipeline; on GitHub and GitLab the push secret stays in the host.",
@@ -2101,6 +2200,25 @@ export const coreMessages = {
     en: "the Argo CD project the PoC Applications belong to; optional",
     de: "das Argo-CD-Projekt, zu dem die PoC-Applications gehören; optional",
   },
+  // 2026-12-07-77d3c: where Install's starter puts each PoC's Application, and the repo it reads the chart from.
+  "config.pocs.argo.namespace": { en: "Application namespace", de: "Namespace der Applications" },
+  "config.pocs.argo.namespace.help": {
+    en: "where Install's starter puts each PoC's Application poc-<PoC>; default argocd",
+    de: "wohin der Starter von Install die Application poc-<PoC> jedes PoC legt; Standard argocd",
+  },
+  "config.pocs.argo.namespace.info": {
+    en: "The namespace Argo CD reads Applications from. Install writes it into the starter template once; an installed template keeps what it holds. Example: argocd",
+    de: "Der Namespace, aus dem Argo CD Applications liest. Install schreibt ihn einmal in die Startvorlage; eine installierte Vorlage behält, was darin steht. Beispiel: argocd",
+  },
+  "config.pocs.argo.repoUrl": { en: "GitOps repo URL for Argo CD", de: "GitOps-Repo-URL für Argo CD" },
+  "config.pocs.argo.repoUrl.help": {
+    en: "the GitOps repo as Argo CD knows it; empty uses the GitOps repo's clone URL",
+    de: "das GitOps-Repo, wie Argo CD es kennt; leer nimmt die Clone-URL des GitOps-Repos",
+  },
+  "config.pocs.argo.repoUrl.info": {
+    en: "The starter Application reads its chart from this repository. Set it when Argo CD reaches the repo under another URL than codeably does. Example: https://git.example.internal/platform/poc-gitops.git",
+    de: "Die Start-Application liest ihr Chart aus diesem Repository. Trag es ein, wenn Argo CD das Repo unter einer anderen URL erreicht als codeably. Beispiel: https://git.example.internal/platform/poc-gitops.git",
+  },
   "config.pocs.argo.tokenWarnDays": { en: "Warn before the token expires (days)", de: "Vor Ablauf des Tokens warnen (Tage)" },
   "config.pocs.argo.tokenWarnDays.help": {
     en: "a role token expires silently and every PoC run then fails; two weeks leaves time to mint and store a new one",
@@ -2110,6 +2228,32 @@ export const coreMessages = {
   "config.pocs.argo.test.help": {
     en: "checks the values in this form: the token's secret and expiry, the host, and whether Argo CD takes the token; over http off the cluster it says the token travels unencrypted. Nothing is saved",
     de: "prüft die Werte in diesem Formular: Secret und Ablauf des Tokens, den Host und ob Argo CD das Token annimmt; über http außerhalb des Clusters sagt es, dass das Token unverschlüsselt geht. Nichts wird gespeichert",
+  },
+  // --- PoC database (2026-12-07-77d3b) ---
+  "config.pocs.database.title": { en: "Database (optional)", de: "Datenbank (optional)" },
+  "config.pocs.database.help": {
+    en: "One shared database for this target's PoCs. A PoC that asks for data gets its own schema and login in it, and its app receives DB_URL, DB_SCHEMA and DB_PROVIDER. The codeably server creates and drops them itself, so it must reach the database, and so must the PoC namespaces. Leave it empty and no PoC on this target can ask for a database.",
+    de: "Eine gemeinsame Datenbank für die PoCs dieses Ziels. Ein PoC, der Daten braucht, bekommt darin ein eigenes Schema und einen eigenen Login, seine App bekommt DB_URL, DB_SCHEMA und DB_PROVIDER. Der codeably-Server legt sie selbst an und löscht sie, er muss die Datenbank also erreichen, die PoC-Namespaces ebenso. Bleibt das leer, kann kein PoC auf diesem Ziel eine Datenbank bekommen.",
+  },
+  "config.pocs.database.provider": { en: "Database type", de: "Datenbanktyp" },
+  "config.pocs.database.provider.none": { en: "none: no database", de: "keiner: keine Datenbank" },
+  "config.pocs.database.provider.info": {
+    en: "sqlserver or postgres, the two databases codeably runs on itself. Example: postgres",
+    de: "sqlserver oder postgres, die zwei Datenbanken, auf denen codeably selbst läuft. Beispiel: postgres",
+  },
+  "config.pocs.database.adminSecret": { en: "Admin connection string", de: "Admin-Verbindungszeichenfolge" },
+  "config.pocs.database.adminSecret.help": {
+    en: "the secret holding the connection string of a login that may create schemas and logins; it never leaves codeably",
+    de: "das Secret mit der Verbindungszeichenfolge eines Logins, der Schemas und Logins anlegen darf; es verlässt codeably nie",
+  },
+  "config.pocs.database.adminSecret.info": {
+    en: "A secrets-catalog entry. SQL Server: Server=tcp:sql.example.internal,1433;Database=pocs;User Id=poc_admin;Password=…. Postgres: Host=pg.example.internal;Database=pocs;Username=poc_admin;Password=…; the login should own the database. Example: poc_db_admin",
+    de: "Ein Eintrag im Secrets-Katalog. SQL Server: Server=tcp:sql.example.internal,1433;Database=pocs;User Id=poc_admin;Password=…. Postgres: Host=pg.example.internal;Database=pocs;Username=poc_admin;Password=…; der Login sollte die Datenbank besitzen. Beispiel: poc_db_admin",
+  },
+  "config.pocs.database.test": { en: "Test connection", de: "Verbindung testen" },
+  "config.pocs.database.test.help": {
+    en: "checks the values in this form: the admin secret, and whether the codeably server reaches the database with it, showing its version. Nothing is created or saved",
+    de: "prüft die Werte in diesem Formular: das Admin-Secret und ob der codeably-Server die Datenbank damit erreicht, mit ihrer Version. Nichts wird angelegt oder gespeichert",
   },
   "config.pocs.rollout.title": { en: "Rollout", de: "Rollout" },
   "config.pocs.rollout.help": {
@@ -2155,6 +2299,43 @@ export const coreMessages = {
   "config.pocs.readinessPathMaxChars.help": {
     en: "the longest readiness path an owner may set on a PoC's detail page — a probe path, not a payload",
     de: "der längste Readiness-Pfad, den jemand auf der Detailseite eines PoC setzen darf — ein Prüfpfad, keine Nutzlast",
+  },
+  // 2026-12-07-77d3e: pocs.preview — the live preview of a chat-built PoC.
+  "config.pocs.preview.title": { en: "Live preview", de: "Live-Vorschau" },
+  "config.pocs.preview.help": {
+    en: "a chat-built PoC gets a dev server at <address>-preview that shows each change at once; it wakes when someone works on the PoC and sleeps when nobody does",
+    de: "ein im Chat gebauter PoC bekommt einen Dev-Server unter <Adresse>-preview, der jede Änderung sofort zeigt; er startet, wenn jemand am PoC arbeitet, und schläft, wenn niemand es tut",
+  },
+  "config.pocs.preview.idleSeconds": { en: "Sleep after (seconds idle)", de: "Schlafen nach (Sekunden ohne Aktivität)" },
+  "config.pocs.preview.idleSeconds.help": {
+    en: "a preview with no message, sync or visible workspace for this long is put to sleep and frees its slot (60 to 86400)",
+    de: "eine Vorschau ohne Nachricht, Sync oder sichtbaren Arbeitsbereich so lange wird schlafen gelegt und gibt ihren Platz frei (60 bis 86400)",
+  },
+  "config.pocs.preview.wakeDeadlineSeconds": { en: "Wake deadline (seconds)", de: "Startfrist (Sekunden)" },
+  "config.pocs.preview.wakeDeadlineSeconds.help": {
+    en: "how long a wake may take until the preview answers; after that the wake fails (30 to 1800)",
+    de: "wie lange ein Start dauern darf, bis die Vorschau antwortet; danach schlägt er fehl (30 bis 1800)",
+  },
+  "config.pocs.preview.maxAwake": { en: "Previews awake at once", de: "Gleichzeitig wache Vorschauen" },
+  "config.pocs.preview.maxAwake.none": { en: "no bound", de: "keine Grenze" },
+  "config.pocs.preview.maxAwake.help": {
+    en: "the most previews awake or waking on this installation, all targets together; one more wake is refused and says so. Empty bounds nothing",
+    de: "die meisten Vorschauen, die auf dieser Installation gleichzeitig wach sind oder starten, über alle Ziele; ein weiterer Start wird mit Begründung abgelehnt. Leer heißt keine Grenze",
+  },
+  "config.pocs.preview.syncMaxBytes": { en: "Largest sync (bytes)", de: "Größter Sync (Bytes)" },
+  "config.pocs.preview.syncMaxBytes.help": {
+    en: "the largest body the dev server takes in one sync; after a wake the whole app folder is sent at once (1048576 to 268435456)",
+    de: "der größte Inhalt, den der Dev-Server in einem Sync annimmt; nach einem Start wird der ganze App-Ordner auf einmal gesendet (1048576 bis 268435456)",
+  },
+  "config.pocs.preview.memoryLimit": { en: "Memory limit", de: "Speicherlimit" },
+  "config.pocs.preview.memoryLimit.help": {
+    en: "the dev container's memory limit, a Kubernetes quantity such as 1Gi",
+    de: "das Speicherlimit des Dev-Containers, eine Kubernetes-Menge wie 1Gi",
+  },
+  "config.pocs.preview.storageLimit": { en: "Work volume size", de: "Größe des Arbeitsvolumes" },
+  "config.pocs.preview.storageLimit.help": {
+    en: "the size of the dev container's /work volume and its storage limit, a Kubernetes quantity such as 2Gi",
+    de: "die Größe des /work-Volumes des Dev-Containers und sein Speicherplatzlimit, eine Kubernetes-Menge wie 2Gi",
   },
   // 2026-11-23-c81ee: pocs.lifetime — the poc-lifetime pass and Extend (2026-12-02-765fc: the unseen delete is retired).
   "config.pocs.lifetime.title": { en: "Lifetime", de: "Laufzeit" },

@@ -88,7 +88,8 @@ public sealed class DashboardDialogChannelTests : IDisposable
             NullLogger<SpecDialogMessenger>.Instance);
         _ownership = new SpecDialogOwnership(_repository);
         _services = Services(new DashboardDialogDispatcher(Router(messenger), new DashboardDialogOpening(new SpecDialogConversationResolver(_sessions, _ownership, Commands(messenger)), AgentSmith.Tests.TestSupport.TicketBinders.Unused(_repository), AgentSmith.Tests.TestSupport.TicketBinders.NoTicketText(
-                new AgentSmith.Infrastructure.Persistence.Repositories.SpecDialogTicketTextRepository(_context)), AgentSmith.Tests.TestSupport.TicketBinders.NoConfig(), AgentSmith.Tests.TestSupport.TicketBinders.NoPath()), messenger, NullLogger<DashboardDialogDispatcher>.Instance));
+                new AgentSmith.Infrastructure.Persistence.Repositories.SpecDialogTicketTextRepository(_context)), AgentSmith.Tests.TestSupport.TicketBinders.NoConfig(), AgentSmith.Tests.TestSupport.TicketBinders.NoPath()), messenger,
+            _sessions, new SpecDialogNotices(messenger, _sessions), NullLogger<DashboardDialogDispatcher>.Instance));
     }
 
     [Fact]
@@ -602,6 +603,55 @@ public sealed class DashboardDialogChannelTests : IDisposable
         (await _sessions.GetOpenByThreadAsync(Platform, Dialog, CancellationToken.None))
             .Should().BeNull("a project nobody configured opens nothing");
         _turnRunner.Verify(runner => runner.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    // 2026-12-07-b471b: a typed "/spec" in an open conversation runs no turn; the line saying so answers it, so it is kept.
+    [Fact]
+    public async Task Ingest_TypedSpecInAnOpenConversation_KeepsTheAlreadyOpenLineAsANotice()
+    {
+        await OpenAsync();
+
+        await SendAsync("/spec");
+
+        LastText().Should().Contain("is already open", "the page is pushed the same line as before");
+        ForgetTracked();
+        var kept = (await _sessions.GetOpenByThreadAsync(Platform, Dialog, CancellationToken.None))!.Transcript.Should()
+            .ContainSingle().Subject;
+        (kept.Role, kept.Kind, kept.Text).Should().Be((TranscriptRole.Assistant, SpecDialogTurnKind.Notice, LastText()));
+    }
+
+    // 2026-12-07-b471b: the dispatch failing outside a turn tells an open conversation where it can be read again.
+    [Fact]
+    public async Task Ingest_ADispatchThatThrows_KeepsTheFailureLineInTheOpenConversation()
+    {
+        await OpenAsync();
+        _turnRunner.Setup(runner => runner.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("the store is gone"));
+
+        await SendAsync("a widget that reads the ledger");
+
+        LastText().Should().Be("The spec dialog could not continue: the store is gone");
+        ForgetTracked();
+        var state = await _sessions.GetOpenByThreadAsync(Platform, Dialog, CancellationToken.None);
+        state!.Transcript[^1].Should().Match<TranscriptTurn>(t => t.Kind == SpecDialogTurnKind.Notice && t.Text == LastText());
+    }
+
+    // 2026-12-07-b471b: the cause is often the store itself — a failure line that cannot be kept is still pushed.
+    [Fact]
+    public async Task Ingest_ADispatchThatThrowsWithTheStoreDown_StillPushesTheFailureLine()
+    {
+        await OpenAsync();
+        async Task<SpecDialogTurnResult?> StoreGoesDown()
+        {
+            await _connection.CloseAsync();
+            throw new InvalidOperationException("the store is gone");
+        }
+        _turnRunner.Setup(runner => runner.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()))
+            .Returns(StoreGoesDown);
+
+        await SendAsync("a widget that reads the ledger");
+
+        LastText().Should().Be("The spec dialog could not continue: the store is gone");
     }
 
     [Fact]

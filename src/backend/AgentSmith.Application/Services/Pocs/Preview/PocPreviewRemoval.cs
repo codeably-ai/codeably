@@ -1,0 +1,45 @@
+using AgentSmith.Application.Models;
+using AgentSmith.Application.Services.Pocs.GitOps;
+using AgentSmith.Application.Services.Pocs.Pipeline;
+using AgentSmith.Contracts.Commands;
+using AgentSmith.Contracts.Pocs;
+using AgentSmith.Contracts.Providers;
+using AgentSmith.Domain.Models;
+
+namespace AgentSmith.Application.Services.Pocs.Preview;
+
+/// <summary>
+/// 2026-12-07-77d3f: a draft's preview removed — its file deleted from the target's GitOps repo when codeably wrote it, so
+/// Argo CD prunes its Application and namespace, and the preview forgotten on the row. A removal the lifetime re-check
+/// settled (the draft was extended or published meanwhile) does nothing. After the code review of PR #1132: it first takes
+/// the preview gate for its own run, so no wake commits the file again after it is deleted; a preview run under way fails
+/// the step, and the lifetime pass tries again once that run ended.
+/// </summary>
+public sealed class PocPreviewRemoval(
+    PocPreviewRun run, PocTargetRepos repos, PocsConfigSource config, IPocGitOpsCheckout checkout, PocPreviewFile file, IPocPreviewStore store)
+{
+    public async Task<CommandResult> RemoveAsync(PocPreviewCommitContext context, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.Pipeline.TryGet<string>(ContextKeys.PocActSettled, out var settled) && !string.IsNullOrEmpty(settled))
+            return CommandResult.Ok($"{settled}; the preview stays.");
+        var (poc, target, refused) = await run.ResolveAsync(context.Seeds, ct);
+        if (poc is null || target is null) return CommandResult.Fail(refused!);
+        var runId = context.Pipeline.TryGet<string>(ContextKeys.RunId, out var id) && !string.IsNullOrEmpty(id) ? id : null;
+        if (runId is null) return CommandResult.Fail($"The preview of '{poc.Name}' is not removed: this run has no run id to take the preview gate with.");
+        if (await store.ClaimForRunAsync(poc.PocId, runId, Lifecycle.ActiveRunReaper.LeaseFreshFor, ct) is { } held)
+            return CommandResult.Fail($"The preview of '{poc.Name}' is not removed: its preview run {held} is under way; the lifetime pass "
+                + "removes the draft once that run has ended.");
+        var all = config.All();
+        var (repo, noRepo) = repos.GitOps(all, target);
+        if (repo is null) return CommandResult.Fail($"The preview of '{poc.Name}' is not removed: {noRepo}.");
+        var path = target.DeployFile(PocPreviewNames.File(poc.Name));
+        await using var tree = await checkout.OpenAsync(repo, target, [path], ct);
+        var current = await tree.TryReadFileAsync(path, ct);
+        var sha = current is not null && file.IsOurs(current, poc.Name)
+            ? await tree.CommitAsync([RepoFile.Deletion(path)], $"poc {poc.Name}: draft preview removed", PocTargetRepos.PushAs(repo, target), all.Pocs.Gitops.CommitAttempts, ct)
+            : null;
+        await store.ForgetAsync(poc.PocId, ct);
+        return CommandResult.Ok(sha is null ? $"No preview file of '{poc.Name}' to remove." : $"The preview of '{poc.Name}' is removed in commit {sha}.");
+    }
+}

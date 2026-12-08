@@ -1,0 +1,42 @@
+using AgentSmith.Contracts.Models.Configuration;
+
+namespace AgentSmith.Application.Services.Pocs.Chat;
+
+/// <summary>
+/// 2026-12-07-77d3f: one turn of a PoC conversation, seeded by the turn runner and filled by its steps — the conversation
+/// and the person whose message runs it, the PoC once shaped, the build sandbox and the snapshot a publish diffs against,
+/// or the sentence why there is no sandbox. Disposing it keeps the sandbox for the next turn.
+/// </summary>
+public sealed class PocBuildTurn(string conversationId, string actor, long? pocId) : IAsyncDisposable
+{
+    private readonly List<string> _said = [];
+
+    public string ConversationId { get; } = conversationId;
+
+    public string Actor { get; } = actor;
+
+    public long? PocId { get; set; } = pocId;
+
+    public ResolvedProject? Project { get; set; }
+
+    public PocBuildSandbox? Sandbox { get; private set; }
+
+    public IPocBuildSandboxes? Keeper { get; private set; }
+
+    public string? Refusal { get; set; }
+
+    public IReadOnlyList<PocBuildEntry> Snapshot { get; set; } = [];
+
+    /// <summary>What the turn's steps said that the reply carries — a failed publish, a preview that did not sync.</summary>
+    public IReadOnlyList<string> Said => _said;
+
+    public void Say(string sentence) => _said.Add(sentence);
+
+    public void Use(PocBuildSandbox sandbox, IPocBuildSandboxes keeper) => (Sandbox, Keeper) = (sandbox, keeper);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Sandbox is { } sandbox && Keeper is { } keeper) await keeper.KeepAsync(sandbox);
+        Sandbox = null;
+    }
+}

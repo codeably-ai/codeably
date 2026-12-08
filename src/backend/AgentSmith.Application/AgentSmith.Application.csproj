@@ -49,6 +49,15 @@
          tools/update-model-prices.py) and the hand-kept supplement for ids it lacks. -->
     <EmbeddedResource Include="Resources/PocPipeline/*" LogicalName="AgentSmith.Application.Resources.PocPipeline.%(Filename)%(Extension)" /> <!-- 2026-11-23-933dd -->
     <EmbeddedResource Include="Resources/PocAppTemplate/*" LogicalName="AgentSmith.Application.Resources.PocAppTemplate.%(Filename)%(Extension)" /> <!-- 2026-11-23-c81eb -->
+    <EmbeddedResource Include="Resources/PocAppChart/*" LogicalName="AgentSmith.Application.Resources.PocAppChart.%(Filename)%(Extension)" /> <!-- 2026-12-07-77d3c -->
+    <EmbeddedResource Include="Resources/PocPreviewTemplate/*" LogicalName="AgentSmith.Application.Resources.PocPreviewTemplate.%(Filename)%(Extension)" /> <!-- 2026-12-07-77d3e -->
+    <EmbeddedResource Include="Resources/PocPreviewChart/*" LogicalName="AgentSmith.Application.Resources.PocPreviewChart.%(Filename)%(Extension)" /> <!-- 2026-12-07-77d3e -->
+    <!-- 2026-12-07-77d3a: the PoC template app, its tree kept in the names (PocTemplateAppFiles reads them back). What a
+         local build leaves in the folder (node_modules, dist, the generated tokens) is not part of it. -->
+    <EmbeddedResource Include="Resources/PocTemplateApp/**/*"
+                      Exclude="Resources/PocTemplateApp/**/node_modules/**;Resources/PocTemplateApp/**/dist/**;Resources/PocTemplateApp/web/src/tokens.css"
+                      LogicalName="AgentSmith.Application.Resources.PocTemplateApp/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Resources/PocTemplateDevImages/dev-images.json" LogicalName="AgentSmith.Application.Resources.PocTemplateDevImages.dev-images.json" /> <!-- 2026-12-07-77d3a -->
     <EmbeddedResource Include="Resources/model-prices.json" LogicalName="AgentSmith.Application.Resources.model-prices.json" />
     <EmbeddedResource Include="Resources/model-prices.supplement.json" LogicalName="AgentSmith.Application.Resources.model-prices.supplement.json" />
     <!-- p0128a: schemas live under .codeably/schemas/ as the source-of-truth visible

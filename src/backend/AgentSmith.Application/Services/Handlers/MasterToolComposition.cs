@@ -36,7 +36,8 @@ public sealed partial class MasterToolComposition(
     GateStageToolHost gateStage,
     Loop.Sanity.ToolResultSanityWrapper sanity,
     Contracts.Persistence.IRunArtifactStore artifacts, // 2026-11-28-db88b: record_plan
-    ILogger<MasterToolComposition> logger)
+    ILogger<MasterToolComposition> logger,
+    Pocs.Chat.PocBuildSurface? pocBuild = null) // 2026-12-07-77d3f: registered with the PoC steps
 {
     // 2026-11-18-9c1cd: the surfaces are built in MasterToolComposition.Surfaces.cs, over these.
     private readonly AgenticToolSurface _surface = toolSurface;
@@ -62,6 +63,8 @@ public sealed partial class MasterToolComposition(
         AgenticMasterContext context, SubAgentTeam team)
     {
         Loop.Sanity.RefusedWriteLog.OpenFresh(context.Pipeline); // 2026-10-17-a196a: this step's refusals only
+        if (context.IsPocBuilder && pocBuild is not null) // 2026-12-07-77d3f: a PoC conversation works in its build sandbox, alone
+            return sanity.Wrap(pocBuild.Tools(context.Pipeline, human, context.Pipeline.TryGet<int>(ContextKeys.RunCommandTimeoutSeconds, out var rc) ? rc : null), context.Pipeline);
         // A design turn's ticket reads, for its children too (without the series, which only the master acts on).
         AIFunction? Ticket(bool withSeries, IReadOnlyList<AITool> acts) => readTicket is null ? null
             : MergedDialogTools.ReadTicket(

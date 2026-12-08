@@ -18,12 +18,14 @@ namespace AgentSmith.Application.Services.SpecDialog;
 public sealed class SpecDialogTurnFlow(
     ISpecDialogPromptFactory designPrompt,
     ITicketStewardPromptFactory stewardPrompt,
-    ProposalMechanicalChecks checks)
+    ProposalMechanicalChecks checks,
+    PocBuildPromptFactory pocPrompt) // 2026-12-07-77d3f
 {
     public string Prompt(AgenticMasterContext context, DialogImageParts images)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(images);
+        if (context.IsPocBuilder) return pocPrompt.Build(context.Pipeline);
         return context.IsTicketSteward
             ? stewardPrompt.Build(context.Pipeline, images.Existing, images.Carried)
             : designPrompt.Build(context.Pipeline, images.Existing, images.Carried);
@@ -34,7 +36,7 @@ public sealed class SpecDialogTurnFlow(
         AgenticMasterContext context, AgenticLoopResult loopResult, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (context.IsTicketSteward) return MasterOutcomes.PublishOutcome(context.Pipeline, new AnswerOutcome(), loopResult);
+        if (context.IsTicketSteward || context.IsPocBuilder) return MasterOutcomes.PublishOutcome(context.Pipeline, new AnswerOutcome(), loopResult);
         // 2026-11-12-cd4ca: the proposal is what the write tools stored, each write already checked.
         var proposal = context.Pipeline.TryGet<SpecDialogReplySlot>(ContextKeys.SpecDialogReplySlot, out var slot) && slot is not null
             ? await checks.CheckAsync(context.Pipeline, Writes.ProposalDraftOutcome.For(slot.Proposal), ct)

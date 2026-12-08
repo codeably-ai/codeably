@@ -51,14 +51,18 @@ public sealed class SubAgentTeam(ILogger logger) : IAsyncDisposable
 
     public IReadOnlyList<SubAgentMember> Running => [.. Members.Where(m => m.IsRunning)];
 
-    /// <summary>Returns once a notice waits or no child runs.</summary>
+    /// <summary>
+    /// Returns once a notice waits or no child's pass is still open. 2026-12-07-b471c: a pass ends its member BEFORE it
+    /// posts its notice, so a child that reads as not running may not have told its lead yet; waiting on the pass
+    /// itself, which completes only after the notice, never answers "none running" with the answer still on its way.
+    /// </summary>
     public async Task WaitAsync(CancellationToken cancellationToken)
     {
         while (Notices.Count == 0)
         {
-            var running = Running.Select(m => m.Pass).ToList();
-            if (running.Count == 0) return;
-            await Task.WhenAny(running).WaitAsync(cancellationToken);
+            var open = Members.Select(m => m.Pass).Where(pass => !pass.IsCompleted).ToList();
+            if (open.Count == 0) return;
+            await Task.WhenAny(open).WaitAsync(cancellationToken);
         }
     }
 

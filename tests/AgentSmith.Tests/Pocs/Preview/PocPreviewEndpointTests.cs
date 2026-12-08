@@ -1,0 +1,209 @@
+using System.Net;
+using System.Text.Json;
+using AgentSmith.Contracts.Commands;
+using AgentSmith.Contracts.Pocs;
+using AgentSmith.Infrastructure.Persistence.Entities;
+using AgentSmith.Server.Services.Pocs.Preview;
+using AgentSmith.Tests.Pocs.Variables;
+using AgentSmith.Tests.TestSupport;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using static AgentSmith.Tests.Pocs.PocsAuthorityFixture;
+
+namespace AgentSmith.Tests.Pocs.Preview;
+
+/// <summary>
+/// 2026-12-07-77d3e, over HTTP on an enforcing server: a wake queues poc-preview-wake through the preview gate (202) and a
+/// second wake answers the same run; an awake preview is only marked active (200); another person gets the empty 404. The
+/// iframe url needs an up preview with a stored view key; touch marks it active. The sleeper queues poc-preview-sleep for
+/// an idle and a failed preview and leaves an active one. A new address ending in -preview is refused, and an address
+/// change re-renders an awake preview.
+/// </summary>
+[Trait("TestProcess", "env-1")]
+[Collection(EnvVarCollection.Name)]
+public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClassFixture<PocVariablesFixture>
+{
+    private readonly PocImportClient _client = new(fixture);
+
+    [Fact]
+    public async Task Wake_QueuesTheWakeRun_ASecondWakeAnswersIt_AndAnotherPersonGets404()
+    {
+        var poc = await SeedAsync("pv-wake");
+
+        var first = await WakeAsync(Ann, poc.Id);
+        var second = await WakeAsync(Ann, poc.Id);
+
+        first.StatusCode.Should().Be(HttpStatusCode.Accepted, await first.Content.ReadAsStringAsync());
+        var runId = Json(await first.Content.ReadAsStringAsync()).GetProperty("runId").GetString();
+        Queued(poc.Id).Should().ContainSingle().Which.Should().Match<AgentSmith.Contracts.Models.PipelineRequest>(q =>
+            q.RunId == runId && q.PipelineName == PipelinePresets.PocPreviewWakeName);
+        Json(await second.Content.ReadAsStringAsync()).GetProperty("runId").GetString().Should().Be(runId);
+        (await WakeAsync(Bob, poc.Id)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var row = await RowAsync(poc.Id);
+        (row.PreviewState, row.PreviewRunId).Should().Be((PocPreviewStates.Waking, runId));
+    }
+
+    [Fact]
+    public async Task Wake_AnAwakePreview_IsOnlyMarkedActive()
+    {
+        var poc = await SeedAsync("pv-awake", PocPreviewStates.Awake, activeAt: 1);
+
+        var answer = await WakeAsync(Ann, poc.Id);
+
+        answer.StatusCode.Should().Be(HttpStatusCode.OK);
+        Queued(poc.Id).Should().BeEmpty();
+        (await RowAsync(poc.Id)).PreviewActiveAtTicks.Should().BeGreaterThan(1);
+    }
+
+    [Fact]
+    public async Task Url_APreviewNotUp_OrWithoutAViewKey_Is409_TouchMarksItActive()
+    {
+        var asleep = await SeedAsync("pv-url", PocPreviewStates.Asleep);
+        var awake = await SeedAsync("pv-url-up", PocPreviewStates.Awake, activeAt: 1);
+
+        var notUp = await _client.CallAsync(Ann, HttpMethod.Get, $"/api/pocs/{asleep.Id}/preview/url");
+        var noKey = await _client.CallAsync(Ann, HttpMethod.Get, $"/api/pocs/{awake.Id}/preview/url");
+        var touch = await _client.CallAsync(Ann, HttpMethod.Post, $"/api/pocs/{awake.Id}/preview/touch");
+
+        (notUp.StatusCode, noKey.StatusCode, touch.StatusCode).Should().Be((HttpStatusCode.Conflict, HttpStatusCode.Conflict, HttpStatusCode.NoContent));
+        (await notUp.Content.ReadAsStringAsync()).Should().Contain("wake it first");
+        (await noKey.Content.ReadAsStringAsync()).Should().Contain("no stored view key");
+        (await RowAsync(awake.Id)).PreviewActiveAtTicks.Should().BeGreaterThan(1);
+    }
+
+    [Fact]
+    public async Task Url_AnAwakePreviewWithItsViewKey_IsTheSignedIframeSrc()
+    {
+        var poc = await SeedAsync("pv-key", PocPreviewStates.Awake, activeAt: 1);
+        await using (var scope = fixture.Server.Services.CreateAsyncScope())
+            (await scope.ServiceProvider.GetRequiredService<AgentSmith.Application.Services.Admin.SecretWrite>().RunAsync(
+                new AgentSmith.Contracts.Models.SecretWriteRequest(AgentSmith.Application.Services.Pocs.Preview.PocPreviewSecretNames.ViewKey,
+                    AgentSmith.Contracts.Models.SecretWriteRequest.Set, new AgentSmith.Contracts.Models.SecretInput(new string('k', 64)), "test",
+                    AgentSmith.Contracts.Models.SecretScope.PocPreview(poc.Id)), "run-key", default)).Written.Should().BeTrue();
+
+        var answer = await _client.CallAsync(Ann, HttpMethod.Get, $"/api/pocs/{poc.Id}/preview/url");
+
+        answer.StatusCode.Should().Be(HttpStatusCode.OK, await answer.Content.ReadAsStringAsync());
+        Json(await answer.Content.ReadAsStringAsync()).GetProperty("url").GetString()
+            .Should().StartWith("https://pv-key-preview.poc.example.internal/?codeably_view=");
+    }
+
+    [Fact]
+    public async Task Sleeper_PutsIdleAndFailedPreviewsToSleep_AndLeavesAnActiveOne()
+    {
+        var idle = await SeedAsync("pv-idle", PocPreviewStates.Awake, activeAt: DateTimeOffset.UtcNow.AddHours(-1).UtcTicks);
+        var failed = await SeedAsync("pv-failed", PocPreviewStates.Failed, activeAt: DateTimeOffset.UtcNow.UtcTicks);
+        var active = await SeedAsync("pv-active", PocPreviewStates.Awake, activeAt: DateTimeOffset.UtcNow.UtcTicks);
+
+        await using (var scope = fixture.Server.Services.CreateAsyncScope())
+            (await scope.ServiceProvider.GetRequiredService<PocPreviewSleeper>().RunAsync(fixture.Pocs.Preview, default)).Should().BeGreaterThanOrEqualTo(2);
+
+        Queued(idle.Id).Should().ContainSingle().Which.PipelineName.Should().Be(PipelinePresets.PocPreviewSleepName);
+        Queued(failed.Id).Should().ContainSingle().Which.PipelineName.Should().Be(PipelinePresets.PocPreviewSleepName);
+        Queued(active.Id).Should().BeEmpty();
+    }
+
+    // After the code review of PR #1132: the workspace's request names the dashboard origin; an up preview rendered for
+    // another one (or none) is rendered again, so the dashboard's iframe is not refused.
+    [Fact]
+    public async Task Touch_FromAnOriginTheRenderDidNotFrame_RemembersIt_AndRendersThePreviewAgain()
+    {
+        var poc = await SeedAsync("pv-origin", PocPreviewStates.Awake, activeAt: DateTimeOffset.UtcNow.UtcTicks);
+        var touch = await _client.CallFromAsync(Ann, HttpMethod.Post, $"/api/pocs/{poc.Id}/preview/touch", "https://dashboard.example.internal");
+
+        touch.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await RowAsync(poc.Id)).PreviewOrigin.Should().Be("https://dashboard.example.internal");
+        Queued(poc.Id).Should().ContainSingle().Which.PipelineName.Should().Be(PipelinePresets.PocPreviewWakeName);
+    }
+
+    [Fact]
+    public async Task Sleeper_AnUpPreviewWhoseRenderIsStale_IsRenderedAgain()
+    {
+        var moved = await SeedAsync("pv-moved", PocPreviewStates.Awake, activeAt: DateTimeOffset.UtcNow.UtcTicks, rendered: false);
+
+        await using (var scope = fixture.Server.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<PocPreviewSleeper>().RunAsync(fixture.Pocs.Preview, default);
+
+        Queued(moved.Id).Should().ContainSingle().Which.PipelineName.Should().Be(PipelinePresets.PocPreviewWakeName);
+    }
+
+    // A wake that never reached its run's end stops counting after wake_deadline_seconds and is put to sleep.
+    [Fact]
+    public async Task Sleeper_AStaleWakingPreview_WithoutALiveRun_IsPutToSleep()
+    {
+        var stale = await SeedAsync("pv-stale", PocPreviewStates.Waking, activeAt: DateTimeOffset.UtcNow.AddHours(-1).UtcTicks);
+
+        await using (var scope = fixture.Server.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<PocPreviewSleeper>().RunAsync(fixture.Pocs.Preview, default);
+
+        Queued(stale.Id).Should().ContainSingle().Which.PipelineName.Should().Be(PipelinePresets.PocPreviewSleepName);
+    }
+
+    [Fact]
+    public async Task Address_ANewOneEndingInPreview_IsRefused_AChangeReRendersAnAwakePreview()
+    {
+        var poc = await SeedAsync("pv-addr", PocPreviewStates.Awake, activeAt: 1);
+
+        var refused = await _client.CallAsync(Ann, HttpMethod.Put, $"/api/pocs/{poc.Id}/address", new { address = "pv-addr2-preview" });
+        var moved = await _client.CallAsync(Ann, HttpMethod.Put, $"/api/pocs/{poc.Id}/address", new { address = "pv-addr2" });
+
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("ends in '-preview'");
+        moved.StatusCode.Should().Be(HttpStatusCode.OK, await moved.Content.ReadAsStringAsync());
+        Queued(poc.Id).Select(q => q.PipelineName).Should().Contain(PipelinePresets.PocPreviewWakeName);
+    }
+
+    [Fact]
+    public async Task HostedPass_WithPocsOff_PutsNothingToSleep()
+    {
+        var idle = await SeedAsync("pv-off", PocPreviewStates.Awake, activeAt: 1);
+        var service = new PocPreviewHostedService(fixture.Server.Services, new AgentSmith.Contracts.Models.Configuration.ServerContext("c.yml"),
+            Moq.Mock.Of<AgentSmith.Contracts.Services.IConfigurationLoader>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<PocPreviewHostedService>.Instance);
+
+        await service.PassAsync(new AgentSmith.Contracts.Models.Configuration.AgentSmithConfig
+        {
+            Pocs = new AgentSmith.Contracts.Models.Configuration.PocsConfig { Enabled = false, Targets = fixture.Pocs.Targets },
+        }, default);
+
+        Queued(idle.Id).Should().BeEmpty();
+        PocPreviewHostedService.Subsystem.Should().Be("poc-preview");
+    }
+
+    [Fact]
+    public void Full_NamesTheValueTheReasonAndTheKey() =>
+        PocPreviewWakeLauncher.Full(3).Should().Contain("3 previews are awake").And.Contain("room for that many dev pods")
+            .And.Contain(AgentSmith.Contracts.Models.Configuration.PocPreviewConfig.MaxAwakeKey);
+
+    private Task<HttpResponseMessage> WakeAsync(string group, long pocId) =>
+        _client.CallAsync(group, HttpMethod.Post, $"/api/pocs/{pocId}/preview/wake");
+
+    private List<AgentSmith.Contracts.Models.PipelineRequest> Queued(long pocId)
+    {
+        lock (fixture.Queued)
+            return [.. fixture.Queued.Where(q => q.Context is { } c && c.TryGetValue(ContextKeys.PocId, out var id) && id.ToString() == pocId.ToString())];
+    }
+
+    private Task<Poc> RowAsync(long pocId) => _client.ReadAsync(db => db.Set<Poc>().AsNoTracking().SingleAsync(p => p.Id == pocId));
+
+    // A seeded preview was rendered as a render would give it now, unless the test says otherwise.
+    private async Task<Poc> SeedAsync(string name, string? state = null, long? activeAt = null, bool rendered = true)
+    {
+        var poc = await _client.ReadAsync(async db =>
+        {
+            var row = PocRows.Poc(name, "poc-ann");
+            (row.Owner, row.PreviewState, row.PreviewActiveAtTicks) = ("ann-person", state, activeAt);
+            return await PocRows.AddAsync(db, row);
+        });
+        if (!rendered) return poc;
+        await using var scope = fixture.Server.Services.CreateAsyncScope();
+        var now = scope.ServiceProvider.GetRequiredService<PocPreviewWakeLauncher>().RenderNow(poc);
+        return await _client.ReadAsync(async db =>
+        {
+            await db.Set<Poc>().Where(p => p.Id == poc.Id).ExecuteUpdateAsync(set => set.SetProperty(p => p.PreviewRendered, now));
+            return await db.Set<Poc>().AsNoTracking().SingleAsync(p => p.Id == poc.Id);
+        });
+    }
+
+    private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement;
+}

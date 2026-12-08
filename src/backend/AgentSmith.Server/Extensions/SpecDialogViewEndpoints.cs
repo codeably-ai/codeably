@@ -42,7 +42,7 @@ internal static class SpecDialogViewEndpoints
         CancellationToken cancellationToken)
     {
         var owner = ownership.OwnerOf(user);
-        if (!await ownership.MayWatchAsync(dialogId, owner, cancellationToken))
+        if (!await ownership.MayWatchAsync(dialogId, user, cancellationToken))
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         var view = Services.Admin.AdminConversationEntry.Offered(await reader.ReadAsync(dialogId, cancellationToken), scopes.SeesInstallation(user));
         // 2026-10-15-4a4dd: a new conversation is offered only the projects where the caller holds dialog.write.
@@ -63,7 +63,7 @@ internal static class SpecDialogViewEndpoints
         CancellationToken cancellationToken)
     {
         var owner = ownership.OwnerOf(user);
-        if (!await ownership.MayWatchAsync(dialogId, owner, cancellationToken))
+        if (!await ownership.MayWatchAsync(dialogId, user, cancellationToken))
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         return Results.Ok(await filedWork.ReadAsync(dialogId, scopes.For(user, Security.Permissions.RunsRead), cancellationToken));
     }
@@ -73,7 +73,7 @@ internal static class SpecDialogViewEndpoints
         string dialogId, ClaimsPrincipal user, SpecDialogOwnership ownership, Services.Series.SeriesRunViewReader series,
         CancellationToken cancellationToken)
     {
-        if (!await ownership.MayWatchAsync(dialogId, ownership.OwnerOf(user), cancellationToken))
+        if (!await ownership.MayWatchAsync(dialogId, user, cancellationToken))
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         return Results.Ok(await series.ReadAsync(dialogId, cancellationToken));
     }

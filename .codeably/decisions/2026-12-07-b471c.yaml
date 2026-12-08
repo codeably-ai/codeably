@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-b471c
+
+decisions:
+  - category: Architecture
+    chose: "Every JsonSchema evaluation goes through EvaluateSerially, a lock on the schema instance, enforced by an architecture test"
+    over: "Upgrading JsonSchema.Net; one EvaluationOptions object per schema; a fresh schema per call; a retry in the test"
+    reason: >
+      Root cause of ContextVocabularyTests 'TBD': JsonSchema.Net 7.0.4 caches constraints on the instance and clears them
+      when a call's options differ from the last call's, so concurrent callers over ContextGates' one static provider
+      (nine test classes, parallel collections) judged placeholders valid. The product's DI singleton has the same
+      exposure. Before: scratch probe (16 threads, 200 rounds x 32 calls) 34-91 placeholders passed per run, also warm;
+      the real context test classes run together 20x failed 2/20. JsonSchema.Net 7.3.4 failed the same probe (26 misses
+      warm, NullReferenceException cold), so an upgrade is no fix. The static MetaSchemas.Draft7 threw
+      IndexOutOfRangeException when providers were built on parallel threads, so the meta-schema checks go through the
+      lock too. A shared options object would still leave constraint building unguarded. After: locked probe 0/6400;
+      the 20x class run passed 20/20.
+  - category: Testing
+    chose: "SubAgentTeamLoopTests read the continued child's answer from all tool results"
+    over: "LastToolResult with a longer wait"
+    reason: >
+      Root cause of Lead_SendsWorkBack: when the continued child finishes before send_message returns, its notice rides
+      on send_message's result (MidTurnMessageAIFunction drains after every tool) and the next wait answers 'No
+      sub-agent is running.'; captured tool results of a failing run showed exactly that. The product contract is 'with
+      its next tool result', so the test's assumption was wrong. Master_StartsWaits had the same step. Before: stress
+      harness (one CPU burner per core, 20 concurrent copies, 50 rounds) Lead 1-3/1000, Master 1-2/1000 per run. After,
+      test fix alone: 0/6000; with the WaitAsync fix too: 0/6000.
+  - category: Architecture
+    chose: "SubAgentTeam.WaitAsync waits on passes that are still open, which complete only after the notice is posted"
+    over: "Posting the notice before member.End() in SubAgentRunner.BackgroundAsync; leaving the window"
+    reason: >
+      The adversarial review found a product window the stress run did not hit (0 in 48,000 probe waits): the runner ends
+      the member before posting its notice, so a wait in that gap returned 'No sub-agent is running.' without the answer,
+      and a lead that ended on that reply never read it. SubAgentTeamTests holds the gap open and fails on the old
+      WaitAsync. Reordering the runner instead would let send_message TryPost into a child whose loop has ended and report
+      'Delivered'. The cost: a wait also covers the finished callback (one decision-log write).

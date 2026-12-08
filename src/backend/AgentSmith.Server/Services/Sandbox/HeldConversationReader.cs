@@ -23,6 +23,7 @@ namespace AgentSmith.Server.Services.Sandbox;
 public sealed class HeldConversationReader(
     SandboxHoldWindowResolver windows,
     IConversationLivenessReader conversations,
+    AgentSmith.Contracts.Pocs.IPocChatStore pocChats, Application.Services.Pocs.PocsConfigSource pocs, // 2026-12-07-77d3f
     TimeProvider clock,
     ILogger<HeldConversationReader> logger)
 {
@@ -36,9 +37,11 @@ public sealed class HeldConversationReader(
         {
             var now = clock.GetUtcNow();
             var rows = await conversations.ReadAsync(conversationIds, cancellationToken);
+            // 2026-12-07-77d3f: a PoC conversation's build sandbox is held while the PoC's preview is active.
+            var previews = await pocChats.PreviewActiveAsync(conversationIds, (now - TimeSpan.FromSeconds(pocs.Current().Preview.IdleSeconds)).UtcTicks, cancellationToken);
             return HeldConversations.Of(rows
                 .Where(row => IsHeld(row, resolved, now))
-                .Select(row => row.ConversationId));
+                .Select(row => row.ConversationId).Concat(previews).Distinct(StringComparer.Ordinal));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

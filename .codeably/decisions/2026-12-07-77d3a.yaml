@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-77d3a
+
+decisions:
+  - category: Architecture
+    chose: "One template app (React + Vite, NestJS, TypeORM) shipped with codeably, used by the chat and offered as a download"
+    over: "Building every PoC from a blank page; a separate template for local vibe coders"
+    reason: "decider: operator (2026-12-07: 'Download template app, damit Leute nicht auf der grünen Wiese starten'; toolchain design.md, React, NestJS). One template means a locally built ZIP and a chat-built PoC have the same shape, and the chat's first preview starts from installed dependencies."
+  - category: Architecture
+    chose: "A dev image with a token-guarded /__codeably/sync that writes changed files into a writable working tree"
+    over: "The preview pod pulling the PoC branch with a git credential in the cluster; an image build per change"
+    reason: "decider: claude. No repository credential has to live in the PoC cluster, and a change reaches the dev server as one HTTP call; an image build per change was ruled too slow by the operator ('mit Container wäre immer zu langsam')."
+  - category: Design
+    chose: "The look comes from the installation's theme.design_md, the template's neutral DESIGN.md otherwise"
+    over: "A second design.md setting for PoCs"
+    reason: "decider: claude. No second path: theme.design_md already is the installation's design.md."
+  - category: Security
+    chose: "Dev mode lives in a separate image (poc-template-dev); the published image carries no sync endpoint"
+    over: "One image with a POC_DEV switch"
+    reason: "decider: claude, after review. A variable on a published PoC must not be able to turn on a write endpoint."
+  - category: Implementation
+    chose: "A changed package.json makes the dev server run npm install in /work"
+    over: "Forbidding new packages; a fixed broad package set"
+    reason: "decider: operator (2026-12-07: the chat may add packages). Needs egress to the npm registry from the preview, as the PoC build already has."
+  - category: Implementation
+    chose: "npm workspaces (web, api, devserver) with ONE root package-lock.json; node 24 images; TypeScript ~6.0"
+    over: "pnpm; a lockfile per folder; TypeScript 7"
+    reason: "decider: claude. The spec names one lockfile and npm install on a package.json change; TypeScript 7 is outside the peer range of the Nest CLI (~6.0) and ts tooling."
+  - category: Architecture
+    chose: "The preview's server lives in the template as devserver/ (plain Node, no dependencies, jest tests); Dockerfile.dev runs codeably's copy from /opt/codeably-dev, so the copy on a PoC's branch is inert"
+    over: "A separate repository or folder outside the template"
+    reason: "decider: claude. The template's own jest tests run in CI from one tree, and the lockfile that installs the dev image's dependencies stays the template's. The published Dockerfile copies none of it."
+  - category: Interface
+    chose: "Sync wire format: POST /__codeably/sync, body = tar (ustar, pax and GNU long names), regular files and folders only; the delete list is a root entry '.codeably-sync-delete', one path per line; answer JSON {written, deleted, installed}; 401 token, 413 size, 400 hostile entry, 503 no token set. Paths in node_modules or .git are refused. POC_SYNC_MAX_BYTES defaults to 25 MB when unset."
+    over: "Delete list in a header (bounded by Node's header size); a JSON body with base64 files"
+    reason: "decider: claude. One request, no size inflation; 77d3e's PocPreviewSync writes this format (System.Formats.Tar writes pax)."
+  - category: Security
+    chose: "View token = '<exp>.<base64url(HMAC-SHA256(POC_VIEW_KEY, \"view:\"+exp))>' (exp unix seconds) in ?codeably_view=; exchanged for cookie codeably_view = the same shape over \"session:\"+exp, Max-Age POC_VIEW_SESSION_SECONDS (default 28800), HttpOnly Secure SameSite=None Partitioned, then a redirect without the parameter. /healthz and the sync bypass the guard; without POC_VIEW_KEY every view is refused (503)."
+    over: "Opening the preview when no key is set; a cookie that is the token itself"
+    reason: "decider: claude, building the operator-ratified guard of 77d3e. A token cannot be replayed as a cookie and vice versa; a misconfigured preview fails closed. 77d3e signs the token with this format."
+  - category: Security
+    chose: "POC_SYNC_TOKEN and POC_VIEW_KEY are read by the front and left out of the environment of the app's processes (nest, Vite)"
+    over: "Passing the whole environment through"
+    reason: "decider: claude. The app's code, Vite config included, never holds the keys that guard writes and views."
+  - category: Implementation
+    chose: "Vite runs in middleware mode in a child process behind the front, HMR on the same port; deny list (dotfiles, /proc, /etc, .env, keys) passed inline and allow forced to /work by a post plugin"
+    over: "Vite's own server on a second port; trusting the app's vite.config.ts for file rules"
+    reason: "decider: claude. One public port carries page and hot reload; the app may edit its vite.config.ts but cannot widen what the preview serves."
+  - category: Interface
+    chose: "DB_URL is a URL: postgres://user:password@host:port/db or mssql://user:password@host:port/db?encrypt=true; tables are created in DB_SCHEMA by TypeORM synchronize"
+    over: "An ADO.NET connection string"
+    reason: "decider: claude. One format for both providers that the template parses without a driver-specific parser; 77d3b's EnsurePocDatabase sets DB_URL in this form."
+  - category: Architecture
+    chose: "dev-images.json lives at Resources/PocTemplateDevImages/dev-images.json ({repository, digests: {version: digest}}), outside the template tree, read by PocTemplateDevImages"
+    over: "Inside Resources/PocTemplateApp, where every download and seeded branch would carry it"
+    reason: "decider: claude. It is codeably's record of its releases, not part of a PoC."
+  - category: Operations
+    chose: "The publish workflow pushes poc-template and poc-template-dev (amd64, no provenance index) when TEMPLATE_VERSION is not yet published, never overwrites a version, fails when a published version's tree-hash label differs, and records the dev digest through a pull request"
+    over: "Rebuilding the tag on every main push; committing straight to main"
+    reason: "decider: claude. A pinned digest must keep meaning one tree; a PoC on an older version keeps its image. Pull requests by GITHUB_TOKEN are what release-please already uses."
+  - category: Interface
+    chose: "The download is a ZIP with one top folder poc-app/ named poc-app-<version>.zip; an unreadable theme store answers 503; the list answer carries TemplateVersion, shown in the target strip and the button's title"
+    over: "Files at the ZIP root; falling back to the neutral DESIGN.md on a store failure"
+    reason: "decider: claude. A folder unpacks cleanly and the import strips it; a store hiccup must not hand out the wrong look silently."
+  - category: Security
+    chose: "devserver/main.js takes a role — seed, guard, app — and the preview pod runs each as its own container; the guard alone gets POC_SYNC_TOKEN and POC_VIEW_KEY, npm install runs in the app container, asked by the guard over 127.0.0.1:3999 (POST /install)"
+    over: "One process tree that drops the secrets from its children's environment"
+    reason: "decider: claude, after the code review of PR #1132. The app's code ran as the dev server's uid and read /proc/1/environ; a container of its own has its own PID namespace, so the guard's processes and environment are out of its sight, and npm install (which runs package scripts) never runs beside the secrets."
+  - category: Security
+    chose: "The proxy takes the codeably_view cookie out of the Cookie header (requests and websocket upgrades) before the app sees it; the guard's redirect after the token exchange keeps exactly one leading slash"
+    over: "Forwarding the browser's headers unchanged; redirecting to url.pathname as parsed"
+    reason: "decider: claude, after the code review of PR #1132. The app's code could replay the session cookie; '/.//evil.com' normalises to '//evil.com', a protocol-relative redirect to another host."
+  - category: Architecture
+    chose: "Vite runs with server.allowedHosts true, set again after the app's own config is resolved"
+    over: "Listing the preview host"
+    reason: "decider: claude, after the code review of PR #1132. Vite 8 applies its host check in middleware mode too (verified against the built dev image: <address>-preview hosts answer 200 only with the setting); every request reaches Vite through the guard, which let the browser in already."
+  - category: Architecture
+    chose: "A sync tar carrying the empty entry .codeably-sync-replace is the whole folder: the dev server deletes every file it does not hold, except node_modules, .git, dist, web/src/tokens.css and *.tsbuildinfo (the template's .gitignore); npm install runs only when a package file's content changed"
+    over: "Full pushes that only write; npm install on every package file written"
+    reason: "decider: claude, after the code review of PR #1132. A whole-folder push after a failed sync or a wake has to remove what the branch no longer holds; every whole push writes package.json, which would otherwise reinstall each time."

@@ -30,6 +30,17 @@ public interface IChatThreadAdapter
     /// <summary>2026-12-07-dce3b: sends the text to the person's direct chat with the bot and, once it arrived, the
     /// pointer line to the thread. Whether the person got the text; a failure is logged and returns false.</summary>
     Task<bool> PostPrivatelyAsync(ChatThread thread, ChatPrivateAddress to, string text, string pointer, CancellationToken cancellationToken);
+
+    /// <summary>2026-12-08-c513a: shows that a turn runs for <paramref name="messageId"/> (Slack: an hourglass reaction on
+    /// it; Teams: a typing activity). A platform that shows nothing does nothing.</summary>
+    Task ShowBusyAsync(ChatThread thread, string? messageId, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>2026-12-08-c513a: takes back what <see cref="ShowBusyAsync"/> showed on <paramref name="messageId"/>.</summary>
+    Task ClearBusyAsync(ChatThread thread, string? messageId, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>2026-12-08-c513a: how often the busy sign must be shown again to stay visible (Teams' typing fades after a
+    /// few seconds); null when it stays until cleared.</summary>
+    TimeSpan? BusyRepeat => null;
 }
 
 /// <summary>2026-11-11-205fh: a posted message as the platform reported it. 2026-12-06-d153c: its time went with the

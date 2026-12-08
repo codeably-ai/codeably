@@ -92,7 +92,6 @@ integrations:
 state:
   active: {}
   planned:
-    2026-12-08-c513a: "CHAT PROGRESS INDICATOR (Slack hourglass reaction, Teams typing). Shown while a front-desk or conversation turn runs for a chat message, cleared when its reply is posted; marks in Redis across replicas. requires a771a. -> .codeably/specs/planned/2026-12-08-c513a-chat-progress-indicator.yaml"
     2026-12-08-c513b: "CHAT SLACK MARKDOWN (model replies CommonMark to Slack mrkdwn). Converted where the text is known to be the model's, Slack only, before defusing. requires c513a. -> .codeably/specs/planned/2026-12-08-c513b-chat-slack-markdown.yaml"
     2026-11-29-8070: "MCP CLIENT TOOL PINS (p0342 client, mcp-servers entity). An external server's tool is used only while its hash matches the admin-approved pin; drift withheld and shown. p0306's client half. requires p0342. -> .codeably/specs/planned/2026-11-29-8070-mcp-client-tool-pins.yaml"
     2026-11-28-5e0b: "SPEC SET LEGACY IMPORT RETIRED (StoredSeriesReader, TicketBranchSeries, SeriesReader). Once no TicketSeries row lacks a stored set, the one-time branch import and every manifest-reading class go. requires db88a. -> .codeably/specs/planned/2026-11-28-5e0b-spec-set-legacy-import-retired.yaml"

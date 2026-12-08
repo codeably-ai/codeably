@@ -19,6 +19,8 @@ internal static class ChatThreadExtensions
             .AddSingleton<ChatConversationAddress>();
         services.AddSingleton<ChatThreadMirror>().AddSingleton<IChatThreadMirror>(sp => sp.GetRequiredService<ChatThreadMirror>());
         services.AddSingleton<IChatThreadCards, ChatThreadCards>();
+        services.TryAddSingleton<IChatBusyMarks, RedisChatBusyMarks>(); // 2026-12-08-c513a
+        services.AddSingleton<ChatBusy>();
         // Scoped: the person is offered the link through the scoped chat replies.
         services.AddScoped<ChatThreadPerson>().AddScoped<ChatTicketCheck>().AddScoped<ChatConversationOpener>().AddScoped<ChatThreadInbound>()
             .AddScoped<IChatThreadWindow, ChatThreadWindow>()

@@ -19,11 +19,12 @@ namespace AgentSmith.Server.Services.ChatThreads;
 /// assistant, in a direct message only, without a ticket. Anything else is one line and no link; the messages route
 /// still decides.
 /// 2026-12-08-db59: a ticket the project's tracker does not return links nothing and opens nothing.
+/// 2026-12-08-c513a: a /spec that opens at once with text shows the busy sign until the conversation's first answer.
 /// </summary>
 internal sealed class ChatConversationOpener(
     ChatConversationCalls calls, ChatThreadPerson persons, ChatThreadLinks links, SpecDialogScopeResolver scopes,
     SpecDialogReplyComposer composer, ChatThreadAdapters threads, ChatThreadReplies replies, TimeProvider clock,
-    ProjectAccess access, ChatTicketCheck tickets)
+    ProjectAccess access, ChatTicketCheck tickets, ChatBusy? busy = null)
 {
     public async Task OpenAsync(ChatThreadMessage message, SpecOpenCommand command, CancellationToken ct)
     {
@@ -37,8 +38,11 @@ internal sealed class ChatConversationOpener(
         if (await persons.ResolveAsync(thread, message.Account, message.IsDirectMessage, ct) is not { } person) return;
         if (command is { Project: { } project, Text: { } text })
         {
-            await threads.PostAsync(thread,
-                await OpenNowAsync(thread, person, project, command.TicketId, text, message.IsDirectMessage, ct), ct);
+            if (busy is not null) await busy.MarkAsync(thread, message.MessageId, ct);
+            var said = await OpenNowAsync(thread, person, project, command.TicketId, text, message.IsDirectMessage, ct);
+            if (busy is not null && await links.ForThreadAsync(thread.Platform, thread.ThreadId!, ct) is null)
+                await busy.ClearAsync(thread, ct);
+            await threads.PostAsync(thread, said, ct);
             return;
         }
         var (link, refusal) = await LinkAsync(thread, person, command.Project, command.TicketId, message.IsDirectMessage, ct);

@@ -170,6 +170,33 @@ public sealed class ChatThreadWindowTests : IDisposable
         _rig.Slack.Posts.Should().Contain(p => p.Text == "This conversation belongs to someone else.");
     }
 
+    // 2026-12-08-c513a: a message sent on waits under a busy sign; one answered here with a line takes it off again.
+    [Fact]
+    public async Task LinkedThreadMessage_SentOn_KeepsTheBusySignForTheConversationsAnswer()
+    {
+        _rig.Link("U1", "ada");
+        await _rig.OpenDashboardAsync(await _rig.LinkThreadAsync());
+
+        await _rig.Window().TryMessageAsync(new ChatThreadMessage("slack", "C1", "T1", "U1", "make it weekly", MessageId: "1700.05"), default);
+
+        _rig.Slack.Busy.Should().Equal(("show", "1700.05"));
+        _rig.BusyMarks.Marks.Should().ContainSingle("the mirror takes it off once the conversation answers");
+    }
+
+    [Fact]
+    public async Task LinkedThreadMessage_Refused_TakesTheBusySignOff()
+    {
+        _rig.Link("U1", "ada");
+        _rig.Link("U2", "bob");
+        await _rig.OpenDashboardAsync(await _rig.LinkThreadAsync());
+        _rig.Tools.Answer = new ChatToolAnswer(ChatToolOutcome.NotOwner);
+
+        await _rig.Window().TryMessageAsync(new ChatThreadMessage("slack", "C1", "T1", "U2", "let me in", MessageId: "1700.06"), default);
+
+        _rig.Slack.Busy.Should().Equal(("show", "1700.06"), ("clear", "1700.06"));
+        _rig.BusyMarks.Marks.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task ChatDispatch_DashboardApiOff_SaysSo()
     {

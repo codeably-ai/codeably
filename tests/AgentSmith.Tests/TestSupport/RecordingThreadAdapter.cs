@@ -51,6 +51,24 @@ internal sealed class RecordingThreadAdapter(string platform, string? replyEndpo
         return true;
     }
 
+    /// <summary>2026-12-08-c513a: the messages a busy sign was shown on, and taken off, in order.</summary>
+    public List<(string Action, string? MessageId)> Busy { get; } = [];
+
+    /// <summary>2026-12-08-c513a: how often this platform's busy sign must be shown again; none by default.</summary>
+    public TimeSpan? BusyRepeat { get; set; }
+
+    public Task ShowBusyAsync(ChatThread thread, string? messageId, CancellationToken cancellationToken)
+    {
+        lock (Busy) Busy.Add(("show", messageId));
+        return Task.CompletedTask;
+    }
+
+    public Task ClearBusyAsync(ChatThread thread, string? messageId, CancellationToken cancellationToken)
+    {
+        lock (Busy) Busy.Add(("clear", messageId));
+        return Task.CompletedTask;
+    }
+
     public Task<PostedMessage> PostQuestionAsync(ChatThread thread, DialogQuestion question, CancellationToken cancellationToken)
     {
         if (Fails) throw new HttpRequestException("the platform is down");

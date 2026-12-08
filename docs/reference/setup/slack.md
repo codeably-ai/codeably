@@ -40,6 +40,7 @@ first message. It covers both local development (ngrok) and production.
 | `app_mentions:read` | Receive `@codeably` mentions |
 | `im:write` | Send direct messages |
 | `im:history` | Receive direct messages: linking your Slack account to your dashboard sign-in happens in one |
+| `reactions:write` | Put an hourglass on a message while codeably works on its answer |
 
 4. Scroll up and click **Install to Workspace**
 5. Authorize the app

@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-08-9ac8: Teams card buttons answer: a message activity carrying a card's Action.Submit data goes to the handler the invoke reaches, so Approve, Reject and run-question choices work; docs no longer claim a typed approve decides. -> .codeably/specs/done/2026-12-08-9ac8-teams-card-clicks.yaml
 - 2026-12-08-20ee: SLACK SIGNING REQUIRED (Slack adapter, chat docs). Without SLACK_SIGNING_SECRET both Slack routes refuse with 401 and log the variable; a startup warning; chat docs corrected (scopes, setup order, link page, end command, Teams mentions). -> .codeably/specs/done/2026-12-08-20ee-slack-signing-required.yaml
 - 2026-12-08-8126b: CHAT END COMMAND (chat thread window, thread links). 'end', 'beenden' or '/spec end' detaches a linked thread or DM so a new /spec can link it; the conversation stays on the dashboard; linker or a writer may end it. -> .codeably/specs/done/2026-12-08-8126b-chat-conversation-end-command.yaml
 - 2026-12-08-8126a: CHAT CONFIG APPROVAL ON THE DASHBOARD (chat thread cards, decision path, config sink). A config proposal shows a line and the dashboard link in chat, no buttons; a chat-act approval is refused before the claim and in ConfigOutcomeSink. -> .codeably/specs/done/2026-12-08-8126a-chat-config-approval-dashboard.yaml

@@ -30,8 +30,8 @@ scope:
     TeamsEndpoints: a message activity with such a value goes to the same submit dispatch the invoke uses
     (TeamsInteractionHandler.HandleAsync), before the empty-text check; it answers 200 like a message, the invoke keeps
     its invoke response. One dispatch for both, no second handler. DOCS teams.md: the unverified-buttons note goes;
-    chat.md: typing approve or reject decides nothing, the card's buttons do; the config line no longer promises a
-    pointer back.
+    chat.md and spec-dialogue.md: typing approve or reject decides nothing, the card's buttons do; the config line no
+    longer promises a pointer back.
   out: >
     Moving to Action.Execute (Universal Actions): it needs an invoke response carrying a card for every click and a
     refresh story, a larger change than the bug; Action.Submit is what every card sends today. A typed approve that
@@ -48,7 +48,7 @@ steps:
   - id: tests
     action: "The tests below, with real Teams payload JSON."
   - id: docs
-    action: "teams.md note removed; chat.md typed-approve lines corrected."
+    action: "teams.md note removed; chat.md and spec-dialogue.md typed-approve lines corrected."
 
 tests:
   - "Given a Teams message activity with no text and value {questionId, answer: approve}: TeamsCardSubmit.Of returns that value."

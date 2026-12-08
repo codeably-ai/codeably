@@ -179,10 +179,8 @@ Where the app is installed only in a group chat, the thread asks you to write to
 In a channel or a group chat, Teams passes the bot only the messages that @mention it. Mention it in every message you
 want to reach a conversation, replies in its thread included.
 
-!!! note "Card buttons in Teams are not verified"
-    Teams sends a click on a card button (Approve, Reject, a run question's choices) to the bot as a message without
-    text, and codeably doesn't read those messages yet. Until that is fixed, type `@codeably approve` or
-    `@codeably reject` in the thread, and answer a run's question on the dashboard through the link it carries.
+Card buttons (Approve, Reject, a run question's choices) need no mention. Teams sends a click to the bot as a message
+that carries the card's data, and codeably handles it like a click in Slack, as the person who clicked.
 
 ---
 

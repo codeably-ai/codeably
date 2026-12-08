@@ -3,22 +3,18 @@ spec: 2026-12-08-1ff0
 
 decisions:
   - category: Scope
-    chose: "People type and read the word admin; '@agent-smith' stays the stored label"
-    over: "Renaming the stored label to '@codeably' with a data migration"
-    reason: "Decider: operator asked to rename '@agent-smith' because it looks like a Slack mention. The label sits in the Project column of Runs, SpecDialogSessions and ChatThreadLinks, and runs on the installation are looked up by it (PocLifetimePass); a rename needs an EF data migration over those tables and every in-flight run for a value nobody sees once chat stops showing it — the dashboard already labels it codeably (installation.ts projectLabel)."
-  - category: Implementation
-    chose: "The reserved word admin wins over a configured project of that name, and such a project gets an advisory startup finding"
-    over: "A blocking finding, or letting the project win"
-    reason: "Blocking would stop an installation that has a project named admin today; letting the project win would make /spec admin mean two things depending on configuration. Like 8126b's end, the reserved chat word decides, and the finding tells the operator the project is out of chat's reach by name."
-  - category: Implementation
-    chose: "The mapping lives in ChatConversationOpener.LinkAsync, the one place chat writes a thread link"
-    over: "Mapping in SpecCommandParser"
-    reason: "The parser is shared with the dashboard router, where a project is picked from a list and admin has no special meaning; the opener serves both /spec and the front desk's open_conversation."
-  - category: Implementation
-    chose: "The raw label keeps opening the admin conversation from chat"
-    over: "Refusing '/spec @agent-smith'"
-    reason: "a771a documented it; refusing it gains nothing and breaks what people may have learned."
+    chose: "In chat the admin conversation is reached by plain text only: the front desk opens it for a question about or a change to the configuration; no typed command exists, and /spec names projects only"
+    over: "A reserved /spec word (admin) with a startup finding for a project of that name, and keeping /spec @agent-smith"
+    reason: "Decider: operator, 2026-12-08: text only, no command. Chat is being set up now, so nothing typed before needs to keep working. A command is one more thing people must learn, and a reserved word shadows a project of that name."
+  - category: Architecture
+    chose: "The front desk opens it through a tool of its own, open_admin_conversation, which calls ChatConversationOpener.OpenAdminNowAsync"
+    over: "A sentinel project value on open_conversation"
+    reason: "Whatever the model passes as a project a person could also type into /spec; a separate tool names the installation in code only, and open_conversation and /spec resolve projects only (installation: false), so a typed label is an unknown project."
+  - category: Scope
+    chose: "'@agent-smith' stays the stored label"
+    over: "Renaming it to '@codeably' with a data migration"
+    reason: "The operator asked to rename it because it looks like a Slack mention. It sits in the Project column of Runs, SpecDialogSessions and ChatThreadLinks, and runs on the installation are looked up by it (PocLifetimePass); once chat neither asks for nor shows it, nobody sees it — the dashboard already labels it codeably (installation.ts projectLabel), and chat replies now do too (InstallationScope.Label)."
   - category: Implementation
     chose: "The front desk's opened line says the conversation runs right here and names the dashboard only as a second place; ChatThreadReplies.Opened says the same to the model"
     over: "Leaving 'Say in one line that it is open'"
-    reason: "Coordinator request after a live test: the front desk answered 'Sie können dort Ihre Punkte besprechen', which read as somewhere else, so the person thought chat could not discuss."
+    reason: "After a live test the front desk answered 'Sie können dort Ihre Punkte besprechen', which read as somewhere else, so the person thought chat could not discuss."

@@ -28,7 +28,7 @@ second place to read it. Open one conversation per thread.
 
 ## Changing configuration
 When the person wants codeably's own configuration changed — a project, repository, tracker, agent or setting — call
-open_conversation with project "admin" and no ticket. It opens the codeably admin conversation with their words,
+open_admin_conversation. It opens the codeably admin conversation with their words,
 where the admin assistant drafts the change as a proposal they approve. When the tool answers with a refusal or a
 pointer to a direct message, give it in one line and stop.
 

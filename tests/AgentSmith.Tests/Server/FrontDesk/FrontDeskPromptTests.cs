@@ -6,8 +6,8 @@ using FluentAssertions;
 namespace AgentSmith.Tests.Server.FrontDesk;
 
 /// <summary>
-/// 2026-12-08-1ff0: the front desk names the admin conversation by the word people use, and tells them an opened
-/// conversation runs right here — "there" read as somewhere else.
+/// 2026-12-08-1ff0: the front desk reaches the admin conversation through its own tool, never a name a person could
+/// type, and tells them an opened conversation runs right here — "there" read as somewhere else.
 /// </summary>
 public sealed class FrontDeskPromptTests
 {
@@ -20,8 +20,8 @@ public sealed class FrontDeskPromptTests
     }
 
     [Fact]
-    public void FrontDeskPrompt_NamesAdminAndNeverTheStoredLabel() =>
-        Prompt().Should().Contain($"project \"{InstallationScope.Word}\"").And.NotContain(InstallationScope.Name);
+    public void FrontDeskPrompt_UsesTheAdminToolAndNeverTheStoredLabel() =>
+        Prompt().Should().Contain("open_admin_conversation").And.NotContain(InstallationScope.Name);
 
     [Fact]
     public void FrontDeskPrompt_SaysAnOpenedConversationRunsHere() =>

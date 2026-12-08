@@ -9,7 +9,7 @@
 
 ## Who can open it
 
-The conversation runs on the installation, not on a project. It needs the `admin.assistant` permission, which only the `admin` role holds. Everyone else doesn't see it: its conversations and runs are hidden from them, and a direct link answers as if it didn't exist. In the conversation list it reads **codeably**. In Slack or Teams it opens in a direct message with the bot, with `/spec admin` or by asking in your own words.
+The conversation runs on the installation, not on a project. It needs the `admin.assistant` permission, which only the `admin` role holds. Everyone else doesn't see it: its conversations and runs are hidden from them, and a direct link answers as if it didn't exist. In the conversation list it reads **codeably**. In Slack or Teams it opens in a direct message with the bot when you ask about or for a change to the configuration in your own words; there is no command for it.
 
 The assistant runs on the agent named in `dialogue.admin_agent` (Settings > **Dialogue**). Without one it refuses and names the key.
 

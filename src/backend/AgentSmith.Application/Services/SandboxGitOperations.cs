@@ -56,8 +56,10 @@ public sealed class SandboxGitOperations(GitBranchPusher pusher, IGitTokenResolv
     public async Task ForceStagePathsAsync(
         ISandbox sandbox, IReadOnlyList<string> paths, CancellationToken cancellationToken)
     {
-        if (paths.Count == 0) return;
-        await Run(sandbox, "git", ["add", "-f", "--", .. paths, ReferenceDirectory.ExcludePathspec], cancellationToken);
+        // 2026-12-07-ccdf: the reference exclude only where a path contains it (git 2.54 drops the add otherwise).
+        var pathspec = ForceStagePathspec.For(paths);
+        if (pathspec.Count == 0) return;
+        await Run(sandbox, "git", ["add", "-f", "--", .. pathspec], cancellationToken);
     }
 
     // p0399: remove files from the working tree AND the index in one step — a spec

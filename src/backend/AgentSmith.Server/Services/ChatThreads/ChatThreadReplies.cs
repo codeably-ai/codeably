@@ -15,12 +15,12 @@ internal sealed class ChatThreadReplies
     /// <summary>2026-12-06-d153d: what open_conversation tells the front desk once the conversation is open.
     /// 2026-12-08-1ff0: it says the conversation runs HERE — "there" read as somewhere else.</summary>
     public string Opened(string project) => InstallationScope.Is(project)
-        ? "The codeably admin conversation is open right here: keep writing in this chat and its replies appear here. It drafts a change as a proposal; nothing changes until you approve it."
+        ? "The codeably admin conversation is open right here: keep writing in this chat and its replies appear here. It reads the configuration to answer you and drafts any change as a proposal; nothing changes until you approve it."
         : $"A Work it out conversation in {Chat.Bold(project)} is open right here: keep writing in this chat, its replies appear here, and it is on the dashboard too.";
 
     /// <summary>2026-12-07-a771a: the admin conversation asked for by someone whose chat link does not hold the admin assistant.</summary>
     public string AdminOnly() =>
-        "Changing codeably's configuration from chat needs the admin role on the sign-in this chat account is linked to. "
+        "Asking about or changing codeably's configuration from chat needs the admin role on the sign-in this chat account is linked to. "
         + "If you hold it, revoke this chat account's token under Your identity and link again; otherwise ask an administrator.";
 
     /// <summary>2026-12-07-a771a: the admin conversation asked for outside a direct message.</summary>

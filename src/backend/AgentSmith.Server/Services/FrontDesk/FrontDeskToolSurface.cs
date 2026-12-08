@@ -45,6 +45,7 @@ internal sealed class FrontDeskToolSurface(
             opener.OpenAdminNowAsync(caller.Thread, caller.Person, caller.Words, caller.IsDirectMessage, ct),
         "open_admin_conversation",
         "Opens the codeably admin conversation as the person who wrote here, with what they wrote here as its first "
-        + "message; this thread then shows it. Use it when they ask about or want to change codeably's own configuration: "
-        + "agents, models, projects, repositories, trackers, connections, settings, which secrets exist.");
+        + "message; this thread then shows it. Use it when they ask about the installation's own configuration (agents, "
+        + "models, connections, trackers, global settings) or want any configuration changed. A project's repositories "
+        + "and secret names come from read_project instead.");
 }

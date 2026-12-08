@@ -93,9 +93,8 @@ internal static class TeamsEndpoints
         }
 
         text = StripTeamsMention(text, json);
-
         logger.LogInformation("Teams message from {FromId} in {ConversationId}: {Text}",
-            fromId, conversationId, text);
+            fromId, conversationId, text.WithoutChatLinkCodes()); // 2026-12-07-8c7f: never a link's six-digit code
         await EmitChatAsync(ctx, channel: conversationId, messageType: "message",
             actioned: true, skipReason: null);
 
@@ -107,8 +106,9 @@ internal static class TeamsEndpoints
                 await using var scope = scopeFactory.CreateAsyncScope();
                 await scope.ServiceProvider
                     .GetRequiredService<SlackMessageDispatcher>()
-                    .DispatchAsync(text, fromId, conversationId, CancellationToken.None,
-                        conversationId, AgentSmith.Server.Services.DispatcherDefaults.PlatformTeams, TeamsActivityTime.Of(json));
+                    .DispatchAsync(text, fromId, conversationId, CancellationToken.None, conversationId,
+                        AgentSmith.Server.Services.DispatcherDefaults.PlatformTeams, TeamsActivitySender.KindOf(json),
+                        TeamsActivitySender.Name(json), TeamsActivitySender.Tenant(json)); // d153a, d153d, 2026-12-07-dce3b
             }
             catch (Exception ex)
             {

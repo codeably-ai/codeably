@@ -13,7 +13,7 @@ namespace AgentSmith.Tests.SpecDialog;
 
 /// <summary>
 /// 2026-11-12-92e9c: on the dashboard a shown turn never changes, so a newer proposal posts no notice declaring the
-/// one above void — on the design path or the steward's. A chat thread keeps the notice: its card stays postable.
+/// one above void — on the design path or the steward's. 2026-12-06-d153c: no session is a chat thread's any more.
 /// </summary>
 public sealed class SpecDialogOutcomeFlowTests : IDisposable
 {
@@ -36,12 +36,10 @@ public sealed class SpecDialogOutcomeFlowTests : IDisposable
     }
 
     [Fact]
-    public async Task Superseded_NotPostedOnDashboard_PostedOnChat()
+    public async Task Superseded_NotPostedOnDashboard()
     {
         (await SupersededNoticesAsync("dashboard", "d-92e9c")).Should().Be(0,
             "the dashboard's history never declares a shown turn void");
-        (await SupersededNoticesAsync("slack", "th-92e9c")).Should().Be(2,
-            "a chat thread is told on the design path and on the steward's");
     }
 
     [Fact]
@@ -54,7 +52,7 @@ public sealed class SpecDialogOutcomeFlowTests : IDisposable
 
         await harness.Flow().WithdrawIfDiscardedAsync(state, new AnswerOutcome { Withdrawn = true }, default);
 
-        (await harness.Proposals.ReadAsync(state, default)).AwaitingId.Should().BeNull("a discarded draft awaits nothing");
+        (await harness.Proposals.AwaitingIdAsync(state, default)).Should().BeNull("a discarded draft awaits nothing");
     }
 
     [Fact]
@@ -67,7 +65,7 @@ public sealed class SpecDialogOutcomeFlowTests : IDisposable
         await harness.Flow().WithdrawIfDiscardedAsync(state, new AnswerOutcome(), default);
         await harness.Flow().HandleAsync(state, new AnswerOutcome(), default);
 
-        (await harness.Proposals.ReadAsync(state, default)).AwaitingId.Should().NotBeNull("an answer that changed nothing decides nothing");
+        (await harness.Proposals.AwaitingIdAsync(state, default)).Should().NotBeNull("an answer that changed nothing decides nothing");
     }
 
     private async Task<int> SupersededNoticesAsync(string platform, string thread)
@@ -78,7 +76,7 @@ public sealed class SpecDialogOutcomeFlowTests : IDisposable
         await harness.Flow().HandleAsync(state, Spec("p2"), default);
         await harness.Flow().HandleAsync(state, new AnswerOutcome(), default, stewarded: true);
         var transcript = (await harness.Sessions.GetOpenByThreadAsync(platform, thread, default))!.Transcript;
-        return transcript.Count(t => t.Kind == SpecDialogTurnKind.Notice && t.Text.Contains("replaced by the one below"));
+        return transcript.Count(t => t.Kind == SpecDialogTurnKind.Notice);
     }
 
     private static SpecOutcome Spec(string id) => new(new SpecDraft(id, $"goal of {id}", $"spec: {id}", []));

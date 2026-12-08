@@ -25,13 +25,6 @@ namespace AgentSmith.Server.Services.SpecDialog;
 /// </summary>
 public sealed class SpecDialogReplyComposer
 {
-    public ComposedReply ComposeOpened(ConversationState state) => new(m =>
-        $"Spec dialog `{state.JobId}` opened — scope {m.Bold(state.Project)} " +
-        $"({FormatRepos(state)}). Describe what you want to build; " +
-        m.Wording(
-            "a new thread starts a separate spec dialog.",
-            "New conversation starts a separate spec dialog."));
-
     public ComposedReply ComposeAlreadyOpen(ConversationState state) => new(m =>
         $"Spec dialog `{state.JobId}` is already open " +
         m.Wording("on this thread ", "here ") +
@@ -65,9 +58,4 @@ public sealed class SpecDialogReplyComposer
         $"{m.Emoji("question", "❓")} {question}\n"
         + m.Italic(m.Wording(
             "Reply in this thread to answer.", "Write your answer below.")));
-
-    private static string FormatRepos(ConversationState state) =>
-        state.Scope is { Repos.Count: > 0 }
-            ? string.Join(", ", state.Scope.Repos)
-            : "no repos";
 }

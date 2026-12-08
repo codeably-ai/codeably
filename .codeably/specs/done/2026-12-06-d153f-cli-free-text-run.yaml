@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-d153f
+goal: "The CLI's hidden free-text run command and the pipeline use case's string overload go; the CLI keeps its explicit commands, and talking to codeably from a terminal is an MCP client."
+
+applies_to: "default (CLI run command, ExecutePipelineUseCase legacy input, IIntentParser)"
+
+upgrade_impact: "Breaking for a script calling the hidden `run \"<text>\"`: use `code --ticket --project` (or fix / feature) for the code pipeline; other pipelines on a ticket (run's --pipeline) have no CLI command — start them from the dashboard or an MCP client. No migration."
+
+facts:
+  - claim: "RunCommand takes free text, honours --pipeline and the project default, parses with IIntentParser on --dry-run, else calls ExecutePipelineUseCase with the string; it is hidden."
+    evidence: "src/backend/AgentSmith.Cli/Commands/RunCommand.cs:17-21,41-42,60,75-84, src/backend/AgentSmith.Cli/Commands/CliRootCommand.cs:44-45"
+  - claim: "The string overload is called only by RunCommand; it parses through IIntentParser.ParseAsync, a constructor dependency of the use case."
+    evidence: "src/backend/AgentSmith.Application/Services/ExecutePipelineUseCase.cs:21,491-516"
+  - claim: "CommentIntentParser uses only ParseToPipelineRequestAsync; the application LlmIntentParser implements ParseAsync on top of it."
+    evidence: "src/backend/AgentSmith.Application/Webhooks/CommentIntentParser.cs:15,26-28, src/backend/AgentSmith.Application/Services/LlmIntentParser.cs:18-21,79-88"
+  - claim: "code requires --ticket and --project and always runs the code pipeline; fix and feature are its aliases."
+    evidence: "src/backend/AgentSmith.Cli/Commands/CodeCommand.cs:35-37,61-62, src/backend/AgentSmith.Cli/Commands/CliRootCommand.cs:53-54"
+  - claim: "Nine ExecutePipelineUseCase tests drive capacity, timeout, PR url and error behaviour through the string overload."
+    evidence: "tests/AgentSmith.Tests/UseCases/ExecutePipelineUseCaseTests.cs:91,229,258,322,375,398,431,576,597"
+  - claim: "The gate's CLI dry runs call api-scan, security-scan, fix and feature, never run."
+    evidence: ".claude/hooks/spec-gate.sh:341,347"
+
+scope:
+  in: >
+    Remove RunCommand and its root entry, the use case's string overload, BuildRequestFromLegacyInput and ResolvePipelineName
+    with the class comment's legacy-input line, IIntentParser.ParseAsync
+    with its implementation, the IIntentParser constructor parameter of ExecutePipelineUseCase, and ParsedIntent.
+    IIntentParser keeps ParseToPipelineRequestAsync for PR comments; the application LlmIntentParser's class comment says so.
+    The string-overload tests move to the PipelineRequest overload; constructor call sites in ExecutePipelineModelPlaceTests,
+    ServerStopEndTests, ExecutePipelinePocMaskTests and ExecutePipelineUseCaseReposTests follow. Docs name MCP clients as
+    the terminal conversation.
+  out: "PR comment commands (CommentIntentParser stays). A conversational CLI. A --pipeline option on code."
+
+decisions:
+  - "Operator: the CLI stays a console tool with explicit commands; a terminal conversation is any MCP client — alternative: a chat REPL in the CLI (a second window beside MCP)."
+  - "Independent of the chat specs: the server's parser is a different class (d153d)."
+
+steps:
+  - id: remove
+    action: "RunCommand, root entry, use-case overload and constructor parameter, ParseAsync, ParsedIntent."
+  - id: tests
+    action: "Move the string-overload tests to PipelineRequest; fix constructor call sites."
+  - id: docs
+    action: "connect-your-stuff/mcp.md: talking to codeably from a terminal; upgrading.md Unreleased."
+
+tests:
+  - "CliRootCommand_HasNoRunCommand"
+  - "ExecutePipelineUseCaseTests green on the PipelineRequest overload"
+  - "CommentIntentParserTests green"
+
+done:
+  - "No free-text entry remains in the CLI or the pipeline use case"
+  - "Backend tests and the gate's CLI dry runs green"

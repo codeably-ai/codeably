@@ -62,7 +62,7 @@ public sealed class ProposalMigrationTests : IDisposable
             ("s-draft", "proposal:review:s-draft", (string?)null, Reviewing, LatestDraftJson),
         ], "the awaiting proposal lands on the turn row whose JSON is its own; every other one on a row of its own");
         rows.Select(r => OutcomeProposalJson.Read(r.ProposalJson)).Should().HaveCount(5, "every stored proposal still reads");
-        (await new SpecDialogProposalClaim(_context).ReadAsync("web", "t-latest", default)).AwaitingId
+        (await new SpecDialogProposalClaim(_context).AwaitingIdAsync("web", "t-latest", default))
             .Should().Be("migrated-s-latest", "a proposal from before ccd9 is decidable under its minted id");
     }
 

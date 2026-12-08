@@ -1,6 +1,6 @@
 import { loadRuntimeSettings } from "@/lib/runtimeSettings/runtimeSettings";
 import { AuthSession } from "./AuthSession";
-import { getAccessToken, getAccessTokenStore } from "./AccessTokenStore";
+import { getAccessTokenStore } from "./AccessTokenStore";
 import { createAuthorityClient } from "./createAuthorityClient";
 import { rememberTheAuthorityWasReached } from "./signInSentinel";
 
@@ -93,10 +93,11 @@ export async function signInSettled(): Promise<void> {
   await session?.attempted;
 }
 
-/** The token an outgoing call carries, once the loop has settled. */
+/** The token an outgoing call carries, once the loop has settled — renewed
+ *  first when the held one is past its renewal point (2026-12-07-a771c). */
 export async function currentAccessToken(): Promise<string | null> {
   await startAuthSession();
-  return getAccessToken();
+  return getAccessTokenStore().current();
 }
 
 /** A person asked to sign in. No authority configured is never attempted. */
@@ -118,8 +119,9 @@ export async function signOut(): Promise<void> {
   await session?.signOut();
 }
 
+// 2026-12-07-8c7f: the fragment too — the chat link page carries its code there, out of every server's log.
 function here(): string {
-  return `${window.location.pathname}${window.location.search}`;
+  return `${window.location.pathname}${window.location.search}${window.location.hash}`;
 }
 
 /** Test-only: reset the module-level boot between tests. */

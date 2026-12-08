@@ -10,6 +10,7 @@ import {
   refusalOf,
   sendJson,
 } from "../apiResponse";
+import { __resetAccessTokenStoreForTests, getAccessTokenStore } from "../auth/AccessTokenStore";
 
 // 2026-08-25-39ab: fifteen modules used to compose their own base URL and assert
 // their own body with a bare `as`. These cases pin what the one reader owes its
@@ -47,6 +48,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  __resetAccessTokenStoreForTests();
 });
 
 /** The RequestInit apiFetch actually sent. */
@@ -245,6 +247,88 @@ describe("apiFetch and the bearer header", () => {
     expect(headers.get("Content-Type")).toBe("application/json");
     expect(headers.get("Authorization")).toBe("Bearer at-1");
     expect(init.body).toBe(JSON.stringify({ id: "a" }));
+  });
+});
+
+// 2026-12-07-a771c: a 401 to a call that carried a token renews it and repeats
+// the call once; what the repeat answers is returned as it is.
+describe("apiFetch after a 401", () => {
+  /** The session holds at-1 — the token the accessor hands apiFetch — renewing with `renewal`. */
+  function holding(renewal: () => Promise<{ accessToken: string } | null>) {
+    auth.token = "at-1";
+    const store = getAccessTokenStore();
+    store.hold({ accessToken: "at-1" });
+    const renew = vi.fn(renewal);
+    store.renewsWith(renew);
+    return { store, renew };
+  }
+
+  function bearers(fetchMock: ReturnType<typeof vi.fn>): Array<string | null> {
+    return fetchMock.mock.calls.map((call) => new Headers((call[1] as RequestInit).headers).get("Authorization"));
+  }
+
+  it("ApiFetch_401WithToken_RenewsAndRepeatsOnce", async () => {
+    const { renew } = holding(async () => ({ accessToken: "at-2" }));
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ ok: false, status: 401 }))
+      .mockResolvedValueOnce(response({ status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await apiFetch("/api/config/agents", { method: "POST", body: "{}" });
+
+    expect(res.status).toBe(200);
+    expect(renew).toHaveBeenCalledTimes(1);
+    expect(bearers(fetchMock)).toEqual(["Bearer at-1", "Bearer at-2"]);
+    expect((fetchMock.mock.calls[1][1] as RequestInit).body).toBe("{}");
+  });
+
+  it("ApiFetch_401AfterRenewal_IsReturnedAndTheStoreKept", async () => {
+    const { store } = holding(async () => ({ accessToken: "at-2" }));
+    const fetchMock = vi.fn().mockResolvedValue(response({ ok: false, status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await apiFetch("/api/runs");
+
+    expect(res.status).toBe(401);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(store.state()).toEqual({ token: "at-2", ended: null });
+  });
+
+  it("ApiFetch_401AfterAnotherCallRenewed_RepeatsWithTheHeldTokenWithoutRenewing", async () => {
+    const { store, renew } = holding(async () => ({ accessToken: "at-3" }));
+    store.hold({ accessToken: "at-2" });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ ok: false, status: 401 }))
+      .mockResolvedValueOnce(response({ status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await apiFetch("/api/runs");
+
+    expect(renew).not.toHaveBeenCalled();
+    expect(bearers(fetchMock)).toEqual(["Bearer at-1", "Bearer at-2"]);
+  });
+
+  it("ApiFetch_401AndTheRenewalFails_IsReturnedWithoutARepeat", async () => {
+    const { store } = holding(async () => null);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchMock = vi.fn().mockResolvedValue(response({ ok: false, status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await apiFetch("/api/runs");
+
+    expect(res.status).toBe(401);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(store.state().ended).toBe("renewal-refused");
+  });
+
+  it("ApiFetch_401WithoutToken_IsNotRepeated", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(response({ ok: false, status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await apiFetch("/api/runs");
+
+    expect(res.status).toBe(401);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 

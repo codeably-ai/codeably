@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-a771b
+
+decisions:
+  - category: Scope
+    chose: "Chat text never names a config key; where an administrator must act it names the Settings field, whose help names the key. Logs and Settings help keep the key. Decider: operator, from the 2026-12-07 local test."
+    over: "Key and field both, as 8c7f's attempts reply did"
+    reason: "The operator's ruling: a chat reader is not the administrator and a key means nothing to them. Supersedes 8c7f's 'the reply names the key' and departs from the limit rule's wording for chat replies only."
+  - category: Architecture
+    chose: "The missing dashboard address is answered in ChatThreadPerson, the one place every chat path asks who the person is"
+    over: "In ChatLinkOffer"
+    reason: "ChatLinkOffer covers direct messages only; a channel mention and a run-question click would stay silent."
+  - category: TradeOff
+    chose: "The line is posted on every message while the address is missing, as CannotLink already is"
+    over: "Once per account through the ChatLinkNotices row"
+    reason: "Once per account would leave every later message unanswered again. With an address set the channel line stays once per account."
+  - category: Implementation
+    chose: "The no-config-key test renders every public string method of ChatLinkReplies, ChatThreadReplies and FrontDeskReplies by reflection, each completion outcome separately"
+    over: "A hand-written list of lines"
+    reason: "A line added later is checked without anyone remembering to add it to the test."

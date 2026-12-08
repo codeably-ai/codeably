@@ -99,31 +99,33 @@ public sealed class SpecDialogQuestionPumpTests
         Posted().Should().ContainSingle().Which.Should().Be("Two things first.");
     }
 
+    // 2026-12-06-d153b: a chat thread is a window onto the dashboard's conversation; it reads the batch as numbered
+    // text, the line once, while the page gets the line and the card.
     [Fact]
-    public async Task StartAsync_BatchInAChatThread_IsPostedAsNumberedText()
+    public async Task StartAsync_BatchMirroredIntoAChatThread_IsNumberedText()
     {
-        var slack = new Mock<IPlatformAdapter>();
-        var posted = new List<string>();
-        slack.SetupGet(a => a.Platform).Returns("slack");
-        slack.Setup(a => a.SendInfoAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .Callback<string, string, string, string?, CancellationToken>((_, _, text, _, _) => posted.Add(text))
+        var mirrored = new List<string>();
+        var mirror = new Mock<IChatThreadMirror>();
+        mirror.Setup(m => m.TextAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, text, _) => mirrored.Add(text))
             .Returns(Task.CompletedTask);
         var pump = new SpecDialogQuestionPump(
             new RedisMessageBus(_redis.Connection, NullLogger<RedisMessageBus>.Instance),
-            new SpecDialogMessenger([slack.Object], NullLogger<SpecDialogMessenger>.Instance),
+            new SpecDialogMessenger(
+                [new DashboardAdapter(NullLogger<DashboardAdapter>.Instance, _hub)],
+                NullLogger<SpecDialogMessenger>.Instance, mirror.Object),
             _pending, new SpecDialogReplyComposer(), NullLogger<SpecDialogQuestionPump>.Instance);
         using var stop = new CancellationTokenSource();
 
-        var pumping = await pump.StartAsync(State() with { Platform = "slack" }, stop.Token);
+        var pumping = await pump.StartAsync(State(), stop.Token);
         await _transport.PublishQuestionAsync(Session, BatchOfTwo("q-s"), CancellationToken.None);
-        await TestWaits.UntilAsync(() => posted.Count > 0, "the question is posted");
+        await TestWaits.UntilAsync(() => Pushed().Any(), "the typed question is pushed");
         await stop.CancelAsync();
         await pumping;
 
-        posted.Single().Should().Contain("1. Where does it keep its data?").And.Contain("Database — Its own schema (recommended)")
-            .And.Contain("2. Anything else?");
-        slack.Verify(a => a.AskTypedQuestionAsync(It.IsAny<string>(), It.IsAny<DialogQuestion>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
-            Times.Never, "a chat thread keeps text");
+        mirrored.Should().ContainSingle().Which.Should().Contain("1. Where does it keep its data?")
+            .And.Contain("Database — Its own schema (recommended)").And.Contain("2. Anything else?");
+        Posted().Should().ContainSingle().Which.Should().Be("Two things first.");
     }
 
     // The design turn's own ask_human through the real transport and bus: one batch of two, one answer back.

@@ -159,43 +159,52 @@ zip codeably-teams.zip manifest.json color.png outline.png
 
 The bot is now available. You can message it directly or add it to a channel.
 
+### Link your Teams account
+
+Send the bot a direct message (the manifest's `personal` scope). If your Teams account is not linked yet, the bot
+answers with a link to `/link-chat` on the dashboard. It works once, for `dialogue.chat_link_minutes` (30). Sign in,
+check that the page names your Teams name, and confirm; then type the six-digit code the page shows in the same
+one-to-one chat to finish. The link is a personal access token in your name, scope `act`,
+labelled Teams, shown on Your identity; revoking it ends the link. The link is only offered in a one-to-one chat, never in
+a channel, and needs a token authority, a master key, a database and `dialogue.dashboard_url`. Without them the person is
+told what is missing: without the dashboard address, that an administrator enters it in Settings > Workflow > Dialogue >
+Dashboard address.
+
 ### Add to a Channel
 
 1. Open a channel
 2. Click **+** to add a tab, or go to channel settings > **Connectors/Apps**
 3. Search for "codeably" and add it
-4. `@codeably fix #42 in my-project` in the channel
+4. `@codeably what's open in my-project?` in the channel
 
 ---
 
 ## Step 7: Test the Integration
 
-Send a message to the bot in a direct chat or channel:
+Send a message to the bot in a direct chat, or mention it in a channel:
 
 ```
-@codeably help
+@codeably what's open in my-project?
 ```
 
-Expected: an Adaptive Card showing available commands.
+Expected: in a direct chat the front desk answers there. In a channel or group chat it answers you, and only you, in
+your one-to-one chat with the bot, and the thread gets one line pointing there. It reads codeably as you, through the
+tools your dashboard sign-in may use, and asks which project you mean when the message does not settle it; mention the
+bot again in the thread with your answer, and it reaches the desk with its question (a reply in the one-to-one chat
+starts afresh). A Teams chat with the bot (the `personal` scope) is a direct message; in a channel,
+mention the bot. The bot opens the one-to-one chat itself, in the tenant the message came from (else
+`TEAMS_TENANT_ID`). The Bot Framework allows that only when the app is installed for you personally or in a team you
+belong to, so where the app is installed only in a group chat, the thread gets a line asking you to message the bot
+directly instead, never the answer. An error handling your message reaches you the same way.
 
 ```
-@codeably list tickets in my-project
+@codeably let's talk about #42 in my-project
 ```
 
-Expected: a response listing open tickets from the configured project.
-
-```
-@codeably fix PROJ-12 in my-project
-```
-
-Ticket ids are written the way the tracker writes them: `#42` for GitHub, GitLab and Azure DevOps, the issue key for Jira.
-
-Expected: a reply in the same conversation with the id of the run it queued. The run reports back to that conversation — replies to it always go out through Teams, from whichever server replica sees them:
-
-- **Its questions** arrive as Adaptive Cards; the card's buttons, or its text field for a free-text question, answer the run. The answer reaches the run however long it has been waiting, also after a server restart.
-- **Its outcome** arrives when it ends: the pull requests it opened, or the reason it failed.
-
-The conversation's service URL is stored with the run, so the replies reach the conversation's region even from a replica that never received a message from it. While the run has not reported back, a second run asked for in the same conversation is refused. See [A chat run's lifecycle](../host-it/chat-gateway.md#a-chat-runs-lifecycle).
+Expected: a Work it out conversation opens as you, with what you wrote as its first message, and the conversation shows
+it: its replies arrive there and your next messages go to it. Runs are started inside that conversation or on the
+dashboard. The front desk runs on the agent `dialogue.admin_agent` names; without one it says so and names the Settings field where
+an administrator picks it (Settings > Workflow > Dialogue > Admin assistant and chat front desk agent).
 
 ```
 @codeably /spec my-project

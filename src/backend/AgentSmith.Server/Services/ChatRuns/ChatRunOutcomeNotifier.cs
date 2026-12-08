@@ -1,5 +1,6 @@
 using AgentSmith.Contracts.Models;
 using AgentSmith.Contracts.Services;
+using AgentSmith.Server.Extensions;
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Services.Adapters;
 using Microsoft.Extensions.Logging;
@@ -20,7 +21,8 @@ public sealed class ChatRunOutcomeNotifier(
     public async Task<bool> NotifyAsync(ChatRunBindingFact binding, RunOutcome? outcome, CancellationToken ct)
     {
         if (!await bindings.TryCloseAsync(binding.RunId, ct)) return false;
-        await adapters.PostAsync(ChatThread.Of(binding), text.Compose(binding.RunId, outcome), ct);
+        // 2026-12-06-d153e: a run's summary is model text; in Slack it pings nobody.
+        await adapters.PostAsync(ChatThread.Of(binding), text.Compose(binding.RunId, outcome).Defused(binding.Platform), ct);
         logger.LogInformation(
             "Run {RunId} reported {Status} to its chat thread on {Platform} {Channel}",
             binding.RunId, outcome?.Status ?? "gone", binding.Platform, binding.ChannelId);

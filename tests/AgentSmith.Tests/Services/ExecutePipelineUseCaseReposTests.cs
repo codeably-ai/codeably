@@ -21,7 +21,6 @@ namespace AgentSmith.Tests.Services;
 public sealed class ExecutePipelineUseCaseReposTests
 {
     private readonly Mock<IConfigurationLoader> _configMock = new();
-    private readonly Mock<IIntentParser> _intentMock = new();
     private readonly Mock<IPipelineExecutor> _pipelineMock = new();
     private readonly Mock<ISourceConfigOverrider> _sourceOverriderMock = new();
     private readonly ExecutePipelineUseCase _sut;
@@ -37,7 +36,6 @@ public sealed class ExecutePipelineUseCaseReposTests
 
         _sut = new ExecutePipelineUseCase(
             _configMock.Object,
-            _intentMock.Object,
             _pipelineMock.Object,
             new AgentSmith.Application.Services.Resume.ResumeRequestReader(
                 new AgentSmith.Application.Services.Resume.PipelineContextSerializer(

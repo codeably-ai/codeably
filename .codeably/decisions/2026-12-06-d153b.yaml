@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-d153b
+
+decisions:
+  - category: Security
+    chose: "A new authentication scheme: a bearer assertion of at most 60 seconds, naming the linked personal token id, signed with a key derived from the master key ring, for chat's internal MCP tool calls"
+    over: "A stored sealed bearer (breaks hash-only personal tokens); an in-process endpoint invocation (none exists)"
+    reason: "Personal tokens stay hash-only and the principal is built from the stored token record, so revocation and expiry hold. The operator ratified the new scheme on 2026-12-07."
+    decider: operator
+  - category: Implementation
+    chose: "The link row also stores CardProposalId beside CardMessageId; a click is handled by the window only when it names the card the thread shows"
+    over: "Only the message id, as the spec's field list names"
+    reason: "A click carries the question id, which is the proposal id; comparing it to the stored one tells a current card from a stale one without a read of the session, and TakeCard clears both under one compare-and-set so two replicas never clear one card twice."
+  - category: Implementation
+    chose: "origin also on work_it_out open and on answer kind=proposal, not only on send_message"
+    over: "origin on send_message alone"
+    reason: "The first message of a chat-opened conversation goes through work_it_out open and a card click through answer; without origin both came back into the thread as someone else's turn from the dashboard."
+  - category: Implementation
+    chose: "The origin parameter carries no description in tools/list, and three tool descriptions were shortened"
+    over: "Raising the operator tools/list ceiling (12000)"
+    reason: "Three uses of the parameter took the list over its ceiling by 302 characters; the ceiling test says trim before raising. The name says what the parameter is."
+  - category: Implementation
+    chose: "The messenger is the one mirror point for text: the ComposedReply overload mirrors the chat dialect, the string overload mirrors as is; the card comes only from DashboardOutcomeChannel"
+    over: "Converting every string notice site to ComposedReply; mirroring from each caller"
+    reason: "One point cannot post twice. The remaining string sites (series lines from the Application layer, refusal constants, the config report line, the continuation and upload notices) carry no markup, so as-is is already right in chat. No retired-command wording was found to reword."
+  - category: Implementation
+    chose: "A filing clears no card; a reject, an acted approve and a withdraw do"
+    over: "Clearing on FiledAsync too"
+    reason: "An acted approve already cleared the card before the filing reports; clearing again on the filing would race the same compare-and-set for nothing."
+  - category: Implementation
+    chose: "/spec in a thread on an installation that cannot link a chat account answers CannotLink and opens nothing"
+    over: "Falling back to a session kept on the chat platform"
+    reason: "Chat acts as the person through their token; without a link there is no person, and a chat-platform session is exactly what this spec retires."
+  - category: Implementation
+    chose: "Every message of a Slack direct message is keyed by its channel and answered at the top level"
+    over: "A thread per top-level message in a direct message"
+    reason: "A direct message has no visible threads; keying by channel makes it one window, and a top-level reply keeps the answer where the person reads."
+  - category: Implementation
+    chose: "The window runs in the Slack dispatcher after the run answers and before the legacy routing; /spec on the chat platforms is intercepted there, the command handler is left as is"
+    over: "Changing the spec command handler for chat"
+    reason: "A parked run's typed answer still reaches its run first, and the chat-platform branches of the handler are d153c's to remove."
+  - category: Security
+    chose: "The assertion's lifetime is a ratified constant (60 s) and an expiry further ahead than that is refused as malformed"
+    over: "A configuration key for the lifetime"
+    reason: "The lifetime is part of the scheme the operator ratified, not a tuning knob; refusing a longer expiry means no assertion is ever accepted for more than that minute."
+  - category: Scope
+    chose: "A typed approve in a thread is sent to the conversation as a message and decides there exactly as on the dashboard; the docs say so instead of 'an ordinary message'"
+    over: "Dropping the awaiting-proposal fallback for messages whose origin is a chat thread"
+    reason: "The thread is a window onto the dashboard conversation; a second rule for the same message by where it was typed is the divergence this spec removes. The spec's upgrade_impact line meant the chat-only typed-decision rules are gone, which holds."
+  - category: Security
+    chose: "Until the conversation is opened, only the person who sent /spec (LinkedBy) may open it; anyone else is told the conversation belongs to someone else"
+    over: "Opening as whoever writes first"
+    reason: "Review finding: LinkedBy was stored and never checked, so a second linked person could take a thread another person set up."
+  - category: Implementation
+    chose: "/spec in a thread whose bound conversation is closed removes that link (conditional on the session) and links anew"
+    over: "A link per thread for good"
+    reason: "Review finding: a direct message is one thread keyed by its channel, so a closed conversation would otherwise lock it forever."
+  - category: Implementation
+    chose: "On the merge with main (2026-12-07-0861, 2026-12-06-9801a): the per-turn place a message was written from is named source (MCP parameter source, SpecDialogMessageRequest.Source, TranscriptTurn.Source, ChatThreadSource); main's Origin keeps its name"
+    over: "Unifying on one field (main's SpecDialogSession.Origin or TurnSurface); keeping origin for both"
+    reason: "They are three different facts. 0861's Origin (person | series) is who opened the conversation, stored once per session and already migrated. TurnSurface (Person | Agent) is how one design turn is rendered, read from a server nonce and never stored. source ({platform}:{thread} or a caller's own name) is where one message was written from, stored per turn so the thread mirror can leave out a message the thread itself sent. A chat thread's conversation is a person's (origin person) whose turns may come from the thread or from the dashboard, so neither existing field can hold it. Keeping origin for both put two string parameters named origin on DashboardDialogDispatcher.DispatchAsync that a named argument could confuse. source is as long as origin, so the operator tools/list budget is unchanged; the branch had not shipped, so no stored row reads the old name."
+    decider: claude

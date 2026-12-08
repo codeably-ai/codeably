@@ -21,6 +21,10 @@ internal static class McpToolParameters
 
     internal static McpParameter Text { get; } = new("text", McpParameterType.String, "What you say.");
 
+    // 2026-12-06-d153b: where the message comes from, shown beside it in the conversation's other windows; the
+    // name says it, and the operator list sits at its ceiling.
+    internal static McpParameter Source { get; } = new("source", McpParameterType.String, string.Empty);
+
     // A selector is offered as its enum; the tool's description says what its values do.
     internal static McpParameter Action { get; } = new("action", McpParameterType.String, string.Empty);
 

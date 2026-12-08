@@ -1,6 +1,5 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using AgentSmith.Server.Services;
+using AgentSmith.Server.Models;
 
 namespace AgentSmith.Server.Extensions;
 
@@ -19,20 +18,42 @@ internal static class SlackPayloadExtractor
             return (string.Empty, string.Empty, string.Empty, null);
 
         var rawText = eventNode?["text"]?.GetValue<string>() ?? string.Empty;
+        if (IsMentionCopy(json)) return (string.Empty, string.Empty, string.Empty, null);
         var text = StripMention(rawText);
         var userId = eventNode?["user"]?.GetValue<string>() ?? string.Empty;
         var channelId = eventNode?["channel"]?.GetValue<string>() ?? string.Empty;
-        // A reply carries thread_ts; a root message's own ts anchors a new thread.
-        var threadId = eventNode?["thread_ts"]?.GetValue<string>()
-            ?? eventNode?["ts"]?.GetValue<string>();
+        // A reply carries thread_ts; a root message's own ts anchors a new thread. 2026-12-06-d153b: a direct message is
+        // one thread keyed by its channel, answered at the top level — every message in it is one conversation.
+        var threadId = IsDirectMessage(json)
+            ? channelId
+            : eventNode?["thread_ts"]?.GetValue<string>() ?? eventNode?["ts"]?.GetValue<string>();
 
         return (text, userId, channelId, threadId);
     }
 
-    /// <summary>2026-11-10-ccd9 review: the event's own ts — seconds since the epoch with a microsecond fraction — as the
-    /// moment Slack took the message; null when it is missing or unreadable.</summary>
-    internal static DateTimeOffset? ExtractEventSentAt(JsonNode json) =>
-        Services.Adapters.SlackTimestamp.ToTime(json["event"]?["ts"]?.GetValue<string>());
+    /// <summary>2026-12-06-d153d: how the message reached the bot — a direct message, a mention, or a channel message.</summary>
+    internal static ChatEventKind KindOf(JsonNode json) =>
+        IsDirectMessage(json) ? ChatEventKind.DirectMessage
+        : json["event"]?["type"]?.GetValue<string>() == "app_mention" ? ChatEventKind.Mention
+        : ChatEventKind.ChannelMessage;
+
+    /// <summary>
+    /// 2026-12-06-d153d: Slack sends a mention in a channel twice, as app_mention and as a message; the message copy is
+    /// dropped, so a mention is taken once. The bot's own user id is the authorization the event was delivered for;
+    /// without one no copy can be told apart.
+    /// </summary>
+    internal static bool IsMentionCopy(JsonNode json)
+    {
+        var eventNode = json["event"];
+        if (eventNode?["type"]?.GetValue<string>() != "message" || IsDirectMessage(json)) return false;
+        var text = eventNode["text"]?.GetValue<string>() ?? string.Empty;
+        return json["authorizations"]?.AsArray().Select(a => a?["user_id"]?.GetValue<string>()).OfType<string>()
+            .Any(bot => text.Contains($"<@{bot}>", StringComparison.Ordinal)) == true;
+    }
+
+    /// <summary>2026-12-06-d153a: whether the event is a direct message to the app — Slack's channel_type im.</summary>
+    internal static bool IsDirectMessage(JsonNode json) =>
+        string.Equals(json["event"]?["channel_type"]?.GetValue<string>(), "im", StringComparison.Ordinal);
 
     internal static (string channelId, string? questionId, string answer) ExtractInteractionFields(JsonNode json)
     {
@@ -43,33 +64,13 @@ internal static class SlackPayloadExtractor
         if (separatorIndex < 0) return (channelId, null, string.Empty);
 
         var questionId = actionId[..separatorIndex];
-        var answer = actionId[(separatorIndex + 1)..];
+        // 2026-12-06-d153e: the button's value is its answer; the action id's tail stands in where a button has none.
+        var answer = json["actions"]?[0]?["value"] is JsonValue value && value.TryGetValue<string>(out var given)
+            ? given
+            : actionId[(separatorIndex + 1)..];
 
         return (channelId, questionId, answer);
     }
-
-    internal static string? ExtractSelectedProjectFromViewState(JsonNode json)
-    {
-        return json["view"]?["state"]?["values"]
-            ?[DispatcherDefaults.SlackBlockProject]
-            ?[DispatcherDefaults.SlackActionProject]
-            ?["selected_option"]?["value"]?.GetValue<string>();
-    }
-
-    internal static string? ExtractSelectedProjectFromOptionsPayload(JsonNode json)
-    {
-        var metadata = GetMetadata(json);
-        return metadata.SelectedProject;
-    }
-
-    internal static ModalMetadata GetMetadata(JsonNode json)
-    {
-        var raw = json["view"]?["private_metadata"]?.GetValue<string>() ?? "{}";
-        return JsonSerializer.Deserialize<ModalMetadata>(raw) ?? new ModalMetadata();
-    }
-
-    internal static string SerializeMetadata(ModalMetadata metadata) =>
-        JsonSerializer.Serialize(metadata);
 
     private static string StripMention(string text)
     {

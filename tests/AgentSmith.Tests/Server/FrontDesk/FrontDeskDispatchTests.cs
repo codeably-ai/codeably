@@ -1,0 +1,107 @@
+using System.Text.Json.Nodes;
+using AgentSmith.Server.Contracts;
+using AgentSmith.Server.Extensions;
+using AgentSmith.Server.Models;
+using AgentSmith.Server.Services;
+using AgentSmith.Server.Services.Adapters;
+using AgentSmith.Tests.TestSupport;
+using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+
+namespace AgentSmith.Tests.Server.FrontDesk;
+
+/// <summary>
+/// 2026-12-06-d153d: which chat message reaches the front desk — a mention or a direct message outside a thread that
+/// shows a conversation, once each; a plain channel message never does.
+/// </summary>
+public sealed class FrontDeskDispatchTests
+{
+    private readonly Mock<IChatThreadWindow> _window = new();
+    private readonly Mock<IChatFrontDesk> _desk = new();
+    private readonly RecordingThreadAdapter _threads = new("slack");
+
+    [Fact]
+    public async Task SlackMessageDispatcher_UnlinkedThreadMessage_ReachesFrontDesk()
+    {
+        await DispatchAsync(ChatEventKind.Mention, linked: false);
+
+        _desk.Verify(d => d.TakeAsync(It.Is<ChatThreadMessage>(m => m.Text == "what's open?" && m.ThreadId == "T1"),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SlackMessageDispatcher_LinkedThreadMessage_SkipsFrontDesk()
+    {
+        await DispatchAsync(ChatEventKind.Mention, linked: true);
+
+        _desk.VerifyNoOtherCalls();
+    }
+
+    // 2026-12-06-d153e: no run takes a thread's text as its answer any more — a linked thread's message is the
+    // conversation's, whatever a bound run asks.
+    [Fact]
+    public async Task SlackMessageDispatcher_FreeTextInLinkedThread_GoesToConversation()
+    {
+        await DispatchAsync(ChatEventKind.ChannelMessage, linked: true);
+
+        _window.Verify(w => w.TryMessageAsync(It.Is<ChatThreadMessage>(m => m.Text == "what's open?" && m.ThreadId == "T1"),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _desk.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task SlackMessageDispatcher_PlainChannelMessage_StartsNoTurn()
+    {
+        await DispatchAsync(ChatEventKind.ChannelMessage, linked: false);
+
+        _desk.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task SlackMessageDispatcher_Mention_StartsOneTurn()
+    {
+        var mention = Event("app_mention");
+        var copy = Event("message");
+
+        SlackPayloadExtractor.KindOf(mention).Should().Be(ChatEventKind.Mention);
+        SlackPayloadExtractor.IsMentionCopy(copy).Should().BeTrue("Slack delivers the mention a second time as a message");
+        SlackPayloadExtractor.IsMentionCopy(mention).Should().BeFalse();
+        await DispatchAsync(SlackPayloadExtractor.KindOf(mention), linked: false);
+
+        _desk.Verify(d => d.TakeAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public void SlackPayloadExtractor_DirectMessage_IsItsOwnKind() =>
+        SlackPayloadExtractor.KindOf(JsonNode.Parse("""{"event":{"type":"message","channel_type":"im","text":"hi"}}""")!)
+            .Should().Be(ChatEventKind.DirectMessage);
+
+    // 2026-12-07-dce3b: the error goes to its writer, the thread gets only the pointer, the channel's top level nothing.
+    [Fact]
+    public async Task SlackMessageDispatcher_ErrorInAChannelThread_GoesToTheWriterInThatThread()
+    {
+        _desk.Setup(d => d.TakeAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("boom"));
+
+        await DispatchAsync(ChatEventKind.Mention, linked: false);
+
+        var sent = _threads.Private.Should().ContainSingle().Subject;
+        (sent.Thread.ChannelId, sent.Thread.ThreadId, sent.To.Account.ChatUserId, sent.Text).Should().Be(("C1", "T1", "U1", ":x: boom"));
+        _threads.Posts.Should().ContainSingle().Which.Text.Should().StartWith("Something went wrong with your message");
+    }
+
+    private async Task DispatchAsync(ChatEventKind kind, bool linked)
+    {
+        _window.Setup(w => w.TryMessageAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>())).ReturnsAsync(linked);
+        var dispatcher = new SlackMessageDispatcher(_desk.Object,
+            new ChatThreadAdapters([_threads], NullLogger<ChatThreadAdapters>.Instance), NullLogger<SlackMessageDispatcher>.Instance,
+            Mock.Of<IChatLinkOffer>(), _window.Object);
+
+        await dispatcher.DispatchAsync("what's open?", "U1", "C1", CancellationToken.None, "T1", DispatcherDefaults.PlatformSlack, kind);
+    }
+
+    private static JsonNode Event(string type) => JsonNode.Parse($$$"""
+        {"authorizations": [{"user_id": "UBOT"}],
+         "event": {"type": "{{{type}}}", "user": "U1", "text": "<@UBOT> what's open?", "channel": "C1", "channel_type": "channel", "ts": "1.1"}}
+        """)!;
+}

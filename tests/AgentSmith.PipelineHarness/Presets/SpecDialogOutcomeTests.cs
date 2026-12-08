@@ -40,6 +40,7 @@ namespace AgentSmith.PipelineHarness.Presets;
 public sealed partial class SpecDialogOutcomeTests
 {
     private const string Project = "fixture-spec-dialog";
+    private const string Dashboard = AgentSmith.Server.Services.DispatcherDefaults.PlatformDashboard;
     private const string Repo = "spec-dialog-fixture";
 
     private const string ValidDraftYaml =
@@ -163,7 +164,7 @@ public sealed partial class SpecDialogOutcomeTests
         ScriptSpec(harness.ChatClient);
         harness.ChatClient.EnqueueText("Here is the spec draft."); // 2026-11-12-92e9b: the reply after the review report
 
-        var result = await RunTurnAsync(harness, Discussed("draft the widget spec now") with { Platform = "dashboard" });
+        var result = await RunTurnAsync(harness, Discussed("draft the widget spec now"));
 
         result.Outcome.Should().BeOfType<SpecOutcome>();
         result.Reply.Should().Be("Here is the spec draft.", "the reply is prose; the draft is what write_file stored");
@@ -187,9 +188,8 @@ public sealed partial class SpecDialogOutcomeTests
         epic.Children.Select(c => c.SpecId).Should().Equal("p9000a", "p9000b");
         epic.Children[1].Requires.Should().ContainSingle("the slices are linked by requires: edges")
             .Which.Should().Be("p9000a");
-        adapter.Questions.Should().ContainSingle().Which.Text.Should()
-            .Contain("p9000a").And.Contain("requires: p9000a",
-                "the epic slice shape is shown in-thread before anything is filed");
+        adapter.Questions.Should().ContainSingle("the epic is put to the person once before anything is filed")
+            .Which.Type.Should().Be(QuestionType.Approval); // 2026-12-06-d153c: the page's pane shows the slices
         sink.Accepted.Should().ContainSingle().Which.Should().BeOfType<EpicOutcome>();
     }
 
@@ -208,7 +208,8 @@ public sealed partial class SpecDialogOutcomeTests
 
         sink.Accepted.Should().BeEmpty("nothing routes before the explicit in-thread confirmation");
         question.Type.Should().Be(QuestionType.Approval);
-        question.Text.Should().Contain("p9999", "the proposed outcome is shown for confirmation");
+        // 2026-12-06-d153c: the page's card carries no text — its pane shows the proposal; the card names it by id.
+        question.QuestionId.Should().NotBeNullOrEmpty("the card is named by the proposal it shows");
 
         // 2026-11-10-ccd9: the click arrives later, names the card by its id, and decides that card.
         await ClickAsync(harness, state, question.QuestionId, "approve");
@@ -393,7 +394,7 @@ public sealed partial class SpecDialogOutcomeTests
         bed.Tickets.Created.Should().BeEmpty("a note is an ordinary message; nothing is filed without an approve");
         await using var scope = bed.Harness.Services.CreateAsyncScope();
         (await scope.ServiceProvider.GetRequiredService<SpecDialogLatestOutcomeStore>()
-                .ReadAsync("slack", "th-edit", CancellationToken.None))
+                .ReadAsync(Dashboard, "th-edit", CancellationToken.None))
             .ProposalId.Should().NotBeNullOrEmpty("2026-11-10-ccd9: the proposal never expires");
     }
 
@@ -424,12 +425,9 @@ public sealed partial class SpecDialogOutcomeTests
             services.AddSingleton<IDialogueTransport>(bridge);
             services.RemoveAll<IMessageBus>();
             services.AddSingleton<IMessageBus>(bridge);
-            // The chat platform HTTP boundary: the recording adapter renders
-            // the approval question (blocks surface) and scripts the button.
+            // The page's boundary: the recording adapter is pushed the approval card and scripts the button.
             services.RemoveAll<IPlatformAdapter>();
             services.AddSingleton<IPlatformAdapter>(adapter);
-            services.RemoveAll<IChatThreadAdapter>();
-            services.AddSingleton<IChatThreadAdapter>(adapter);
             extra?.Invoke(services);
         });
 
@@ -443,8 +441,8 @@ public sealed partial class SpecDialogOutcomeTests
 
     /// <summary>
     /// 2026-11-10-ccd9: the flow stores and shows the proposal; nothing waits. When the recording adapter
-    /// scripts an answer, it is CLICKED on the posted card afterwards — the real chat-click path, decided by
-    /// the card's id. A note or a shape is an ordinary message and is not clicked here.
+    /// scripts an answer, it is CLICKED on the pushed card afterwards — the page's message naming the card by its
+    /// id. A note or a shape is an ordinary message and is not clicked here.
     /// </summary>
     private static async Task RunFlowAsync(
         RealCompositionHarness harness, ConversationState state, OutcomeProposal outcome)
@@ -465,8 +463,8 @@ public sealed partial class SpecDialogOutcomeTests
     private static async Task ClickAsync(RealCompositionHarness harness, ConversationState state, string cardId, string answer)
     {
         await using var scope = harness.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<SpecDialogChatClick>().TryCurrentAsync(state.Platform, state.ChannelId,
-            state.ThreadId, new DialogAnswer(cardId, answer, null, DateTimeOffset.UtcNow, "U-harness"), CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<SpecDialogRouter>().RouteAsync(answer, "U-harness", state.ChannelId,
+            state.ThreadId, state.Platform, mayStartRuns: false, CancellationToken.None, proposalId: cardId);
     }
 
     // The p0315d inverse: the ticket body must hold exactly ONE ```yaml block
@@ -477,7 +475,7 @@ public sealed partial class SpecDialogOutcomeTests
         JobId = "sess-outcome",
         ChannelId = "C-harness",
         UserId = "U-harness",
-        Platform = "slack",
+        Platform = Dashboard,
         Project = Project,
         TicketId = string.Empty,
         StartedAt = DateTimeOffset.UtcNow,
@@ -556,7 +554,7 @@ public sealed partial class SpecDialogOutcomeTests
             await using var scope = Harness.Services.CreateAsyncScope();
             var sessions = scope.ServiceProvider.GetRequiredService<SpecDialogSessionManager>();
             return await sessions.OpenAsync(
-                "slack", "C-harness", threadId, "U-harness",
+                Dashboard, "C-harness", threadId, "U-harness",
                 new ActiveScope { Project = Project, Repos = [Repo] },
                 CancellationToken.None);
         }
@@ -565,7 +563,7 @@ public sealed partial class SpecDialogOutcomeTests
         {
             await using var scope = Harness.Services.CreateAsyncScope();
             var sessions = scope.ServiceProvider.GetRequiredService<SpecDialogSessionManager>();
-            var state = await sessions.GetOpenByThreadAsync("slack", threadId, CancellationToken.None);
+            var state = await sessions.GetOpenByThreadAsync(Dashboard, threadId, CancellationToken.None);
             return [.. state!.Transcript
                 .Where(t => t.Role == TranscriptRole.Assistant)
                 .Select(t => t.Text)];
@@ -655,11 +653,10 @@ public sealed partial class SpecDialogOutcomeTests
     }
 
     /// <summary>
-    /// The chat platform boundary: records the approval questions (the blocks
-    /// surface) and every threaded info post; AutoAnswer scripts the button
-    /// click, otherwise the ask waits until the turn cancels it.
+    /// The page's boundary: records the approval cards and every info push; AutoAnswer scripts the button
+    /// click RunFlowAsync makes on the card.
     /// </summary>
-    private sealed class RecordingChatAdapter : IPlatformAdapter, IChatThreadAdapter
+    private sealed class RecordingChatAdapter : IPlatformAdapter
     {
         private readonly List<DialogQuestion> _questions = [];
         private readonly List<string> _sent = [];
@@ -667,7 +664,7 @@ public sealed partial class SpecDialogOutcomeTests
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public string? AutoAnswer { get; init; }
-        public string Platform => "slack";
+        public string Platform => Dashboard;
 
         public IReadOnlyList<DialogQuestion> Questions
         {
@@ -682,24 +679,14 @@ public sealed partial class SpecDialogOutcomeTests
         public async Task<DialogQuestion> WaitForQuestionAsync() =>
             await _firstQuestion.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
-        public async Task<DialogAnswer?> AskTypedQuestionAsync(
+        public Task<DialogAnswer?> AskTypedQuestionAsync(
             string channelId, DialogQuestion question, string? threadId,
             CancellationToken cancellationToken)
         {
+            // 2026-12-06-d153c: the page's card is a push nobody waits on; the scripted click follows in RunFlowAsync.
             lock (_questions) _questions.Add(question);
             _firstQuestion.TrySetResult(question);
-            if (AutoAnswer is not null)
-                return new DialogAnswer(
-                    question.QuestionId, AutoAnswer, null, DateTimeOffset.UtcNow, "U-harness");
-            try
-            {
-                await Task.Delay(Timeout.Infinite, cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
-                // The text path answered first — the button ask is cancelled.
-            }
-            return null;
+            return Task.FromResult<DialogAnswer?>(null);
         }
 
         public Task SendInfoAsync(string channelId, string title, string text,
@@ -712,27 +699,8 @@ public sealed partial class SpecDialogOutcomeTests
         public Task SendMessageAsync(string channelId, string text, CancellationToken cancellationToken) =>
             Task.CompletedTask;
 
-        // 2026-11-10-ccd9: the approval card is POSTED to the thread; its answer arrives later as a click.
-        public string? ReplyEndpointFor(string channelId) => null;
-
-        public Task PostAsync(ChatThread thread, string text, CancellationToken cancellationToken)
-        {
-            lock (_sent) _sent.Add(text);
-            return Task.CompletedTask;
-        }
-
-        public Task<PostedMessage> PostQuestionAsync(ChatThread thread, DialogQuestion question, CancellationToken cancellationToken)
-        {
-            lock (_questions) _questions.Add(question);
-            _firstQuestion.TrySetResult(question);
-            return Task.FromResult(new PostedMessage("ts-1", DateTimeOffset.UtcNow)); // 205fh: the platform's own time
-        }
-
         public Task UpdateQuestionAnsweredAsync(string channelId, string messageId, string questionText,
             string answer, CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public Task SendClarificationAsync(string channelId, string suggestion,
-            CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     /// <summary>

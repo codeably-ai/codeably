@@ -1,0 +1,133 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-dce3b
+goal: "In a channel the front desk answers only the asker, in a direct message with a pointer in the thread, and an error handling a message reaches its writer the same way, never the channel."
+
+applies_to: "default (chat front desk reply placement, thread adapters, message dispatcher errors)"
+
+requires: [2026-12-06-d153d]
+
+upgrade_impact: >
+  Behaviour: a front-desk answer to a mention in a Slack or Teams channel (or a Teams group chat) is a message in the
+  asker's direct chat with the bot, and the thread gets a one-line pointer. Direct messages are unchanged. An error handling a chat message goes privately to its writer: in
+  the direct chat, with a pointer in the message's thread instead of a public line at the channel's top level (Slack)
+  or in the thread (Teams). No migration, permission or config key.
+
+facts:
+  - claim: "The front desk posts the turn's reply into the thread with the shared poster, so in a channel every member reads it."
+    evidence: "src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskTurnRunner.cs:24-26,36-38, src/backend/AgentSmith.Server/Services/Adapters/ChatThreadAdapters.cs:20-23"
+  - claim: "The turn reads codeably as the linked person, and its reply is model text written after reading tickets."
+    evidence: "src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskAdmission.cs:22-31, src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskTurn.cs:16-26"
+  - claim: "Slack's thread poster sends chat.postMessage with thread_ts; a direct message is keyed by its channel and answered at the top level."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/SlackThreadAdapter.cs:22-25, src/backend/AgentSmith.Server/Services/Adapters/SlackTimestamp.cs:10-11, src/backend/AgentSmith.Server/Extensions/SlackPayloadExtractor.cs:25-29"
+  - claim: "SlackApiClient posts any method name with a JSON payload and returns the parsed response, logging ok=false; nothing calls conversations.open today."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/SlackApiClient.cs:24-67"
+  - claim: "Teams' thread poster sends an activity to the thread's conversation id; the API client knows no call that creates a conversation."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/TeamsThreadAdapter.cs:23-24,39-43, src/backend/AgentSmith.Server/Services/Adapters/TeamsApiClient.cs:29-52"
+  - claim: "The Teams activity's sender id and conversation reach the dispatcher; its tenant (channelData.tenant.id) is not read. TeamsAdapterOptions carries AppId and a TenantId from TEAMS_TENANT_ID that nothing uses."
+    evidence: "src/backend/AgentSmith.Server/Extensions/TeamsEndpoints.cs:35-38,101-111, src/backend/AgentSmith.Server/Models/TeamsAdapterOptions.cs:16,24, src/backend/AgentSmith.Server/Services/Adapters/ChatAdaptersExtensions.cs:31-37"
+  - claim: "A Teams personal conversation is a direct message; a channel or group chat reaches the bot only as a mention."
+    evidence: "src/backend/AgentSmith.Server/Extensions/TeamsActivitySender.cs:11-16"
+  - claim: "A chat message carries platform, channel, thread, user, text and whether it is a direct message, no tenant."
+    evidence: "src/backend/AgentSmith.Server/Models/ChatThreadMessage.cs:4-8"
+  - claim: "An exception while dispatching a message is posted as ':x: <exception message>' to the channel id through PlatformAdapters, with no thread: on Slack it lands at the channel's top level; a Teams conversation id is already thread-scoped, so there it lands publicly in the thread."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/SlackMessageDispatcher.cs:37-41,44-50, src/backend/AgentSmith.Server/Services/Adapters/SlackAdapter.cs:19-20, src/backend/AgentSmith.Server/Services/Adapters/TeamsThreadAdapter.cs:9-12, src/backend/AgentSmith.Server/Extensions/TeamsEndpoints.cs:109"
+  - claim: "SendActivityAsync logs and returns null on an HTTP failure instead of throwing; SlackApiClient catches only HttpRequestException, so an HttpClient timeout (a TaskCanceledException) escapes both; both entry points dispatch with CancellationToken.None."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/TeamsApiClient.cs:41-51, src/backend/AgentSmith.Server/Services/Adapters/SlackApiClient.cs:36-45, src/backend/AgentSmith.Server/Extensions/TeamsEndpoints.cs:109, src/backend/AgentSmith.Server/Extensions/SlackEventEndpointHandler.cs:77"
+  - claim: "Three front-desk tests assert the reply as a public thread post, one of them the 8c7f defusing."
+    evidence: "tests/AgentSmith.Tests/Server/FrontDesk/FrontDeskTurnTests.cs:66,70-76, tests/AgentSmith.PipelineHarness/Presets/FrontDeskTurnTests.cs:43-47"
+  - claim: "IChatThreadAdapter has Platform, ReplyEndpointFor, PostAsync, PostQuestionAsync and ClearQuestionAsync; the tests' RecordingThreadAdapter implements it."
+    evidence: "src/backend/AgentSmith.Server/Contracts/IChatThreadAdapter.cs:12-29, tests/AgentSmith.Tests/TestSupport/RecordingThreadAdapter.cs:9-23"
+  - claim: "TeamsApiClient catches only HttpRequestException and fetches the token outside its try; TeamsThreadAdapter is not given TeamsAdapterOptions."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/TeamsApiClient.cs:29-51, src/backend/AgentSmith.Server/Services/Adapters/TeamsThreadAdapter.cs:14-17"
+  - claim: "TeamsEndpoints hands the dispatcher positional arguments and never builds a ChatThreadMessage; the dispatcher builds it, after the link offer and outside its catch."
+    evidence: "src/backend/AgentSmith.Server/Extensions/TeamsEndpoints.cs:107-111, src/backend/AgentSmith.Server/Services/Adapters/SlackMessageDispatcher.cs:21-41"
+  - claim: "A ChatAccount carries the platform user id and, from Teams, the display name; a ChatThread carries the writer only as RequestedBy."
+    evidence: "src/backend/AgentSmith.Server/Models/ChatAccount.cs:3-7, src/backend/AgentSmith.Server/Models/ChatThread.cs:10-15"
+  - claim: "The turn stores the reply in the thread's exchange as the desk's line."
+    evidence: "src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskTurnRunner.cs:39-40"
+  - claim: "The desk's open_conversation links the channel thread itself, so the conversation's replies are mirrored into that thread for every member."
+    evidence: "src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskToolSurface.cs:31-38, src/backend/AgentSmith.Server/Services/ChatThreads/ChatConversationOpener.cs:34-45"
+  - claim: "Two tests construct SlackMessageDispatcher directly."
+    evidence: "tests/AgentSmith.Tests/Server/ChatIdentity/ChatLinkDispatchTests.cs:86, tests/AgentSmith.Tests/Server/FrontDesk/FrontDeskDispatchTests.cs:82"
+
+scope:
+  in: >
+    ADAPTER IChatThreadAdapter gains PostPrivatelyAsync(ChatThread thread, ChatPrivateAddress to, string text, string
+    pointer, ct) returning whether the person got it; ChatPrivateAddress is (ChatAccount Account, string? Tenant) — the
+    account gives the user id and, on Teams, the name. ChatThreadAdapters forwards it (false when no adapter). SLACK
+    conversations.open {users: the account's user id} (scope im:write) gives the direct-message channel id; the text is
+    sent there with chat.postMessage at the top level; true only when both responses say ok (and the open one names a
+    channel). Only then the thread gets the caller's pointer line through chat.postMessage with thread_ts as ThreadOf
+    gives it; a failed pointer is logged and does not turn a delivered reply into false. TEAMS TeamsThreadAdapter takes TeamsAdapterOptions; a new
+    TeamsApiClient.CreatePersonalConversationAsync, returning the conversation id or null, POSTs {serviceUrl}/v3/conversations with bot id "28:" + AppId, the
+    member's id, channelData.tenant.id from the address (falling back to TeamsAdapterOptions.TenantId) and isGroup
+    false, at the service URL registered for the thread's conversation; the returned conversation id is registered
+    under that URL and the text is sent there. The result is true only when both the conversation id and the sent
+    activity id are non-null (SendActivityAsync returns null on failure rather than throwing). Only then the thread
+    gets the caller's pointer line; a failed pointer is logged and does not turn a delivered reply into false. CATCH
+    both adapters' private paths sit in one try with the filter when (!ct.IsCancellationRequested), which logs and
+    returns false — so an HttpClient timeout (a TaskCanceledException) counts as a failure, and a Slack ok=false or a
+    thrown error alike yields false. TENANT TeamsActivitySender.Tenant(json)
+    reads channelData.tenant.id; SlackMessageDispatcher.DispatchAsync gains an optional tenant parameter, passed by
+    TeamsEndpoints, and ChatThreadMessage gains Tenant, set by the dispatcher. FRONT DESK FrontDeskTurnRunner posts the
+    reply, still Defused(platform) as 8c7f requires, with the shared poster when the message is a direct message, and
+    with PostPrivatelyAsync otherwise, pointer
+    "<name>, I replied to you in our direct chat." (name from the account, else no name; no mention entity). When it
+    returns false the thread gets "I could not answer you privately here. Send me a direct message and ask there.",
+    never the answer, and that line, not the reply, is stored as the desk's line of the exchange. ERRORS
+    SlackMessageDispatcher takes ChatThreadAdapters (PlatformAdapters goes when nothing else in it uses it), builds the
+    message's ChatThread from its arguments (thread id or channel, reply endpoint) so the catch has it, and posts
+    ":x: <message>" in that thread: in a direct message with the shared poster, otherwise privately to the writer with the
+    pointer "<name>, something went wrong with your message; I wrote the details to you in our direct chat." (name as
+    above). The error post never throws (logged as now). ChatLinkDispatchTests and
+    FrontDeskDispatchTests construct the dispatcher with the new dependency. TESTS the three
+    front-desk tests that assert a public post (FrontDeskTurnTests.cs:66 and :76, the harness FrontDeskTurnTests.cs:47)
+    assert the private post instead, the defused text included.
+  out: >
+    The admission's own lines (API off, no agent, the unlinked account's link line) stay in the thread: they carry no
+    data. Run notices of a linked thread (d153e) stay where they are. An answer continued in the direct chat (Slack or Teams) starts a
+    desk exchange of its own there; the channel thread keeps its own. A conversation the desk opens from a channel
+    still links that channel thread, so its mirrored replies are public — the operator's second ruling.
+
+decisions:
+  - "OPERATOR RULING 1 (2026-12-07): on Slack the private reply is a direct message to the asker (conversations.open + chat.postMessage) with a one-line pointer in the channel thread, the same shape as Teams — over an ephemeral message, which vanishes on a client reload, cannot be searched and reaches only a member active in the channel."
+  - "OPERATOR RULING 2 (2026-12-07): a conversation the desk opens from a channel mention stays linked to that channel thread, so its replies are mirrored to the channel, as today — over opening it in the asker's direct message (that would be a spec of its own)."
+  - "A private reply that fails gives a fixed line asking for a direct message, never the answer in public — alternative: falling back to a public answer (the leak the spec removes)."
+  - "Teams creates (or reopens; the call is idempotent per bot and user) the 1:1 conversation through the Bot Framework REST API, with the activity's tenant — alternative: storing each linked person's 1:1 conversation id at link time (links made before the upgrade have none, and the call needs no store)."
+  - "The caller passes the pointer line, so an error and an answer each point with words that fit — alternative: a fixed pointer in the adapter, which would tell an error's reader they were answered."
+  - "The error line keeps its text and only moves — alternative: replacing the exception text (out of this spec's placement scope)."
+
+steps:
+  - id: contract
+    action: "ChatPrivateAddress; IChatThreadAdapter.PostPrivatelyAsync; ChatThreadAdapters forwards; RecordingThreadAdapter records private posts and can refuse them."
+  - id: slack
+    action: "SlackThreadAdapter.PostPrivatelyAsync through conversations.open, chat.postMessage to the direct message, then the pointer in the thread."
+  - id: teams
+    action: "TeamsApiClient.CreatePersonalConversationAsync; TeamsThreadAdapter.PostPrivatelyAsync with TeamsAdapterOptions and the catch-all; TeamsActivitySender.Tenant; DispatchAsync tenant parameter from TeamsEndpoints; ChatThreadMessage.Tenant."
+  - id: desk
+    action: "FrontDeskTurnRunner reply placement, the fallback line and what the exchange stores."
+  - id: errors
+    action: "SlackMessageDispatcher takes ChatThreadAdapters and posts its error in the message's thread, privately outside a direct message; the two dispatcher tests updated."
+  - id: tests
+    action: "Rewrite FrontDeskTurnTests.cs:66,76 and the harness FrontDeskTurnTests.cs:47 against private posts, defusing kept."
+  - id: docs
+    action: "docs/reference/host-it/chat-gateway.md (where the desk answers), docs/reference/setup/slack.md (the bot writes a direct message to the asker; im:write, already in the scope table, covers conversations.open), docs/reference/setup/teams.md (the bot writes a 1:1 chat; per Bot Framework this needs the app installed for the person or in a team they belong to, so a group-chat-only install gets the fallback line); docs/host-it/upgrading.md under ## Unreleased."
+
+tests:
+  - "FrontDesk_ChannelMention_AnswersOnlyTheAsker"
+  - "FrontDesk_DirectMessage_AnswersInTheDirectMessage"
+  - "FrontDesk_PrivateReplyFails_PostsTheFallbackLineAndStoresIt"
+  - "SlackThreadAdapter_PostPrivately_SendsADirectMessageAndPostsThePointer"
+  - "TeamsThreadAdapter_PostPrivately_CreatesThePersonalChatAndPostsThePointer"
+  - "TeamsThreadAdapter_CreateConversationThrows_ReturnsFalse"
+  - "TeamsThreadAdapter_SendReturnsNull_ReturnsFalseAndPostsNoPointer"
+  - "SlackThreadAdapter_PostPrivatelyTimesOut_ReturnsFalse"
+  - "FrontDesk_ChannelReplyWithBroadcast_IsDefusedInThePrivatePost"
+  - "TeamsActivitySender_Tenant_ReadsChannelDataTenant"
+  - "SlackMessageDispatcher_ErrorInAChannelThread_GoesToTheWriterInThatThread"
+
+done:
+  - "A front-desk answer in a Slack or Teams channel is a direct message to the person who asked, with a pointer in the thread; in a direct message nothing changes"
+  - "An error handling a chat message reaches its writer privately, with a pointer in that message's thread, never at the channel's top level"
+  - "Both operator rulings recorded in decisions/2026-12-07-dce3b.yaml with the operator as decider"
+  - "Backend tests green"

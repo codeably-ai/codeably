@@ -141,7 +141,7 @@ public sealed class SpecDialogTemplateTests
         JobId = "sess-template",
         ChannelId = "C-template",
         UserId = "U-template",
-        Platform = "slack",
+        Platform = AgentSmith.Server.Services.DispatcherDefaults.PlatformDashboard,
         Project = project,
         TicketId = string.Empty,
         StartedAt = DateTimeOffset.UtcNow,

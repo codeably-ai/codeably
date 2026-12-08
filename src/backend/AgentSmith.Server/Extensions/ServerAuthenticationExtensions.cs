@@ -39,7 +39,9 @@ internal static class ServerAuthenticationExtensions
         services.AddAuthentication(BearerSchemes.Policy)
             .AddPolicyScheme(BearerSchemes.Policy, null, BearerSchemes.Select)
             .AddJwtBearer(new JwtBearerSetup(auth).Apply)
-            .AddScheme<AuthenticationSchemeOptions, PersonalTokenHandler>(PersonalTokenClaims.Scheme, null);
+            .AddScheme<AuthenticationSchemeOptions, PersonalTokenHandler>(PersonalTokenClaims.Scheme, null)
+            // 2026-12-06-d153b: chat's own tool calls, as the linked person — ratified by the operator on 2026-12-07.
+            .AddScheme<AuthenticationSchemeOptions, ChatActAssertionHandler>(ChatActAssertionText.Scheme, null);
         services.AddSingleton<PersonalTokenPrincipal>();
         services.AddAuthorization(o =>
         {

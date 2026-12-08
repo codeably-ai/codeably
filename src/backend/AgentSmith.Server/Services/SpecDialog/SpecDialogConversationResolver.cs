@@ -59,7 +59,7 @@ public sealed class SpecDialogConversationResolver(
         // The dialog id is both channel and thread here, as it is for every message the page
         // sends: a browser page holds one conversation and has no channel above it.
         await commands.HandleAsync(
-            new SpecOpenCommand(project, ticket, origin), owner, dialogId, dialogId, Platform, ct);
+            new SpecOpenCommand(project, ticket, Origin: origin), owner, dialogId, dialogId, Platform, ct);
         var opened = await sessions.GetOpenByThreadAsync(Platform, dialogId, ct);
         return opened is null
             ? SpecDialogConversationTarget.Unopened

@@ -121,6 +121,14 @@ public sealed class McpActToolTests
     }
 
     [Fact]
+    public void McpAnswer_RunQuestionWithQuestionId_SendsItInTheBody()
+    {
+        var request = Build(new AnswerTool().Tool, new { kind = "run_question", run_id = "r-1", text = "yes", question_id = "q-5" });
+
+        Body(request).Should().Be("""{"answer":"yes","questionId":"q-5"}""");
+    }
+
+    [Fact]
     public void McpAct_WorkItOutOpen_SendsTheProjectAndTicket()
     {
         var request = Build(new WorkItOutTool().Tool, new { action = "open", dialog_id = "d-new", text = "a widget", project = "alpha", ticket_id = "7" });

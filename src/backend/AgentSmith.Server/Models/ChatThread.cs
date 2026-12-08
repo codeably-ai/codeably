@@ -14,9 +14,6 @@ public sealed record ChatThread(
     string RequestedBy,
     string? ReplyEndpoint = null)
 {
-    public static ChatThread Of(ChatIntent intent) =>
-        new(intent.Platform, intent.ChannelId, intent.ThreadId, intent.UserId);
-
     public static ChatThread Of(ChatRunBindingFact binding) =>
         new(binding.Platform, binding.ChannelId, binding.ThreadId, binding.RequestedBy, binding.ReplyEndpoint);
 }

@@ -39,6 +39,7 @@ first message. It covers both local development (ngrok) and production.
 | `channels:history` | Read messages in channels (required for Events API) |
 | `app_mentions:read` | Receive `@codeably` mentions |
 | `im:write` | Send direct messages |
+| `im:history` | Receive direct messages: linking your Slack account to your dashboard sign-in happens in one |
 
 4. Scroll up and click **Install to Workspace**
 5. Authorize the app
@@ -75,6 +76,7 @@ first message. It covers both local development (ngrok) and production.
 |-------|---------|
 | `message.channels` | Messages posted in channels the bot is a member of |
 | `app_mention` | Messages that `@mention` the bot directly |
+| `message.im` | Direct messages to the bot, where it offers the link to your dashboard sign-in |
 
 5. Click **Save Changes**
 
@@ -124,7 +126,7 @@ SLACK_SIGNING_SECRET=your-signing-secret-here
 docker compose -f deploy/docker-compose.yml up -d server redis
 ```
 
-The `server` service runs the chat gateway. A run started from Slack is queued and executed
+The `server` service runs the chat gateway. A run a conversation started from Slack is queued and executed
 by the server like any other run, in the sandboxes the server is configured with.
 
 Verify it's running:
@@ -178,52 +180,66 @@ The bot only receives `message.channels` events in channels it is a **member** o
 1. Open any Slack channel (e.g. `#test-agent`)
 2. Type `/invite @codeably`
 
-!!! info "DMs not supported by default"
-    The `message.channels` event only fires in channels. Use a channel, not a DM.
+### Direct messages and linking your account
+
+Under **App Home**, turn on the **Messages Tab** and tick "Allow users to send Slash commands and messages from the
+messages tab", then reinstall the app (the `im:history` scope and the `message.im` event need it). A person who sends
+the bot a direct message and is not linked yet gets a link to `/link-chat` on the dashboard. It works once, for
+`dialogue.chat_link_minutes` (30). They sign in, check that the page names their Slack user id, and confirm; the page
+shows a six-digit code, which they type in the same direct message to finish (`dialogue.chat_link_attempts`, 3, wrong
+codes void it). The link is a personal access token in their name, scope `act`, labelled Slack, shown on Your
+identity; revoking it ends the link. The link is never posted in a channel. It needs
+a token authority, a master key, a database and `dialogue.dashboard_url`; without them no link is offered and the person
+is told what is missing: without the dashboard address, that an administrator enters it in Settings > Workflow >
+Dialogue > Dashboard address.
 
 ---
 
 ## Step 10: Test the Integration
 
-### List Tickets
+Mention the bot in a channel, or write to it directly:
 
 ```
-list tickets in my-project
+@codeably what's open in my-project?
 ```
 
-### Fix a Ticket
+The front desk answers you, and only you, in your direct messages with the bot; the thread of your message gets one line
+pointing there. In a direct message it answers in place. It reads codeably as you, through the same tools your
+dashboard sign-in may use, so it sees exactly the projects, tickets, runs and conversations you can see, and the answer
+is yours alone. When nothing in the message settles which project you mean, it asks; mention the bot again in the
+thread with your answer, and it reaches the desk with its question (a reply in your direct messages starts afresh). Opening your direct messages needs the `im:write` scope from Step 2. When the bot cannot
+write to you there, the thread gets a line asking you to send it a direct message instead, never the answer. An error
+handling your message reaches you the same way.
 
 ```
-fix #1 in my-project
+@codeably let's talk about #12 in my-project
 ```
 
-The project name must match a key in your `codeably.yml` configuration. Use the ticket id the way your tracker writes it: `#1` for GitHub, GitLab and Azure DevOps, the issue key for Jira (`fix PROJ-12 in my-project`).
+When you want something done (discuss, change, build, fix or file it), the front desk opens a
+[Work it out conversation](../../how-it-works/spec-dialogue.md) as you, with what you wrote as its first message. The
+thread then shows that conversation: its replies appear there, for everyone in the channel, and your next messages go to it. Starting a run,
+merging, cancelling, closing or deploying happens inside that conversation or on the dashboard, never at the front desk.
+Runs on the tickets that conversation files post their questions and their end into the thread (see
+[What the thread hears after filing](../../how-it-works/spec-dialogue.md#what-the-thread-hears-after-filing)).
 
-The bot answers in the thread of your message with the id of the run it queued, and with a link to the run when `dialogue.dashboard_url` is set. The run executes in the server like a run the poller started, and it reports back to that thread:
-
-- **Its questions** are posted there with buttons; a free-text question takes the next message you write in the thread as the answer. The answer reaches the run however long it has been waiting, also after a server restart.
-- **Its outcome** is posted there when it ends: the pull requests it opened, or the reason it failed. The thread is then free for the next run.
-
-While the run has not reported back, a second run asked for inside the same thread is refused; a new top-level message starts a new thread. The dashboard shows the run's progress in between. See [A chat run's lifecycle](../host-it/chat-gateway.md#a-chat-runs-lifecycle).
+The front desk needs a linked account (Step 9), the dashboard API and `dialogue.admin_agent`, the agent it runs on.
+Without an agent it says so in the thread and names the key. Each answer is a run on the installation with its own run
+id, transcript and cost. A plain channel message that neither mentions the bot nor sits in a thread that shows a
+conversation is not answered.
 
 ---
 
-## Supported Commands
+## What you can write
 
-| Command | Example |
-|---------|---------|
-| Fix a ticket | `fix #65 in my-project` |
-| Fix (with mention) | `@codeably fix #65 in my-project` |
-| Fix a Jira ticket | `fix PROJ-12 in my-project` |
-| List open tickets | `list tickets in my-project` |
-| Create a ticket | `create ticket "Title here" in my-project` |
-| Security review | `security-review my-project` |
-| Security review of a pull request | `security-review PR#12 in my-project` |
-| Initialize a project | `init my-project` |
-| Start a design conversation | `@codeably /spec my-project` |
-| Help | `help` |
+| Message | What happens |
+|---------|--------------|
+| `@codeably what needs me?` | The front desk answers from what your sign-in can see |
+| `@codeably what is run 7f3a doing?` | It reads that run and answers |
+| `@codeably let's plan the export in my-project` | It opens a Work it out conversation in this thread |
+| `@codeably /spec my-project #12` | Links this thread to a new conversation on ticket 12; your next message opens it |
+| `@codeably /spec my-project #12 the login fails` | Opens a conversation on ticket 12 at once, with "the login fails" as its first message |
 
-`/spec` opens a [spec dialogue](../../how-it-works/spec-dialogue.md) in the thread of the message that asked for it, and every later message in that thread continues it. Send it with the mention: a message that starts with `/` is taken by Slack as a slash command. Approving a proposal from Slack files the ticket but never moves it into a trigger status, so the run starts only when the status the ticket is created in already triggers. Otherwise move it into a trigger status in the tracker.
+`/spec <project> [ticket] [what you want]`: a number, `#number` or a key such as `ABC-12` right after the project is read as the ticket; every other word after the project, newlines included, is the conversation's first message. `/spec` opens a [spec dialogue](../../how-it-works/spec-dialogue.md) in the thread of the message that asked for it, and every later message in that thread continues it. Send it with the mention: a message that starts with `/` is taken by Slack as a slash command. Approving a proposal from Slack files the ticket but never moves it into a trigger status, so the run starts only when the status the ticket is created in already triggers. Otherwise move it into a trigger status in the tracker.
 
 ---
 
@@ -242,7 +258,7 @@ running, or the Event Subscriptions URL in Slack is outdated.
 
 ### "Project X not found in configuration"
 
-The project name in your Slack command must exactly match a key in your
+A project named in `/spec` or to the front desk must exactly match a key in your
 `codeably.yml`. Check what projects are configured:
 
 ```bash

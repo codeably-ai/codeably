@@ -61,7 +61,7 @@ Dry-run mode — don't actually post a PR. Operator should provide a `--ticket` 
 
 ```
 set -a && source .env && set +a && dotnet run --no-build --project src/AgentSmith.Cli -- \
-  run "fix a bug in agent-smith for ticket ${SMOKE_FIX_TICKET:-1}" \
+  code --ticket ${SMOKE_FIX_TICKET:-1} --project agent-smith \
   --dry-run \
   --headless
 ```

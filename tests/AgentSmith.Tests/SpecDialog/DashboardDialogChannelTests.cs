@@ -81,7 +81,7 @@ public sealed class DashboardDialogChannelTests : IDisposable
             NullLogger<SpecDialogResumer>.Instance);
         _turnRunner
             .Setup(runner => runner.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(SpecDialogTurnResult.On(Platform, CannedReply, new AnswerOutcome()));
+            .ReturnsAsync(SpecDialogTurnResult.On(CannedReply, new AnswerOutcome()));
 
         var messenger = new SpecDialogMessenger(
             [new DashboardAdapter(NullLogger<DashboardAdapter>.Instance, _hub)],
@@ -179,7 +179,7 @@ public sealed class DashboardDialogChannelTests : IDisposable
             {
                 entered.TrySetResult();
                 await release.Task;
-                return SpecDialogTurnResult.On(Platform, CannedReply, new AnswerOutcome());
+                return SpecDialogTurnResult.On(CannedReply, new AnswerOutcome());
             });
 
         var opened = _hub.Pushes.Count;
@@ -311,7 +311,7 @@ public sealed class DashboardDialogChannelTests : IDisposable
             {
                 entered.TrySetResult();
                 await release.Task;
-                return SpecDialogTurnResult.On(Platform, CannedReply, new AnswerOutcome());
+                return SpecDialogTurnResult.On(CannedReply, new AnswerOutcome());
             });
         await Ingest("design the widget", Owner);
         await entered.Task.OrHang("the dispatched turn enters the runner");
@@ -441,7 +441,7 @@ public sealed class DashboardDialogChannelTests : IDisposable
             {
                 entered.TrySetResult();
                 await release.Task;
-                return SpecDialogTurnResult.On(Platform, CannedReply, new AnswerOutcome());
+                return SpecDialogTurnResult.On(CannedReply, new AnswerOutcome());
             });
         var opened = _hub.Pushes.Count;
         await Ingest("the first thought", Owner);

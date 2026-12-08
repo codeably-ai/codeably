@@ -24,8 +24,6 @@ public sealed class JsonAnswerReaderMatrixTests
         "overloaded,overloaded,overloaded,overloaded,overloaded,overloaded,null,null,null")]
     [InlineData("Application.LlmIntentParser",
         "12,12,12,throw,throw,throw,throw,throw,throw", "12,12,12,12,12,12,throw,throw,throw")]
-    [InlineData("Server.LlmIntentParser",
-        "12,null,null,null,null,null,null,null,null", "12,12,12,12,12,12,null,null,null")]
     public void Reader_OnTheFramingMatrix(string reader, string was, string now)
     {
         _ = was;

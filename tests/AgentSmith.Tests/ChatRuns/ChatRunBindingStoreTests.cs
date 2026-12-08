@@ -28,7 +28,7 @@ public sealed class ChatRunBindingStoreTests : IDisposable
     [Fact]
     public async Task TryRecordQuestion_TheSameQuestionTwice_IsWonOnce()
     {
-        await Store.BindAsync(Fact("run-1", "t1"), default);
+        await Store.TryBindAsync(Fact("run-1", "t1"), default);
 
         (await Store.TryRecordQuestionAsync("run-1", "q1", "{}", default)).Should().BeTrue();
         (await Store.TryRecordQuestionAsync("run-1", "q1", "{}", default)).Should().BeFalse();
@@ -39,7 +39,7 @@ public sealed class ChatRunBindingStoreTests : IDisposable
     [Fact]
     public async Task TryClose_IsWonOnce_AndAClosedBindingTakesNoQuestion()
     {
-        await Store.BindAsync(Fact("run-1", "t1"), default);
+        await Store.TryBindAsync(Fact("run-1", "t1"), default);
 
         (await Store.TryCloseAsync("run-1", default)).Should().BeTrue();
         (await Store.TryCloseAsync("run-1", default)).Should().BeFalse();
@@ -47,16 +47,35 @@ public sealed class ChatRunBindingStoreTests : IDisposable
         (await Store.ListOpenAsync(default)).Should().BeEmpty();
     }
 
+    // 2026-12-06-d153e: a question posted as information is recorded once more when it gets its buttons, never twice.
     [Fact]
-    public async Task FindOpenInThread_TellsThreadsApart_AndMatchesAMissingThread()
+    public async Task TryRecordQuestion_InformationThenButtons_IsWonOnceEach()
     {
-        await Store.BindAsync(Fact("run-1", "t1"), default);
-        await Store.BindAsync(Fact("run-2", null), default);
+        await Store.TryBindAsync(Fact("run-1", "t1"), default);
 
-        (await Store.FindOpenInThreadAsync("slack", "C1", "t1", default))!.RunId.Should().Be("run-1");
-        (await Store.FindOpenInThreadAsync("slack", "C1", null, default))!.RunId.Should().Be("run-2");
-        (await Store.FindOpenInThreadAsync("slack", "C1", "t2", default)).Should().BeNull();
-        (await Store.FindOpenInThreadAsync("teams", "C1", "t1", default)).Should().BeNull();
+        (await Store.TryRecordQuestionAsync("run-1", "q1", null, default)).Should().BeTrue();
+        (await Store.TryRecordQuestionAsync("run-1", "q1", null, default)).Should().BeFalse();
+        (await Store.TryRecordQuestionAsync("run-1", "q1", "{}", default)).Should().BeTrue("the buttons are new");
+        (await Store.TryRecordQuestionAsync("run-1", "q1", "{}", default)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TryBind_TheSameRunTwice_IsWonOnce()
+    {
+        (await Store.TryBindAsync(Fact("run-1", "t1"), default)).Should().BeTrue();
+        (await Store.TryBindAsync(Fact("run-1", "t2"), default)).Should().BeFalse();
+        (await Store.ListOpenAsync(default)).Should().ContainSingle().Which.ThreadId.Should().Be("t1");
+    }
+
+    [Fact]
+    public async Task ListUnboundRuns_LeavesBoundRunsAndOtherTicketsOut()
+    {
+        _chat.SeedRunOn("run-1", "42", "running", finished: false);
+        _chat.SeedRunOn("run-2", "42", "running", finished: false);
+        _chat.SeedRunOn("run-3", "7", "running", finished: false);
+        await Store.TryBindAsync(Fact("run-1", "t1"), default);
+
+        (await Store.ListUnboundRunsAsync(["sample"], ["42"], default)).Select(r => r.RunId).Should().Equal("run-2");
     }
 
     [Fact]

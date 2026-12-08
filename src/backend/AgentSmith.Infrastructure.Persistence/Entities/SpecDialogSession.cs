@@ -27,12 +27,6 @@ public sealed class SpecDialogSession : EntityBase
 
     // 2026-11-17-a0b6d: the proposals themselves — awaiting, reviewing, filing — are rows of SpecDialogProposal.
 
-    /// <summary>2026-11-10-ccd9: the awaiting proposal last posted to a chat thread, and when.</summary>
-    public string? PostedProposalId { get; set; }
-
-    /// <inheritdoc cref="PostedProposalId"/>
-    public DateTimeOffset? PostedAt { get; set; }
-
     /// <summary>
     /// 2026-11-10-d854c: the run id of the turn running now, written as its pipeline grounds the turn. Never cleared —
     /// after a crash it still names the turn that died, whose steps and last draft are kept on that run.

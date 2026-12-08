@@ -70,23 +70,22 @@ public sealed class SpecDialogQuestionPump(
     }
 
     /// <summary>
-    /// 2026-12-07-77d3d: the question is kept with its choices and batch. On the dashboard a question that offers
-    /// choices or asks a batch goes as its line, then the typed question the page renders as option lists;
-    /// a chat thread gets the whole question as text, which is how it answers anyway.
+    /// 2026-12-07-77d3d: the question is kept with its choices and batch. A question that offers choices or asks a
+    /// batch goes as its line, then the typed question the page renders as option lists; a chat thread linked to the
+    /// conversation (2026-12-06-d153b) gets the whole question as text, which is how it answers anyway.
     /// </summary>
     private async Task RelayAsync(ConversationState state, BusMessage message, CancellationToken cancellationToken)
     {
         var question = pendingQuestions.Set(state.JobId, message.QuestionId!, message.Text,
             message.Choices, message.RecommendedIndex, message.Batch);
-        if (question.Type != QuestionType.Choice
-            || !string.Equals(state.Platform, DispatcherDefaults.PlatformDashboard, StringComparison.OrdinalIgnoreCase))
+        var asText = composer.ComposeQuestion(DialogQuestionText.Plain(question));
+        if (question.Type != QuestionType.Choice)
         {
-            await messenger.SendAsync(state.Platform, state.ChannelId, state.ThreadId!,
-                composer.ComposeQuestion(DialogQuestionText.Plain(question)), cancellationToken);
+            await messenger.SendAsync(state.Platform, state.ChannelId, state.ThreadId!, asText, cancellationToken);
             return;
         }
         // The line above the options is the agent's own sentence, as it wrote it; the card under it is the answer.
-        await messenger.SendAsync(state.Platform, state.ChannelId, state.ThreadId!, message.Text, cancellationToken);
-        await messenger.AskQuestionAsync(state.Platform, state.ChannelId, state.ThreadId!, question, cancellationToken);
+        await messenger.AskQuestionAsync(
+            state.Platform, state.ChannelId, state.ThreadId!, message.Text, question, asText, cancellationToken);
     }
 }

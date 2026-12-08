@@ -52,7 +52,7 @@ internal sealed class JwtBearerSetup(TokenAuthorityConfig auth)
     private static async Task Challenge(JwtBearerChallengeContext context)
     {
         var services = context.HttpContext.RequestServices;
-        if (PresentedCredential.Read(context.HttpContext)?.IsPersonal != true)
+        if (PresentedCredential.Read(context.HttpContext)?.IsIssuedHere != true) // d153b: an assertion too
             await services.GetRequiredService<AuthorityAwareChallenge>().WriteAsync(context);
         if (!context.Handled) services.GetService<McpResourceChallenge>()?.Write(context);
     }

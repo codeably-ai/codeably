@@ -1,6 +1,4 @@
 using AgentSmith.Contracts.Dialogue;
-using AgentSmith.Server.Services.ChatRuns;
-using AgentSmith.Server.Services.Handlers;
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Services;
 using AgentSmith.Server.Services.SpecDialog;
@@ -11,19 +9,15 @@ namespace AgentSmith.Server.Services.Adapters;
 
 /// <summary>
 /// Handles Teams Adaptive Card Action.Submit callbacks.
-/// Routes question answers to the TeamsAdapter (pending typed questions) or to the run
-/// bound to the conversation.
+/// Routes question answers to the TeamsAdapter (pending typed questions), a linked conversation's card, or —
+/// 2026-12-06-d153e — the run a run question's card names, answered as the linked person who submitted it.
 /// </summary>
 public sealed class TeamsInteractionHandler(
-    ChatRunAnswerRouter answers,
-    ClarificationTaker clarifications,
-    SlackMessageDispatcher messageDispatcher,
     TeamsAdapter adapter,
-    SpecDialogChatClick dialogClicks, // 2026-11-10-ccd9: a submit on a conversation's card, decided by its id
-    ILogger<TeamsInteractionHandler> logger)
+    ILogger<TeamsInteractionHandler> logger,
+    Contracts.IChatThreadWindow? window = null, // 2026-12-06-d153b: a submit on a linked thread's card, as the clicker
+    Contracts.IChatRunQuestionClicks? runQuestions = null)
 {
-    private const string ClarificationPrefix = "clarification";
-
     public async Task HandleAsync(
         string conversationId,
         string userId,
@@ -50,7 +44,7 @@ public sealed class TeamsInteractionHandler(
             // Handle approval comment
             var comment = activityValue["comment"]?.GetValue<string>();
 
-            await RouteInteractionAsync(conversationId, userId, questionId, answer, comment, cancellationToken);
+            await HandleJobQuestionAsync(conversationId, userId, questionId, answer, comment, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -58,42 +52,21 @@ public sealed class TeamsInteractionHandler(
         }
     }
 
-    private Task RouteInteractionAsync(
-        string conversationId, string userId, string questionId,
-        string answer, string? comment, CancellationToken ct)
-    {
-        return questionId switch
-        {
-            ClarificationPrefix => HandleClarificationAsync(conversationId, userId, answer, ct),
-            _ => HandleJobQuestionAsync(conversationId, userId, questionId, answer, comment, ct)
-        };
-    }
-
-    private async Task HandleClarificationAsync(
-        string conversationId, string userId, string answer, CancellationToken ct)
-    {
-        var pending = await clarifications.TakeAsync(DispatcherDefaults.PlatformTeams, conversationId, answer, ct);
-        if (pending is not null)
-            await messageDispatcher.DispatchAsync(pending.SuggestedText, userId, conversationId, ct,
-                conversationId, DispatcherDefaults.PlatformTeams);
-    }
-
     private async Task HandleJobQuestionAsync(
         string conversationId, string userId, string questionId,
         string answer, string? comment, CancellationToken ct)
     {
-        // A typed question this replica asked completes its own wait; a conversation's card is decided by its
-        // id (2026-11-10-ccd9); a run started from this conversation takes its answer; an older card is told so.
+        // A typed question this replica asked completes its own wait; a run question's card answers its run.
         var dialogAnswer = new DialogAnswer(questionId, answer, comment, DateTimeOffset.UtcNow, userId);
-        var teams = DispatcherDefaults.PlatformTeams;
-        if (adapter.TryCompleteTypedQuestion(questionId, dialogAnswer)
-            || await dialogClicks.TryCurrentAsync(teams, conversationId, conversationId, dialogAnswer, ct) != SpecDialogRouted.No
-            || await answers.TryAnswerAsync(new ChatThread(teams, conversationId, conversationId, userId), questionId, answer, comment, ct)
-            || await dialogClicks.TryStaleAsync(teams, conversationId, conversationId, dialogAnswer, ct) != SpecDialogRouted.No)
+        var click = new ChatThreadClick(DispatcherDefaults.PlatformTeams, conversationId, conversationId, userId, questionId, answer);
+        var typed = adapter.TryCompleteTypedQuestion(questionId, dialogAnswer);
+        if (!typed && window is not null && await window.TryClickAsync(click, ct))
+            return; // 2026-12-06-d153b: a linked thread's card answers its proposal through Work it out
+        if (typed || (runQuestions is not null && await runQuestions.ClickAsync(click, comment, ct) == ChatRunClickOutcome.Answered))
         {
             logger.LogInformation("Teams question '{QuestionId}' answered with '{Answer}' by {User}", questionId, answer, userId);
             return;
         }
-        logger.LogWarning("Teams answer for {QuestionId} in {ConversationId} matches no open run", questionId, conversationId);
+        logger.LogInformation("Teams answer for {QuestionId} in {ConversationId} answered nothing", questionId, conversationId);
     }
 }

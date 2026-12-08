@@ -36,11 +36,10 @@ public sealed class TicketConversationBinder(
         ResolvedProject project, string ticketId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(project);
-        if (string.IsNullOrWhiteSpace(ticketId)) return null;
+        if (Bare(ticketId) is not { Length: > 0 } bare) return null;
         try
         {
-            var ticket = await providers.Create(project.Tracker)
-                .GetTicketAsync(new TicketId(ticketId.Trim()), ct);
+            var ticket = await providers.Create(project.Tracker).GetTicketAsync(new TicketId(bare), ct);
             return TicketBinding.For(
                 project.Tracker.Name, project.Tracker.Type.ToString().ToLowerInvariant(),
                 ticket.Id.Value, ticket.Title, ticket.Labels);
@@ -52,6 +51,14 @@ public sealed class TicketConversationBinder(
                 ticketId, project.Tracker.Name);
             return null;
         }
+    }
+
+    // 2026-12-07-a771d: '#12' as people write it is ticket 12 to every tracker, so a leading '#' is dropped here, the
+    // one place every open with a ticket passes — chat, the front desk, the ticket page and an MCP client alike.
+    private static string Bare(string? ticketId)
+    {
+        var trimmed = (ticketId ?? string.Empty).Trim();
+        return trimmed.StartsWith('#') ? trimmed[1..].Trim() : trimmed;
     }
 
     /// <summary>

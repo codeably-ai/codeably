@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-a771d
+
+decisions:
+  - category: Implementation
+    chose: "A ticket is recognised by shape (#?(digits | letter, letters/digits/'_', '-', digits)) and anything else starts the first message"
+    over: "Refusing text after /spec, or a ticket only with '#'"
+    reason: "Refusing still loses the words; '#'-only breaks the documented '/spec shop 4711' and a Jira key. A ticket-shaped word meant as text ('/spec shop 3 tests fail') binds ticket 3, accepted."
+  - category: Architecture
+    chose: "Text opens the conversation at once through the existing ChatConversationOpener.OpenNowAsync"
+    over: "Storing it until the next message"
+    reason: "A stored first message would be a second way to open a conversation."
+  - category: Architecture
+    chose: "A leading '#' is removed in TicketConversationBinder.BindingForAsync; the parser and the link keep the ticket as typed"
+    over: "Stripping it in the parser or the chat link"
+    reason: "The binder is the one place every open with a ticket passes; an MCP work_it_out open or the front desk's ticket_id with '#12' would otherwise still open unbound."
+  - category: Implementation
+    chose: "One regex over the arguments, Singleline, words split on any whitespace; the text is the rest as written, trimmed"
+    over: "Splitting on spaces and re-joining"
+    reason: "Re-joining loses newlines and the spacing the person typed, which the spec keeps."
+  - category: Scope
+    chose: "Refusing a ticket the tracker does not return is left as it is (unbound open, logged), on the dashboard and in chat alike"
+    over: "Refusing it with a line in this spec"
+    reason: "It is one rule for both surfaces and an open operator question; if the answer is yes it becomes a spec of its own on DashboardDialogOpening and TicketConversationBinder."

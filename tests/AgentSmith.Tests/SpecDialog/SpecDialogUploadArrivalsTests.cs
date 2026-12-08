@@ -79,7 +79,7 @@ public sealed class SpecDialogUploadArrivalsTests
     }
 
     private static SpecDialogTurnResult Result(OutcomeProposal outcome, SpecDialogTurnKind? kind = null) =>
-        SpecDialogTurnResult.On("dashboard", "the answer", outcome, kind);
+        SpecDialogTurnResult.On("the answer", outcome, kind);
 
     private static ReferenceFile File(string path) => new() { RelativePath = path, MediaType = "text/plain", Content = [0x61] };
 }

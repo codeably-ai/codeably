@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-a771c
+goal: "The dashboard never sends an access token past its renewal point: it renews first, renews once after a 401, and shows signed out when the renewal fails."
+
+applies_to: "dashboard (sign-in token store, API fetch, profile footer)"
+
+requires: []
+
+upgrade_impact: >
+  Behaviour: a dashboard tab whose access token ran out while the computer slept or the tab sat in the background
+  renews it before its next call instead of sending the expired one; a call refused with 401 is renewed and repeated
+  once; a session whose renewal fails shows "Not signed in" with its reason (on an enforcing installation, the signed-out
+  panel). Without offline_access the renewal is the hidden-frame sign-in, so the first call after the renewal point
+  waits for it. No migration, permission or config key.
+
+facts:
+  - claim: "Renewal exists: AccessTokenStore schedules ONE timer 60 s before the grant's expiry and calls AuthSession.renew (signinSilent); a failed or declined renewal empties the store with 'renewal-refused'."
+    evidence: "src/dashboard/src/lib/auth/AccessTokenStore.ts:39-42,68-73,103-108,115-127, src/dashboard/src/lib/auth/AuthSession.ts:46-50,140-142, src/dashboard/src/lib/auth/createAuthorityClient.ts:56-59"
+  - claim: "The token served is whatever the store holds; nothing compares it with its expiry when a call is made."
+    evidence: "src/dashboard/src/lib/auth/AccessTokenStore.ts:53-56, src/dashboard/src/lib/auth/session.ts:96-100, src/dashboard/src/lib/apiResponse.ts:156-170"
+  - claim: "So the observed IDX10223 (an expired token PRESENTED) means the store still held the token after expiry: the timer had not fired, since a renewal that ran and failed leaves no token to send. Why the timer fired late is not provable from the code."
+    evidence: "src/dashboard/src/lib/auth/AccessTokenStore.ts:96-101,115-127"
+  - claim: "A 401 becomes an ApiRefusal 'sign-in' and nothing else: the store keeps the refused token, so every later call fails the same way."
+    evidence: "src/dashboard/src/lib/apiResponse.ts:76-80,97-102,177-180"
+  - claim: "The footer renders signed in while the store holds a token, whatever the server says of it; the hub's Connected state is the transport, read separately."
+    evidence: "src/dashboard/src/components/shell/ProfileMenu.tsx:63-65,79-98, src/dashboard/src/hooks/useAccessToken.ts:14-26, src/dashboard/src/components/jobs/ConnectionState.tsx:15-25"
+  - claim: "The hub asks currentAccessToken for its token on each (re)connect."
+    evidence: "src/dashboard/src/lib/JobsHubClient.ts:330-333,419,426-428"
+  - claim: "Request bodies are JSON, a File or Blob, or FormData, each of which can be sent twice."
+    evidence: "src/dashboard/src/lib/apiResponse.ts:194-202, src/dashboard/src/lib/archiveApi.ts:83, src/dashboard/src/lib/specDialogApi.ts:146,169, src/dashboard/src/lib/configApi.ts:1386, src/dashboard/src/lib/pocsApi.ts:170,693"
+  - claim: "A 401 does not always reject the token: with its authority unreachable the server answers 401 temporarily_unavailable, written so clients do not refresh in a loop; an ended store on an enforcing installation replaces the dashboard with the signed-out panel."
+    evidence: "src/backend/AgentSmith.Server/Security/AuthorityAwareChallenge.cs:21-37, src/dashboard/src/components/shell/SignInGate.tsx:43-59"
+  - claim: "A renewal that answers after a sign-out still holds its grant."
+    evidence: "src/dashboard/src/lib/auth/AccessTokenStore.ts:75-78,115-121"
+  - claim: "At boot an expired held session is renewed or discarded, so the gap is only in a tab that stays open."
+    evidence: "src/dashboard/src/lib/auth/AuthSession.ts:56-67,125-138"
+
+scope:
+  in: >
+    STORE AccessTokenStore keeps the grant's expiresAt. current(): Promise<string | null> answers the held token, but
+    when one is held whose expiresAt minus RENEW_AHEAD_MS has passed it first runs the renewal and answers its result
+    (null once the renewal ended the store). renewNow(): Promise<string | null> runs the renewal at once. The timer,
+    current() and renewNow() share one renewal in flight. On document visibilitychange to visible the store runs the
+    same expiry check, so a woken tab's footer turns without waiting for a call; the listener is added only where a
+    document exists and is removed by __resetAccessTokenStoreForTests. A renewal's answer is dropped when the store
+    was cleared after it started. session.currentAccessToken awaits store.current(). FETCH apiFetch: on a 401 to a
+    request that carried a token, when the store now holds a different token it repeats the request once with it;
+    when it still holds the refused one it calls renewNow() and, with a new token, repeats once; without one the store
+    has already ended and the 401 is returned. The repeated request's answer is returned as it is, a second 401 too,
+    and the store is left alone. A request with no token is never repeated. FOOTER nothing new: the ended store
+    renders "Not signed in" with the existing reason line.
+  out: >
+    Server-side custody of the token (named in AccessTokenStore's header as its own spec). The hub's Connected dot
+    (the transport is up). Changing signinSilent or the scopes; a missing offline_access stays a documented setup
+    item (docs/reference/operations/dashboard.md:38).
+
+decisions:
+  - "The cause addressed is the token served unchecked after a late timer; a check at use and on wake closes it whatever delayed the timer — alternative: a shorter or repeating timer (still late after sleep)."
+  - "One retry after renewal on a 401 as a backstop for clock skew or a token the authority revoked — alternative: none (one refused call per refusal until the next timer)."
+  - "A 401 after the repeat is returned and the store kept — alternative: ending the session (a server that cannot reach its authority answers 401 to valid tokens, AuthorityAwareChallenge, and the signed-out panel would blank the dashboard for every caller). The observed defect is closed by the check at use, not by this."
+  - "One renewal in flight, shared — alternative: each caller renews (a burst of calls at wake would each run signinSilent)."
+
+steps:
+  - id: store
+    action: "AccessTokenStore: expiresAt kept, current(), renewNow(), shared renewal, visibilitychange check; currentAccessToken through current()."
+  - id: fetch
+    action: "apiFetch 401 renewal and single repeat."
+  - id: tests
+    action: "AccessTokenStore.test.ts, apiResponse.test.ts, session.test.ts cases below."
+  - id: docs
+    action: "docs/reference/operations/dashboard.md sign-in paragraph: renewal before use and after a refusal."
+
+tests:
+  - "Store_HeldTokenPastRenewPoint_CurrentRenewsBeforeAnswering"
+  - "Store_RenewalFailsOnUse_CurrentAnswersNullAndTheStoreEnds"
+  - "Store_RenewalsAskedTogether_RunOnce"
+  - "Store_TabBecomesVisiblePastRenewPoint_Renews"
+  - "ApiFetch_401WithToken_RenewsAndRepeatsOnce"
+  - "ApiFetch_401AfterRenewal_IsReturnedAndTheStoreKept"
+  - "ApiFetch_401AfterAnotherCallRenewed_RepeatsWithTheHeldTokenWithoutRenewing"
+  - "Store_ClearedDuringRenewal_DropsTheRenewedGrant"
+  - "ApiFetch_401WithoutToken_IsNotRepeated"
+
+done:
+  - "A tab whose token expired while asleep makes its next call with a renewed token, or shows Not signed in"
+  - "Dashboard tests and build green"

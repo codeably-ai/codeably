@@ -13,15 +13,14 @@ public enum SpecDialogRouted
 }
 
 /// <summary>
-/// The SpecDialog branch of inbound chat routing: /spec commands and follow-up
-/// messages inside a thread with an open spec-dialog session are handled here;
-/// everything else returns false so normal chat + run-triggers stay untouched.
+/// The page's messages to a design conversation: /spec commands and follow-up messages on a dialog with an open
+/// spec-dialog session are handled here; a dialog with none returns false.
 /// p0315b: a follow-up turn runs the design-partner master (one in-process
 /// spec-dialog pipeline run) instead of the p0315a receipt; a turn blocked on
 /// an ask_human question consumes the next thread message as its answer.
 /// <para>2026-11-10-ccd9: an approve or reject decides a card and runs no turn; any other message, a clicked shape
 /// included, is an ordinary message that runs an ordinary turn. A decision that names its card by id is one
-/// compare-and-set and needs no turn gate, so a busy turn never swallows it; a typed word is decided inside the gate.</para>
+/// compare-and-set and needs no turn gate, so a busy turn never swallows it; a word naming no card decides nothing.</para>
 /// </summary>
 public sealed class SpecDialogRouter(
     SpecCommandParser parser,
@@ -40,25 +39,26 @@ public sealed class SpecDialogRouter(
     /// Routes the message if it belongs to the spec-dialog flow. Returns true when handled; false hands
     /// the message back to the normal intent path. The poster's display name is recorded on its turn.
     /// <paramref name="proposalId"/> is the card the message was sent from, when a surface names one;
-    /// <paramref name="sentAt"/> the platform's own time of a typed chat message; <paramref name="surface"/> —
-    /// 2026-12-06-9801a — Agent only for a message the MCP talk endpoint sent.
+    /// <paramref name="surface"/> — 2026-12-06-9801a — Agent only for a message the MCP talk endpoint sent;
+    /// <paramref name="source"/> — 2026-12-06-d153b — where the message was written from, kept on its turn.
     /// </summary>
     public async Task<bool> TryRouteAsync(
         string text, string userId, string channelId, string? threadId,
         string platform, bool mayStartRuns, CancellationToken ct, string? author = null, string? proposalId = null,
-        DateTimeOffset? sentAt = null, TurnSurface surface = TurnSurface.Person) =>
-        await RouteAsync(text, userId, channelId, threadId, platform, mayStartRuns, ct, author, proposalId, sentAt, surface)
+        TurnSurface surface = TurnSurface.Person, string? source = null) =>
+        await RouteAsync(text, userId, channelId, threadId, platform, mayStartRuns, ct, author, proposalId, surface, source)
             != SpecDialogRouted.No;
 
     /// <summary>The same routing, saying whether a card was decided — what a clicked button may mark answered.</summary>
     public async Task<SpecDialogRouted> RouteAsync(
         string text, string userId, string channelId, string? threadId, string platform, bool mayStartRuns,
-        CancellationToken ct, string? author = null, string? proposalId = null, DateTimeOffset? sentAt = null,
-        TurnSurface surface = TurnSurface.Person)
+        CancellationToken ct, string? author = null, string? proposalId = null,
+        TurnSurface surface = TurnSurface.Person,
+        string? source = null) // 2026-12-06-d153b: where the message was written from, kept on its turn
     {
         if (parser.Parse(text) is not { } command)
             return await ContinueThreadAsync(text, userId, channelId, threadId, platform,
-                new TurnPoster(userId, mayStartRuns, author, surface), author, proposalId, sentAt, ct);
+                new TurnPoster(userId, mayStartRuns, author, surface), (author, source), proposalId, ct);
         if (threadId is null)
         {
             logger.LogWarning("/spec received without a thread context on {Platform}, ignoring", platform);
@@ -70,12 +70,12 @@ public sealed class SpecDialogRouter(
 
     private async Task<SpecDialogRouted> ContinueThreadAsync(
         string text, string userId, string channelId, string? threadId, string platform, TurnPoster poster,
-        string? author, string? proposalId, DateTimeOffset? sentAt, CancellationToken ct)
+        (string? Author, string? Source) from, string? proposalId, CancellationToken ct)
     {
         if (threadId is null) return SpecDialogRouted.No;
         // Stored first, whatever happens next: a live question takes it as the answer, a busy gate
         // still keeps it in the transcript.
-        var admitted = await admission.AdmitAsync(text, userId, platform, threadId, ct, author, proposalId);
+        var admitted = await admission.AdmitAsync(text, userId, platform, threadId, ct, from.Author, proposalId, from.Source);
         if (admitted is null) return SpecDialogRouted.No;
         if (admitted.Answered) return SpecDialogRouted.Handled;
         var state = admitted.State;
@@ -90,12 +90,12 @@ public sealed class SpecDialogRouter(
         var exited = false;
         try
         {
-            var routed = await DecideOrRunAsync(admitted, state, channelId, threadId, platform, poster, sentAt, ct);
-            var ranQueued = await queued.RunThenExitAsync(state, channelId, threadId, platform, ct);
+            await RunTurnAsync(admitted, state, channelId, threadId, platform, poster, ct);
+            await queued.RunThenExitAsync(state, channelId, threadId, platform, ct);
             exited = true;
             // Outside the gate: a message typed while the digest is written starts its own turn.
-            if (routed is null || ranQueued) await keeper.FoldAsync(state, ct);
-            return routed ?? SpecDialogRouted.Handled;
+            await keeper.FoldAsync(state, ct);
+            return SpecDialogRouted.Handled;
         }
         finally
         {
@@ -103,17 +103,12 @@ public sealed class SpecDialogRouter(
         }
     }
 
-    /// <summary>A typed decision decided inside the gate, or the turn the message runs (null).</summary>
-    private async Task<SpecDialogRouted?> DecideOrRunAsync(
+    /// <summary>The turn the message runs; a decision word naming no card decided nothing and is taken back first.</summary>
+    private async Task RunTurnAsync(
         SpecDialogAdmitted admitted, ConversationState state, string channelId, string threadId, string platform,
-        TurnPoster poster, DateTimeOffset? sentAt, CancellationToken ct)
+        TurnPoster poster, CancellationToken ct)
     {
-        if (admitted.Decision is { } decision
-            && await decisions.DecideAsync(state, decision, null, poster.MayStartRuns, ct, sentAt) is var typed
-            && typed != SpecDialogDecided.No)
-            return SpecDialogDecisionOutcome.Routed(typed);
         if (admitted.Decision is not null) state = await admission.UndecideAsync(state, ct);
         await delivery.RunAsync(state, channelId, threadId, platform, poster, ct);
-        return null;
     }
 }

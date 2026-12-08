@@ -12,10 +12,9 @@ public sealed class SpecDialogDecisionOutcome(SpecDialogDecisionPath decisions, 
 {
     /// <inheritdoc cref="SpecDialogDecisionPath.DecideAsync"/>
     public async Task<SpecDialogDecided> DecideAsync(
-        ConversationState state, SpecDialogDecision decision, string? proposalId, bool mayStartRuns, CancellationToken ct,
-        DateTimeOffset? sentAt = null)
+        ConversationState state, SpecDialogDecision decision, string? proposalId, bool mayStartRuns, CancellationToken ct)
     {
-        var decided = await decisions.DecideAsync(state, decision, proposalId, mayStartRuns, ct, sentAt);
+        var decided = await decisions.DecideAsync(state, decision, proposalId, mayStartRuns, ct);
         if (decided == SpecDialogDecided.Decided) await admission.AppliedAsync(state, ct);
         else await admission.UndecideAsync(state, ct);
         return decided;

@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-8c7f
+
+decisions:
+  - category: Security
+    chose: "The chat account finishes a link: after the confirm click the page shows a six-digit code, and the link takes effect only when the same chat account types it in its direct message to the bot; single use, valid dialogue.chat_link_minutes, stored hashed, a few wrong tries void it"
+    over: "The page's confirm click alone linking the account (an attacker's own link confirmed by a victim makes the attacker's chat account act as the victim)"
+    reason: "A link URL alone must link nothing; the operator ruled this on 2026-12-07."
+    decider: operator
+  - category: Security
+    chose: "No token exists before completion: the confirmation stores the grant (subject, name, role, group and permission values, label, scope, days, confirming actor) as JSON and the token is issued from it when the code matches"
+    over: "Issuing a disabled token at confirmation and enabling it on completion"
+    reason: "The operator preferred issuing only on completion; a disabled token would be a row that stands for nobody and would need an enable path through the token store."
+    decider: operator
+  - category: Security
+    chose: "The six-digit code is stored as an HMAC through IChatActSignature, over a payload labelled codeably-chat-link-confirmation/v1 and bound to the link code hash"
+    over: "Plain or salted SHA-256 like the link code"
+    reason: "Six digits are a million candidates, reversible from a copied table in moments; the master-key derived chat key keeps a table copy useless, and the distinct payload label keeps a stored hash from ever verifying as a chat act assertion."
+    decider: agent
+  - category: Security
+    chose: "Every comparison first reserves an attempt with one conditional update (attempts below the limit); a match takes the row with a delete conditioned on the stored hash; the page's confirm is an update conditioned on no confirmation yet"
+    over: "Read, compare, then count the miss"
+    reason: "Messages that arrive together would all read the same count and each be compared; the conditional writes bound guesses and make confirm and completion single winners on every provider."
+    decider: agent
+  - category: Implementation
+    chose: "dialogue.chat_link_attempts (default 3) in config with a Settings field; the reply names the key"
+    over: "A constant"
+    reason: "A new limit lives in config with its reason and key (principles)."
+    decider: agent
+  - category: Security
+    chose: "The link code rides in the page's fragment (#link=) and the request body (POST /api/chat-links/preview and /confirm); the sign-in return address keeps the fragment"
+    over: "The query string and route path"
+    reason: "A fragment never reaches a server or a proxy log; a body is not logged by proxies. Without the fragment in the return address, a person who signs in first would land on the page with no code."
+    decider: agent
+  - category: Security
+    chose: "Logged chat text redacts a message that is only a six-digit code (also as an event's text field and in Slack's tel wrapper)"
+    over: "Logging it like any message"
+    reason: "The code is a credential for its lifetime; redacting only whole-code texts keeps timestamps and numbers inside sentences in the log."
+    decider: agent
+  - category: Security
+    chose: "ChatActAssertionHandler refuses a token id that no ChatIdentityLink holds, with the existing refusal personal_token_unknown"
+    over: "A new refusal name; relying on the minting site alone"
+    reason: "An assertion stands only for a chat link's token, never for another token of the same person, whatever code path mints one; a new name would add dashboard vocabulary and copy for a server-internal bearer."
+    decider: agent
+  - category: Security
+    chose: "Mirrored user turns are escaped for Slack (&, <, >) in author, origin and text; the conversation's own lines keep their <url|label> links and have <! and <@ replaced by &lt;! and &lt;@; Teams text is unchanged"
+    over: "Escaping every mirrored line fully (breaks the links the framework lines carry)"
+    reason: "Slack parses broadcasts and mentions only out of a literal angle bracket; a Teams mention needs an entity, which the mirror never sends."
+    decider: agent
+  - category: Security
+    chose: "Origin trust rides in the scoped DialogDeciderGrants, held by SpecDialogEndpoints from the presented credential (a chat act assertion) and passed by the scoped admission to IChatThreadMirror.UserTurnAsync; an unvouched chat-platform origin is shown as the dashboard"
+    over: "A flag through the dispatcher and router signatures"
+    reason: "The dispatch scope already carries what the poster holds; the policy scheme sends a chat act bearer only to its own handler, so the flag cannot be claimed with another bearer."
+    decider: agent
+  - category: Implementation
+    chose: "IChatLinkOffer.InDirectMessageAsync takes a direct message: completion when it is the code, else the offer"
+    over: "Two calls in SlackMessageDispatcher"
+    reason: "The dispatcher is at the 120-line cap; the direct-message decision belongs to the link offer."
+    decider: agent

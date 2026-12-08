@@ -7,6 +7,12 @@ Work it out conversations.
 Every tool calls one of the dashboard's own routes, with your credential. What an agent sees is what you
 would see in the dashboard: the same permissions, the same project scope, the same refusals.
 
+## Talking to codeably from a terminal
+
+To talk to codeably from a terminal, use an MCP client such as Claude Code, connected as described below.
+The `codeably` CLI only takes explicit commands, such as `code --ticket <id> --project <name>`, and it does
+not read free text.
+
 ## Add the server
 
 With a personal access token (create one on **Your identity**, see
@@ -69,8 +75,8 @@ the same button.
 
 | Tool | Changes |
 |---|---|
-| `send_message` | Sends a message into a Work it out conversation. |
-| `answer` | Answers by `kind`: a run's question (`run_question`), a proposal, a series master's question. |
+| `send_message` | Sends a message into a Work it out conversation. An optional `source` names where you write from, and the conversation's other windows show it. |
+| `answer` | Answers by `kind`: a run's question (`run_question`), a proposal, a series master's question. For a run's question, an optional `question_id` names the question you answer; if the run has moved on to another question, the answer is refused. |
 | `work_it_out` | A conversation by `action`: `open`, `resume`, `delete`, `ratify_mock`. |
 | `control_run` | A run by `action`: `cancel`, `retry`, `judge` a criterion, `withdraw_judgement`. |
 | `control_series` | A series by `action`: `pause`, `resume`, `start_ticket`. |

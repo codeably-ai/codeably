@@ -45,11 +45,4 @@ public interface IPlatformAdapter
     /// </summary>
     Task UpdateQuestionAnsweredAsync(string channelId, string messageId, string questionText,
         string answer, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Sends a clarification question with confirm/help buttons.
-    /// Used when the IntentEngine has low confidence and needs user confirmation.
-    /// </summary>
-    Task SendClarificationAsync(string channelId, string suggestion,
-        CancellationToken cancellationToken);
 }

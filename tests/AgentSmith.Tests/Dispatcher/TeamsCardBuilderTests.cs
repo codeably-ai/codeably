@@ -110,17 +110,6 @@ public sealed class TeamsCardBuilderTests
     }
 
     [Fact]
-    public void ClarificationCard_ContainsConfirmAndHelpActions()
-    {
-        var card = new TeamsCardBuilder(new TeamsQuestionCardBuilder(), new TeamsStatusCardBuilder()).BuildClarificationCard("fix ticket #42");
-        var json = card.ToJsonString();
-
-        json.Should().Contain("fix ticket #42");
-        json.Should().Contain("\"answer\":\"confirm\"");
-        json.Should().Contain("\"answer\":\"help\"");
-    }
-
-    [Fact]
     public void AnsweredCard_ShowsAnswerWithEmoji()
     {
         var card = new TeamsCardBuilder(new TeamsQuestionCardBuilder(), new TeamsStatusCardBuilder()).BuildAnsweredCard("Approve deployment?", "yes");

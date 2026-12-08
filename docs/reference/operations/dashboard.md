@@ -39,6 +39,8 @@ Two things only you can set, on the authority's side and in the scopes:
 
 Once the server enforces sign-in, a tab with no session is sent to your organisation's sign-in page once on its own. After that, or when a session expired or its renewal was refused, the page says which of those happened and offers a **Sign in** button, instead of pretending the server is offline. The header shows the account: who is signed in, **Your identity** and **Sign out** behind it.
 
+The dashboard renews its access token a minute before it expires. A tab that slept or sat in the background renews before its next call, and again when it comes back into view, so it never sends a token past that point. A call the server refuses with `401` renews the token and is repeated once; a second refusal is shown as it is. When the renewal fails, the profile menu reads **Not signed in** with the reason. Without `offline_access` the renewal is the hidden-frame sign-in, so the first call after the renewal point waits for it.
+
 Two banners watch the pairing between dashboard and server. When only one half has an authority, it says "Sign-in is configured on one side only." When the two name different authorities and a token actually got refused over it, it says "The two halves of sign-in name different authorities." What the server expects is readable without a token at `GET /api/auth/requirements`, which is how the dashboard knows before anyone signs in.
 
 A `401` renders as a sign-in state, a `403` names the permission that was missing. Who holds which permission, the identity page and the server's own `auth:` block are on [Access control](../security/access-control.md).

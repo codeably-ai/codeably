@@ -3,10 +3,10 @@ using AgentSmith.Server.Models;
 namespace AgentSmith.Server.Services.SpecDialog;
 
 /// <summary>
-/// 2026-09-17-042ee: where a push for one design conversation goes, and whether it goes at
-/// all. Three channels — the outcome, the reading and the activity one — asked the same two
-/// questions of a session and answered them with the same two private methods each; a rule
-/// stated three times is a rule that can end up meaning three things.
+/// 2026-09-17-042ee: where a push for one design conversation goes. Three channels — the outcome,
+/// the reading and the activity one — answered it with private methods of their own; a rule
+/// stated three times is a rule that can end up meaning three things. 2026-12-06-d153c: whether a
+/// push goes at all left with the chat-platform sessions — every session is the dashboard's.
 /// </summary>
 internal static class DialogTarget
 {
@@ -17,19 +17,4 @@ internal static class DialogTarget
         ArgumentNullException.ThrowIfNull(state);
         return string.IsNullOrEmpty(state.ThreadId) ? state.ChannelId : state.ThreadId;
     }
-
-    /// <summary>Whether this session is one the dashboard is holding. A chat platform shows
-    /// its own delivery and expects the answer later, and its thread id is a dialog id
-    /// nobody has joined.</summary>
-    public static bool IsDashboard(ConversationState state)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        return string.Equals(
-            state.Platform, DispatcherDefaults.PlatformDashboard, StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>2026-09-27-481be: the dialog a read may report to, or null on any other platform —
-    /// whose thread id is a dialog id nobody has joined.</summary>
-    public static string? Reporting(ConversationState state) =>
-        IsDashboard(state) ? Of(state) : null;
 }

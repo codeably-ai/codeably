@@ -36,6 +36,8 @@ public static partial class CommandModelUse
             ModelUse.Loop, "", "the master's own declared output_schema"),
         [CommandNames.AdminAssistantTurn] = new( // 2026-11-17-f3a8a
             ModelUse.Loop, PipelinePresets.AdminAssistantMaster, "the reply to the admin, with what it drafted"),
+        [CommandNames.FrontDeskTurn] = new( // 2026-12-06-d153d
+            ModelUse.Loop, PipelinePresets.FrontDeskMaster, "the reply to the chat thread"),
         // 2026-11-17-0207a: the series master's loop over the series' facts and acts, when something needs judgement.
         [CommandNames.SeriesMaster] = new(
             ModelUse.Loop, "series-master", "acts on member tickets and a line for the conversation"),
@@ -82,7 +84,7 @@ public static partial class CommandModelUse
         CommandNames.SecurityTrend, CommandNames.SpawnNuclei, CommandNames.SpawnSpectral,
         CommandNames.SpawnZap, CommandNames.AnalyzePrDiff,
         CommandNames.MergeMasterFindings, CommandNames.CollectMasterFindings,
-        CommandNames.CompilePrReviewFindings, CommandNames.CollectSpecDialogReply,
+        CommandNames.CompilePrReviewFindings, CommandNames.CollectSpecDialogReply, CommandNames.CollectFrontDeskReply, // d153d
         CommandNames.PlanFiling, CommandNames.FileTickets, // 2026-11-17-5701b
         CommandNames.OpenSeriesRun, CommandNames.ReadSeries, CommandNames.PostSeriesStatus, // 2026-11-17-0207a
         CommandNames.OpenTicketSeries, // 2026-11-25-96aea

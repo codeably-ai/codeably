@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-06-d153e
+
+decisions:
+  - category: Scope
+    chose: "Status in chat is pushes only, a run's question and its end, plus asking the front desk"
+    over: "Posting progress per step or holds as notices"
+    reason: "The operator ruled it on 2026-12-06; holds are computed on read and raise no event to post."
+    decider: operator
+  - category: Security
+    chose: "A run question's button answers through answer kind=run_question as the linked clicker; ChatRunAnswerRouter, free-text answers and the binding-based button answer go"
+    over: "Keeping the router beside the tool"
+    reason: "The router answered with no permission, series or secret check, and kept a second answer path beside the dashboard route."
+  - category: Implementation
+    chose: "The button carries the run id and the question id (run-question|run|question); a click whose question the run's checkpoint no longer asks is declined"
+    over: "Looking up the thread's newest binding"
+    reason: "A thread may hold several bindings; the route answers whatever the checkpoint asks now, so a late click would otherwise answer a newer question."
+  - category: Implementation
+    chose: "Runs are bound from the follower's pass with one set-based query over every followed ticket, insert-if-absent on the unique run id"
+    over: "A RunStarted subscription"
+    reason: "A second watcher would duplicate the follower; the unique key decides between replicas, and a run already ended is posted in the same pass."
+  - category: Implementation
+    chose: "Followed tickets are read from open sessions joined to their links in one query, the filing parsed by SpecDialogLatestOutcomeStore.FilingOf and bound tickets by TicketIdsForAsync"
+    over: "ReadBySessionAsync per link"
+    reason: "That read also loads the awaiting proposal, a query per link every five seconds that the binding does not need; FilingOf keeps one parser of the filing record."
+  - category: Implementation
+    chose: "The binding's QuestionJson is set only when a question was posted with buttons; the record write lets the same question through once more with buttons"
+    over: "A new column for the buttons state"
+    reason: "QuestionJson was only read by the retired router; reusing it keeps the migration data-only while the checkpoint-appears-later case posts its buttons once."
+  - category: Implementation
+    chose: "A Slack button's value is what a click answers, and a choice carries its label there and only its index in the action id"
+    over: "The label in the action id after the last colon"
+    reason: "A choice label may contain a colon or exceed the action id's length; every button already set its value to its answer."
+  - category: Implementation
+    chose: "A run's approval in chat offers approve and reject only; the offered shapes are left out"
+    over: "Posting the approval's choices as extra buttons"
+    reason: "Shapes belong to a proposal card; the spec names an approval's two labelled answers."
+  - category: Implementation
+    chose: "The migration closes open bindings with ClosedAt = UpdatedAt"
+    over: "A provider-specific current timestamp"
+    reason: "The row's own last write has the column's type on every provider, so one statement shape serves SQLite, PostgreSQL and SQL Server."
+  - category: Implementation
+    chose: "A run on a ticket two linked threads follow is bound to the older link"
+    over: "Binding it to both threads"
+    reason: "RunId is unique on ChatRunBinding; a run reports to one thread."

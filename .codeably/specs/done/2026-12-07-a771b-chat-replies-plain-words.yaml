@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-a771b
+goal: "Chat replies say what is missing in plain words, never a config key, naming the Settings field where an administrator acts; an unlinked person is answered without a dashboard address."
+
+applies_to: "default (chat identity replies, chat thread person, front desk replies) + dashboard (Dashboard address help)"
+
+requires: [2026-12-06-d153d, 2026-12-07-8c7f]
+
+upgrade_impact: >
+  Behaviour: a Slack or Teams message from an account not linked to a dashboard sign-in, on an installation with no
+  dashboard address, gets one line saying linking needs that address and where an administrator sets it, instead of
+  no answer. Chat lines name Settings fields instead of config keys. No migration, permission or config key.
+
+facts:
+  - claim: "A direct message from an unlinked account is offered the link first; without a dashboard address the offer returns without a word."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/SlackMessageDispatcher.cs:29-35, src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkOffer.cs:48-60,73-75, src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkAvailability.cs:18-20"
+  - claim: "The front desk, the opener, a linked thread and a run-question click then ask ChatThreadPerson, which posts nothing for an unlinked account in a direct message (offered) and, in a channel, only the channel line, which is null without a dashboard address."
+    evidence: "src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskAdmission.cs:30, src/backend/AgentSmith.Server/Services/ChatThreads/ChatConversationOpener.cs:29, src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadInbound.cs:26,41, src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunQuestionClicks.cs:26, src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadPerson.cs:18-28, src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkOffer.cs:62-65"
+  - claim: "Chat lines name config keys: the link offer and the code answers name dialogue.chat_link_minutes and dialogue.chat_link_attempts, the front desk's no-agent line names dialogue.admin_agent."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkReplies.cs:9-16,24-28, src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskReplies.cs:6-8"
+  - claim: "The other chat reply classes name no config key."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadReplies.cs:10-38, src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunOutcomeText.cs:17,28, src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunQuestionPost.cs:48"
+  - claim: "The Settings fields live under Settings > Workflow > Dialogue as 'Dashboard address', 'Admin assistant and chat front desk agent', 'Chat link works for (minutes)' and 'Chat link code tries'; server text already names that path."
+    evidence: "src/dashboard/src/components/config/SettingsForm.tsx:474-479,524-537, src/dashboard/src/lib/i18n/areas/config.ts:1534,1539,1612,1617, src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskReplies.cs:8, src/backend/AgentSmith.Application/Services/Admin/InstallationProject.cs:41"
+  - claim: "The Dashboard address help speaks only of ticket comments, not of chat links."
+    evidence: "src/dashboard/src/lib/i18n/areas/config.ts:1535-1538"
+  - claim: "Linking also needs a token authority and a token store, which are bootstrap settings with no Settings field; CannotLink says only that linking is impossible."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkAvailability.cs:15-16, src/backend/AgentSmith.Contracts/Models/Configuration/TokenAuthorityConfig.cs:3-8, src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadReplies.cs:25-26"
+  - claim: "8c7f chose that the attempts reply names its key, under the limit rule; the docs say the no-agent line names the key and that without the address no link is offered."
+    evidence: ".codeably/decisions/2026-12-07-8c7f.yaml:25-29, docs/reference/host-it/chat-gateway.md:32, docs/reference/setup/teams.md:167-169,198, docs/reference/setup/slack.md:190-192"
+  - claim: "Two tests pin the key names in chat text."
+    evidence: "tests/AgentSmith.Tests/Server/ChatIdentity/ChatLinkOfferTests.cs:45-46, tests/AgentSmith.Tests/Server/FrontDesk/FrontDeskTurnTests.cs:43-49"
+
+scope:
+  in: >
+    PERSON ChatThreadPerson.ResolveAsync: after CanResolve and the linked check, when availability.LinkBase() is null it
+    posts replies.NoLinkPage() to the thread on every message, direct or channel, and returns null; the channel line
+    and the direct-message offer are unchanged otherwise. ChatLinkOffer stays silent without an address (the person
+    is answered here instead). LINES ChatThreadReplies.NoLinkPage(): "I can't connect your chat account to a dashboard
+    sign-in yet: this installation has no dashboard address. An administrator enters it in Settings > Workflow >
+    Dialogue > Dashboard address; then send me another message." CannotLink() adds: "Linking needs dashboard sign-in, a
+    master key and a database on this installation; an administrator sets them up." ChatLinkReplies.Offer: "The link works for {minutes} minutes." with
+    no key; Missed and Voided drop "(dialogue.chat_link_attempts)". FrontDeskReplies.NoAgent(): "The chat front desk
+    has no agent to run on yet. An administrator picks one in Settings > Workflow > Dialogue > Admin assistant and chat
+    front desk agent." Logs keep naming keys. SETTINGS the Dashboard address help (en/de) adds that linking a Slack or
+    Teams account to a dashboard sign-in needs it. TESTS the two pinning tests assert the new texts; a test renders
+    every public line of ChatLinkReplies, ChatThreadReplies and FrontDeskReplies (parameters given plain sample
+    values) and finds no 'dialogue.' and no snake_case word. A run-question click from an unlinked account without an
+    address gets the same line (ChatRunQuestionClicks asks ChatThreadPerson).
+  out: >
+    The front desk's Failed line, which carries a run's message as it is. The ':x:' error line (dce3b moves it). Text
+    mirrored from a conversation. The ApiOff line, which names no key.
+
+decisions:
+  - "Chat text never names a config key; where an administrator must act it names the Settings field, whose help names the key — the operator's ruling from the 2026-12-07 local test (decider: operator), superseding 8c7f's 'the reply names the key' and departing from the limit rule's wording for chat replies only; logs and Settings help keep the key. Alternative: key and field both (the observed complaint)."
+  - "The missing address is answered in ChatThreadPerson, the one place every chat path asks who the person is — alternative: in ChatLinkOffer (covers direct messages only; a channel mention stayed silent)."
+  - "The line is posted on every message while the address is missing, as CannotLink already is — alternative: once per account (the ChatLinkNotices row), which would leave every later message unanswered again. With an address set the channel line stays once per account."
+
+steps:
+  - id: person
+    action: "ChatThreadPerson NoLinkPage branch."
+  - id: lines
+    action: "ChatThreadReplies NoLinkPage and CannotLink; ChatLinkReplies Offer, Missed, Voided; FrontDeskReplies NoAgent."
+  - id: settings
+    action: "config.dialogue.dashboardUrl.help en/de."
+  - id: tests
+    action: "ChatLinkOfferTests.cs:46 and FrontDeskTurnTests.cs:43-49 rewritten; the tests below."
+  - id: docs
+    action: "docs/reference/host-it/chat-gateway.md:32 and docs/reference/setup/teams.md:198 (the line names the Settings field, not the key); docs/reference/setup/slack.md:192 and docs/reference/setup/teams.md:169 (without them the person is told what is missing); docs/host-it/upgrading.md under ## Unreleased; decisions/2026-12-07-a771b.yaml records the operator's ruling."
+
+tests:
+  - "ChatThreadPerson_UnlinkedDirectMessageWithoutDashboardAddress_IsToldWhereToSetIt"
+  - "ChatThreadPerson_UnlinkedChannelMentionWithoutDashboardAddress_IsToldWhereToSetIt"
+  - "ChatThreadPerson_LinkedPersonWithoutDashboardAddress_IsResolved"
+  - "ChatRunQuestionClicks_UnlinkedClickWithoutDashboardAddress_IsToldWhereToSetIt"
+  - "FrontDeskTurn_AdminAgentUnset_NamesTheSettingsField"
+  - "ChatReplyLines_NameNoConfigKey"
+
+done:
+  - "A direct message from an unlinked account with no dashboard address set gets the line naming Settings > Workflow > Dialogue > Dashboard address"
+  - "No chat reply line names a config key"
+  - "Backend and dashboard tests green"

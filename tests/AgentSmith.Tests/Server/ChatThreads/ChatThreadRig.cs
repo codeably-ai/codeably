@@ -1,0 +1,115 @@
+using System.Security.Claims;
+using AgentSmith.Application.Services.SpecDialog;
+using AgentSmith.Contracts.Models.Configuration;
+using AgentSmith.Contracts.Services;
+using AgentSmith.Infrastructure.Persistence;
+using AgentSmith.Server.Contracts;
+using AgentSmith.Server.Models;
+using AgentSmith.Server.Services;
+using AgentSmith.Server.Services.Adapters;
+using AgentSmith.Server.Services.ChatIdentity;
+using AgentSmith.Server.Services.ChatThreads;
+using AgentSmith.Server.Services.Acts;
+using AgentSmith.Server.Services.FrontDesk;
+using AgentSmith.Server.Services.SpecDialog;
+using AgentSmith.Tests.Server.ChatIdentity;
+using AgentSmith.Tests.TestSupport;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+
+namespace AgentSmith.Tests.Server.ChatThreads;
+
+/// <summary>
+/// 2026-12-06-d153b: the chat thread window over d153a's link store — Slack and Teams record what they are shown, the
+/// operator tools record who called them, and the conversations are dashboard sessions in the same store.
+/// </summary>
+internal sealed class ChatThreadRig : IDisposable
+{
+    private readonly ChatLinkRig _store = new();
+
+    public ChatThreadRig()
+    {
+        _store.Config.Projects["shop"] = new ResolvedProject { Name = "shop" };
+        Context = MigratedStoreTemplate.Context(_store.Connection);
+        Principals.Setup(p => p.OfAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, string user, CancellationToken _) => Linked.TryGetValue(user, out var person)
+                ? new ChatPrincipal(ChatLinkState.Linked, person) : ChatPrincipal.Unlinked);
+        Offer.Setup(o => o.ForChannelAsync(It.IsAny<ChatAccount>(), It.IsAny<CancellationToken>())).ReturnsAsync(LinkLine);
+    }
+
+    public const string LinkLine = "Send me a direct message to link your account.";
+
+    public AgentSmithDbContext Context { get; }
+    public RecordingThreadAdapter Slack { get; } = new("slack");
+    public RecordingThreadAdapter Teams { get; } = new("teams", "https://smba.example/");
+    public RecordingChatToolCalls Tools { get; } = new();
+    public Dictionary<string, ClaimsPrincipal> Linked { get; } = [];
+    public Mock<IChatPrincipals> Principals { get; } = new();
+    public Mock<IChatLinkOffer> Offer { get; } = new();
+    public string? DashboardUrl { set => _store.Config.Dialogue.DashboardUrl = value; }
+
+    /// <summary>Links a chat user to a signed-in person holding the operator role.</summary>
+    public ClaimsPrincipal Link(string chatUserId, string subject) => Linked[chatUserId] = _store.Person(subject);
+
+    public ChatConversationAddress Address() => new(_store.Availability());
+    public ChatThreadAdapters Threads => new([Slack, Teams], NullLogger<ChatThreadAdapters>.Instance);
+    public ChatThreadLinks Links() => new(_store.Scopes);
+    public ChatThreadMirror Mirror() => new(Links(), Threads, new ChatThreadReplies(), Address(), new ChatLinkReplies(),
+        NullLogger<ChatThreadMirror>.Instance);
+    public ChatThreadCards Cards() => new(Links(), Mirror(), Threads, new SpecDialogOutcomeComposer(), Address(),
+        NullLogger<ChatThreadCards>.Instance);
+
+    public ChatThreadWindow Window() => new(new SpecCommandParser(), Opener(),
+        new ChatThreadInbound(new ChatConversationCalls(Tools), Person(), Links(), Mirror(), Threads, new ChatThreadReplies()), Links());
+
+    public ChatThreadPerson Person() =>
+        new(Principals.Object, Offer.Object, _store.Availability(), Threads, new ChatThreadReplies());
+
+    public ChatConversationOpener Opener() => new(new ChatConversationCalls(Tools), Person(), Links(),
+        new SpecDialogScopeResolver(Loader()), new SpecDialogReplyComposer(), Threads, new ChatThreadReplies(), _store.Clock);
+
+    /// <summary>2026-12-06-d153d: the installation's configuration, where dialogue.admin_agent is set per case.</summary>
+    public AgentSmithConfig Config => _store.Config;
+
+    /// <summary>2026-12-06-d153d: the front-desk rows as one replica sees them.</summary>
+    public FrontDeskThreads DeskRows() => new(_store.Scopes, TimeProvider.System);
+
+    /// <summary>2026-12-06-d153d: the chat front desk with its turns run by <paramref name="runs"/>.</summary>
+    public FrontDeskTurnRunner FrontDesk(IActRun runs) => new(
+        new FrontDeskAdmission(Tools, Person(), Threads, new ChatThreadReplies(), new FrontDeskReplies(), Loader(),
+            new ServerContext("codeably.yml")),
+        DeskRows(), new FrontDeskTurn(runs, new FrontDeskReplies()), Links(), Window(), Threads, TimeProvider.System,
+        NullLogger<FrontDeskTurnRunner>.Instance);
+
+    /// <summary>The outcome flow and decisions with the thread's card beside the dashboard's.</summary>
+    public SpecDialogDecisionHarness Harness(IOutcomeSink? sink = null) => new(Context,
+        channel: new DashboardOutcomeChannel(new SpecDialogProposalComposer(new EpicChildOrderer(), new BugTicketRenderer()),
+            NullLogger<DashboardOutcomeChannel>.Instance, cards: Cards()),
+        sink: sink, threadCards: Cards());
+
+    /// <summary>A dashboard conversation open under <paramref name="dialogId"/>, as the first message opens it.</summary>
+    public Task<ConversationState> OpenDashboardAsync(string dialogId) =>
+        Harness().OpenAsync(DispatcherDefaults.PlatformDashboard, dialogId);
+
+    /// <summary>Sends <c>/spec shop</c> in a Slack thread as <paramref name="user"/>; the link's minted dialog id.</summary>
+    public async Task<string> LinkThreadAsync(string user = "U1", string thread = "T1", string platform = "slack")
+    {
+        await Window().TryMessageAsync(new ChatThreadMessage(platform, "C1", thread, user, "/spec shop"), CancellationToken.None);
+        return (await Links().ForThreadAsync(platform, thread, CancellationToken.None))!.DialogId;
+    }
+
+    public RecordingThreadAdapter Adapter(string platform) => platform == "teams" ? Teams : Slack;
+
+    private IConfigurationLoader Loader()
+    {
+        var loader = new Mock<IConfigurationLoader>();
+        loader.Setup(l => l.LoadConfig(It.IsAny<string>())).Returns(_store.Config);
+        return loader.Object;
+    }
+
+    public void Dispose()
+    {
+        Context.Dispose();
+        _store.Dispose();
+    }
+}

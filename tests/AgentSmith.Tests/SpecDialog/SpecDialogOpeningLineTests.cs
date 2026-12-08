@@ -16,12 +16,11 @@ using Moq;
 namespace AgentSmith.Tests.SpecDialog;
 
 /// <summary>
-/// 2026-09-28-1da5b: opening a conversation is announced on CHAT and not on the dashboard.
+/// 2026-09-28-1da5b: opening a conversation is not announced on the dashboard (2026-12-06-d153c: the chat
+/// announcement left with the chat-platform sessions).
 /// <para>
-/// There a command opens the dialog, nothing renders a scope beside the thread, and the line is
-/// the only acknowledgement that anything happened. On the dashboard the first MESSAGE is what
-/// opens the conversation — so the announcement arrived after the operator's description, above
-/// the turn already answering it, telling them to describe what they want to build.
+/// On the dashboard the first MESSAGE is what opens the conversation — so the announcement arrived after the
+/// operator's description, above the turn already answering it, telling them to describe what they want to build.
 /// </para>
 /// <para>
 /// The SEND is skipped rather than the text emptied. An empty push still travels composer,
@@ -57,16 +56,17 @@ public sealed class SpecDialogOpeningLineTests : IDisposable
             It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    // 2026-12-06-d153c: only the page opens a conversation, so the installation's own label is always in reach of it.
     [Fact]
-    public async Task SpecDialogOpened_OnChat_StillAnnouncesTheDialogAndItsScope()
+    public async Task DashboardOpening_InstallationScope_StillOpensAdminConversation()
     {
-        var sent = new List<string>();
-        var adapter = Adapter("slack", sent);
+        await Handler(Adapter(DispatcherDefaults.PlatformDashboard)).HandleAsync(
+            new SpecOpenCommand(InstallationScope.Name), "u-1", "c-1", "d-admin",
+            DispatcherDefaults.PlatformDashboard, CancellationToken.None);
 
-        await Handler(adapter).HandleAsync(
-            new SpecOpenCommand("sample"), "u-1", "c-1", "t-1", "slack", CancellationToken.None);
-
-        sent.Should().ContainSingle().Which.Should().Contain("opened").And.Contain("sample");
+        (await new SpecDialogSessionRepository(_context).GetOpenByThreadAsync(
+            DispatcherDefaults.PlatformDashboard, "d-admin", CancellationToken.None))!
+            .Project.Should().Be(InstallationScope.Name, "the installation's conversation is opened, not refused as unknown");
     }
 
     [Fact]

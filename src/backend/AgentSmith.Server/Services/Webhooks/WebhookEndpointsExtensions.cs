@@ -2,7 +2,6 @@ using AgentSmith.Contracts.Services;
 using AgentSmith.Infrastructure.Extensions;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Extensions;
-using AgentSmith.Server.Services.Handlers;
 using AgentSmith.Server.Services.Webhooks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

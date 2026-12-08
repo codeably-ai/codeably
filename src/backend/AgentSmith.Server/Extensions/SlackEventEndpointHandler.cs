@@ -24,7 +24,7 @@ internal static class SlackEventEndpointHandler
         }
 
         var body = await EndpointHelpers.ReadBodyAsync(ctx.Request);
-        logger.LogInformation("Slack event body ({Length} chars): {Body}", body.Length, body);
+        logger.LogInformation("Slack event body ({Length} chars): {Body}", body.Length, body.WithoutChatLinkCodes());
 
         var json = JsonNode.Parse(body);
         if (json is null) return Results.BadRequest();
@@ -38,6 +38,13 @@ internal static class SlackEventEndpointHandler
             logger.LogWarning("Ignoring Slack event with type={Type}", outerType);
             await EmitChatAsync(ctx, channel: "?", messageType: outerType ?? "unknown",
                 actioned: false, skipReason: "non-event-callback");
+            return Results.Ok();
+        }
+
+        if (SlackPayloadExtractor.IsMentionCopy(json))
+        {
+            await EmitChatAsync(ctx, channel: json["event"]?["channel"]?.GetValue<string>() ?? "?", messageType: "message",
+                actioned: false, skipReason: "mention-copy"); // 2026-12-06-d153d: its app_mention is taken instead
             return Results.Ok();
         }
 
@@ -55,7 +62,15 @@ internal static class SlackEventEndpointHandler
             return Results.Ok();
         }
 
-        logger.LogInformation("Dispatching Slack message: text={Text}, user={UserId}, channel={ChannelId}", text, userId, channelId);
+        if (json["event_id"]?.GetValue<string>() is { Length: > 0 } eventId // 2026-12-07-dce3c: a Slack retry is dispatched once
+            && !await ctx.RequestServices.GetRequiredService<SlackEventReceipts>().FirstAsync(eventId))
+        {
+            logger.LogInformation("Skipping Slack event {EventId}, already taken (retry {RetryNum})", eventId, ctx.Request.Headers[DispatcherDefaults.SlackRetryNumHeader].ToString());
+            await EmitChatAsync(ctx, channel: channelId ?? "?", messageType: innerType, actioned: false, skipReason: "retry-duplicate");
+            return Results.Ok();
+        }
+
+        logger.LogInformation("Dispatching Slack message: text={Text}, user={UserId}, channel={ChannelId}", text.WithoutChatLinkCodes(), userId, channelId);
         await EmitChatAsync(ctx, channel: channelId ?? "?", messageType: innerType,
             actioned: true, skipReason: null);
 
@@ -68,7 +83,8 @@ internal static class SlackEventEndpointHandler
                 await scope.ServiceProvider
                     .GetRequiredService<SlackMessageDispatcher>()
                     .DispatchAsync(text, userId, channelId ?? "?", CancellationToken.None,
-                        threadId, DispatcherDefaults.PlatformSlack, SlackPayloadExtractor.ExtractEventSentAt(json));
+                        threadId, DispatcherDefaults.PlatformSlack,
+                        kind: SlackPayloadExtractor.KindOf(json)); // 2026-12-06-d153d: a DM or a mention reaches the front desk
             }
             catch (Exception ex)
             {

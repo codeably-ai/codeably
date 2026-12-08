@@ -11,6 +11,12 @@
 // exposure that buys is written down in the spec, and what retires it —
 // custody moved to the server, behind a cookie the page cannot read — is a
 // spec of its own rather than a promise made in a comment.
+//
+// 2026-12-07-a771c: the timer alone let a token out past its expiry — a tab
+// that slept or sat in the background fired it late, and every call until then
+// carried a token the server refused. current() checks the expiry at use, a tab
+// coming back into view checks it at once, and the timer, those two and a
+// caller renewing after a 401 share ONE renewal in flight.
 
 /** An access token and the moment the authority stops accepting it. */
 export interface AccessTokenGrant {
@@ -45,7 +51,13 @@ export type AccessTokenListener = (state: AccessTokenState) => void;
 
 export class AccessTokenStore {
   private token: string | null = null;
+  private expiresAt: number | undefined;
   private ended: SessionEndReason | null = null;
+  // Bumped whenever the held grant changes hands — a new grant or the session's
+  // end — so a renewal that answers afterwards can neither bring back a grant
+  // someone signed out of nor overwrite (or end) a newer one.
+  private epoch = 0;
+  private renewing: Promise<string | null> | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private renewal: AccessTokenRenewal | null = null;
   private readonly listeners = new Set<AccessTokenListener>();
@@ -60,6 +72,26 @@ export class AccessTokenStore {
     return { token: this.token, ended: this.ended };
   }
 
+  /**
+   * The token to send, renewed first when the held one is past its renewal
+   * point. Null when nobody is signed in or the renewal ended the session.
+   */
+  async current(): Promise<string | null> {
+    if (this.token !== null && this.pastRenewPoint()) return this.renewNow();
+    return this.token;
+  }
+
+  /** Renews at once, sharing a renewal already in flight; the token it leaves held. */
+  renewNow(): Promise<string | null> {
+    if (this.renewing) return this.renewing;
+    if (this.token === null) return Promise.resolve(null);
+    const renewing = this.renew().finally(() => {
+      if (this.renewing === renewing) this.renewing = null;
+    });
+    this.renewing = renewing;
+    return renewing;
+  }
+
   /** Names who to ask when the held token is about to expire. */
   renewsWith(renewal: AccessTokenRenewal): void {
     this.renewal = renewal;
@@ -67,7 +99,9 @@ export class AccessTokenStore {
 
   hold(grant: AccessTokenGrant): void {
     this.token = grant.accessToken;
+    this.expiresAt = grant.expiresAt;
     this.ended = null;
+    this.supersede();
     this.schedule(grant.expiresAt);
     this.announce();
   }
@@ -95,16 +129,28 @@ export class AccessTokenStore {
 
   private forget(reason: SessionEndReason | null): void {
     this.token = null;
+    this.expiresAt = undefined;
     this.ended = reason;
+    this.supersede();
     this.unschedule();
     this.announce();
+  }
+
+  // A renewal started for the grant held before answers into nothing.
+  private supersede(): void {
+    this.epoch += 1;
+    this.renewing = null;
   }
 
   private schedule(expiresAt?: number): void {
     this.unschedule();
     if (expiresAt === undefined) return;
     const delay = Math.max(0, expiresAt - RENEW_AHEAD_MS - Date.now());
-    this.timer = setTimeout(() => void this.renew(), delay);
+    this.timer = setTimeout(() => void this.renewNow(), delay);
+  }
+
+  private pastRenewPoint(): boolean {
+    return this.expiresAt !== undefined && Date.now() >= this.expiresAt - RENEW_AHEAD_MS;
   }
 
   private unschedule(): void {
@@ -112,18 +158,27 @@ export class AccessTokenStore {
     this.timer = null;
   }
 
-  private async renew(): Promise<void> {
-    try {
-      const grant = await this.renewal?.();
-      if (grant) {
-        this.hold(grant);
-        return;
-      }
-      console.warn("the authority would not renew the access token — the dashboard is signed out");
-    } catch (cause) {
-      console.warn("the access token could not be renewed — the dashboard is signed out", cause);
+  private async renew(): Promise<string | null> {
+    const epoch = this.epoch;
+    const grant = await this.ask();
+    if (epoch !== this.epoch) return this.token;
+    if (grant) {
+      this.hold(grant);
+      return grant.accessToken;
     }
     this.end("renewal-refused");
+    return null;
+  }
+
+  private async ask(): Promise<AccessTokenGrant | null> {
+    try {
+      const grant = await this.renewal?.();
+      if (!grant) console.warn("the authority would not renew the access token — the dashboard is signed out");
+      return grant ?? null;
+    } catch (cause) {
+      console.warn("the access token could not be renewed — the dashboard is signed out", cause);
+      return null;
+    }
   }
 
   private announce(): void {
@@ -133,11 +188,26 @@ export class AccessTokenStore {
 }
 
 let singleton: AccessTokenStore | null = null;
+let unwatch: (() => void) | null = null;
 
 /** The one store this tab has. */
 export function getAccessTokenStore(): AccessTokenStore {
-  singleton ??= new AccessTokenStore();
+  if (!singleton) {
+    singleton = new AccessTokenStore();
+    unwatch = watchVisibility(singleton);
+  }
   return singleton;
+}
+
+// 2026-12-07-a771c: a woken tab checks its token when it comes back into view,
+// so the footer turns before the next call rather than on it.
+function watchVisibility(store: AccessTokenStore): (() => void) | null {
+  if (typeof document === "undefined") return null;
+  const onChange = () => {
+    if (document.visibilityState === "visible") void store.current();
+  };
+  document.addEventListener("visibilitychange", onChange);
+  return () => document.removeEventListener("visibilitychange", onChange);
 }
 
 /** The accessor a plain module reaches for. Null means no token is held. */
@@ -147,5 +217,7 @@ export function getAccessToken(): string | null {
 
 /** Test-only: reset the module-level singleton between tests. */
 export function __resetAccessTokenStoreForTests(): void {
+  unwatch?.();
+  unwatch = null;
   singleton = null;
 }

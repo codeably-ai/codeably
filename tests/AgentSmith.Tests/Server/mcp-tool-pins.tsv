@@ -56,14 +56,14 @@
 /api/mcp	read_conversation	view	GET	/api/spec-dialog/{dialogId}	dialog_id>path:dialogId
 /api/mcp	read_conversation	series	GET	/api/spec-dialog/{dialogId}/series	dialog_id>path:dialogId
 /api/mcp	read_conversation	filed_work	GET	/api/spec-dialog/{dialogId}/filed-work	dialog_id>path:dialogId
-/api/mcp	send_message	ed581bf28990ebb127dd573c4a6d7394fd547ea6d1b511ec38ecd21020543ca1
-/api/mcp	send_message	-	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text
-/api/mcp	answer	1809d1312f33e0d7dc2d65cc5c994bae302755ba4344b5d384ddb1278a84ecb0
-/api/mcp	answer	run_question	POST	/api/runs/{runId}/answer	run_id>path:runId text>body:answer comment>body:comment
-/api/mcp	answer	proposal	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text proposal_id>body:proposalId
+/api/mcp	send_message	66367cdba23d87ce09a116d035adad42fbe93f372cf1e94df80adbc8e53bf69f
+/api/mcp	send_message	-	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text source>body:source
+/api/mcp	answer	4501715faffd9193c444e2d6e5148af3420f585a59a1f1da57b83fbe490ed6e8
+/api/mcp	answer	run_question	POST	/api/runs/{runId}/answer	run_id>path:runId text>body:answer comment>body:comment question_id>body:questionId
+/api/mcp	answer	proposal	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text proposal_id>body:proposalId source>body:source
 /api/mcp	answer	series_question	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text
-/api/mcp	work_it_out	5842b1d2b9ce87d974b5b911551ac4a3e3a3e5d0ea1b84c69f51754c87050a52
-/api/mcp	work_it_out	open	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text project>body:project ticket_id>body:ticketId
+/api/mcp	work_it_out	47cdc1db0380b44570d5881a58fad6f574918e400227bba40f3f96de3321e2ac
+/api/mcp	work_it_out	open	POST	/api/spec-dialog/messages	dialog_id>body:dialogId text>body:text project>body:project ticket_id>body:ticketId source>body:source
 /api/mcp	work_it_out	resume	POST	/api/spec-dialog/conversations/{sessionId}/resume	session_id>path:sessionId dialog_id>body:dialogId
 /api/mcp	work_it_out	delete	DELETE	/api/spec-dialog/conversations/{sessionId}	session_id>path:sessionId
 /api/mcp	work_it_out	ratify_mock	POST	/api/spec-dialog/conversations/{sessionId}/mocks/{specId}/ratify	session_id>path:sessionId spec_id>path:specId version>body:version

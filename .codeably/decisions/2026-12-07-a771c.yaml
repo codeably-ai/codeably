@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-a771c
+
+decisions:
+  - category: Architecture
+    chose: "AccessTokenStore checks the held token's expiry at use (current()) and when the tab becomes visible, beside the existing timer"
+    over: "A shorter or repeating timer"
+    reason: "The observed IDX10223 is a token served after a late timer; a timer is still late after sleep, a check at use is not, whatever delayed it."
+  - category: TradeOff
+    chose: "On a 401 to a call that carried a token, renew (or take the token another call's renewal left) and repeat once"
+    over: "No retry: one refused call per refusal until the next timer"
+    reason: "A backstop for clock skew or a token the authority revoked."
+  - category: Security
+    chose: "A 401 after the repeat is returned as it is and the store is kept"
+    over: "Ending the session"
+    reason: "A server that cannot reach its authority answers 401 to valid tokens (AuthorityAwareChallenge); ending the session there would put every caller behind the signed-out panel. The observed defect is closed by the check at use."
+  - category: Implementation
+    chose: "One renewal in flight shared by the timer, current(), renewNow() and the visibility check; an epoch bumped on every new grant and every session end drops a renewal's answer that arrives after a sign-out or a newer sign-in"
+    over: "Each caller renewing"
+    reason: "A burst of calls on wake would each run signinSilent, and a late answer would bring back a session the person signed out of, or overwrite and end a newer one."
+  - category: Implementation
+    chose: "The 401 decision lives in apiFetch and reads the store directly; renewNow() with no token held asks no one"
+    over: "A refusal-handling method on the session module"
+    reason: "apiFetch is the one outgoing point; a signed-out tab must not start a hidden-frame sign-in because some call was refused."

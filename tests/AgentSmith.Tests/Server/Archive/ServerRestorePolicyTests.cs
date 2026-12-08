@@ -76,20 +76,20 @@ public sealed class ServerRestorePolicyTests : IDisposable
     }
 
     [Fact]
-    public async Task ServerBookkeepingReset_Restore_ClearsPendingClarifications()
+    public async Task ServerBookkeepingReset_Restore_ClearsFrontDeskThreads()
     {
         await using var db = MigratedStoreTemplate.Context(_store);
-        db.Add(new PendingClarification
+        db.Add(new FrontDeskThread
         {
-            Platform = "slack", ChannelId = "C1", SuggestedText = "fix #58", OriginalInput = "fix 58",
-            UserId = "U1", ExpiresAt = DateTimeOffset.UtcNow.AddHours(2), Token = Guid.NewGuid().ToString("N"),
+            Platform = "slack", ThreadId = "C1:1700000000.0001", TranscriptJson = "[]",
+            LastActivityAt = DateTimeOffset.UtcNow,
         });
         await db.SaveChangesAsync();
 
         await Policy().EnforceAsync(db, Tables(db), CancellationToken.None);
 
-        (await db.Set<PendingClarification>().CountAsync()).Should().Be(0,
-            "a pending confirmation belongs to this server's channels, not to the archive's");
+        (await db.Set<FrontDeskThread>().CountAsync()).Should().Be(0,
+            "a front desk exchange belongs to this server's chat threads, not to the archive's");
     }
 
     [Fact]

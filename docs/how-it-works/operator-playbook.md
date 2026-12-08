@@ -42,7 +42,7 @@ Only one question waits at a time. The rules are on [Series run: Questions](seri
 
 **What it means.** A run asked you directly, because no series master leads the ticket's questions right now: the ticket is a single one with no conversation, its series ended, or its master can't act (its loop failed or its budget is spent). The row reads *Your move: answer the question*.
 
-**What to do.** **Answer the question** opens the ticket. Answer there and the run resumes under the same run id. Over MCP, use `answer` with `kind: run_question` and the run id.
+**What to do.** **Answer the question** opens the ticket. Answer there and the run resumes under the same run id. Over MCP, use `answer` with `kind: run_question`, the run id and, to be sure you answer the question you read, its `question_id`.
 
 **If nobody answers.** The run stays parked. It holds no sandbox and costs nothing, and it has no deadline. See [Durable dialogue](expectations.md#durable-dialogue-checkpoint-at-the-ask-resume-on-the-answer).
 

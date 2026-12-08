@@ -197,6 +197,17 @@ describe("signIn", () => {
 
     expect(client.signinRedirect).toHaveBeenCalledWith({ state: { returnTo: "/jobs" } });
   });
+
+  // 2026-12-07-8c7f: a chat link's code rides in the fragment, and a person signing in first lands back on it.
+  it("SignIn_AddressWithAFragment_CarriesItBack", async () => {
+    const client = fakeClient();
+    const { module } = await bootWith(AUTHORITY, client);
+    window.history.replaceState({}, "", "/link-chat#link=abc-123");
+
+    await module.signIn();
+
+    expect(client.signinRedirect).toHaveBeenCalledWith({ state: { returnTo: "/link-chat#link=abc-123" } });
+  });
 });
 
 // 2026-09-21-291b: "the boot has settled" and "this tab has finished trying" are
@@ -406,5 +417,28 @@ describe("a silent return", () => {
     expect(session?.isSilentReturn).toBe(false);
     expect(session?.returnTo).toBe("/jobs");
     expect(await module.currentAccessToken()).toBe("at-1");
+  });
+});
+
+// 2026-12-07-a771c: the accessor every call and the hub reach for checks the
+// held token's expiry at use, so a tab woken past it renews before it sends.
+describe("currentAccessToken", () => {
+  it("AccessToken_HeldPastItsRenewalPoint_IsRenewedBeforeItIsSent", async () => {
+    const client = fakeClient(live());
+    client.signinSilent.mockResolvedValue(
+      live({ access_token: "at-2", expires_at: Math.floor(Date.now() / 1000) + 7200 }) as never,
+    );
+    const { module } = await bootWith(AUTHORITY, client);
+    expect(await module.currentAccessToken()).toBe("at-1");
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(Date.now() + 3600 * 1000);
+
+      expect(await module.currentAccessToken()).toBe("at-2");
+      expect(client.signinSilent).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

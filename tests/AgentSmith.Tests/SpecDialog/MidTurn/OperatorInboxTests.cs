@@ -39,7 +39,7 @@ public sealed class OperatorInboxTests : IDisposable
     {
         var state = await _rig.OpenAsync();
         _rig.Runner.Setup(r => r.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(SpecDialogTurnResult.On(MidTurnRig.Platform, "draft reply",
+            .ReturnsAsync(SpecDialogTurnResult.On("draft reply",
                 new SpecOutcome(new SpecDraft("p9999", "widget goal", "spec: p9999\ngoal: \"widget goal\"", []))));
         await _rig.SendAsync("draft the spec");
         _rig.Gate.TryEnterTurn(state.JobId).Should().BeTrue();

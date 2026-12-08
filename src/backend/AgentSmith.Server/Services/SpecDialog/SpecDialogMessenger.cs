@@ -7,10 +7,13 @@ namespace AgentSmith.Server.Services.SpecDialog;
 /// <summary>
 /// Sends spec-dialog replies threaded via the matching platform adapter's
 /// SendInfoAsync (Slack: thread_ts, Teams: thread-scoped conversation id).
+/// 2026-12-06-d153b: what a dashboard dialog is sent is mirrored into the chat thread linked to it — a composed line
+/// in chat markup, a plain string (the model's reply, a line nothing composed) as it stands.
 /// </summary>
 public sealed class SpecDialogMessenger(
     IEnumerable<IPlatformAdapter> adapters,
-    ILogger<SpecDialogMessenger> logger)
+    ILogger<SpecDialogMessenger> logger,
+    IChatThreadMirror? mirror = null)
 {
     private const string ReplyTitle = "Spec dialog";
 
@@ -22,18 +25,31 @@ public sealed class SpecDialogMessenger(
     /// channel reads. The overload below sends a string as it stands — which is how the
     /// design master's own reply reaches a reader unrewritten.
     /// </summary>
-    public Task SendAsync(
+    public async Task SendAsync(
         string platform, string channelId, string threadId, ComposedReply reply,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(reply);
-        return SendAsync(
-            platform, channelId, threadId, reply.In(SpecDialogMarkup.For(platform)), cancellationToken);
+        await DeliverAsync(platform, channelId, threadId, reply.In(SpecDialogMarkup.For(platform)), cancellationToken);
+        await MirrorAsync(channelId, threadId, reply.In(SpecDialogMarkup.ChatMrkdwn), cancellationToken);
     }
 
     public async Task SendAsync(
         string platform, string channelId, string threadId, string text,
         CancellationToken cancellationToken)
+    {
+        await DeliverAsync(platform, channelId, threadId, text, cancellationToken);
+        await MirrorAsync(channelId, threadId, text, cancellationToken);
+    }
+
+    // The dialog id is the thread; a session with none is addressed by its channel (DialogTarget's rule).
+    private Task MirrorAsync(string channelId, string threadId, string text, CancellationToken ct) =>
+        mirror is not null && text.Length > 0
+            ? mirror.TextAsync(string.IsNullOrEmpty(threadId) ? channelId : threadId, text, ct)
+            : Task.CompletedTask;
+
+    private async Task DeliverAsync(
+        string platform, string channelId, string threadId, string text, CancellationToken cancellationToken)
     {
         if (!_adapters.TryGetValue(platform, out var adapter))
         {
@@ -42,6 +58,21 @@ public sealed class SpecDialogMessenger(
             return;
         }
         await adapter.SendInfoAsync(channelId, ReplyTitle, text, threadId, cancellationToken);
+    }
+
+    /// <summary>
+    /// 2026-12-07-77d3d: a question with choices — <paramref name="line"/>, the agent's own sentence, goes to the dialog
+    /// with the typed question under it; the chat thread linked to it reads <paramref name="chatText"/>, the whole
+    /// question as text, because a thread answers in words.
+    /// </summary>
+    public async Task<DialogAnswer?> AskQuestionAsync(
+        string platform, string channelId, string threadId, string line, DialogQuestion question,
+        ComposedReply chatText, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(chatText);
+        await DeliverAsync(platform, channelId, threadId, line, cancellationToken);
+        await MirrorAsync(channelId, threadId, chatText.In(SpecDialogMarkup.ChatMrkdwn), cancellationToken);
+        return await AskQuestionAsync(platform, channelId, threadId, question, cancellationToken);
     }
 
     /// <summary>

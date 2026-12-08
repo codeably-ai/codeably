@@ -78,7 +78,7 @@ public sealed class SpecDialogTurnRunner(
 
         var seeds = SpecDialogTurnSeeds.Build(
             await continuity.ContinuingAsync(state, cancellationToken), scopeRepos, sandboxes, slot, await images.OfAsync(state.JobId, cancellationToken),
-            await material.OfAsync(state.JobId, cancellationToken), await ticketText.HeldAsync(state.JobId, project, DialogTarget.Reporting(state), cancellationToken),
+            await material.OfAsync(state.JobId, cancellationToken), await ticketText.HeldAsync(state.JobId, project, DialogTarget.Of(state), cancellationToken),
             await readers.ForAsync(state.JobId, project, poster, cancellationToken), project.DesignSources, project, await threads.LoadAsync(state, project.Agent, cancellationToken), poster, resources.Clones,
             inbox.For(state.JobId, poster, slot.Thread)); // 2026-11-12-a1fa: messages sent while it runs
         var request = new PipelineRequest(

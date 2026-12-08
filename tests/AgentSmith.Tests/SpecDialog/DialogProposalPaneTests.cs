@@ -102,20 +102,6 @@ public sealed class DialogProposalPaneTests : IDisposable
     }
 
     [Fact]
-    public async Task Propose_OnAChatPlatform_PublishesNothingToTheHub()
-    {
-        var channel = Channel();
-
-        await channel.ProposeAsync(
-            State() with { Platform = "slack" }, new SpecOutcome(Draft("p9001")),
-            CancellationToken.None, "proposal-1");
-
-        _hub.Pushes.Should().BeEmpty(
-            "a Slack thread reads its proposal in the thread, and its id is a dialog id "
-            + "nobody has joined");
-    }
-
-    [Fact]
     public void Compose_AnEpic_OrdersTheChildrenTheWayTheFilerWillFileThem()
     {
         var epic = new EpicOutcome(

@@ -16,7 +16,7 @@ public static class ServerStateExtensions
     public static IServiceCollection AddServerState(this IServiceCollection services)
     {
         services.AddScoped<ConnectionDiscoveryRepository>();
-        services.AddScoped<PendingClarificationRepository>(); // 2026-10-02-5ab2d
+        services.AddScoped<FrontDeskThreadRepository>(); // 2026-12-06-d153d: in place of 5ab2d's clarifications
         services.AddScoped<WebhookLastSeenRepository>().AddSecretStore(); // 2026-10-02-5ab2e, 2026-11-17-f3a8d
         // 2026-10-08-0781: the rework nudge queue and its ledger.
         services.AddScoped<ReworkNudgeRepository>().AddScoped<ReworkLedgerRepository>();
@@ -29,6 +29,9 @@ public static class ServerStateExtensions
         services.AddScoped<AgentSmith.Contracts.Reviews.IPrReviewRecordReader>(sp => sp.GetRequiredService<PrReviewRecordRepository>());
         services.AddScoped<RunRetryRequestRepository>(); // 2026-10-13-9a59n
         services.AddScoped<DeployRecordRepository>(); // 2026-11-18-3863f
+        // 2026-12-06-d153a: chat accounts linked to a sign-in, their link codes and the channel lines sent.
+        services.AddScoped<ChatIdentityLinkRepository>().AddScoped<ChatLinkCodeRepository>().AddScoped<ChatLinkNoticeRepository>();
+        services.AddScoped<ChatThreadLinkRepository>(); // 2026-12-06-d153b: chat threads as windows onto conversations
         services.AddScoped<PocRepository>().AddScoped<PocAuditRepository>().AddScoped<PocImageRepository>().AddScoped<PocNamingRepository>() // 2026-11-23-933da, b518c, b518d
             .AddScoped<PocMakerRepository>(); // 2026-12-01-9351b
         services.AddScoped<PocImportRepository>().AddScoped<PocGitOpsRepository>().AddScoped<PocRolloutRepository>().AddScoped<PocActRepository>().AddScoped<PocRunGateRepository>().AddScoped<PocIntakeRepository>().AddScoped<PocScanRepository>().AddScoped<PocBuildRepository>().AddScoped<PocVariableRepository>().AddScoped<PocLifetimeRepository>().AddScoped<PocUploadPurgeRepository>().AddScoped<PocRemovalRepository>().AddScoped<PocLifetimeRunRepository>().AddScoped<PocScanStepRepository>().AddScoped<PocPreviewRepository>().AddScoped<PocPreviewSlotRepository>().AddScoped<PocPreviewGateRepository>().AddScoped<PocChatSessionRepository>().AddScoped<PocChatClaimRepository>().AddScoped<PocDraftRepository>(); // + 2026-12-07-77d3e, 77d3f // 933db, 933dc, 933dd, 933dg, c81ee

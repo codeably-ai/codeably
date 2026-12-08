@@ -18,6 +18,10 @@ public static class AdminPipelineExtensions
         services.TryAddSingleton<IAdminTurnOutcome, AnswerOnlyAdminOutcome>();
         services.AddTransient<AdminTurnTools>();
         services.AddTransient<ICommandHandler<AdminAssistantTurnContext>, AdminAssistantTurnHandler>();
+        // 2026-12-06-d153d: the chat front desk's turn, on the same agent; the server replaces the empty tool surface.
+        services.TryAddSingleton<FrontDesk.IFrontDeskToolSurface, FrontDesk.NoFrontDeskTools>();
+        services.AddTransient<ICommandHandler<FrontDeskTurnContext>, FrontDeskTurnHandler>()
+            .AddTransient<ICommandHandler<CollectFrontDeskReplyContext>, CollectFrontDeskReplyHandler>();
         // 2026-11-17-f3a8c: the config run.
         services.AddSingleton<ConfigEntityKinds>().AddScoped<OrphanedSecretValues>().AddScoped<ConfigChangeApplier>().TryAddSingleton<ConfigChangedSignal>();
         services.AddTransient<ICommandHandler<ApplyConfigChangesContext>, ApplyConfigChangesHandler>();

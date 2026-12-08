@@ -34,8 +34,8 @@ internal static class RunControlEndpoints
         return app;
     }
 
-    /// <summary>p0327 request body: the operator's answer text (+ optional comment).</summary>
-    internal sealed record AnswerRequest(string Answer, string? Comment = null);
+    /// <summary>p0327 request body: the answer (+ optional comment); 2026-12-07-dce3a: optionally the question it answers.</summary>
+    internal sealed record AnswerRequest(string Answer, string? Comment = null, string? QuestionId = null);
 
     // p0327: answers go through the DURABLE dialogue transport — inbox row first
     // (survives restarts; first answer wins), hot stream second. The resume
@@ -53,6 +53,7 @@ internal static class RunControlEndpoints
         var checkpoint = await checkpoints.GetByRunIdAsync(runId, cancellationToken);
         if (checkpoint is null) return Results.NotFound();
         if (checkpoint.ResumedAt is not null) return Results.Conflict("The question was already answered — the run is resuming.");
+        if (!string.IsNullOrEmpty(body.QuestionId) && body.QuestionId != checkpoint.QuestionId) return Results.Conflict("The run asks a different question now; reload it and answer that one.");
         // 2026-11-27-3532b: a series-led run's question is its series master's, answered in the series' conversation
         if (await led.LeaderAsync(checkpoint.Project, checkpoint.TicketId, cancellationToken) is { } series)
             return Results.Conflict(Services.Series.SeriesLedRun.Refusal(series));

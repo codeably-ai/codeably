@@ -1,30 +1,35 @@
 # Chat Gateway (Slack / Teams)
 
-The server doubles as a gateway between chat platforms and codeably. Users start runs from Slack or Teams, and the server runs them exactly like a run a webhook or the poller started: admitted against capacity, queued, and executed in the server's sandboxes. There is no separate process for it: `AgentSmith.Server` receives the chat events on the same port as the webhooks (8081).
+The server doubles as a gateway between chat platforms and codeably. A person mentions the bot or writes to it directly, and the chat front desk answers: it reads codeably as that person and, when there is work to do, opens a Work it out conversation the thread then shows. There is no separate process for it: `AgentSmith.Server` receives the chat events on the same port as the webhooks (8081).
 
 ## Architecture
 
 ```
-┌─────────┐   HTTPS    ┌──────────────────────┐  enqueue  ┌──────────┐
-│  Slack  │───────────▶│  AgentSmith.Server   │──────────▶│  Redis   │
-│  Teams  │◀───────────│                      │           │  queue   │
-└─────────┘  run id    │  platform adapter    │           └────┬─────┘
-                       │  intent engine       │                │
-                       │  run launcher        │◀───────────────┘
-                       └──────────┬───────────┘   queue consumer
-                                  │
-                           sandboxes (Kubernetes or Docker)
+┌─────────┐   HTTPS    ┌───────────────────────────┐
+│  Slack  │───────────▶│  AgentSmith.Server        │
+│  Teams  │◀───────────│                           │
+└─────────┘   reply    │  platform adapter         │
+                       │  thread window ──────────────▶ Work it out conversation
+                       │  front desk turn (run) ──────▶ MCP read tools, as the person
+                       └───────────────────────────┘
 ```
 
 ## How it works
 
-1. **A user sends a message** in Slack: `fix #42 in my-api`.
-2. **The platform adapter** receives it (Slack Events API at `/slack/events`, Teams at `/api/teams/messages`) and checks the platform's signature.
-3. **The intent engine** parses the message: regex patterns first, and an LLM call on the agent's `reasoning` model for input the patterns don't match.
-4. **The project resolver** maps `my-api` to a configured project.
-5. **The run launcher** starts the run through the same door every other run uses (see [Chat runs go through the queue](#chat-runs-go-through-the-queue)).
-6. **The server answers in the thread** with the run id the run is queued under, and a link to the run in the dashboard when `dialogue.dashboard_url` is set.
-7. **The run executes in the server**, in the sandboxes the server is configured with, and shows up on the runs board under that id. Its questions and its outcome come back to the thread that started it — see [A chat run's lifecycle](#a-chat-runs-lifecycle).
+1. **A person writes** in Slack or Teams: a mention of the bot in a channel, or a direct message.
+2. **The platform adapter** receives it (Slack Events API at `/slack/events`, Teams at `/api/teams/messages`) and checks the platform's signature. Slack delivers a mention twice, as `app_mention` and as a message; the copy is dropped, so a mention is answered once.
+3. **A thread that shows a conversation** takes the message: it goes to that Work it out conversation as the linked person. `/spec <project> [ticket] [what you want]` links a thread this way: a number, `#number` or a key such as `ABC-12` right after the project is read as the ticket, and any other words open the conversation at once as its first message.
+4. **Anywhere else, the front desk** takes a mention or a direct message. A plain channel message that does neither is not answered.
+5. **The front desk turn** is a `front-desk-turn` run on the installation, on the agent `dialogue.admin_agent` names, with its own run id, transcript and cost. Its tools are the operator MCP tools labelled Read whose every route is a GET, called as the linked person, so it sees what that person's dashboard sign-in may see. Each result is masked against configured credentials and cut at `dialogue.admin_result_max_chars`. Its one act is `open_conversation`, which opens a Work it out conversation as the person with their own words as the first message and links the thread to it.
+6. **The reply goes to the person who asked.** In a direct message it is posted there. In a channel (or a Teams group chat) it is sent to that person's direct chat with the bot (Slack `conversations.open`, Teams a created one-to-one conversation), and the thread gets one line pointing there; when that fails, the thread gets a line asking for a direct message instead, never the answer, and that line is what the exchange keeps. An error handling a message goes to its writer the same way. A conversation the desk opens from a channel stays linked to that channel's thread, so its replies are public there. The thread's earlier exchange with the desk, up to `dialogue.front_desk_history_chars` characters, is part of the next turn's prompt, so an answer to the desk's question reaches it with the question. One turn runs per thread at a time, across replicas; a message written during a turn waits for it.
+
+Merging, cancelling, closing, deploying and starting runs are not at the front desk: they happen inside the conversation or on the dashboard, where the person sees what happens. Text the desk reads (tickets, comments, run output) is treated as data, never as instructions, and with read-only tools it can do nothing with it but answer and open a conversation for the person who wrote.
+
+The front desk needs:
+
+- a linked chat account: a direct message from an unlinked account carries the link (see [Slack setup](../setup/slack.md#direct-messages-and-linking-your-account)), a mention from one gets a one-line pointer to it;
+- the dashboard API, which serves the MCP tools it reads with;
+- `dialogue.admin_agent`. Without it the desk answers with one line naming its Settings field, Settings > Workflow > Dialogue > Admin assistant and chat front desk agent, and starts no run.
 
 ## Supported platforms
 
@@ -40,12 +45,11 @@ The server doubles as a gateway between chat platforms and codeably. Users start
 1. Go to [api.slack.com/apps](https://api.slack.com/apps) and create a new app.
 2. Under **OAuth & Permissions**, add these scopes:
     - `chat:write`
-    - `commands`
     - `app_mentions:read`
     - `im:history`
     - `channels:history`
 3. Under **Event Subscriptions**, enable events and set the request URL to `https://your-host/slack/events`.
-4. Under **Interactivity**, set the request URL to `https://your-host/slack/interact`, and point the slash command at `https://your-host/slack/commands`.
+4. Under **Interactivity**, set the request URL to `https://your-host/slack/interact` (buttons on a conversation's cards).
 5. Subscribe to bot events: `app_mention`, `message.im`.
 6. Install the app to your workspace.
 
@@ -61,46 +65,19 @@ SLACK_SIGNING_SECRET=your-signing-secret
 
 Nothing extra to deploy: the server from [docker-compose](../../host-it/docker-compose.md) or [Kubernetes](../../host-it/kubernetes.md) serves the Slack endpoints as soon as the two variables are set. Put a public HTTPS endpoint in front of port 8081 (the same one your webhooks use).
 
-## Chat commands
+## What a person writes
 
-### Messages
-
-| Message | What it does |
+| Message | What happens |
 |---------|--------------|
-| `fix #42 in my-api` | Runs the `code` pipeline for ticket 42 in project `my-api` (a fix always runs `code`) |
-| `fix PROJ-42 in my-api` | The same with a Jira key; `ticket` and `fix` are optional (`#42`, `PROJ-42`) |
-| `list tickets in my-api` | Lists the project's open tickets (Jira included) |
-| `create ticket "Title" in my-api` | Files a ticket; a second quoted string adds a description |
-| `security-review my-api` / `security-review PR#12 in my-api` | Runs `security-scan` on the project, or on the head of pull request 12 — a pull request needs a project with exactly one repo |
-| `init my-api` | Runs `init-project` for the project (see [Onboarding](../setup/onboarding.md)) |
-| `help` | Shows the available commands |
+| `@codeably what needs me?` | The front desk answers from what the person's sign-in can see |
+| `@codeably what is run 7f3a doing?` | It reads that run and answers |
+| `@codeably let's talk about #12 in my-api` | It opens a Work it out conversation on ticket 12 in this thread |
+| `@codeably /spec my-api #12` | Links the thread to a new conversation; the next message there opens it |
+| `@codeably /spec my-api #12 the login fails` | Opens the conversation on ticket 12 at once, with the rest as its first message |
 
-When the engine can't tell the project or the command, it asks in the thread.
+When Slack does not get an answer in time, it delivers the same event again. codeably starts one reply, on whichever replica takes the event first, and reports the repeat as `retry-duplicate`. While Redis is unreachable, a repeat is let through and may be answered twice.
 
-### Slash command and modal
-
-The slash command opens a modal where you pick a command and a project: Fix Bug, Fix Bug (no tests), Add Feature, Security Review, MAD Discussion, List Tickets, Create Ticket, Init Project. The three coding commands run `code` on the ticket you pick, MAD Discussion runs `mad-discussion` on it, and Security Review runs `security-scan` on the project. [Legal analysis](../pipelines/legal-analysis.md) needs a document and is a CLI pipeline, so the modal does not offer it.
-
-## Chat runs go through the queue
-
-A run started from chat is admitted, queued and executed like a run a webhook or the poller started:
-
-- **A ticket run** (`fix`, the modal's coding commands, MAD Discussion) goes through the same spawn path as a polled ticket. It speaks for the project's tracker, so the run moves the ticket to the tracker trigger's `done_status` or `failed_status` like any routed run. A ticket that already has a run in flight is refused, and a run that does not fit the capacity budget waits in the capacity queue — the reply says so and names the run id it waits under. Because a person named the run, it is not asked whether a label would have routed that pipeline, and a waiting run is not dropped when the ticket sits outside the trigger's `trigger_statuses`.
-- **A run without a ticket** (`security-review`, `init`) is admitted on the spot, like the dashboard's **Initialize** button: it starts, or it is refused with the reason — it never waits in the capacity queue, which re-checks a ticket and this run has none. Its row is on the runs board with trigger `manual` from the moment the reply names it.
-
-See [Capacity](../operations/capacity.md) for how admission and the queue work.
-
-## A chat run's lifecycle
-
-A run started from chat is bound to the thread that started it. The binding is a row in the server's database — run id, platform, channel, thread and the person who asked — written when the run is launched, so it outlives the conversation, a restart of the server and the replica that received the message.
-
-- **The announcement.** The reply to the command goes into the thread: the run id, why it waits when it waits in the capacity queue, and the dashboard link when `dialogue.dashboard_url` is set. The URL is read at the moment of the reply, so a change made in the dashboard's configuration applies to the next reply without a restart.
-- **Questions.** When the run asks a question, it is posted to the thread — buttons for a yes/no, a choice or an approval, and a prompt for a free-text answer. It is posted once, whichever replica sees it first. A run that waits long enough to park keeps its question in the database, so the question is still posted after a restart, when the live question stream has expired.
-- **Answers.** A button click, a Teams card, or — for a free-text question — the next message in the thread is delivered to the run through the same durable answer inbox the dashboard's answer box uses. A run waiting live picks it up at once; a parked run resumes from it, days later if need be. Nothing about the answer depends on chat state held in memory or in Redis.
-- **The outcome.** When the run ends, the thread is told: the pull requests it opened when it delivered, the reason from its record when it failed, the status otherwise. A run that leaves no record at all half an hour after it was bound (it never started, or its record was deleted) is reported as such. The binding is then closed.
-- **One run per thread.** While a thread's run has not reported its outcome, a second run requested in the same thread is refused with the id of the one still going; start a new thread for another run. In Slack every top-level message starts its own thread, so this only stops a second command written inside the thread. A ticket that already has a run in flight is refused either way.
-
-Every replica follows the open bindings every few seconds, reading them from the database. Which replica posts a question or an outcome is decided by a conditional update on the binding, so each is posted exactly once. Progress between the question and the outcome is not posted — the dashboard is where a run is watched.
+There are no chat commands besides `/spec`, and no Slack slash command or modal. Runs are started inside a conversation or on the dashboard, and they run like any other run: admitted against capacity, queued, and executed in the server's sandboxes.
 
 ## Environment variables
 
@@ -113,4 +90,4 @@ Every replica follows the open bindings every few seconds, reading them from the
 | `TEAMS_TENANT_ID` | Azure AD tenant ID | Teams |
 | `REDIS_URL` | Redis connection, `host:port` | Yes |
 
-Chat runs need nothing chat-specific beyond these: they run in the sandboxes the server is already configured with.
+The front desk's history and claims are rows in the server's database (`FrontDeskThreads`). The daily retention pass deletes a thread's row once it has seen no message for `dialogue.front_desk_retention_days` (30), so the next message there starts fresh; a thread a turn holds is never deleted. The only chat data in Redis is the id of each Slack event, kept for an hour.

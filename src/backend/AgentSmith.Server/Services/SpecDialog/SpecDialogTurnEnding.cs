@@ -26,10 +26,9 @@ public sealed class SpecDialogTurnEnding(
     {
         ArgumentNullException.ThrowIfNull(slot);
         var ended = slot is { Reply: not null, Outcome: not null }
-            ? SpecDialogTurnResult.On(
-                state.Platform, slot.Reply, await readOnlyScopes.StampAsync(slot.Outcome, project, templates, ct), slot.Kind,
+            ? SpecDialogTurnResult.On(slot.Reply, await readOnlyScopes.StampAsync(slot.Outcome, project, templates, ct), slot.Kind,
                 slot.Stewarded, subject: slot.Subject, thread: slot.Thread, workPicture: slot.WorkPicture)
-            : SpecDialogTurnResult.On(state.Platform, FailureReply(state, result), new AnswerOutcome(),
+            : SpecDialogTurnResult.On(FailureReply(state, result), new AnswerOutcome(),
                 SpecDialogTurnKind.Failure, workPicture: slot.WorkPicture); // 548f: a failed turn's picture too
         return ended with { RunId = slot.RunId };
     }

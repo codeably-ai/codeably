@@ -3,22 +3,16 @@ using AgentSmith.Contracts.Models;
 namespace AgentSmith.Contracts.Services;
 
 /// <summary>
-/// Parses free-form user input into a structured intent. Post-p0146b the canonical
-/// implementation is LlmIntentParser — operators can write the request in any language
-/// or phrasing and the LLM resolves it against the configured projects + pipeline catalog.
+/// Parses the free text of a PR/MR comment command into a pipeline request. The
+/// canonical implementation is LlmIntentParser — the post-slash body can be written in
+/// any language or phrasing and the LLM resolves it against the configured projects and
+/// the pipeline catalog. 2026-12-06-d153f: the CLI's free-text run is gone, so this is
+/// the parser's only entry.
 /// </summary>
 public interface IIntentParser
 {
     /// <summary>
-    /// Legacy entry: extracts ticket id + project only. Used by the CLI dry-run flow
-    /// and ExecutePipelineUseCase's string-based ExecuteAsync overload.
-    /// </summary>
-    Task<ParsedIntent> ParseAsync(string userInput, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// p0146e: rich-result parse — resolves both pipeline and project (plus optional
-    /// ticket). Consumed by the PR/MR comment handlers, where the post-slash body
-    /// can be free-form text in any language.
+    /// p0146e: resolves pipeline and project (plus optional ticket) from the comment body.
     /// </summary>
     Task<PipelineRequest> ParseToPipelineRequestAsync(
         string userInput, string configPath, CancellationToken cancellationToken);

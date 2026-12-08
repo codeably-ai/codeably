@@ -25,9 +25,11 @@ public sealed class DashboardDialogDispatcher(
     // on the dashboard — so it is worded for the page directly. The page's affordances are the
     // New conversation button, the control labelled Project above it, and the conversation
     // list in the left column, which holds closed conversations as well as open ones.
-    private const string NoOpenDialog =
+    // 2026-12-06-d153b: composed after all, because a chat thread showing this dialog reads the chat wording.
+    private static readonly ComposedReply NoOpenDialog = new(m => m.Wording(
+        "No conversation is open here. Start one with /spec in a new thread.",
         "No spec dialog is open here. Start one with the New conversation button — pick a "
-        + "project first when several are configured. Your conversations are listed on the left.";
+        + "project first when several are configured. Your conversations are listed on the left."));
 
     /// <summary>2026-09-17-042eg: <paramref name="mayStartRuns"/> is whether the signed-in
     /// principal holds runs.control — the permission that moves a filed ticket into a trigger
@@ -47,11 +49,13 @@ public sealed class DashboardDialogDispatcher(
     /// page showed — so an approve or reject decides exactly that card.</param>
     /// <param name="surface">2026-12-06-9801a: Agent only for a message the MCP talk endpoint sent.</param>
     /// <param name="origin">2026-12-07-0861: who opens the conversation when this message is the one that opens it.</param>
+    /// <param name="source">2026-12-06-d153b: where this message was written from — a chat thread, or what an outside
+    /// caller names — kept on its turn. Not <paramref name="origin"/>: that is who opened the conversation.</param>
     public async Task DispatchAsync(
         string dialogId, string text, string userId, bool mayStartRuns,
         string? project, CancellationToken cancellationToken, string? ticketId = null, string? author = null,
         string? proposalId = null, TurnSurface surface = TurnSurface.Person,
-        string origin = SpecDialogOrigin.Person)
+        string origin = SpecDialogOrigin.Person, string? source = null)
     {
         try
         {
@@ -60,7 +64,7 @@ public sealed class DashboardDialogDispatcher(
             // conversation and has no channel above it to group them by.
             if (await router.TryRouteAsync(
                     text, userId, dialogId, dialogId, Platform, mayStartRuns, cancellationToken, author, proposalId,
-                    surface: surface))
+                    surface: surface, source: source))
                 return;
             await TellAsync(dialogId, NoOpenDialog, cancellationToken);
         }
@@ -88,12 +92,12 @@ public sealed class DashboardDialogDispatcher(
         {
             logger.LogWarning(ex, "The spec dialog {DialogId} could not keep what happened; it is pushed alone", dialogId);
         }
-        await TellAsync(dialogId, text, CancellationToken.None);
+        await TellAsync(dialogId, new ComposedReply(_ => text), CancellationToken.None);
     }
 
     // The page is the only place this conversation exists, so failing to reach it leaves
     // a person waiting on a reply that will never arrive — worth a warning of its own.
-    private async Task TellAsync(string dialogId, string text, CancellationToken cancellationToken)
+    private async Task TellAsync(string dialogId, ComposedReply text, CancellationToken cancellationToken)
     {
         try
         {

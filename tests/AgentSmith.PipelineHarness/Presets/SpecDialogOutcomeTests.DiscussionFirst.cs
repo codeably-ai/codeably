@@ -24,7 +24,7 @@ public sealed partial class SpecDialogOutcomeTests
         await using var harness = BuildHarness(new InMemoryDialogueBridge(), new RecordingChatAdapter());
         ScriptSpec(harness.ChatClient);
 
-        var result = await RunTurnAsync(harness, State("update the widgets") with { Platform = "dashboard" });
+        var result = await RunTurnAsync(harness, State("update the widgets"));
 
         string.Join("\n", harness.ChatClient.CallMessages[0].Select(m => m.Text)).Should()
             .NotContain("MAY NOT propose");
@@ -80,7 +80,7 @@ public sealed partial class SpecDialogOutcomeTests
 
         await using var scope = bed.Harness.Services.CreateAsyncScope();
         var kept = await scope.ServiceProvider.GetRequiredService<SpecDialogSessionManager>()
-            .GetOpenByThreadAsync("slack", "th-filing-kind", CancellationToken.None);
+            .GetOpenByThreadAsync(Dashboard, "th-filing-kind", CancellationToken.None);
         kept!.Transcript.Where(t => t.Role == TranscriptRole.Assistant).Should().ContainSingle()
             .Which.Kind.Should().Be(SpecDialogTurnKind.Filing, "2026-11-10-ccd9: the click is stored as the person's message");
     }

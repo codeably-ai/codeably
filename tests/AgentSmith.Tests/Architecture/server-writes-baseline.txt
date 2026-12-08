@@ -9,7 +9,6 @@
 AgentSmith.Server/Extensions/QueuedRunCancel.cs
 AgentSmith.Server/Extensions/RunControlEndpoints.cs
 AgentSmith.Server/Services/CapacityQueueDrop.cs
-AgentSmith.Server/Services/Handlers/CreateTicketIntentHandler.cs
 AgentSmith.Server/Services/Lifecycle/CancelEnforcer.cs
 AgentSmith.Server/Services/Lifecycle/CancelledTicketFinalizer.cs
 AgentSmith.Server/Services/Lifecycle/ParkedTicketDialogue.cs

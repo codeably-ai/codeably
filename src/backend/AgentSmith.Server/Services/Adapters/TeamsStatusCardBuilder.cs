@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace AgentSmith.Server.Services.Adapters;
 
 /// <summary>
-/// Builds Adaptive Cards for status messages (info, clarification, answered).
+/// Builds Adaptive Cards for status messages (info, answered).
 /// </summary>
 public sealed class TeamsStatusCardBuilder
 {
@@ -15,28 +15,6 @@ public sealed class TeamsStatusCardBuilder
             AdaptiveCardPrimitives.TextBlock(text, "small"),
         };
         return AdaptiveCardPrimitives.WrapCard(body);
-    }
-
-    public JsonObject BuildClarification(string suggestion)
-    {
-        var body = new JsonArray
-        {
-            AdaptiveCardPrimitives.TextBlock($"\ud83e\udd14 Did you mean: **{suggestion}**?", "medium"),
-        };
-        var actions = new JsonArray
-        {
-            AdaptiveCardPrimitives.ActionSubmit("Yes, do it", new JsonObject
-            {
-                ["questionId"] = "clarification",
-                ["answer"] = "confirm",
-            }, "positive"),
-            AdaptiveCardPrimitives.ActionSubmit("Show help", new JsonObject
-            {
-                ["questionId"] = "clarification",
-                ["answer"] = "help",
-            }),
-        };
-        return AdaptiveCardPrimitives.WrapCard(body, actions);
     }
 
     public JsonObject BuildAnswered(string questionText, string answer)

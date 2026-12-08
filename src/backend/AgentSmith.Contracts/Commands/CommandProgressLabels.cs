@@ -50,7 +50,7 @@ public static partial class CommandNames
         ["ApprovalCommand"] = "Awaiting approval", // retired 2026-11-28-34d9c; old records still read
         [AgenticExecute] = "Executing plan",
         [AgenticMaster] = "Running master skill", [AdminAssistantTurn] = "Running the admin assistant", [ApplyConfigChanges] = "Applying configuration changes", [WriteSecret] = "Writing a secret value", [WriteProjectSecrets] = "Writing the project's secret values", [ApplyRepair] = "Applying an admin repair", [ReadThemeFromImages] = "Drafting a theme from screenshots", // f3a8a, c, d, c7c2f, 2ab4d
-        [LoadCachedCodeMap] = "Loading cached code map", [GroundSpecDialog] = "Grounding the design conversation",
+        [LoadCachedCodeMap] = "Loading cached code map", [GroundSpecDialog] = "Grounding the design conversation", [FrontDeskTurn] = "Answering at the chat front desk", [CollectFrontDeskReply] = "Collecting the front desk's reply", // 2026-12-06-d153d
         [CollectSpecDialogReply] = "Collecting design reply", [PlanFiling] = "Planning the filing", [FileTickets] = "Filing the tickets", [OpenSeriesRun] = "Opening the series run", [ReadSeries] = "Reading the series", [SeriesMaster] = "Judging the series", [PostSeriesStatus] = "Reporting the series", [CompactSeriesThread] = "Compacting the master's thread", /* 433fb */ [DeliverSeries] = "Delivering the series", [VerifySeries] = "Checking the series", // 2026-11-17-0207a
         [CloseTicket] = "Closing the ticket", [ReopenTicket] = "Reopening the ticket", [StartTicket] = "Starting the ticket",
         [AmendTicket] = "Recording the approved series", [PostTicketComments] = "Posting the comments", [SpecGate] = "Validating the spec",

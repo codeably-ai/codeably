@@ -55,7 +55,7 @@ public static class ServerCompositionBuilder
             .AddDashboardAdapter()
             .AddSlackAdapter()
             .AddTeamsAdapter()
-            .AddIntentHandlers()
+            .AddChatDispatch()
             .AddWebhookHandlers()
             .AddReworkNudgeWorker() // 2026-10-08-0781
             .AddSeriesRuns() // 2026-11-17-0207a

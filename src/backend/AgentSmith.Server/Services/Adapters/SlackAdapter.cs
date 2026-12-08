@@ -27,11 +27,6 @@ public sealed class SlackAdapter(
             new { channel = channelId, ts = messageId, text, blocks }, ct);
     }
 
-    public async Task SendClarificationAsync(string channelId, string suggestion, CancellationToken ct)
-    {
-        var (text, blocks) = messageBlockBuilder.BuildClarification(suggestion);
-        await api.PostAsync("chat.postMessage", new { channel = channelId, text, blocks }, ct);
-    }
     public async Task<DialogAnswer?> AskTypedQuestionAsync(
         string channelId, DialogQuestion question, string? threadId, CancellationToken ct)
     {
@@ -44,7 +39,7 @@ public sealed class SlackAdapter(
         var blocks = typedQuestionBlockBuilder.Build(question);
         var fallback = $":thought_balloon: *Question:* {question.Text}";
         await api.PostAsync("chat.postMessage",
-            new { channel = channelId, text = fallback, blocks, thread_ts = threadId }, ct);
+            new { channel = channelId, text = fallback, blocks, thread_ts = SlackTimestamp.ThreadOf(channelId, threadId) }, ct); // d153b: a DM at the top
         return await _typedQuestions.WaitAsync(question.QuestionId, question, ct);
     }
 
@@ -53,18 +48,11 @@ public sealed class SlackAdapter(
     {
         var (fallback, blocks) = messageBlockBuilder.BuildInfo(title, text);
         await api.PostAsync("chat.postMessage",
-            new { channel = channelId, text = fallback, blocks, thread_ts = threadId }, ct);
+            new { channel = channelId, text = fallback, blocks, thread_ts = SlackTimestamp.ThreadOf(channelId, threadId) }, ct); // d153b: a DM at the top
     }
     internal bool TryCompleteTypedQuestion(string questionId, DialogAnswer answer) =>
         _typedQuestions.TryComplete(questionId, answer);
 
     internal bool HasPendingTypedQuestion(string questionId) =>
         _typedQuestions.HasPending(questionId);
-    internal async Task<JsonNode?> OpenViewAsync(
-        string triggerId, object view, CancellationToken ct) =>
-        await api.PostAsync("views.open", new { trigger_id = triggerId, view }, ct);
-
-    internal async Task<JsonNode?> UpdateViewAsync(
-        string viewId, object view, CancellationToken ct) =>
-        await api.PostAsync("views.update", new { view_id = viewId, view }, ct);
 }

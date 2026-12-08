@@ -19,16 +19,39 @@ internal sealed class PersonalTokenIssuer(
 
     public async Task<PersonalTokenIssue> IssueAsync(ClaimsPrincipal caller, PersonalTokenRequest request, CancellationToken ct)
     {
+        var (grant, refusal) = Grant(caller, request);
+        if (grant is null) return refusal!;
+        var (text, record) = await StoreAsync(grant, ct);
+        return new PersonalTokenIssue(text.Reveal(), PersonalTokenView.Of(record), StatusCodes.Status201Created, null);
+    }
+
+    /// <summary>2026-12-07-8c7f: what a token for this caller and request would carry, or why none may be issued.</summary>
+    public (PersonalTokenGrant? Grant, PersonalTokenIssue? Refusal) Grant(ClaimsPrincipal caller, PersonalTokenRequest request)
+    {
         ArgumentNullException.ThrowIfNull(request);
         var current = mapping.Current();
-        if (own.Refusal(caller) is { } refusal) return refusal;
-        if (store.Unavailable is { } unavailable) return PersonalTokenIssue.Refused(StatusCodes.Status409Conflict, unavailable);
+        if (own.Refusal(caller) is { } refusal) return (null, refusal);
+        if (store.Unavailable is { } unavailable) return (null, PersonalTokenIssue.Refused(StatusCodes.Status409Conflict, unavailable));
         if (Invalid(request, current.Mapping.PersonalTokenMaxDays) is { } invalid)
-            return PersonalTokenIssue.Refused(StatusCodes.Status400BadRequest, invalid);
+            return (null, PersonalTokenIssue.Refused(StatusCodes.Status400BadRequest, invalid));
+        return (Snapshot(caller, current, request), null);
+    }
+
+    /// <summary>2026-12-07-8c7f: issues a token from a grant taken earlier, living its days from now; its secret is
+    /// never revealed, so only what names it by id — a chat link — can stand for it.</summary>
+    public async Task<PersonalTokenRecord> IssueAsync(PersonalTokenGrant grant, CancellationToken ct) =>
+        (await StoreAsync(grant, ct)).Record;
+
+    private async Task<(PersonalTokenText Text, PersonalTokenRecord Record)> StoreAsync(PersonalTokenGrant grant, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(grant);
         var text = PersonalTokenText.Mint();
-        var record = Snapshot(caller, current, text.Id, request);
+        var now = clock.GetUtcNow();
+        var record = new PersonalTokenRecord(
+            text.Id, grant.OwnerSubject, grant.OwnerName, grant.Label, grant.Scope, grant.RoleValues, grant.GroupValues,
+            grant.PermissionValues, now, now.AddDays(grant.Days), null, null, null, string.Empty);
         await store.AddAsync(record, text.Secret, ct);
-        return new PersonalTokenIssue(text.Reveal(), PersonalTokenView.Of(record), StatusCodes.Status201Created, null);
+        return (text, record);
     }
 
     private static string? Invalid(PersonalTokenRequest request, int maxDays)
@@ -44,14 +67,12 @@ internal sealed class PersonalTokenIssuer(
               + "removal reaches it only when it expires or is revoked.";
     }
 
-    private PersonalTokenRecord Snapshot(ClaimsPrincipal caller, ResolvedRoleMapping current, string id, PersonalTokenRequest request)
+    private static PersonalTokenGrant Snapshot(ClaimsPrincipal caller, ResolvedRoleMapping current, PersonalTokenRequest request)
     {
-        var now = clock.GetUtcNow();
         var subject = OwnPersonalTokens.SubjectOf(caller)!;
-        return new PersonalTokenRecord(
-            id, subject, caller.Identity?.Name ?? subject, request.Label!.Trim(), request.Scope!,
+        return new PersonalTokenGrant(
+            subject, caller.Identity?.Name ?? subject, request.Label!.Trim(), request.Scope!,
             current.Reader.RoleClaimValues(caller), current.Reader.GroupClaimValues(caller),
-            [.. caller.FindAll(PermissionClaims.Type).Select(c => c.Value)],
-            now, now.AddDays(request.Days), null, null, null, string.Empty);
+            [.. caller.FindAll(PermissionClaims.Type).Select(c => c.Value)], request.Days);
     }
 }

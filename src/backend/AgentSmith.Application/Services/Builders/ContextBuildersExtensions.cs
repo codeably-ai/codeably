@@ -50,6 +50,8 @@ public static class ContextBuildersExtensions
         AddBuilder<WriteProjectSecretsContextBuilder>(services, CommandNames.WriteProjectSecrets); // 2026-11-30-9f35a
         AddBuilder<ApplyRepairContextBuilder>(services, CommandNames.ApplyRepair); // 2026-11-29-c7c2f
         AddBuilder<ReadThemeFromImagesContextBuilder>(services, CommandNames.ReadThemeFromImages); // 2026-12-03-2ab4d
+        AddBuilder<FrontDeskTurnContextBuilder>(services, CommandNames.FrontDeskTurn); // 2026-12-06-d153d
+        AddBuilder<CollectFrontDeskReplyContextBuilder>(services, CommandNames.CollectFrontDeskReply);
         AddBuilder<ReopenTicketContextBuilder>(services, CommandNames.ReopenTicket);
         AddBuilder<StartTicketContextBuilder>(services, CommandNames.StartTicket); // 2026-11-17-e061b
         AddBuilder<AmendTicketContextBuilder>(services, CommandNames.AmendTicket); // 2026-11-17-e061c

@@ -22,17 +22,39 @@ internal sealed class RecordingThreadAdapter(string platform, string? replyEndpo
         return Task.CompletedTask;
     }
 
-    /// <summary>2026-11-11-205fh: the time the platform reports for a posted card — Slack's ts by default (now), null
-    /// for a platform that gives none.</summary>
-    public Func<DateTimeOffset?> PostedAt { get; set; } = () => DateTimeOffset.UtcNow;
-
     /// <summary>2026-11-11-205fh: a post that throws, as a platform outage does.</summary>
     public bool Fails { get; set; }
+
+    /// <summary>2026-12-06-d153b: the posted questions whose buttons were cleared, with what became of them.</summary>
+    public List<(ChatThread Thread, string MessageId, string Outcome)> Cleared { get; } = [];
+
+    public Task ClearQuestionAsync(
+        ChatThread thread, string messageId, string questionText, string outcome, CancellationToken cancellationToken)
+    {
+        lock (Cleared) Cleared.Add((thread, messageId, outcome));
+        return Task.CompletedTask;
+    }
+
+    /// <summary>2026-12-07-dce3b: what went to a person privately; the pointer also lands in <see cref="Posts"/>, as the
+    /// platforms post it to the thread once the text arrived.</summary>
+    public List<(ChatThread Thread, ChatPrivateAddress To, string Text, string Pointer)> Private { get; } = [];
+
+    /// <summary>2026-12-07-dce3b: a private post the platform could not deliver.</summary>
+    public bool RefusesPrivate { get; set; }
+
+    public async Task<bool> PostPrivatelyAsync(
+        ChatThread thread, ChatPrivateAddress to, string text, string pointer, CancellationToken cancellationToken)
+    {
+        if (RefusesPrivate) return false;
+        lock (Private) Private.Add((thread, to, text, pointer));
+        await PostAsync(thread, pointer, cancellationToken);
+        return true;
+    }
 
     public Task<PostedMessage> PostQuestionAsync(ChatThread thread, DialogQuestion question, CancellationToken cancellationToken)
     {
         if (Fails) throw new HttpRequestException("the platform is down");
         lock (Questions) Questions.Add((thread, question));
-        return Task.FromResult(new PostedMessage($"m-{Questions.Count}", PostedAt()));
+        return Task.FromResult(new PostedMessage($"m-{Questions.Count}"));
     }
 }

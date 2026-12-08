@@ -22,7 +22,16 @@ public interface IChatThreadAdapter
     /// <summary>2026-11-11-205fh: what the platform says it posted — its id, and its own time when it returns one (Slack's
     /// ts); Teams returns no time, so a card there is decided by its buttons.</summary>
     Task<PostedMessage> PostQuestionAsync(ChatThread thread, DialogQuestion question, CancellationToken cancellationToken);
+
+    /// <summary>2026-12-06-d153b: replaces a posted question's buttons with what became of it (Slack chat.update,
+    /// Teams UpdateActivityAsync), so a card nobody can decide any more no longer offers to.</summary>
+    Task ClearQuestionAsync(ChatThread thread, string messageId, string questionText, string outcome, CancellationToken cancellationToken);
+
+    /// <summary>2026-12-07-dce3b: sends the text to the person's direct chat with the bot and, once it arrived, the
+    /// pointer line to the thread. Whether the person got the text; a failure is logged and returns false.</summary>
+    Task<bool> PostPrivatelyAsync(ChatThread thread, ChatPrivateAddress to, string text, string pointer, CancellationToken cancellationToken);
 }
 
-/// <summary>2026-11-11-205fh: a posted message as the platform reported it; <paramref name="At"/> is the platform's own time.</summary>
-public sealed record PostedMessage(string? Id, DateTimeOffset? At);
+/// <summary>2026-11-11-205fh: a posted message as the platform reported it. 2026-12-06-d153c: its time went with the
+/// typed-word binding that read it.</summary>
+public sealed record PostedMessage(string? Id);

@@ -1533,14 +1533,14 @@ export const configMessages = {
   },
   "config.dialogue.dashboardUrl.label": { en: "Dashboard address", de: "Dashboard-Adresse" },
   "config.dialogue.dashboardUrl.help": {
-    en: "a ticket comment that asks a question links to the run here",
-    de: "ein Ticket-Kommentar, der eine Frage stellt, verlinkt hierher auf den Run",
+    en: "a ticket comment that asks a question links to the run here; linking a Slack or Teams account to a dashboard sign-in needs it too",
+    de: "ein Ticket-Kommentar, der eine Frage stellt, verlinkt hierher auf den Run; ein Slack- oder Teams-Konto mit einer Dashboard-Anmeldung zu verknüpfen braucht sie auch",
   },
-  "config.dialogue.adminAgent.label": { en: "Admin assistant agent", de: "Agent des Admin-Assistenten" },
+  "config.dialogue.adminAgent.label": { en: "Admin assistant and chat front desk agent", de: "Agent des Admin-Assistenten und des Chat-Empfangs" },
   "config.dialogue.adminAgent.none": { en: "— none —", de: "— keiner —" },
   "config.dialogue.adminAgent.help": {
-    en: "the configured agent the codeably conversation runs on",
-    de: "der eingerichtete Agent, auf dem das codeably-Gespräch läuft",
+    en: "the configured agent the codeably conversation and the Slack and Teams front desk run on",
+    de: "der eingerichtete Agent, auf dem das codeably-Gespräch und der Empfang in Slack und Teams laufen",
   },
   "config.dialogue.adminReadLimit.label": { en: "Admin read limit (rows)", de: "Leselimit des Admin-Assistenten (Zeilen)" },
   "config.dialogue.adminReadLimit.help": {
@@ -1612,6 +1612,27 @@ export const configMessages = {
   "config.dialogue.questionDefaultEnabled.help": {
     en: "On by default. On: a series question that names a recommendation is taken after the minutes below, so the series keeps moving. Off: every series question waits for your answer. Merge questions and what only you can do never default. Key: dialogue.question_default_enabled",
     de: "Standard an. An: eine Serienfrage mit Empfehlung wird nach den Minuten unten übernommen, damit die Serie weiterläuft. Aus: jede Serienfrage wartet auf deine Antwort. Merge-Fragen und was nur du tun kannst, haben nie einen Standard. Schlüssel: dialogue.question_default_enabled",
+  },
+
+  "config.dialogue.chatLink.label": { en: "Chat link works for (minutes)", de: "Chat-Link gilt für (Minuten)" },
+  "config.dialogue.chatLink.help": {
+    en: "30 by default. How long the link a Slack or Teams direct message carries to connect that chat account to a dashboard sign-in works, and then how long the code its confirmation shows waits for the chat account to type it. A link left in a chat history stops working soon. Key: dialogue.chat_link_minutes",
+    de: "Standard 30. So lange gilt der Link, den eine Slack- oder Teams-Direktnachricht schickt, um das Chat-Konto mit einer Dashboard-Anmeldung zu verknüpfen, und danach der Code, den die Bestätigung zeigt, bis das Chat-Konto ihn eingibt. Ein im Chatverlauf liegender Link hört bald auf zu gelten. Schlüssel: dialogue.chat_link_minutes",
+  },
+  "config.dialogue.chatLinkAttempts.label": { en: "Chat link code tries", de: "Versuche für den Chat-Link-Code" },
+  "config.dialogue.chatLinkAttempts.help": {
+    en: "3 by default. How many codes a chat account may type to finish its link before the code stops working. The code has six digits, so a few tries keep a guess out of reach. Key: dialogue.chat_link_attempts",
+    de: "Standard 3. So viele Codes darf ein Chat-Konto eingeben, um seine Verknüpfung abzuschließen, bevor der Code ungültig wird. Der Code hat sechs Ziffern, ein paar Versuche halten Raten aussichtslos. Schlüssel: dialogue.chat_link_attempts",
+  },
+  "config.dialogue.frontDeskHistory.label": { en: "Front desk memory per thread (characters)", de: "Gedächtnis des Empfangs pro Thread (Zeichen)" },
+  "config.dialogue.frontDeskHistory.help": {
+    en: "8000 by default. How much of its earlier exchange in a Slack or Teams thread the front desk reads with each new message, newest first, so an answer to its own question reaches it with the question. More costs more model input per message; 0 makes every message stand alone. Key: dialogue.front_desk_history_chars",
+    de: "Standard 8000. So viel vom bisherigen Austausch in einem Slack- oder Teams-Thread liest der Empfang bei jeder neuen Nachricht mit, das Neueste zuerst, damit eine Antwort auf seine eigene Rückfrage mit der Frage bei ihm ankommt. Mehr kostet mehr Modell-Eingabe pro Nachricht; 0 lässt jede Nachricht für sich stehen. Schlüssel: dialogue.front_desk_history_chars",
+  },
+  "config.dialogue.frontDeskRetention.label": { en: "Front desk memory kept (days)", de: "Gedächtnis des Empfangs aufbewahrt (Tage)" },
+  "config.dialogue.frontDeskRetention.help": {
+    en: "30 by default. Days a Slack or Teams thread's exchange with the front desk is kept after its last message; afterwards the next message there starts fresh. 0 keeps it until the thread links to a conversation. Key: dialogue.front_desk_retention_days",
+    de: "Standard 30. So viele Tage bleibt der Austausch eines Slack- oder Teams-Threads mit dem Empfang nach seiner letzten Nachricht erhalten; danach beginnt die nächste Nachricht dort von vorn. 0 behält ihn, bis der Thread mit einem Gespräch verknüpft wird. Schlüssel: dialogue.front_desk_retention_days",
   },
 
   // --- settings: skills ---

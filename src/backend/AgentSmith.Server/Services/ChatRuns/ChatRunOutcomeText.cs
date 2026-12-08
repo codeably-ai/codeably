@@ -14,8 +14,7 @@ public sealed class ChatRunOutcomeText(ChatRunLink runLink)
     {
         var body = outcome switch
         {
-            null => $":grey_question: Run `{runId}` left no record — it never started, or its record "
-                    + "was deleted. This thread can start a run again.",
+            null => $":grey_question: Run `{runId}` left no record — it never started, or its record was deleted.",
             { Status: var s } when RunStatuses.IsDelivered(s) => Delivered(runId, outcome),
             { Status: RunStatuses.Failed } =>
                 $":x: Run `{runId}` failed: {Reason(outcome)}",

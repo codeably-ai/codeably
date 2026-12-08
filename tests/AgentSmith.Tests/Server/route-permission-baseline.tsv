@@ -157,6 +157,8 @@ GET	/health/ready	anonymous	-
 POST	/api/admin/config-changes	admin.repair,config.write	-
 POST	/api/admin/repairs/{kind}	admin.repair	-
 POST	/api/archive/import	archive.import	-
+POST	/api/chat-links/confirm	identity.read	-
+POST	/api/chat-links/preview	identity.read	-
 POST	/api/config/agents	config.write	-
 POST	/api/config/changes/{id}/revert	config.write,secrets.write	-
 POST	/api/config/connections	config.write	-
@@ -223,10 +225,8 @@ POST	/api/tickets/{project}/{ticketId}/follow-ups	runs.control	route:project
 POST	/api/tickets/{project}/{ticketId}/landed-by-hand	runs.control	route:project
 POST	/api/tickets/{project}/{ticketId}/refresh-base	runs.control	route:project
 POST	/api/tickets/{project}/{ticketId}/reopen	runs.control	route:project
-POST	/slack/commands	anonymous	-
 POST	/slack/events	anonymous	-
 POST	/slack/interact	anonymous	-
-POST	/slack/options	anonymous	-
 POST	/webhook	anonymous	-
 POST	/webhook/github	anonymous	-
 POST	/webhook/gitlab	anonymous	-

@@ -65,6 +65,62 @@ describe("Dialogue settings", () => {
   });
 });
 
+// 2026-12-06-d153a: how long a chat link code works, with its value, reason and key.
+describe("Dialogue settings — chat link", () => {
+  it("reads an absent value as 30 and stores the minutes", () => {
+    const onChange = vi.fn();
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={onChange} capabilities={null} />);
+
+    const field = screen.getByTestId("setting-dialogue-chatlink") as HTMLInputElement;
+    expect(field.value).toBe("30");
+    fireEvent.change(field, { target: { value: "10" } });
+    expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ chatLinkMinutes: 10 });
+    expect(screen.getByText(/30 by default\..*Key: dialogue\.chat_link_minutes/)).toBeTruthy();
+  });
+});
+
+// 2026-12-06-d153d: how much of a thread the chat front desk remembers, with its value, reason and key.
+describe("Dialogue settings — front desk memory", () => {
+  it("reads an absent value as 8000 and stores the characters", () => {
+    const onChange = vi.fn();
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={onChange} capabilities={null} />);
+
+    const field = screen.getByTestId("setting-dialogue-frontdeskhistory") as HTMLInputElement;
+    expect(field.value).toBe("8000");
+    fireEvent.change(field, { target: { value: "2000" } });
+    expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ frontDeskHistoryChars: 2000 });
+    expect(screen.getByText(/8000 by default\..*Key: dialogue\.front_desk_history_chars/)).toBeTruthy();
+  });
+});
+
+// 2026-12-07-dce3d: how long a thread's exchange with the front desk is kept, with its value, reason and key.
+describe("Dialogue settings — front desk retention", () => {
+  it("reads an absent value as 30, writes frontDeskRetentionDays and names the key", () => {
+    const onChange = vi.fn();
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={onChange} capabilities={null} />);
+
+    const field = screen.getByTestId("setting-dialogue-frontdeskretentiondays") as HTMLInputElement;
+    expect(field.value).toBe("30");
+    fireEvent.change(field, { target: { value: "7" } });
+    expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ frontDeskRetentionDays: 7 });
+    expect(screen.getByText(/30 by default\..*Key: dialogue\.front_desk_retention_days/)).toBeTruthy();
+  });
+});
+
+// 2026-12-07-8c7f: how many codes a chat link's confirmation takes, with its value, reason and key.
+describe("Dialogue settings — chat link tries", () => {
+  it("reads an absent value as 3 and stores the tries", () => {
+    const onChange = vi.fn();
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={onChange} capabilities={null} />);
+
+    const field = screen.getByTestId("setting-dialogue-chatlinkattempts") as HTMLInputElement;
+    expect(field.value).toBe("3");
+    fireEvent.change(field, { target: { value: "5" } });
+    expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ chatLinkAttempts: 5 });
+    expect(screen.getByText(/3 by default\..*Key: dialogue\.chat_link_attempts/)).toBeTruthy();
+  });
+});
+
 // 2026-12-03-2ab4d: the admin agent is a pick from the configured agents.
 describe("Dialogue settings — admin agent", () => {
   it("offers the catalog's agents and stores the chosen name", () => {

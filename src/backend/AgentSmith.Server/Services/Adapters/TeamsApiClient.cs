@@ -26,23 +26,41 @@ public sealed class TeamsApiClient(
     internal void RegisterServiceUrl(string conversationId, string serviceUrl)
         => serviceUrls.Register(conversationId, serviceUrl);
 
-    internal async Task<string?> SendActivityAsync(
-        string conversationId, JsonObject activity, CancellationToken cancellationToken)
-    {
-        var url = $"{GetServiceUrl(conversationId)}/v3/conversations/{conversationId}/activities";
-        var token = await tokenProvider.GetTokenAsync(cancellationToken);
+    internal Task<string?> SendActivityAsync(
+        string conversationId, JsonObject activity, CancellationToken cancellationToken) =>
+        PostForIdAsync($"{GetServiceUrl(conversationId)}/v3/conversations/{conversationId}/activities", activity,
+            conversationId, cancellationToken);
 
+    /// <summary>2026-12-07-dce3b: creates (or reopens — the call is idempotent per bot and member) the bot's one-to-one
+    /// chat with a member, at the service URL the conversation it was asked from is registered under, and registers the
+    /// new conversation there. Its id, or null when the call failed.</summary>
+    internal async Task<string?> CreatePersonalConversationAsync(
+        string fromConversationId, string botId, string memberId, string tenantId, CancellationToken cancellationToken)
+    {
+        var serviceUrl = GetServiceUrl(fromConversationId);
+        var id = await PostForIdAsync($"{serviceUrl}/v3/conversations", new JsonObject
+        {
+            ["bot"] = new JsonObject { ["id"] = botId },
+            ["members"] = new JsonArray { new JsonObject { ["id"] = memberId } },
+            ["channelData"] = new JsonObject { ["tenant"] = new JsonObject { ["id"] = tenantId } },
+            ["isGroup"] = false,
+        }, fromConversationId, cancellationToken);
+        if (id is not null) serviceUrls.Register(id, serviceUrl);
+        return id;
+    }
+
+    private async Task<string?> PostForIdAsync(
+        string url, JsonObject payload, string conversationId, CancellationToken cancellationToken)
+    {
+        var token = await tokenProvider.GetTokenAsync(cancellationToken);
         using var request = new HttpRequestMessage(HttpMethod.Post, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        request.Content = new StringContent(activity.ToJsonString(JsonOptions), Encoding.UTF8, "application/json");
-
+        request.Content = new StringContent(payload.ToJsonString(JsonOptions), Encoding.UTF8, "application/json");
         try
         {
             using var response = await httpClient.SendAsync(request, cancellationToken);
             response.EnsureSuccessStatusCode();
-
-            var body = await response.Content.ReadAsStringAsync(cancellationToken);
-            return JsonNode.Parse(body)?["id"]?.GetValue<string>();
+            return JsonNode.Parse(await response.Content.ReadAsStringAsync(cancellationToken))?["id"]?.GetValue<string>();
         }
         catch (HttpRequestException ex)
         {

@@ -69,7 +69,7 @@ internal sealed class MidTurnRig : IDisposable
                 Posters.Add(poster);
                 var capture = new ForwardedThreadCapture();
                 if (next < scripts.Length) await scripts[next++](state, poster, Inbox.For(state.JobId, poster, capture));
-                return SpecDialogTurnResult.On(Platform, Reply, new AnswerOutcome(), thread: capture);
+                return SpecDialogTurnResult.On(Reply, new AnswerOutcome(), thread: capture);
             });
     }
 

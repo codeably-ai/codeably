@@ -70,7 +70,8 @@ internal static class PocChatEndpoints
         if (await ctx.RequestServices.GetRequiredService<PocChatAdmission>().AdmitAsync(ctx.User, session, ctx.RequestAborted) is { } refused)
             return refused;
         SpecDialogEndpoints.Dispatch(ctx, new SpecDialogEndpoints.SpecDialogMessageRequest(answer.DialogId, message, answer.Project),
-            SpecDialogOwnership.PrincipalOf(ctx.User), mayStartRuns: false, mayWriteSecrets: false, DisplayName.Of(ctx.User), TurnSurface.Person);
+            SpecDialogOwnership.PrincipalOf(ctx.User), (MayStartRuns: false, MayWriteSecrets: false, ByChatAct: false), DisplayName.Of(ctx.User),
+            TurnSurface.Person);
         return Results.Accepted(value: answer);
     }
 }

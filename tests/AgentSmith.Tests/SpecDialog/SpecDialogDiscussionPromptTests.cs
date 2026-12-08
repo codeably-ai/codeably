@@ -89,7 +89,7 @@ public sealed class SpecDialogDiscussionPromptTests
         };
 
         SpecDialogTurnResult.KindOf(outcome).Should().Be(expected);
-        SpecDialogTurnResult.On("slack", "r", outcome, SpecDialogTurnKind.Failure).Kind
+        SpecDialogTurnResult.On("r", outcome, SpecDialogTurnKind.Failure).Kind
             .Should().Be(SpecDialogTurnKind.Failure, "a turn that says what it is overrides its outcome");
     }
 

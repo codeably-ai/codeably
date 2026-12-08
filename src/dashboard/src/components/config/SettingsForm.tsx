@@ -524,6 +524,22 @@ function DialogueForm({ value, onChange }: { value: DialogueSetting; onChange: (
       <NumberField label={t("config.dialogue.questionDefault.label")} value={value.questionDefaultMinutes}
         onChange={(v) => set({ questionDefaultMinutes: keep(v, value.questionDefaultMinutes) })} testId="setting-dialogue-questiondefault"
         help={t("config.dialogue.questionDefault.help")} />
+      {/* 2026-12-06-d153a: how long a chat link code works. */}
+      <NumberField label={t("config.dialogue.chatLink.label")} value={value.chatLinkMinutes ?? 30}
+        onChange={(v) => set({ chatLinkMinutes: keep(v, value.chatLinkMinutes ?? 30) })} testId="setting-dialogue-chatlink"
+        help={t("config.dialogue.chatLink.help")} />
+      {/* 2026-12-06-d153d: how much of a thread's earlier exchange the chat front desk reads. */}
+      <NumberField label={t("config.dialogue.frontDeskHistory.label")} value={value.frontDeskHistoryChars ?? 8000}
+        onChange={(v) => set({ frontDeskHistoryChars: keep(v, value.frontDeskHistoryChars ?? 8000) })}
+        testId="setting-dialogue-frontdeskhistory" help={t("config.dialogue.frontDeskHistory.help")} />
+      {/* 2026-12-07-dce3d: how long a thread's exchange with the chat front desk is kept after its last message. */}
+      <NumberField label={t("config.dialogue.frontDeskRetention.label")} value={value.frontDeskRetentionDays ?? 30}
+        onChange={(v) => set({ frontDeskRetentionDays: keep(v, value.frontDeskRetentionDays ?? 30) })}
+        testId="setting-dialogue-frontdeskretentiondays" help={t("config.dialogue.frontDeskRetention.help")} />
+      {/* 2026-12-07-8c7f: how many codes a chat link's confirmation takes. */}
+      <NumberField label={t("config.dialogue.chatLinkAttempts.label")} value={value.chatLinkAttempts ?? 3}
+        onChange={(v) => set({ chatLinkAttempts: keep(v, value.chatLinkAttempts ?? 3) })} testId="setting-dialogue-chatlinkattempts"
+        help={t("config.dialogue.chatLinkAttempts.help")} />
     </>
   );
 }

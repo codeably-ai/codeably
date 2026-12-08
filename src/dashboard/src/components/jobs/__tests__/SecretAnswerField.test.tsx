@@ -48,7 +48,7 @@ describe("SecretAnswerField", () => {
     await waitFor(() => expect(screen.getByTestId("pending-question-sent")).toBeInTheDocument());
     expect(mockedPut).toHaveBeenCalledWith("alpha", { set: [{ name: Name, value: Value }] });
     const answered = fetchMock.mock.calls.find((call) => String(call[0]).includes("/api/runs/run-1/answer"))!;
-    expect(JSON.parse(answered[1].body)).toEqual({ answer: "set" });
+    expect(JSON.parse(answered[1].body)).toEqual({ answer: "set", questionId: "q-1" });
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain(Value);
   });
 

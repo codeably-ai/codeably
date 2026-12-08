@@ -2,49 +2,12 @@ namespace AgentSmith.Server.Services.Adapters;
 
 /// <summary>
 /// Builds Slack Block Kit payloads for standard messages
-/// (clarification, info, question-answered).
+/// (info, question-answered).
 /// Registered as Transient in DI.
 /// </summary>
 public sealed class SlackMessageBlockBuilder
 {
     internal sealed record BlockPayload(string FallbackText, object[] Blocks);
-
-    internal BlockPayload BuildClarification(string suggestion)
-    {
-        var text = $":thinking_face: Did you mean: *{suggestion}*?";
-        var blocks = new object[]
-        {
-            new
-            {
-                type = "section",
-                text = new { type = "mrkdwn", text }
-            },
-            new
-            {
-                type = "actions",
-                block_id = "clarification",
-                elements = new object[]
-                {
-                    new
-                    {
-                        type = "button",
-                        text = new { type = "plain_text", text = "Yes, do it" },
-                        style = "primary",
-                        value = "confirm",
-                        action_id = "clarification:confirm"
-                    },
-                    new
-                    {
-                        type = "button",
-                        text = new { type = "plain_text", text = "Show help" },
-                        value = "help",
-                        action_id = "clarification:help"
-                    }
-                }
-            }
-        };
-        return new BlockPayload(text, blocks);
-    }
 
     internal BlockPayload BuildInfo(string title, string body)
     {

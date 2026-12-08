@@ -27,7 +27,7 @@ namespace AgentSmith.Tests.Dispatcher;
 /// </summary>
 public sealed class SpecDialogRoutingTests : IDisposable
 {
-    private const string Platform = "slack";
+    private const string Platform = DispatcherDefaults.PlatformDashboard;
     private const string Channel = "C1";
 
     private const string CannedReply = "canned design answer";
@@ -71,7 +71,7 @@ public sealed class SpecDialogRoutingTests : IDisposable
         _turnRunner = new Mock<ISpecDialogTurnRunner>();
         _turnRunner
             .Setup(r => r.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(SpecDialogTurnResult.On(Platform, CannedReply, new AnswerOutcome()));
+            .ReturnsAsync(SpecDialogTurnResult.On(CannedReply, new AnswerOutcome()));
         var outcomeComposer = new SpecDialogOutcomeComposer();
         _harness = new AgentSmith.Tests.TestSupport.SpecDialogDecisionHarness(_context, null, _outcomeSink.Object, messenger);
 
@@ -92,8 +92,8 @@ public sealed class SpecDialogRoutingTests : IDisposable
         state.Scope!.Project.Should().Be("sample");
         state.Scope.Repos.Should().Equal("repo-a");
         _adapter.Verify(a => a.SendInfoAsync(
-            Channel, It.IsAny<string>(), It.Is<string>(t => t.Contains("sample")),
-            "1111.0001", It.IsAny<CancellationToken>()), Times.Once);
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never, "the page's first message opens it; no line is sent");
     }
 
     // 2026-11-04-96a0b: a set stored while the turn runs is one the turn never listed. The notice is kept and sent
@@ -113,7 +113,7 @@ public sealed class SpecDialogRoutingTests : IDisposable
             {
                 await new ReferenceSetRepository(_context).AddAsync(state.JobId,
                     [new() { RelativePath = "app/a.cs", MediaType = "text/plain", Content = [0x61] }], ct);
-                return SpecDialogTurnResult.On(Platform, CannedReply, new AnswerOutcome());
+                return SpecDialogTurnResult.On(CannedReply, new AnswerOutcome());
             });
 
         await _router.TryRouteAsync("what does the app do?", "U1", Channel, "th-up", Platform, false, CancellationToken.None);
@@ -211,8 +211,8 @@ public sealed class SpecDialogRoutingTests : IDisposable
         var draft = new SpecDraft("p9999", "widget goal", "spec: p9999\ngoal: \"widget goal\"", []);
         _turnRunner.SetupSequence(r =>
                 r.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(SpecDialogTurnResult.On(Platform, "draft reply", new SpecOutcome(draft)))
-            .ReturnsAsync(SpecDialogTurnResult.On(Platform, "revised reply", new AnswerOutcome()));
+            .ReturnsAsync(SpecDialogTurnResult.On("draft reply", new SpecOutcome(draft)))
+            .ReturnsAsync(SpecDialogTurnResult.On("revised reply", new AnswerOutcome()));
     }
 
     // 2026-09-17-042ec: the router records what the turn produced on the kept turn.
@@ -220,7 +220,7 @@ public sealed class SpecDialogRoutingTests : IDisposable
     public async Task Router_KeptTurn_RecordsTheKindTheTurnProduced()
     {
         _turnRunner.Setup(r => r.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(SpecDialogTurnResult.On(Platform, "turn failed", new AnswerOutcome(), SpecDialogTurnKind.Failure));
+            .ReturnsAsync(SpecDialogTurnResult.On("turn failed", new AnswerOutcome(), SpecDialogTurnKind.Failure));
 
         await _router.TryRouteAsync("/spec", "U1", Channel, "th-kind", Platform, false, CancellationToken.None);
         await _router.TryRouteAsync("update it all", "U1", Channel, "th-kind", Platform, false, CancellationToken.None);
@@ -256,15 +256,12 @@ public sealed class SpecDialogRoutingTests : IDisposable
     }
 
     [Fact]
-    public async Task Router_NormalMessage_StillRoutesToRunTrigger()
+    public async Task Router_NormalMessage_IsNotTakenBySpecDialog()
     {
         var handled = await _router.TryRouteAsync(
             "fix #42 in sample", "U1", Channel, "3333.0003", Platform, false, CancellationToken.None);
 
-        handled.Should().BeFalse("without an open spec thread the message goes to the intent path");
-        var intent = new ChatIntentParser(NullLogger<ChatIntentParser>.Instance)
-            .Parse("fix #42 in sample", "U1", Channel, Platform);
-        intent.Should().BeOfType<FixTicketIntent>("the run-trigger parse is untouched");
+        handled.Should().BeFalse("without an open spec thread the message goes on to the front desk");
         _adapter.Verify(a => a.SendInfoAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
                 It.IsAny<string?>(), It.IsAny<CancellationToken>()),

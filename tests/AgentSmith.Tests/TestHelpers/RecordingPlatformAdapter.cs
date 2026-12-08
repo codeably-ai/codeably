@@ -27,10 +27,4 @@ internal sealed class RecordingPlatformAdapter(string platform) : IPlatformAdapt
     public Task UpdateQuestionAnsweredAsync(
         string channelId, string messageId, string questionText, string answer,
         CancellationToken ct) => Task.CompletedTask;
-
-    public Task SendClarificationAsync(string channelId, string suggestion, CancellationToken ct)
-    {
-        Sent.Add(suggestion);
-        return Task.CompletedTask;
-    }
 }

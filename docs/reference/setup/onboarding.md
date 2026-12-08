@@ -8,7 +8,7 @@ Before codeably can run a code-touching pipeline (`code`, `security-scan`, `api-
 - `.codeably/contexts/<name>/context.yaml` — the component's fingerprint: stack, toolchain image, how it is verified. See [The context file](../concepts/context-file.md).
 - `.codeably/contexts/<name>/principles.md` — the constraints codeably respects when changing code.
 
-The `init-project` pipeline produces them. Running it once per repository is the prerequisite. It can be started from the **Initialize** button on a project in the dashboard, from chat, from the CLI (`init --project`), or by a labelled issue. All four start the same run: it works on a fresh `codeably/init` branch cut from the base, opens a PR with the generated files and completes it.
+The `init-project` pipeline produces them. Running it once per repository is the prerequisite. It can be started from the **Initialize** button on a project in the dashboard, from the CLI (`init --project`), or by a labelled issue. All three start the same run: it works on a fresh `codeably/init` branch cut from the base, opens a PR with the generated files and completes it.
 
 > Works the same way on GitHub, GitLab, Azure DevOps, and Jira. Webhook-based or polling-based — both paths feed the same trigger and route via `pipeline_from_label`.
 
@@ -107,15 +107,6 @@ To check which repositories already are, open **System → Config file reads**, 
 ## Step 5 — File follow-up tickets
 
 The first real ticket can now run. Apply any other trigger label (`bug` → `code`, `feature` → `code`, `security-review` → `security-scan`, etc.) to a fresh issue, and the corresponding pipeline runs against the bootstrapped repository.
-
-## Triggering init via Slack (optional)
-
-If your deployment includes the Slack integration, you can also trigger `init-project` from a Slack channel — no ticket required:
-
-- Modal: `/codeably` → **Init Project** → select repository.
-- Chat: type `init my-project-name` in any channel where codeably is present.
-
-The Slack path produces the same bootstrap PR but does not transition any ticket (there's no ticket to transition). The label-triggered path is the supported flow for headless / k8s deployments without Slack.
 
 ## Troubleshooting
 

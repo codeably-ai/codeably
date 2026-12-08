@@ -26,6 +26,7 @@ public static partial class CommandBeats
         [CommandNames.CleanupWorkBranches] = RunBeat.Outcome, // 2026-11-17-713ec
         [CommandNames.PersistWorkBranch] = RunBeat.Outcome,
         [CommandNames.CollectSpecDialogReply] = RunBeat.Outcome,
+        [CommandNames.CollectFrontDeskReply] = RunBeat.Outcome, // 2026-12-06-d153d
         [CommandNames.DeliverOutput] = RunBeat.Outcome,
         [CommandNames.DeliverFindings] = RunBeat.Outcome,
         [CommandNames.PostPrComments] = RunBeat.Outcome,

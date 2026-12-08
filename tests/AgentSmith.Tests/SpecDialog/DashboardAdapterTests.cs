@@ -78,10 +78,9 @@ public sealed class DashboardAdapterTests
         var adapter = NewAdapter();
 
         await adapter.UpdateQuestionAnsweredAsync(Dialog, "m-1", "q?", "yes", CancellationToken.None);
-        await adapter.SendClarificationAsync(Dialog, "did you mean", CancellationToken.None);
 
         _hub.Pushes.Should().BeEmpty("no run-trigger conversation exists on this platform");
-        _logger.Warnings.Should().HaveCount(2,
+        _logger.Warnings.Should().HaveCount(1,
             "an arrival on a method this channel does not carry is a finding, not a "
             + "success nobody can see");
     }

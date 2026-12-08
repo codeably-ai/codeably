@@ -35,6 +35,7 @@ public static partial class PipelinePresets
             [AdminTurnName] = AdminAssistantMaster, [ConfigName] = string.Empty, [SecretName] = string.Empty, [RepairName] = string.Empty, // f3a8a, f3a8c, f3a8d, c7c2f
             [PocTargetInstallName] = string.Empty, // 2026-11-23-933dd: no master
             [ThemeReadName] = string.Empty, // 2026-12-03-2ab4d: one vision call, no master
+            [FrontDeskTurnName] = FrontDeskMaster, // 2026-12-06-d153d
             [SeriesRunName] = "series-master", [SeriesVerifyName] = "series-verify-master", // 0207a, 0207d: embedded bodies
             [MergeGreenName] = string.Empty, // 2026-11-17-3435b
         };

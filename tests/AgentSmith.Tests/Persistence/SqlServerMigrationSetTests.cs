@@ -33,7 +33,7 @@ public sealed class SqlServerMigrationSetTests
             @"Entity\(""AgentSmith\.Infrastructure\.Persistence\.Entities\.SpecDialogSession"",.*?\n                \}\);",
             RegexOptions.Singleline).Value;
 
-        session.Should().Contain("\"PostedProposalId\"", "the block found is the session's");
+        session.Should().Contain("\"RunningRunId\"", "the block found is the session's");
         foreach (var column in new[] { "LatestProposalJson", "AwaitingProposalJson", "ReviewingProposalJson", "ConfirmedOutcomeJson",
                      "ConfirmedProposalId", "\"ProposalId\"", "ProposalState" })
             session.Should().NotContain(column);

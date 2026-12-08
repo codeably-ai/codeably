@@ -198,11 +198,9 @@ internal sealed class ContinuationHarness : IDisposable
         var proposals = new SpecDialogProposalState(
             sp.GetRequiredService<SpecDialogProposalClaim>(), sessions, sp.GetRequiredService<BoundSessionNudge>(),
             sp.GetRequiredService<SpecDialogConfirmedSlot>());
-        var id = (await proposals.ReadAsync(State(), default)).AwaitingId;
+        var id = await proposals.AwaitingIdAsync(State(), default);
         var (messenger, composer) = (sp.GetRequiredService<SpecDialogMessenger>(), sp.GetRequiredService<SpecDialogOutcomeComposer>());
-        var cards = new SpecDialogChatCard(new AgentSmith.Server.Services.Adapters.ChatThreadAdapters([],
-            NullLogger<AgentSmith.Server.Services.Adapters.ChatThreadAdapters>.Instance), messenger, composer, proposals,
-            NullLogger<SpecDialogChatCard>.Instance);
+        var cards = new SpecDialogChatCard(messenger, composer);
         var path = new SpecDialogDecisionPath(proposals, sp.GetRequiredService<SpecDialogLatestOutcomeStore>(),
             sp.GetRequiredService<TicketFilingOutcomeSink>(), RatifiedMockStamps.Over(sessions), composer,
             new SpecDialogNotices(messenger, sp.GetRequiredService<SpecDialogSessionManager>()), cards);

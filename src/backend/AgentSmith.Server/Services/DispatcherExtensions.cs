@@ -15,8 +15,8 @@ using Microsoft.Extensions.Logging;
 namespace AgentSmith.Server.Extensions;
 
 /// <summary>
-/// Server-side dispatcher composition: the message bus the spec dialog asks through, the
-/// clarification state, the chat intent parser, then chains the Application + Infrastructure compositions and the IntentEngine.
+/// Server-side dispatcher composition: the message bus the spec dialog asks through, then chains the Application +
+/// Infrastructure compositions (2026-12-06-d153d: the chat intent parser, its engine and the clarification state are gone).
 /// AddServerCompositionOverrides supplies the last-wins bindings that flip
 /// ITicketStatusTransitionerFactory to the locking variant for Jira,
 /// IPipelineLifecycleCoordinator to the ticket-aware variant with heartbeat support,
@@ -27,11 +27,8 @@ internal static class DispatcherExtensions
     internal static IServiceCollection AddCoreDispatcherServices(this IServiceCollection services)
     {
         services.AddSingleton<IMessageBus, RedisMessageBus>();
-        services.AddSingleton<ClarificationStateManager>();
-        services.AddSingleton<ChatIntentParser>();
         services.AddAgentSmithInfrastructure();
         services.AddAgentSmithCommands();
-        services.AddIntentEngine();
         return services;
     }
 

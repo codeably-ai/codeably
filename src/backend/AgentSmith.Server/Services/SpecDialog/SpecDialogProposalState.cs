@@ -58,18 +58,15 @@ public sealed class SpecDialogProposalState(
         return cleared;
     }
 
-    /// <summary>The awaiting id, and the card last posted to the thread with the moment it was posted.</summary>
-    public Task<(string? AwaitingId, string? PostedId, DateTimeOffset? PostedAt)> ReadAsync(
-        ConversationState state, CancellationToken ct) => claim.ReadAsync(state.Platform, state.ThreadId!, ct);
+    /// <summary>The awaiting proposal's id; null when none awaits.</summary>
+    public Task<string?> AwaitingIdAsync(ConversationState state, CancellationToken ct) =>
+        claim.AwaitingIdAsync(state.Platform, state.ThreadId!, ct);
 
     /// <summary>The awaiting proposal itself with its id; null when none awaits.</summary>
     public async Task<(string Id, OutcomeProposal Proposal)?> AwaitingAsync(
         ConversationState state, SpecDialogLatestOutcomeStore outcomes, CancellationToken ct) =>
         await outcomes.ReadAsync(state.Platform, state.ThreadId!, ct) is { ProposalId: { } id, Proposal: { } proposal }
             ? (id, proposal) : null;
-
-    public Task PostedAsync(ConversationState state, string? id, DateTimeOffset? at, CancellationToken ct) =>
-        claim.SetPostedAsync(state.Platform, state.ThreadId!, id, at, ct);
 
     private async Task NudgeAsync(ConversationState state, CancellationToken ct) =>
         await bound.NotifyAsync(await sessions.GetOpenByThreadAsync(state.Platform, state.ThreadId!, ct), ct);

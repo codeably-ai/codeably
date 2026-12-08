@@ -38,6 +38,7 @@ public static class PromptOwnership
             // 2026-11-17-f3a8a: the admin assistant's master is the server's own — its tools read and change this
             // server's records, so it changes with the server rather than with a skills release.
             ["admin-assistant-master"] = PromptOwner.Embedded,
+            ["front-desk-master"] = PromptOwner.Embedded, // 2026-12-06-d153d: the chat front desk's body, same reason
 
             // 2026-11-17-0207a: the series master's body is the server's own — its tools are this server's records and
             // acts, so it changes with the server rather than with a skills release.

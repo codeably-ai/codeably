@@ -16,6 +16,12 @@ internal sealed record PresentedCredential(string Token, bool FromHubQuery)
     /// <summary>Whether this is a personal access token rather than a JWT.</summary>
     public bool IsPersonal => PersonalTokenText.Claims(Token);
 
+    /// <summary>2026-12-06-d153b: whether this is a chat act assertion, the bearer chat's own tool calls carry.</summary>
+    public bool IsChatAct => ChatActAssertionText.Claims(Token);
+
+    /// <summary>2026-12-06-d153b: whether this server issued the credential itself — never JwtBearer's to judge.</summary>
+    public bool IsIssuedHere => IsPersonal || IsChatAct;
+
     /// <summary>The kept credential, read now when nothing has read it yet; null when the request carries none.</summary>
     public static PresentedCredential? Read(HttpContext context)
     {

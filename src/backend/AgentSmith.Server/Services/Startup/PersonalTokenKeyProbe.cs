@@ -9,7 +9,8 @@ namespace AgentSmith.Server.Services.Startup;
 /// 2026-11-29-6a82: what a master-key rotation means for the personal access tokens. A token hashed under the
 /// previous key verifies, and is re-hashed under the current one on its next use; one never used before _PREVIOUS is
 /// removed stops working then. A token hashed under a key the ring holds no longer is refused already. Advisory: both
-/// are said, nothing is changed.
+/// are said, nothing is changed. 2026-12-06-d153a: a chat link's token is never used, so the re-hash line leaves it out
+/// and a line of its own says the link ends with the previous key.
 /// </summary>
 public sealed class PersonalTokenKeyProbe(IPersonalTokenStore tokens, TimeProvider clock) : IStartupProbe
 {
@@ -23,6 +24,10 @@ public sealed class PersonalTokenKeyProbe(IPersonalTokenStore tokens, TimeProvid
             $"{counts.UnderPreviousKey} personal access token(s) are hashed under the previous master key "
             + $"({MasterKeyRing.Variable}_PREVIOUS). Each is re-hashed under the current key on its next use; one not "
             + "used before that variable is removed stops working then."));
+        if (counts.ChatLinksUnderPreviousKey > 0) findings.Add(Finding(
+            $"{counts.ChatLinksUnderPreviousKey} chat link(s) hang on a personal access token hashed under the previous "
+            + $"master key ({MasterKeyRing.Variable}_PREVIOUS). A chat link never presents its token, so it is not "
+            + "re-hashed: it ends when that variable is removed, and each person is offered the link again in a direct message."));
         if (counts.UnderRetiredKey > 0) findings.Add(Finding(
             $"{counts.UnderRetiredKey} personal access token(s) were issued under a retired master key, one the ring "
             + "no longer holds, so they are refused. Their owners create new ones; the token lists mark them."));

@@ -46,7 +46,7 @@ public sealed class SpecDialogProposalTableTests : IDisposable
 
         replaced.Should().Be(first);
         (await StateOf(first), await StateOf(second)).Should().Be((SpecDialogProposalClaim.Superseded, SpecDialogProposalClaim.Awaiting));
-        (await Claim().ReadAsync(Platform, Thread, default)).AwaitingId.Should().Be(second);
+        (await Claim().AwaitingIdAsync(Platform, Thread, default)).Should().Be(second);
     }
 
     [Fact]

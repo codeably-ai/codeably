@@ -60,7 +60,7 @@ How long a run waits for you. **Hot-wait window** (`hot_wait_seconds`, 600) is h
 The same block carries:
 
 - **Dashboard address** (`dashboard_url`): your dashboard's address, so the ticket comment that asks a question links to the run's page. Without it the comment carries no link.
-- **Admin assistant agent** (`admin_agent`): the configured agent the admin assistant runs on (Work it out > codeably, admins only). **Admin read limit** (`admin_read_limit`, 50 rows) and **Admin result size** (`admin_result_max_chars`, 40000) bound what one of its reads returns.
+- **Admin assistant and chat front desk agent** (`admin_agent`): the configured agent the admin assistant (Work it out > codeably, admins only) and the [Slack and Teams front desk](../reference/host-it/chat-gateway.md) run on. **Admin read limit** (`admin_read_limit`, 50 rows) and **Admin result size** (`admin_result_max_chars`, 40000) bound what one of its reads returns.
 - **Mock size** (`mock_max_chars`, 90000) and the mock versions kept per spec (20) and per conversation (100): the HTML mocks a design conversation keeps.
 - **Talk waits for a turn** (`mcp_talk_wait_seconds`, 40): how long the MCP `talk` tool waits for a Work it out turn before it answers that the turn still runs. It stays below the 60-second tool-call timeout common in MCP clients; the caller calls `talk` again for the reply. See [MCP](../connect-your-stuff/mcp.md#work-it-out-for-another-agent).
 - **Questions asked together** (`question_batch_max`, 4): the most questions a turn asks in one go. Work it out shows them as one card of option lists, answered with one Send; more would no longer fit one readable card.
@@ -68,6 +68,10 @@ The same block carries:
 - **Retry a failed series master after** (`series_status_minutes`, 15): after a master turn failed, its events wait this long before it is tried again.
 - **Gather series events for** (`series_wake_settle_seconds`, 60): the master wakes once the oldest event has waited this long, so events that arrive together cost one turn. `0` wakes it at once. Your own messages reach it at once either way.
 - **Take recommended answers by default** (`question_default_enabled`, on) and **Question default after** (`question_default_minutes`, 120). On, a series question that names a recommendation is taken after the minutes, so a choice nobody answers does not hold the series up. Off, every series question waits for your answer. A question without a recommendation always waits, and so do merge questions, the series budget question and anything only a person or the environment can act on. See [Series run](../how-it-works/series-run.md#questions).
+- **Chat link works for** (`chat_link_minutes`, 30). How long the link a Slack or Teams direct message carries to connect that chat account to a dashboard sign-in works, and then how long the six-digit code its confirmation shows waits for the chat account to type it. See [Spec dialogue](../how-it-works/spec-dialogue.md#the-start).
+- **Chat link code tries** (`chat_link_attempts`, 3). How many codes a chat account may type to finish its link before the code stops working. Six digits are a million candidates, so a few tries keep a guess out of reach.
+- **Front desk memory per thread** (`front_desk_history_chars`, 8000). How much of its earlier exchange in a Slack or Teams thread the front desk reads with each new message, newest first, so an answer to its own question reaches it with the question. More costs more model input per message; 0 makes every message stand alone.
+- **Front desk memory kept** (`front_desk_retention_days`, 30). Days a Slack or Teams thread's exchange with the front desk is kept after its last message; afterwards the next message there starts fresh. The exchange holds the person's own words and is only useful while the conversation at the desk might go on. 0 keeps it until the thread links to a conversation.
 
 ### Spec review
 

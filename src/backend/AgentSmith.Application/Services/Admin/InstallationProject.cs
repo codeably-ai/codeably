@@ -7,8 +7,8 @@ namespace AgentSmith.Application.Services.Admin;
 /// <summary>
 /// 2026-11-17-f3a8a: the project a run on the installation executes against. It is in no catalog: it carries the
 /// installation's label, one synthetic repository that never exists (the runs read the server's own records, not a
-/// checkout), and the admin agent for the admin assistant's turn and the theme read (2026-12-03-2ab4d). The other
-/// installation runs take a default agent, because they call no model.
+/// checkout), and the admin agent for the admin assistant's turn, the theme read (2026-12-03-2ab4d) and the chat front
+/// desk (2026-12-06-d153d). The other installation runs take a default agent, because they call no model.
 /// </summary>
 public static class InstallationProject
 {
@@ -24,9 +24,11 @@ public static class InstallationProject
     }
 
     // 2026-12-03-2ab4d: the theme read calls a model too, on the agent the installation already talks to.
+    // 2026-12-06-d153d: and so does the chat front desk.
     private static bool CallsTheAdminAgent(string pipelineName) =>
         string.Equals(pipelineName, PipelinePresets.AdminTurnName, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(pipelineName, PipelinePresets.ThemeReadName, StringComparison.OrdinalIgnoreCase);
+        || string.Equals(pipelineName, PipelinePresets.ThemeReadName, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(pipelineName, PipelinePresets.FrontDeskTurnName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The agent dialogue.admin_agent names; a refusal that names the key when it names none or an unknown one.</summary>
     public static AgentConfig AdminAgent(AgentSmithConfig config)
@@ -35,7 +37,7 @@ public static class InstallationProject
         var name = config.Dialogue.AdminAgent;
         if (!string.IsNullOrWhiteSpace(name) && config.Agents.TryGetValue(name, out var agent)) return agent;
         throw new ConfigurationException(string.IsNullOrWhiteSpace(name)
-            ? "The admin assistant runs on the agent dialogue.admin_agent names, and it names none. "
+            ? "The admin assistant and the chat front desk run on the agent dialogue.admin_agent names, and it names none. "
               + $"Pick one of [{string.Join(", ", config.Agents.Keys)}] in Settings > Workflow > Dialogue."
             : $"dialogue.admin_agent names the agent '{name}', which is not configured. "
               + $"Known agents: [{string.Join(", ", config.Agents.Keys)}].");

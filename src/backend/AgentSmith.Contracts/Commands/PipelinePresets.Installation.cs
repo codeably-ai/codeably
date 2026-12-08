@@ -53,12 +53,22 @@ public static partial class PipelinePresets
 
     public static readonly IReadOnlyList<string> ThemeRead = [CommandNames.ReadThemeFromImages];
 
+    /// <summary>2026-12-06-d153d: one chat front-desk turn, run on the installation for a chat message outside a linked
+    /// thread. Declared above the dictionary for the same reason.</summary>
+    public const string FrontDeskTurnName = "front-desk-turn";
+
+    /// <summary>The master a front-desk turn loads — embedded in the server, because its tools are the server's own.</summary>
+    public const string FrontDeskMaster = "front-desk-master";
+
+    public static readonly IReadOnlyList<string> FrontDeskTurn = [CommandNames.FrontDeskTurn, CommandNames.CollectFrontDeskReply];
+
     // The runs on the installation, launched by the server with a transcript or a request only it supplies.
     private static readonly Dictionary<string, IReadOnlyList<string>> InstallationSteps = new(StringComparer.OrdinalIgnoreCase)
     {
         [AdminTurnName] = AdminTurn, [ConfigName] = Config, [SecretName] = Secret, [RepairName] = Repair, // c7c2f
         [PocTargetInstallName] = PocTargetInstall, [PocUploadPurgeName] = PocUploadPurge, // 2026-11-23-933dd, c81ee
         [ThemeReadName] = ThemeRead, // 2026-12-03-2ab4d
+        [FrontDeskTurnName] = FrontDeskTurn, // 2026-12-06-d153d
     };
 
     private const string InstallationReason = "it runs on the installation itself with a conversation or a request "

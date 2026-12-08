@@ -404,6 +404,8 @@ public sealed class ServerDiLifetimeTests
                 .AddServerState()
                 // 2026-10-13-8762u: the access store's admin route — the stored series reader reads the config store.
                 .AddCallerIdentity()
+                // 2026-12-07-8c7f: as production does — the chat link offer finishes a link through the token issuer.
+                .AddAccessSurface()
                 .AddSandbox()
                 .AddSandboxOptions(configuration)
                 .AddSandboxGlobalConfig()
@@ -412,7 +414,7 @@ public sealed class ServerDiLifetimeTests
                 .AddDashboardAdapter()
                 .AddSlackAdapter()
                 .AddTeamsAdapter()
-                .AddIntentHandlers()
+                .AddChatDispatch()
                 .AddWebhookHandlers()
                 .AddLongRunningServices();
         return services;

@@ -269,7 +269,7 @@ public sealed class RoutePermissionGuardTests
             // 2026-08-25-4530: what the server expects of a caller, read by a caller who
             // has nothing to present — which is the state this route explains.
             "/api/auth/requirements",
-            "/slack/events", "/slack/interact", "/slack/commands", "/slack/options",
+            "/slack/events", "/slack/interact", // 2026-12-06-d153d: /slack/commands and /slack/options are gone
             "/api/teams/messages",
             "/webhook", "/webhook/github", "/webhook/gitlab", "/webhook/jira",
             // 2026-11-29-c7c2b: where an MCP client signs in, read before it holds a token.
@@ -289,7 +289,7 @@ public sealed class RoutePermissionGuardTests
         gated.Select(fact => fact.Pattern).Should().NotContain("/api/runs");
         gated.Select(fact => fact.Pattern).Should().Contain("/health");
         gated.Should().OnlyContain(fact => fact.AnonymousReason != null);
-        gated.Should().HaveCount(15, // 2026-11-22-747db: + /health/live
+        gated.Should().HaveCount(13, // 2026-11-22-747db: + /health/live; 2026-12-06-d153d: - the two Slack modal routes
             "everything left with the dashboard off is a machine caller, a probe, or a "
             + "read-out that must survive the subsystems it reports on");
     }

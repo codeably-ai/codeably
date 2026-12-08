@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-06-d153d
+goal: "A chat message outside a linked thread goes to a front-desk turn that reads codeably over MCP as the linked person and opens a Work it out conversation when there is work; regex and intent parsing go."
+
+applies_to: "default (chat front desk: turn run, read tool surface, retired intent engine, clarifications and Slack modals)"
+
+requires: [2026-12-06-d153b]
+
+upgrade_impact: >
+  Breaking for chat: the commands fix #12, list tickets, create ticket, init, security review and help, the /slack/commands
+  and /slack/options routes with their modals, and the clarification buttons are gone; sentences reach the front desk.
+  Starting a code run on an existing ticket, a security scan or a MAD discussion from chat is no longer possible (no tool
+  does it); init is reachable through the conversation's project actions. Migration (SqlServer, Postgresql, sqlite): table
+  PendingClarifications dropped, table FrontDeskThreads added. Config key dialogue.front_desk_history_chars with a
+  Settings field. Front-desk runs belong to the installation; like admin turns, only admins see them.
+  dialogue.admin_agent now also runs the front desk (doc and Settings label updated). Ships in one release with d153e:
+  between them chat-launched runs have no notices.
+
+facts:
+  - claim: "Unrouted chat text goes to IntentEngine: ChatIntentParser regex first, then the server LlmIntentParser, then a handler per ChatIntent."
+    evidence: "src/backend/AgentSmith.Server/Services/IntentEngine.cs:12-29, src/backend/AgentSmith.Server/Services/ChatIntentParser.cs:13-43, src/backend/AgentSmith.Server/Services/Adapters/SlackMessageDispatcher.cs:50,60-96"
+  - claim: "Clarifications are a table and a click path in both interaction handlers through ClarificationTaker, which also uses HelpHandler."
+    evidence: "src/backend/AgentSmith.Server/Services/Handlers/ClarificationTaker.cs:11, src/backend/AgentSmith.Infrastructure.Persistence/Configurations/PendingClarificationConfiguration.cs:20, src/backend/AgentSmith.Server/Services/Adapters/SlackInteractionHandler.cs:19,50-60, src/backend/AgentSmith.Server/Services/Adapters/TeamsInteractionHandler.cs:19,25,75"
+  - claim: "Slack modals and their selects are served at /slack/commands, /slack/interact and /slack/options."
+    evidence: "src/backend/AgentSmith.Server/Models/ModalCommandType.cs:6-16, src/backend/AgentSmith.Server/Extensions/SlackEndpoints.cs:14-16,54,71"
+  - claim: "AddIntentHandlers also registers spec dialog, uploads, adapters, the dispatcher and AddChatRunLaunch, whose launchers rework, waiting-ticket and PR-command starts still use."
+    evidence: "src/backend/AgentSmith.Server/Services/Handlers/IntentExtensions.cs:40-62, src/backend/AgentSmith.Server/Extensions/ChatRunLaunchExtensions.cs:20-22"
+  - claim: "ChatRunStart, the only writer of ChatRunBinding, is called by the fix, init and security-review handlers; ChatLaunchAnnouncer serves only it."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatLaunch/ChatRunStart.cs:17,27,42-54"
+  - claim: "The admin assistant runs as an admin-turn pipeline run on dialogue.admin_agent, which throws a ConfigurationException worded for the admin assistant when unset."
+    evidence: "src/backend/AgentSmith.Server/Services/Admin/AdminTurnRunner.cs:14-19,54-66, src/backend/AgentSmith.Application/Services/Admin/InstallationProject.cs:32-41, src/backend/AgentSmith.Contracts/Models/Configuration/DialogueGlobalConfig.cs:32-35"
+  - claim: "Each MCP tool is labelled Read or Act; its input schema is available for an AIFunction."
+    evidence: "src/backend/AgentSmith.Server/Mcp/McpToolSchema.cs:18-20"
+  - claim: "Tools that start runs exist (control_project init and deploy, control_run retry, control_ticket derive_specs, control_series start_ticket); none starts a security scan, a MAD discussion or a code run on a ticket."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Tools/ControlProjectTool.cs:23-25, src/backend/AgentSmith.Server/Mcp/Tools/ControlRunTool.cs:23, src/backend/AgentSmith.Server/Mcp/Tools/ControlSeriesTool.cs:22"
+
+scope:
+  in: >
+    TRIGGER SlackPayloadExtractor passes the event kind to the dispatcher; the message copy of an app_mention is dropped;
+    a plain channel message outside a linked thread is not answered. TURN a mention or direct message outside a linked thread from a linked person (d153a) starts a front-desk-turn
+    pipeline run on the installation project: embedded front-desk-master.md, dialogue.admin_agent (InstallationProject
+    CallsTheAdminAgent gains front-desk-turn; its exception worded for both) on TaskType.Scout by choice. RUNNER
+    FrontDeskTurnRunner seeds a reply slot, awaits the run and posts the slot's text to the ChatThread through
+    PlatformAdapters; the preset's last step collects the reply without an OutcomeProposal. One turn per thread at a time across
+    replicas: a database claim on the FrontDeskThread row (claimed-until, renewed while the run lives); a message during
+    a turn waits for it. Dashboard API off: one line saying so, no run. MEMORY FrontDeskThread (Platform, ThreadId, TranscriptJson, LastActivityAt)
+    keeps the thread's front-desk exchange up to dialogue.front_desk_history_chars and seeds each turn with it, so the
+    answer to the front desk's question lands in context; dropped once the thread links to a conversation. TOOLS the
+    Read-labelled MCP tools whose bindings are all GET that the person's principal sees, each an AIFunction over d153b's
+    ChatToolCalls wrapped like the admin surface (BoundedResultTool over MaskedResultTool, dialogue.admin_result_max_chars),
+    behind an Application interface with a Server implementation as IAdminToolSurface, plus open_conversation, which calls d153b's ChatConversationOpener (the one link writer). Acts
+    happen inside the conversation, not at the front desk. CONTEXT a reference in the message (ticket key, run or PR url),
+    else the person's projects, else one question. REPLY to the thread; admin_agent unset: one line naming the key.
+    RETIRE IntentEngine, ChatIntentParser, server LlmIntentParser and ILlmIntentParser, ProjectResolver and
+    IProjectResolver, ChatIntent and its handlers, HelpHandler, ClarificationStateManager, ClarificationTaker and its
+    click path, PendingClarification with repository and table, ChatRunStart, ChatLaunchAnnouncer, ModalIntentFactory,
+    SlackModal*, ModalCommandType, SlackOptionsEndpointHandler, CachedTicketSearch, /slack/commands and /slack/options;
+    ChatThread.Of(ChatIntent) rewritten; IntentExtensions renamed, its surviving registrations (spec dialog, uploads,
+    adapters, dispatcher, AddChatRunLaunch) kept.
+  out: "Acts at the front desk (merge, cancel, close, deploy). Security scan, MAD or a code run from chat. The application IIntentParser for PR comments and the CLI (d153f). Buttons in front-desk replies."
+
+decisions:
+  - "Operator: the front desk replaces the intent parser and the regex commands; no channel is bound to a project."
+  - "Read tools plus opening a conversation; acts stay in the conversation, where the person sees what happens — alternative: the full catalog on a cheap model from free text (merge reachable by injection through ticket text)."
+  - "A pipeline run per turn like admin-turn, for run id, transcript and cost — alternative: an in-process loop with new cap and timeout keys."
+  - "dialogue.admin_agent runs it — alternative: a new dialogue.front_desk_agent key. Asked of the operator before the build; the answer goes to decisions/2026-12-06-d153d.yaml."
+  - "Front-desk history is a table of its own, bounded in config — alternative: the platform's thread history (Teams gives a bot none)."
+
+steps:
+  - id: turn
+    action: "front-desk-turn preset in PipelinePresets.System origin, SpecDialog RunKindOf, Masters, CommandBeats, CommandModelUse, CommandStepClasses, CommandDisplayNames, CommandProgressLabels; handler and reply collection; FrontDeskTurnRunner; FrontDeskThread entity and migrations; CallsTheAdminAgent; front-desk-master.md embedded with a PromptOwnership entry."
+  - id: surface
+    action: "FrontDeskTools: Read tools as AIFunctions with McpToolSchema input schemas over ChatToolCalls; open_conversation over ChatConversationOpener."
+  - id: dispatch
+    action: "SlackMessageDispatcher: event kind, linked threads first, then the front desk for mentions and direct messages; unset admin_agent and API-off replies."
+  - id: retire
+    action: "Remove everything named in scope, its DI and tests; migration dropping PendingClarifications; ServerBookkeepingReset and RoutePermissionGuardTests route list; server-writes, hard-coded-limits and file-length baselines updated; dispatcher tests do not pin the run-answer branch (d153e removes it)."
+  - id: docs
+    action: "docs/reference/setup/teams/manifest.json commandLists, setup/teams.md, setup/slack.md, setup/onboarding.md, host-it/chat-gateway.md; dialogue.admin_agent doc and label; upgrading.md Unreleased."
+
+tests:
+  - "FrontDeskTools_ActToolOrNonGetBinding_IsNotOffered"
+  - "FrontDeskTools_LargeResult_IsBounded"
+  - "FrontDeskTurn_AnswerToItsQuestion_SeesTheQuestion"
+  - "FrontDeskTurn_SecondMessageDuringTurn_Waits"
+  - "InstallationProject_FrontDeskTurn_CallsTheAdminAgent"
+  - "FrontDeskTools_OpenConversation_LinksThroughOpener"
+  - "FrontDeskTurn_UnlinkedPerson_GetsLinkOffer"
+  - "SlackMessageDispatcher_UnlinkedThreadMessage_ReachesFrontDesk"
+  - "SlackMessageDispatcher_LinkedThreadMessage_SkipsFrontDesk"
+  - "SlackMessageDispatcher_PlainChannelMessage_StartsNoTurn"
+  - "SlackMessageDispatcher_Mention_StartsOneTurn"
+  - "FrontDeskThread_ClaimHeld_SecondReplicaWaits"
+  - "FrontDeskTurn_AdminAgentUnset_NamesTheKey"
+  - "FrontDeskTurn_ReplyPostedToThread (fake chat client calling find)"
+
+done:
+  - "In Slack and Teams, 'what's open in my-project' lists tickets and 'let's talk about #12' opens a linked conversation on it"
+  - "No intent parser, chat regex command or Slack modal remains; /spec stays as the opener"
+  - "Backend tests and harness presets green"

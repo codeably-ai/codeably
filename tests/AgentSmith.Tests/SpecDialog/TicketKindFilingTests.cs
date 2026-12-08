@@ -7,7 +7,6 @@ using AgentSmith.Contracts.Tickets;
 using AgentSmith.Domain.Models;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Models;
-using AgentSmith.Server.Services.Handlers;
 using AgentSmith.Tests.TestHelpers;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
@@ -86,52 +85,6 @@ public sealed class TicketKindFilingTests
             .Contain("configures no work_item_kinds").And.Contain("default type");
         logger.Warnings.Should().BeEmpty("nothing is wrong — it is a default, not a mistake");
     }
-
-    /// <summary>
-    /// The fifth call site. A chat request files a ticket through the same create as every
-    /// outcome does, and it is its own role: nothing about its content says what it is.
-    /// </summary>
-    [Fact]
-    public async Task Create_AChatFiledTicket_SendsTheKindConfiguredForThatRole()
-    {
-        var provider = new Mock<ITicketProvider>();
-        provider.Setup(p => p.CreateAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(),
-                It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new CreatedTicket(new TicketId("1"), "https://tracker.test/1"));
-
-        await Handler(provider.Object, new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["chat"] = "Issue",
-            ["work"] = "Feature",
-        }).HandleAsync(Intent(), CancellationToken.None);
-
-        provider.Verify(p => p.CreateAsync(
-            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(),
-            "Issue", It.IsAny<CancellationToken>()));
-    }
-
-    private static CreateTicketIntentHandler Handler(
-        ITicketProvider provider, IReadOnlyDictionary<string, string> kinds)
-    {
-        var factory = new Mock<ITicketProviderFactory>();
-        factory.Setup(f => f.Create(It.IsAny<TrackerConnection>())).Returns(provider);
-        var loader = new Mock<IConfigurationLoader>();
-        loader.Setup(l => l.LoadConfig(It.IsAny<string>())).Returns(new AgentSmithConfig
-        {
-            Projects = new Dictionary<string, ResolvedProject> { ["proj"] = Project(kinds) },
-        });
-        return new CreateTicketIntentHandler(
-            new AgentSmith.Server.Services.Adapters.PlatformAdapters([], NullLogger<AgentSmith.Server.Services.Adapters.PlatformAdapters>.Instance), loader.Object, factory.Object,
-            new TicketKindResolver(NullLogger<TicketKindResolver>.Instance),
-            NullLogger<CreateTicketIntentHandler>.Instance);
-    }
-
-    private static CreateTicketIntent Intent() => new()
-    {
-        RawText = "create", UserId = "U1", ChannelId = "C1", Platform = "slack",
-        Project = "proj", Title = "The widget is lost",
-    };
 
     private static ResolvedProject Project(IReadOnlyDictionary<string, string>? kinds) => new()
     {

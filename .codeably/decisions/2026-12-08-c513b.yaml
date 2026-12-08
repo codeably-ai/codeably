@@ -18,3 +18,11 @@ decisions:
     chose: "A regex converter over lines, with fences and code spans set aside"
     over: "A markdown parser package"
     reason: "Five shapes cover what the live test showed; a parser adds a dependency for constructs Slack cannot show anyway (tables)."
+  - category: Security
+    chose: "A link label that reads as an address (a scheme, www. or a domain) is replaced by the bare target <url>; the messenger defuses the Slack delivery after converting"
+    over: "Trusting the label, or converting without defusing on the direct Slack path"
+    reason: "Independent review: [https://good.example](https://evil.example) showed one address and opened another; the direct path converted without defusing."
+  - category: Implementation
+    chose: "The converter drops its own sentinels (U+0002, U+0003) from the input, leaves bare urls alone, and reads a one-line ```fence``` as inline code"
+    over: "Trusting the model's text not to contain them"
+    reason: "Independent review: U+0003 in the input crashed the restore and U+0002 turned into bold marks; underscores inside a url became italics."

@@ -13,6 +13,10 @@ public interface IChatThreadMirror
     /// renders before it is posted.</summary>
     Task ReplyAsync(string dialogId, string text, CancellationToken ct);
 
+    /// <summary>2026-12-08-c513a: the dialog's turn ended with nothing to say in the thread (cancelled, or an empty
+    /// reply); whoever waited there is not waiting any more.</summary>
+    Task SettledAsync(string dialogId, CancellationToken ct);
+
     /// <summary>A person's message stored in the dialog; one written in this thread is not sent back to it.
     /// 2026-12-07-8c7f: <paramref name="sourceVouched"/> says chat's own call (a chat act assertion) named the source;
     /// only then does a source naming this thread keep the message out of it.</summary>

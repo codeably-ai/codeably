@@ -12,11 +12,15 @@ internal sealed class InMemoryChatBusyMarks : IChatBusyMarks
 
     public IReadOnlyDictionary<string, List<string>> Marks => _marks;
 
+    /// <summary>How long the last mark was to be kept.</summary>
+    public TimeSpan? Lapse { get; private set; }
+
     public Task AddAsync(string key, string messageId, TimeSpan lapse, CancellationToken ct)
     {
         if (Fails) throw new TimeoutException("the store is down");
         lock (_marks)
         {
+            Lapse = lapse;
             if (!_marks.TryGetValue(key, out var ids)) _marks[key] = ids = [];
             if (!ids.Contains(messageId)) ids.Add(messageId);
         }

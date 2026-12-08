@@ -45,6 +45,36 @@ public sealed class SlackMrkdwnTests
     }
 
     [Fact]
+    public void SlackMrkdwn_LabelThatReadsAsAnAddress_ShowsWhereTheLinkGoes()
+    {
+        SlackMrkdwn.FromCommonMark("[https://good.example](https://evil.example/x) [good.example](https://evil.example)")
+            .Should().Be("<https://evil.example/x> <https://evil.example>");
+    }
+
+    [Theory]
+    [InlineData("a \u0003 0 \u0003 b **c**", "a  0  b *c*")]
+    [InlineData("\u00039\u0003 [x](https://e.com)", "9 <https://e.com|x>")]
+    [InlineData("\u0002bold\u0002", "bold")]
+    public void SlackMrkdwn_TheConvertersOwnMarks_AreDroppedOnEntry(string text, string converted)
+    {
+        SlackMrkdwn.FromCommonMark(text).Should().Be(converted);
+    }
+
+    [Fact]
+    public void SlackMrkdwn_OneLineFence_IsInlineCodeAndOpensNothing()
+    {
+        SlackMrkdwn.FromCommonMark("```**x**```\n**bold**").Should().Be("```**x**```\n*bold*");
+    }
+
+    [Fact]
+    public void SlackMrkdwn_BareUrl_IsLeftAlone()
+    {
+        const string text = "see https://e.com/__init__/a*b*c and mailto:x__y__@e.com";
+
+        SlackMrkdwn.FromCommonMark(text).Should().Be(text);
+    }
+
+    [Fact]
     public void SlackMrkdwn_PlainText_IsUnchanged()
     {
         const string text = "2 * 3 = 6, snake_case_name and a_b, 5 ~ 6";

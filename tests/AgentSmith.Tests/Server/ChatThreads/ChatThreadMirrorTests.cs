@@ -112,6 +112,35 @@ public sealed class ChatThreadMirrorTests : IDisposable
     }
 
     [Fact]
+    public async Task ChatThreadMirror_PostFails_TheBusySignStillComesOff()
+    {
+        var dialog = await OpenAsync();
+        await _rig.Busy().MarkAsync(new ChatThread("slack", "C1", "T1", "U1"), "1700.08", default);
+        _rig.Slack.PostFails = true;
+
+        await _rig.Mirror().ReplyAsync(dialog, "the answer", default);
+
+        _rig.Slack.Busy.Should().Equal(("show", "1700.08"), ("clear", "1700.08"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ChatThreadMirror_TurnEndsWithNothingToSay_TheBusySignComesOffAndNothingIsPosted(bool emptyReply)
+    {
+        var dialog = await OpenAsync();
+        await _rig.Mirror().TextAsync(dialog, "first line", default); // the address line is behind us
+        _rig.Slack.Posts.Clear();
+        await _rig.Busy().MarkAsync(new ChatThread("slack", "C1", "T1", "U1"), "1700.09", default);
+
+        if (emptyReply) await _rig.Mirror().ReplyAsync(dialog, string.Empty, default);
+        else await _rig.Mirror().SettledAsync(dialog, default);
+
+        _rig.Slack.Posts.Should().BeEmpty();
+        _rig.Slack.Busy.Should().EndWith(("clear", "1700.09"));
+    }
+
+    [Fact]
     public async Task ChatThreadMirror_TeamsText_IsPostedAsWritten()
     {
         _rig.Link("U1", "ada");

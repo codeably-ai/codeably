@@ -67,6 +67,30 @@ public sealed class ChatThreadAdapterTests
         ((AgentSmith.Server.Contracts.IChatThreadAdapter)adapter).BusyRepeat.Should().BeNull("a reaction stays until it is removed");
     }
 
+    // 2026-12-08-c513a: an app without reactions:write is told once, not twice for every message.
+    [Fact]
+    public async Task SlackThreadAdapter_BusyWithoutTheScope_IsReportedOncePerProcess()
+    {
+        var logger = new AgentSmith.Tests.TestHelpers.CapturingLogger<SlackThreadAdapter>();
+        var client = new AgentSmith.Tests.TestHelpers.CapturingLogger<SlackApiClient>();
+        var adapter = new SlackThreadAdapter(new SlackApiClient(new HttpClient(_http), new SlackAdapterOptions { BotToken = "t" }, client),
+            new SlackTypedQuestionBlockBuilder(), new SlackMessageBlockBuilder(), logger);
+        _http.Answer = _ => new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+        {
+            Content = new StringContent("{\"ok\":false,\"error\":\"missing_scope\"}"),
+        };
+        var thread = new ChatThread("slack", "D1", "D1", "U1");
+
+        foreach (var ts in new[] { "1700.11", "1700.12" })
+        {
+            await adapter.ShowBusyAsync(thread, ts, default);
+            await adapter.ClearBusyAsync(thread, ts, default);
+        }
+
+        logger.Warnings.Should().ContainSingle().Which.Should().Contain("reactions:write");
+        client.Warnings.Should().BeEmpty("the adapter reads Slack's refusal itself");
+    }
+
     // 2026-12-08-c513a: Teams shows a running turn as typing, which fades, so it is shown again.
     [Fact]
     public async Task TeamsThreadAdapter_Busy_SendsATypingActivityAndRepeats()

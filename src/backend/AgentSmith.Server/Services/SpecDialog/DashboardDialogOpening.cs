@@ -25,27 +25,38 @@ public sealed class DashboardDialogOpening(
     /// route before this task started. Routing on would only add the tutorial on top of a reason
     /// that is already truer than it.
     /// </para>
+    /// <para>2026-12-08-db59: a ticket named in a configured project that the tracker does not return opens nothing
+    /// on a dialog with no open conversation — an unbound conversation about a ticket is worse than none — and the
+    /// dialog is told why. A dialog whose conversation is already open routes on, whatever the tracker says now.</para>
     /// </summary>
-    public async Task<bool> OpenedAsync(
+    public async Task<DialogOpeningOutcome> OpenedAsync(
         string dialogId, string? project, string userId, CancellationToken cancellationToken,
         string? ticketId, string origin = SpecDialogOrigin.Person)
     {
-        if (string.IsNullOrWhiteSpace(project)) return true;
+        if (string.IsNullOrWhiteSpace(project)) return DialogOpeningOutcome.RouteOn;
         // Only a conversation that NAMES a ticket reads the catalog here; one without must reach
         // the resolver exactly as it did before, config read included.
         var resolved = string.IsNullOrWhiteSpace(ticketId) ? null : Resolved(project!);
         var binding = resolved is null
             ? null
             : await binder.BindingForAsync(resolved, ticketId!, cancellationToken);
+        if (resolved is not null && binding is null && !await conversations.IsOpenAsync(dialogId, cancellationToken))
+            return new DialogOpeningOutcome(false, UnknownTicket(project!, ticketId!));
         var target = await conversations.ResolveOrOpenAsync(
             dialogId, project, userId, cancellationToken, binding, origin);
-        if (target.SessionId is null) return false;
+        if (target.SessionId is null) return DialogOpeningOutcome.Answered;
         // 2026-09-25-8e51c: the ticket is read ONCE, here, where the conversation has just come
         // into existence — a turn reads what was kept, not the tracker. 481be: and says it is.
         if (binding is not null && resolved is not null)
             await ticketText.ReadAsync(target.SessionId, resolved, binding.TicketId, dialogId, cancellationToken);
-        return true;
+        return DialogOpeningOutcome.RouteOn;
     }
+
+    private static ComposedReply UnknownTicket(string project, string ticketId) => new(m => m.Wording(
+        $"I can't find ticket {ticketId} in {m.Bold(project)}'s tracker, or the tracker can't be reached right now, so no "
+        + "conversation was started.",
+        $"Ticket {ticketId} is not in {project}'s tracker, or the tracker can't be reached right now, so no conversation "
+        + "was started. Check the ticket, or start a conversation without one."));
 
     /// <summary>The project this conversation is on, or null when the catalog does not hold it.</summary>
     private AgentSmith.Contracts.Models.Configuration.ResolvedProject? Resolved(string project) =>

@@ -14,7 +14,7 @@ internal static class StartupProbeExtensions
 {
     internal static IServiceCollection AddStartupProbes(this IServiceCollection services)
     {
-        services.AddSingleton<IStartupProbe, ConfigFileProbe>();
+        services.AddSingleton<IStartupProbe, LegacyVariableProbe>(); // 2026-12-08-6bf4: a missing file stops Program before this
         services.AddSingleton<IStartupProbe, PersistenceProbe>();
         services.AddSingleton<IStartupProbe, RedisProbe>();
         services.AddSingleton<IStartupProbe, SandboxBackendProbe>();

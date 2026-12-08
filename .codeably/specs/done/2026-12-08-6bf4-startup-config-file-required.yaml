@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-08-6bf4
+goal: "The server and database migrate refuse to start when the config file is missing and no CODEABLY_* variable names the database or sign-in; old AGENTSMITH_* names are a warning."
+
+applies_to: "default (server startup, startup probes)"
+
+requires: [2026-12-02-01f0b]
+
+upgrade_impact: >
+  Breaking default: `AgentSmith.Server.dll` (the server and `database migrate`) exits with code 78 and one line on
+  stderr when the file CONFIG_PATH names, or /app/config/codeably.yml, does not exist and the environment sets neither
+  the CODEABLY_PERSISTENCE_PROVIDER/CONNECTION pair nor a CODEABLY_AUTH_* variable. It used to start on an empty
+  built-in SQLite database with sign-in off. A setup configured only through those variables starts as before. A deliberate run on the built-in defaults points CONFIG_PATH at an empty
+  file. A set AGENTSMITH_* variable is now a warning line and an advisory finding naming its CODEABLY_* name. No
+  migration, permission or config key.
+
+facts:
+  - claim: "Program.cs states that aborting the startup is never justifiable; the server is built by ServerHostFactory and migrate mode runs first."
+    evidence: "src/backend/AgentSmith.Server/Program.cs:4-16"
+  - claim: "A missing config file is only an advisory finding (ConfigFileProbe), described as legitimate for a local run and serious in a container."
+    evidence: "src/backend/AgentSmith.Server/Services/Startup/ConfigFileProbe.cs:7-27, docs/reference/operations/server-resilience.md:3,11"
+  - claim: "With no file the bootstrap reader returns the defaults (SQLite, no secret names) and applies only the CODEABLY_ environment overlays."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/BootstrapConfigReader.cs:6-11,21-42"
+  - claim: "The server's file is CONFIG_PATH when set, else /app/config/codeably.yml; migrate mode takes --config, else the same."
+    evidence: "src/backend/AgentSmith.Contracts/Naming/ProductConfigFile.cs:11-30, src/backend/AgentSmith.Server/Services/Startup/DatabaseMigrateMode.cs:37-49"
+  - claim: "Every shipped deployment mounts the file at /app/config for the server and for migrate: the k8s ConfigMap (not optional) and the compose example."
+    evidence: "deploy/k8s/8-deployment-server.yaml:60-63,246-249, deploy/docker-compose.example.yml:68,150-152"
+  - claim: "The in-process test hosts build ServerHostFactory directly with CONFIG_PATH set, never Program."
+    evidence: "tests/AgentSmith.Tests/Server/Auth/BootedServer.cs:48-55"
+  - claim: "The rename decided that AGENTSMITH_ names are not read and nothing warns about them; the rename is a prefix swap for every variable."
+    evidence: "src/backend/AgentSmith.Sandbox.Wire/ProductEnvironment.cs:3-6, docs/host-it/upgrading.md:47, docs/host-it/upgrading-from-agent-smith.md:33-43"
+  - claim: "Startup probes are registered in StartupProbeExtensions; ConfigFileProbe is their only reader of the config file's presence."
+    evidence: "src/backend/AgentSmith.Server/Extensions/StartupProbeExtensions.cs:17"
+
+scope:
+  in: >
+    REFUSAL a new ConfigFileRequirement (Server/Services/Startup) answers, for a path, whether it may start: null when
+    the file exists or the environment configures persistence (both CODEABLY_PERSISTENCE_* variables) or auth (any
+    CODEABLY_AUTH_* variable the overlay reads) — the env-only mode of 2026-09-04-102b and p0503b, review finding —
+    else one line saying what stood there (nothing, a directory, or a directory this process cannot read), naming the path, who named it (--config, CONFIG_PATH or the default), the mount (/app/config, docker -v,
+    the k8s ConfigMap) and that the built-in defaults would mean an empty SQLite database with sign-in off; when an
+    agentsmith.yml lies in the same directory the line says to rename it to codeably.yml. PROGRAM resolves the path
+    (migrate: DatabaseMigrateMode.ConfigPath(args); server: ProductConfigFile.ForServer()), writes the line to stderr
+    and returns 78 (EX_CONFIG) before anything is built. A file that is present but unparseable stays the blocking
+    finding it is today. LEGACY a LegacyVariableProbe replaces ConfigFileProbe: for each set
+    environment variable starting AGENTSMITH_ it logs one warning and records one advisory config-file finding listing
+    every NAME -> CODEABLY_NAME, except AGENTSMITH_SECRET_<HEX>__NAME, which became CODEABLY_REPO_SECRET_<HEX>__NAME. DEFAULTS-RUN a run on the built-in defaults sets CONFIG_PATH to an empty file; the
+    reader already yields the defaults for it. DOCS server-resilience.md (the one exception to "always starts"),
+    upgrading.md under ## Unreleased (and its line 47, "nothing warns"), ProductEnvironment's comment.
+  out: >
+    Refusing on AGENTSMITH_* names (level 3, not chosen). Checking anything beyond the file's existence. The CLI, the
+    tool runner and the chat dispatcher, which look for their config elsewhere and have their own no-file modes.
+
+decisions:
+  - "Exit before the host exists, for the server and migrate — alternative: a blocking finding with the server up (the silent SQLite/no-auth server is the bug; the operator chose 'does not start'). Reverses p0391a for this one case, decider operator."
+  - "The defaults run is an empty file named by CONFIG_PATH — alternative: an opt-out variable (a new key and a second way to say the same)."
+  - "LegacyVariableProbe replaces ConfigFileProbe, whose missing-file branch can no longer be reached — alternative: keep both (a dead probe)."
+
+steps:
+  - id: requirement
+    action: "ConfigFileRequirement with the refusal line; Program.cs checks it for server and migrate, exit 78."
+  - id: legacy
+    action: "LegacyVariableProbe (warning + advisory finding); ConfigFileProbe removed; registration swapped."
+  - id: tests
+    action: "ConfigFileRequirementTests, LegacyVariableProbeTests, an empty file read as defaults by BootstrapConfigReader."
+  - id: docs
+    action: "server-resilience.md, upgrading.md ## Unreleased, ProductEnvironment comment, Program.cs comment."
+
+tests:
+  - "Refusal_FileMissingAtDefault_NamesPathAndConfigPath"
+  - "Refusal_NamedMissingFile_SaysWhoNamedIt (CONFIG_PATH, --config)"
+  - "Refusal_AgentsmithYmlBeside_SaysToRenameIt"
+  - "Refusal_FileExists_IsNull"
+  - "LegacyVariableProbe_OldNamesSet_AdvisoryFindingNamesEachReplacement"
+  - "LegacyVariableProbe_NoOldNames_NoFinding"
+  - "BootstrapConfigReader_EmptyFile_YieldsDefaultsWithoutFinding"
+  - "Refusal_EnvOnlyPersistence_Starts, Refusal_EnvOnlyAuth_Starts, Refusal_HalfPersistencePairOnly_StillRefuses"
+  - "Refusal_DirectoryAtPath_SaysItIsADirectory, Refusal_UnreachableDirectory_SaysItCannotBeReached, Inspect_RealDirectory_IsDirectory"
+  - "GivenPath_EmptyConfigValue_IsEmptyAndRefusedAsMissing"
+  - "NewName_ScopedSecretsGetTheRepoPrefix"
+
+done:
+  - "CONFIG_PATH=/nope dotnet AgentSmith.Server.dll exits 78 with the refusal line; the same for 'database migrate'"
+  - "A server started with AGENTSMITH_AUTH_ENFORCE set logs a warning naming CODEABLY_AUTH_ENFORCE and lists it at /api/config/findings"
+  - "Backend tests green"

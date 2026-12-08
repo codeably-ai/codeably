@@ -35,7 +35,7 @@ internal sealed class FrontDeskTurnRunner(
         }
         var stored = await store.EarlierAsync(thread, ct);
         var earlier = stored.Where(l => l.With == message.UserId).ToList();
-        var reply = await turn.AnswerAsync(new FrontDeskCaller(person, thread, Words(earlier, message.Text)),
+        var reply = await turn.AnswerAsync(new FrontDeskCaller(person, thread, Words(earlier, message.Text), message.IsDirectMessage),
             new FrontDeskExchange(earlier, message.Text));
         var said = await AnswerAsync(thread, message, reply, ct);
         if (await IsLinkedAsync(thread, ct)) await hold.DropAsync(ct);

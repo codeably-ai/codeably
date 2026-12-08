@@ -7,8 +7,9 @@ namespace AgentSmith.Infrastructure.Core.Services.Configuration;
 /// p0349: reads ONLY the bootstrap slice (persistence + secret names, p0503b: + the auth
 /// block) from the codeably.yml at <see cref="IConfigStoreLocation.ConfigPath"/>. This is
 /// what wires the DB connection before the rest of the config is loaded from that DB.
-/// A missing/unparseable file yields defaults so the server can still boot
-/// unconfigured (sqlite default) and the DI graph validates without a file present.
+/// A missing/unparseable file yields defaults, so the CLI and the DI graph work without a
+/// file present. The server itself no longer gets that far without one unless the environment
+/// names its database or sign-in (2026-12-08-6bf4, ConfigFileRequirement).
 /// </summary>
 public sealed class BootstrapConfigReader(IConfigStoreLocation location,
     RawConfigYaml rawConfigYaml,

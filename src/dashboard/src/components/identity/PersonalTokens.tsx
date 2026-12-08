@@ -17,6 +17,7 @@ const SCOPE: Record<PersonalTokenScope, TextKey> = {
   read: "identity.tokens.scope.read",
   act: "identity.tokens.scope.act",
   admin: "identity.tokens.scope.admin",
+  assist: "identity.tokens.scope.assist", // 2026-12-07-a771a: issued to chat links, not offered in the picker
 };
 
 export function PersonalTokens() {

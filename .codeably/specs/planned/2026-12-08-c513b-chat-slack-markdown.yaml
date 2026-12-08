@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-08-c513b
+goal: "The model's replies shown in Slack are converted from CommonMark to Slack mrkdwn, so **bold**, links and headings render instead of showing as literal markup."
+
+applies_to: "default (chat front desk, chat thread mirror, spec-dialog messenger)"
+
+requires: [2026-12-08-c513a]
+
+upgrade_impact: >
+  Behaviour: Slack shows the front desk's and a conversation's replies formatted. No migration, permission or config key.
+
+facts:
+  - claim: "The model's reply and lines nothing composed travel the same string path; the framework composes its own lines per channel and never rewrites the model's, because a converter on the shared path cannot tell them apart."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogMarkup.cs:11-16, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogMessenger.cs:37-48"
+  - claim: "A conversation turn's model reply is sent as result.Shown through that string overload."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogTurnDelivery.cs:24"
+  - claim: "The mirror posts conversation text with mentions defused and <url|label> links kept."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadMirror.cs:25-26, src/backend/AgentSmith.Server/Extensions/ChatThreadTextExtensions.cs:19-23"
+  - claim: "The front desk posts the model's reply defused and otherwise as written."
+    evidence: "src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskTurnRunner.cs:48-51"
+  - claim: "Teams reads the same chat dialect but renders markdown, so CommonMark bold and links already show there."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogMarkup.cs:56-65"
+
+scope:
+  in: >
+    CONVERTER SlackMrkdwn.FromCommonMark: **x** and __x__ to *x*, *x* and _x_ italics to _x_, ~~x~~ to ~x~, [text](url)
+    to <url|text> only for an http(s) or mailto url without spaces or angle brackets or pipes, a heading line to a bold
+    line, a '* ' bullet to '• '; fenced and inline code untouched. PATHS the model's text is marked as such where it is
+    sent: SpecDialogMessenger.SendReplyAsync (used for result.Shown) delivers and mirrors it as a reply, and the mirror's
+    ReplyAsync converts it for a Slack thread before defusing; the front desk converts its reply for Slack before
+    defusing. Teams gets the text as written. Defusing runs last, so no converted text can mention or broadcast.
+  out: >
+    Composed framework lines (already chat mrkdwn). Teams' rendering. A question's text from the question pump.
+    Tables (Slack has none; they stay as text).
+
+decisions:
+  - "Converted where the text is known to be the model's — alternative: at the Slack adapter (the composed lines already in mrkdwn would be rewritten; SpecDialogMarkup's rule)."
+  - "Slack only — alternative: Teams too (Teams renders CommonMark bold and links itself)."
+  - "Links converted only for http(s)/mailto urls without <, >, | or spaces — alternative: every [text](url) (a crafted url could close the link early)."
+
+steps:
+  - id: converter
+    action: "SlackMrkdwn.FromCommonMark with code spans and fences kept."
+  - id: paths
+    action: "SpecDialogMessenger.SendReplyAsync; IChatThreadMirror.ReplyAsync; SpecDialogTurnDelivery uses it; front desk converts for Slack."
+  - id: tests
+    action: "Converter cases with the reply text from the live test; mirror and front desk cases; mention escaping after conversion."
+
+tests:
+  - "SlackMrkdwn_Bold_ItalicStrikeHeadingBullet"
+  - "SlackMrkdwn_Link_HttpsConverted_JavascriptOrPipeUrlKept"
+  - "SlackMrkdwn_CodeFenceAndInlineCode_Untouched"
+  - "SlackMrkdwn_LiveReply ('Zu Ticket **19671 – Teams delivery server contract**:', '**!10081**', '**Vorschlag:**')"
+  - "ChatThreadMirror_Reply_SlackConvertedTeamsAsWritten"
+  - "ChatThreadMirror_Reply_MentionInsideBoldStaysDefused"
+  - "FrontDesk_Reply_SlackConverted"
+
+done:
+  - "A Slack reply shows *bold* where the model wrote **bold**"
+  - "A Teams reply is unchanged"
+  - "Backend tests green"

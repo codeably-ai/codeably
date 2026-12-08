@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-08-456f
+
+decisions:
+  - category: Architecture
+    chose: "The theme choice is kept per browser in localStorage (codeably.theme-choice), beside language and light/dark"
+    over: "A per-account setting on the server"
+    reason: "decider: operator (approved the mock, 2026-12-08). The profile menu's choices are all per browser already; an account setting would need a server write path for a look."
+  - category: UX
+    chose: "System is no button; light and dark are two buttons and an unmade choice follows the operating system, the variant in force checked"
+    over: "Keeping System, Light, Dark and adding the theme choice as a fourth row"
+    reason: "decider: operator (2026-12-08: a System button that looks like Dark is not understood; split its place into codeably | the theme)."
+  - category: Architecture
+    chose: "With codeably chosen, applyTheme applies nothing but still caches the installation's answer; the boot script skips the cache for that choice"
+    over: "Dropping the cache while codeably is chosen"
+    reason: "The menu needs the theme's name before the first read answers, and a switch back must paint the theme at once."
+  - category: Scope
+    chose: "A light-only (or dark-only) installation theme still fixes its variant while chosen; codeably frees light and dark"
+    over: "Filling the missing variant from codeably's colours"
+    reason: "decider: operator (approved the mock's third case, 2026-12-08). A theme with one variant has no colours for the other."

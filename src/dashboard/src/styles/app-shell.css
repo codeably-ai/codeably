@@ -136,6 +136,11 @@ html[data-theme-active="true"] .sb-brand-link.codeably { visibility: hidden; }
 .sb-menu-lang button[aria-checked="true"] { color: var(--ink); font-weight: 600; background: var(--color-app-hover); }
 /* 2026-12-03-2ab4c: a variant the installation fixed — the switch is disabled and a line says who set it. */
 .sb-menu-lang button:disabled { cursor: default; }
+/* 2026-12-08-456f: codeably | the installation's theme, one framed pair in front of light and dark. */
+.sb-menu-theme { flex: 2; min-width: 0; max-width: 220px; display: flex; gap: 2px; padding: 2px; border: 1px solid var(--color-app-line-strong); border-radius: 9px; }
+.sb-menu-theme button { flex: 1; min-width: 0; min-height: 28px; justify-content: center; padding: 0 8px; font-size: 13px; }
+.sb-menu-theme button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-menu-theme button[aria-checked="true"] { color: var(--ink); font-weight: 600; background: var(--color-app-hover); }
 .sb-menu-note { margin: 2px 10px 4px; font-size: 12px; color: var(--ink-3); }
 
 /* the top bar: one search field and the bell */

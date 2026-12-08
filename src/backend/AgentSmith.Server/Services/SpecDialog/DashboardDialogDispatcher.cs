@@ -59,7 +59,9 @@ public sealed class DashboardDialogDispatcher(
     {
         try
         {
-            if (!await opening.OpenedAsync(dialogId, project, userId, cancellationToken, ticketId, origin)) return;
+            var opened = await opening.OpenedAsync(dialogId, project, userId, cancellationToken, ticketId, origin);
+            if (opened.Say is { } say) await TellAsync(dialogId, say, cancellationToken); // 2026-12-08-db59
+            if (!opened.Proceed) return;
             // The dialog id is both channel and thread: a browser page holds exactly one
             // conversation and has no channel above it to group them by.
             if (await router.TryRouteAsync(

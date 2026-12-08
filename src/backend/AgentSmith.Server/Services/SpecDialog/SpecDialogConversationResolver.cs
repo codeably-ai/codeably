@@ -28,6 +28,10 @@ public sealed class SpecDialogConversationResolver(
 {
     private const string Platform = DispatcherDefaults.PlatformDashboard;
 
+    /// <summary>2026-12-08-db59: whether a conversation is open on this dialog id.</summary>
+    public async Task<bool> IsOpenAsync(string dialogId, CancellationToken ct) =>
+        await sessions.GetOpenByThreadAsync(Platform, dialogId, ct) is not null;
+
     /// <summary>For a caller that arrives as a principal — an HTTP route with the request in hand. 2026-12-07-77d3f: an open
     /// PoC conversation is reached by the PoC access rule (SpecDialogOwnership.MayReachAsync), never by its owner rule.</summary>
     public async Task<SpecDialogConversationTarget> ResolveOrOpenAsync(

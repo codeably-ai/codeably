@@ -20,7 +20,7 @@ internal static class ChatThreadExtensions
         services.AddSingleton<ChatThreadMirror>().AddSingleton<IChatThreadMirror>(sp => sp.GetRequiredService<ChatThreadMirror>());
         services.AddSingleton<IChatThreadCards, ChatThreadCards>();
         // Scoped: the person is offered the link through the scoped chat replies.
-        services.AddScoped<ChatThreadPerson>().AddScoped<ChatConversationOpener>().AddScoped<ChatThreadInbound>()
+        services.AddScoped<ChatThreadPerson>().AddScoped<ChatTicketCheck>().AddScoped<ChatConversationOpener>().AddScoped<ChatThreadInbound>()
             .AddScoped<IChatThreadWindow, ChatThreadWindow>()
             .AddScoped<IChatRunQuestionClicks, Services.ChatRuns.ChatRunQuestionClicks>(); // 2026-12-06-d153e
         return services.AddChatFrontDesk(); // 2026-12-06-d153d: a message outside a linked thread

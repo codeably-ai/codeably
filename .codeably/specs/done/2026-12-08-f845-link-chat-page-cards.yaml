@@ -31,8 +31,8 @@ scope:
     step label "Step 1 of 2", heading, one explain paragraph (scope corrected: act, or assist for an administrator,
     shown under Your identity), a facts box (the chat account in a code box; "Signed in as" with the caller's subject
     when it is readable), the primary button, the note that nothing links without the code. STEP 2 card: step label
-    "Step 2 of 2", heading, the instruction naming the platform account, the code large in a mono box with
-    aria-label spelling the digits, a Copy button (navigator.clipboard; "Copied"), expiry time and account id, the
+    "Step 2 of 2", heading, the instruction naming the platform account, the code large in a mono box (aria-hidden, spaced digits for
+    screen readers), a Copy button (navigator.clipboard; "Copied" in a live region, or "Copy failed"), focus to the step heading, expiry time and account id, the
     warning never to hand the code over, the pointer to Your identity. Styles in identity.css on the existing custom
     properties; en and de strings.
   out: >

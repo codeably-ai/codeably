@@ -53,3 +53,19 @@
 .mock-identity .idn-state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--idle); }
 .mock-identity .idn-state[data-state="active"]::before { background: var(--ok); }
 .mock-identity .idn-state[data-state="revoked"]::before { background: var(--bad); }
+
+/* 2026-12-08-f845: the chat link page — one card per step, narrow and centred; the account in a code chip; the code
+   large in a mono box beside its copy button. */
+.mock-identity .idn-link { max-width: 560px; padding: 26px 28px; gap: 18px; }
+.mock-identity .idn-step-head { display: flex; flex-direction: column; gap: 4px; }
+.mock-identity .idn-step-title { margin: 0; font-size: 20px; font-weight: 650; color: var(--ink); }
+.mock-identity .idn-link-facts { padding: 14px 16px; border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--bg); }
+.mock-identity .idn-link-facts .idn-fact { grid-template-columns: 140px minmax(0, 1fr); }
+.mock-identity .idn-link-facts dd { font-family: inherit; font-size: 13.5px; }
+.mock-identity .idn-code-chip { font-family: var(--mono); font-size: 12.5px; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 6px; padding: 2px 7px; overflow-wrap: anywhere; }
+.mock-identity .idn-link-act { min-height: 44px; font-size: 14.5px; }
+.mock-identity .idn-quiet { font-size: 12.5px; color: var(--ink-3); }
+.mock-identity .idn-code-box { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 16px 18px; border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--bg); }
+.mock-identity .idn-code { font-family: var(--mono); font-size: 38px; font-weight: 600; letter-spacing: 0.18em; color: var(--ink); }
+.mock-identity .idn-code-box .btn { min-height: 44px; min-width: 112px; }
+.mock-identity .idn-link-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

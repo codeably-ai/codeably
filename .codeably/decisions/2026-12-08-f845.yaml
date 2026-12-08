@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-08-f845
+
+decisions:
+  - category: Scope
+    chose: "Build the link page as the mock the operator approved: a confirm card, then the code large with a copy button"
+    over: "The plain text page"
+    reason: "Decider: operator, 2026-12-08 ('sieht mega aus', mock https://claude.ai/artifact/C1GgcnWz3D3qNZdTcxDaYb)."
+  - category: Implementation
+    chose: "The page takes the identity frame (mock-shell mock-runs mock-identity, PageHead) and adds idn-* classes on the existing custom properties"
+    over: "Page-local classes or the mock's hex values"
+    reason: "The idn-* classes are scoped to .mock-identity; outside it the page rendered unstyled. One frame for the identity area follows light, dark and an installation theme."
+  - category: Scope
+    chose: "No 'Open Slack/Teams' button"
+    over: "slack://open or msteams:// launch links"
+    reason: "A ChatLink names no workspace, team or bot app id, so no link to the direct message is derivable; a bare launch link opens the app, not the conversation, and fails without the desktop app."
+  - category: Implementation
+    chose: "Signed in as shows the caller's subject only when nameIsReadable is not false"
+    over: "Always show the subject"
+    reason: "The subject falls back to an opaque object id when the directory sends no name; that reads as noise on a confirmation card."
+  - category: Implementation
+    chose: "The explain text names the assist scope (what the person may do, plus the admin assistant for an administrator)"
+    over: "Keeping 'act'"
+    reason: "Since 2026-12-07-a771a a confirmation grants assist; the page described the old scope."
+  - category: Implementation
+    chose: "Review fixes: a visible 'Copy failed' state and a 3 s reset of 'Copied' in a live region; the visual code aria-hidden beside sr-only spaced digits; focus to the step-2 heading; idn-error role=alert; caller identity read only with an access token"
+    over: "aria-label on a plain span, a silent clipboard refusal, focus lost when the pressed button disappears"
+    reason: "Independent review of the first build (BLOCK); a label on a span without a role is ignored by most screen readers, and a refused clipboard left the person guessing."

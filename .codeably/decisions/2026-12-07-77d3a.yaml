@@ -22,3 +22,43 @@ decisions:
     chose: "A changed package.json makes the dev server run npm install in /work"
     over: "Forbidding new packages; a fixed broad package set"
     reason: "decider: operator (2026-12-07: the chat may add packages). Needs egress to the npm registry from the preview, as the PoC build already has."
+  - category: Implementation
+    chose: "npm workspaces (web, api, devserver) with ONE root package-lock.json; node 24 images; TypeScript ~6.0"
+    over: "pnpm; a lockfile per folder; TypeScript 7"
+    reason: "decider: claude. The spec names one lockfile and npm install on a package.json change; TypeScript 7 is outside the peer range of the Nest CLI (~6.0) and ts tooling."
+  - category: Architecture
+    chose: "The preview's server lives in the template as devserver/ (plain Node, no dependencies, jest tests); Dockerfile.dev runs codeably's copy from /opt/codeably-dev, so the copy on a PoC's branch is inert"
+    over: "A separate repository or folder outside the template"
+    reason: "decider: claude. The template's own jest tests run in CI from one tree, and the lockfile that installs the dev image's dependencies stays the template's. The published Dockerfile copies none of it."
+  - category: Interface
+    chose: "Sync wire format: POST /__codeably/sync, body = tar (ustar, pax and GNU long names), regular files and folders only; the delete list is a root entry '.codeably-sync-delete', one path per line; answer JSON {written, deleted, installed}; 401 token, 413 size, 400 hostile entry, 503 no token set. Paths in node_modules or .git are refused. POC_SYNC_MAX_BYTES defaults to 25 MB when unset."
+    over: "Delete list in a header (bounded by Node's header size); a JSON body with base64 files"
+    reason: "decider: claude. One request, no size inflation; 77d3e's PocPreviewSync writes this format (System.Formats.Tar writes pax)."
+  - category: Security
+    chose: "View token = '<exp>.<base64url(HMAC-SHA256(POC_VIEW_KEY, \"view:\"+exp))>' (exp unix seconds) in ?codeably_view=; exchanged for cookie codeably_view = the same shape over \"session:\"+exp, Max-Age POC_VIEW_SESSION_SECONDS (default 28800), HttpOnly Secure SameSite=None Partitioned, then a redirect without the parameter. /healthz and the sync bypass the guard; without POC_VIEW_KEY every view is refused (503)."
+    over: "Opening the preview when no key is set; a cookie that is the token itself"
+    reason: "decider: claude, building the operator-ratified guard of 77d3e. A token cannot be replayed as a cookie and vice versa; a misconfigured preview fails closed. 77d3e signs the token with this format."
+  - category: Security
+    chose: "POC_SYNC_TOKEN and POC_VIEW_KEY are read by the front and left out of the environment of the app's processes (nest, Vite)"
+    over: "Passing the whole environment through"
+    reason: "decider: claude. The app's code, Vite config included, never holds the keys that guard writes and views."
+  - category: Implementation
+    chose: "Vite runs in middleware mode in a child process behind the front, HMR on the same port; deny list (dotfiles, /proc, /etc, .env, keys) passed inline and allow forced to /work by a post plugin"
+    over: "Vite's own server on a second port; trusting the app's vite.config.ts for file rules"
+    reason: "decider: claude. One public port carries page and hot reload; the app may edit its vite.config.ts but cannot widen what the preview serves."
+  - category: Interface
+    chose: "DB_URL is a URL: postgres://user:password@host:port/db or mssql://user:password@host:port/db?encrypt=true; tables are created in DB_SCHEMA by TypeORM synchronize"
+    over: "An ADO.NET connection string"
+    reason: "decider: claude. One format for both providers that the template parses without a driver-specific parser; 77d3b's EnsurePocDatabase sets DB_URL in this form."
+  - category: Architecture
+    chose: "dev-images.json lives at Resources/PocTemplateDevImages/dev-images.json ({repository, digests: {version: digest}}), outside the template tree, read by PocTemplateDevImages"
+    over: "Inside Resources/PocTemplateApp, where every download and seeded branch would carry it"
+    reason: "decider: claude. It is codeably's record of its releases, not part of a PoC."
+  - category: Operations
+    chose: "The publish workflow pushes poc-template and poc-template-dev (amd64, no provenance index) when TEMPLATE_VERSION is not yet published, never overwrites a version, fails when a published version's tree-hash label differs, and records the dev digest through a pull request"
+    over: "Rebuilding the tag on every main push; committing straight to main"
+    reason: "decider: claude. A pinned digest must keep meaning one tree; a PoC on an older version keeps its image. Pull requests by GITHUB_TOKEN are what release-please already uses."
+  - category: Interface
+    chose: "The download is a ZIP with one top folder poc-app/ named poc-app-<version>.zip; an unreadable theme store answers 503; the list answer carries TemplateVersion, shown in the target strip and the button's title"
+    over: "Files at the ZIP root; falling back to the neutral DESIGN.md on a store failure"
+    reason: "decider: claude. A folder unpacks cleanly and the import strips it; a store hiccup must not hand out the wrong look silently."

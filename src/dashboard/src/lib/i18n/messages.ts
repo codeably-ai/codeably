@@ -1322,6 +1322,11 @@ export const coreMessages = {
     de: "Lade ein ZIP hoch, und dein PoC läuft unter einer eigenen Adresse, sobald es den Scan besteht.",
   },
   "pocs.import": { en: "Import ZIP", de: "ZIP importieren" },
+  // --- PoC template app (2026-12-07-77d3a) ---
+  "pocs.template.download": { en: "Download template app", de: "Vorlage-App herunterladen" },
+  "pocs.template.downloading": { en: "Downloading…", de: "Wird heruntergeladen…" },
+  "pocs.template.version": { en: "Template app {version}", de: "Vorlage-App {version}" },
+  "pocs.template.failed": { en: "The download failed: {reason}", de: "Der Download ist fehlgeschlagen: {reason}" },
   // --- PoC import (2026-11-23-933db) ---
   "pocs.import.title": { en: "Import a ZIP", de: "ZIP importieren" },
   "pocs.import.place": { en: "Import a PoC", de: "PoC importieren" },
@@ -1606,6 +1611,7 @@ export const coreMessages = {
   "pocs.target.source": { en: "Source", de: "Quelle" },
   "pocs.target.folder": { en: "Folder", de: "Ordner" },
   "pocs.target.settings": { en: "Target settings", de: "Ziel-Einstellungen" },
+  "pocs.target.template": { en: "Template app", de: "Vorlage-App" },
   "pocs.target.none": { en: "No target is set up yet.", de: "Noch ist kein Ziel eingerichtet." },
   "pocs.loading": { en: "Loading PoCs…", de: "PoCs werden geladen…" },
   "pocs.off": { en: "PoCs are turned off on this installation.", de: "PoCs sind in dieser Installation ausgeschaltet." },

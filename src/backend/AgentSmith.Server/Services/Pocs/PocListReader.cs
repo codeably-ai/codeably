@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using AgentSmith.Application.Services.Pocs.TemplateApp;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Pocs;
 using AgentSmith.Infrastructure.Persistence.Contracts;
@@ -19,7 +20,7 @@ namespace AgentSmith.Server.Services.Pocs;
 /// </summary>
 internal sealed class PocListReader(
     CallerProjectScope scopes, ProjectAccess access, PocRepository pocs, TicketProjects projects,
-    Lifetime.PocLifetimeViews lifetimes, PocLifetimeRunRepository runs, PocActAccess acts)
+    Lifetime.PocLifetimeViews lifetimes, PocLifetimeRunRepository runs, PocActAccess acts, PocTemplateAppFiles template)
 {
     private static readonly string[] Write = [Permissions.PocsWrite];
     private static readonly string[] Read = [Permissions.RunsRead];
@@ -40,7 +41,10 @@ internal sealed class PocListReader(
                 LatestRevision = latest.TryGetValue(poc.Id, out var n) ? n : null,
                 Lifetime = lifetimes.Of(user, poc, config.Pocs),
             })], mayImport,
-            [.. config.Pocs.Targets.Select(t => new PocTargetView(t.Name, t.SourceRepo, t.Root))]);
+            [.. config.Pocs.Targets.Select(t => new PocTargetView(t.Name, t.SourceRepo, t.Root))])
+        {
+            TemplateVersion = template.Version(), // 2026-12-07-77d3a
+        };
     }
 
     // 2026-12-01-9351b: an installation-wide reader (runs.read globally), pocs.admin or an unenforced installation reads the

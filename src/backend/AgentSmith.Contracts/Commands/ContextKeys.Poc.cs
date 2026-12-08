@@ -85,4 +85,18 @@ public static partial class ContextKeys
     /// <summary>2026-12-01-bfd2a: the slot the PocTransfer step fills with what it copied and the files it read back, for the
     /// route that started it — never checkpointed, it holds file contents.</summary>
     public const string PocTransferReport = "PocTransferReport";
+
+    /// <summary>2026-12-07-77d3e: what PocPreviewRender gathered for the preview's commit and follow (PocPreviewPlan) — names,
+    /// image and replicas only, so it is checkpointed.</summary>
+    public const string PocPreviewPlan = "PocPreviewPlan";
+
+    /// <summary>2026-12-07-77d3e: what PocPreviewSeal sealed (PocSealResult) into the preview's namespace.</summary>
+    public const string PocPreviewSeal = "PocPreviewSeal";
+
+    /// <summary>2026-12-07-77d3e: the wake's seed — the dashboard origin that asked for it, the preview's frame ancestor when
+    /// dialogue.dashboard_url is not set.</summary>
+    public const string PocPreviewOrigin = "PocPreviewOrigin";
+
+    /// <summary>2026-12-07-77d3e: set by PocPreviewRender when a sleep finds nothing ever committed; the commit ends green on it.</summary>
+    public const string PocPreviewSettled = "PocPreviewSettled";
 }

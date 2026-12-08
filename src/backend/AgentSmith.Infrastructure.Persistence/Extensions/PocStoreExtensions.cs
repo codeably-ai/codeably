@@ -18,6 +18,7 @@ public static class PocStoreExtensions
             .AddSingleton<IPocActStore, DbPocActStore>() // c81ed
             .AddSingleton<IPocLifetimeStore, DbPocLifetimeStore>().AddSingleton<IPocUploadPurgeStore, DbPocUploadPurgeStore>() // c81ee
             .AddSingleton<IPocRemovalStore, DbPocRemovalStore>() // 2026-12-02-765fb
+            .AddSingleton<IPocPreviewStore, DbPocPreviewStore>() // 2026-12-07-77d3e
             .AddSingleton<IPocDatabaseProvisioner, SqlServerPocDatabaseProvisioner>() // 2026-12-07-77d3b
             .AddSingleton<IPocDatabaseProvisioner, PostgresPocDatabaseProvisioner>();
 }

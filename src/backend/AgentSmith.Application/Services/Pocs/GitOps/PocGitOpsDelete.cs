@@ -15,7 +15,8 @@ namespace AgentSmith.Application.Services.Pocs.GitOps;
 /// clone of the GitOps repo and committed with a plain push (rebased over another commit), no host API; nothing left to
 /// remove commits nothing and sets no PocCommitSha, so the follow skips Argo CD (7adec).
 /// </summary>
-public sealed class PocGitOpsDelete(IPocGitOpsCheckout checkout, PocDeployRemovalPlan planner, IPocGitOpsStore store, PocActedPublisher acted)
+public sealed class PocGitOpsDelete(
+    IPocGitOpsCheckout checkout, PocDeployRemovalPlan planner, IPocGitOpsStore store, IPocPreviewStore previews, PocActedPublisher acted)
 {
     public async Task<CommandResult> RunAsync(PocGitOpsDeleteJob job, CancellationToken ct)
     {
@@ -26,6 +27,7 @@ public sealed class PocGitOpsDelete(IPocGitOpsCheckout checkout, PocDeployRemova
         var sha = plan.IsEmpty ? null
             : await tree.CommitAsync(plan.Changes, $"poc {job.Poc.Name}: delete", PocTargetRepos.PushAs(job.Repo, job.Target), job.Bounds.CommitAttempts, ct);
         await store.RecordAbsentAsync(job.Poc.PocId, ct);
+        await previews.ForgetAsync(job.Poc.PocId, ct); // 2026-12-07-77d3e: its preview's file went in the same commit
         if (sha is not null) job.Pipeline.Set(ContextKeys.PocCommitSha, sha);
         var act = job.Pipeline.TryGet<string>(ContextKeys.PocAct, out var carried) && carried is not null ? carried : PocActKinds.Delete;
         if (act != PocActKinds.Remove) await acted.PublishAsync(job.Pipeline, job.Poc.PocId, act, null, sha, job.Actor, ct);

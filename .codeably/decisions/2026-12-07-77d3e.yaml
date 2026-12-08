@@ -38,3 +38,63 @@ decisions:
     chose: "The preview's chart is <template_path>/preview-chart, owned by codeably and rewritten by every Install; a counter row PocPreviewSlots bounds max_awake"
     over: "Dev values in the operator's chart/ (written once, then theirs to edit); counting Poc rows inside the claim transaction"
     reason: "decider: claude, after the fourth review. An operator's edit could drop the dev values; a count under READ COMMITTED lets two wakes pass."
+  - category: Architecture
+    chose: "A fifth preview state 'failed': a failed wake leaves it, the sleeper commits a sleep at its next pass and that gives the slot back"
+    over: "Recording a failed wake as asleep at once"
+    reason: "decider: claude. A failed wake may have committed a file whose pod still starts; only a committed sleep takes it down, so the slot is held until then."
+  - category: Security
+    chose: "The preview's secrets (POC_SYNC_TOKEN, POC_VIEW_KEY, its DB_URL and DB_SCHEMA) live in a new secret scope 'poc-preview:<id>'"
+    over: "Reserved names in the PoC's own scope"
+    reason: "decider: claude. The PoC's scope is sealed into the PoC and listed on its variables page; a separate scope keeps both apart and is deleted with the PoC's."
+  - category: Architecture
+    chose: "Every wake seals afresh; the preview keeps no seal fingerprint, and a sleep keeps the sealed document its file holds"
+    over: "A fingerprint column like the PoC's"
+    reason: "decider: claude. Sealing is cheap and a wake is rare; one column fewer, and a sleep needs no secrets at all."
+  - category: Security
+    chose: "POC_FRAME_ANCESTORS is the origin of dialogue.dashboard_url, else the Origin header of the wake request, else 'none'"
+    over: "A new config key for the frame origin"
+    reason: "decider: claude. The dashboard URL is already configured where it matters; the request origin covers installations without it, and 'none' fails closed."
+  - category: TradeOff
+    chose: "The view token lives 120 s and the sleeper passes every 30 s, both constants marked 'not a limit'"
+    over: "Config keys for both"
+    reason: "decider: claude. Neither bounds an input: one is a signed link's expiry between handing it out and the iframe loading it, the other a cadence that only shifts sleep by up to 30 s."
+  - category: Architecture
+    chose: "A wake reads the branch head twice: the render for TEMPLATE_VERSION and the head sha, the sync at exactly that sha"
+    over: "Carrying the folder's files in the pipeline context"
+    reason: "decider: claude. A folder can be megabytes and the context is checkpointed; the sha pins both reads to one revision."
+  - category: Architecture
+    chose: "A failed sync leaves the preview 'unsynced' and fails the step; the next push sends the whole folder at the branch head"
+    over: "Retrying the same diff"
+    reason: "decider: claude. After a failed push the dev server's tree is unknown; only the whole folder makes it right again."
+  - category: Architecture
+    chose: "Wake or sleep is told by ContextKeys.PipelineName, so one set of handlers serves both presets"
+    over: "A seed naming the direction"
+    reason: "decider: claude. The pipeline name is already set for every run and cannot disagree with the steps it runs."
+  - category: Architecture
+    chose: "The preview place refuses a host held by another live PoC, matched by its address or by the key <key>-preview"
+    over: "Checking the address only"
+    reason: "decider: claude. A PoC created before this spec may be called or reached at '<other>-preview'; both collide with the preview's host or file."
+  - category: Security
+    chose: "The preview routes need pocs.write plus the act rule (owner, co-maker or pocs.admin)"
+    over: "pocs.read for the url"
+    reason: "decider: claude. The workspace that shows the preview is the maker's; a reader of the PoC list has no chat in it."
+  - category: Architecture
+    chose: "IPocBranchFiles.HeadAsync reads the folder at the branch head without the folder-only rule"
+    over: "ReadAsync with a resolved sha"
+    reason: "decider: claude. The head is what the chat just wrote; the folder-only rule is for publishing, not for showing."
+  - category: Architecture
+    chose: "The PocPreviewSlots row is not seeded by the migration; the first wake or the sleeper's first recount creates it"
+    over: "HasData seeding row 1"
+    reason: "decider: claude. A data archive is imported into an empty database only, and a seeded row makes every database non-empty."
+  - category: Architecture
+    chose: "PocTemplateDevImages takes a given record (repository and digests) beside the embedded dev-images.json"
+    over: "An interface over the embedded record"
+    reason: "decider: claude. The release has recorded no digest yet, so a plan could not be tested; the second constructor is the smallest seam and DI keeps the embedded one."
+  - category: Architecture
+    chose: "PocPreviewSecrets and the seal step are registered with the other SecretWrite users in AdminPipelineExtensions"
+    over: "Registering SecretWrite in the preview's own extension"
+    reason: "decider: claude. SecretWrite exists only where the admin pipelines are wired (the server); the CLI composition must not resolve a seal step it never runs."
+  - category: Architecture
+    chose: "Every PoC GitOps job opens the preview file in its sparse clone; a delete removes it when its header is codeably's"
+    over: "A separate commit for the preview's removal"
+    reason: "decider: claude. Delete deployment and Remove are one commit today; the preview going with the PoC in that commit leaves no orphan Application."

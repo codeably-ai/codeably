@@ -1,3 +1,4 @@
+using AgentSmith.Application.Services.Pocs.Preview;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Handlers;
 using AgentSmith.Application.Services.Pocs;
@@ -150,8 +151,9 @@ public sealed class PocTargetInstallTests
         await Handler().ExecuteAsync(new PocTargetInstallContext(new PipelineContext(), "main"), default);
 
         _writes.Should().HaveCount(2);
-        _writes[1].Select(f => f.Path).Should().Equal("poc-template/app/poc.yaml", "poc-template/chart/Chart.yaml", "poc-template/chart/values.yaml",
-            "poc-template/chart/templates/deployment.yaml", "poc-template/chart/templates/service.yaml", "poc-template/chart/templates/httproute.yaml");
+        _writes[1].Select(f => f.Path).Should().Equal((string[])["poc-template/app/poc.yaml", "poc-template/chart/Chart.yaml", "poc-template/chart/values.yaml",
+            "poc-template/chart/templates/deployment.yaml", "poc-template/chart/templates/service.yaml", "poc-template/chart/templates/httproute.yaml",
+            .. PocPreviewTemplate.ChartFiles.Select(f => "poc-template/preview-chart/" + f.Path)]); // 2026-12-07-77d3e
         var starter = _held["poc-template/app/poc.yaml"];
         foreach (var kind in new[] { "Namespace", "Application" }) starter.Should().Contain($"kind: {kind}\n");
         starter.Should().Contain("repoURL: \"https://github.com/example/poc-src\"").And.Contain("image: \"{image}\"").And.NotContain("@@");
@@ -280,7 +282,7 @@ public sealed class PocTargetInstallTests
         var sources = factory.Object;
         return new PocTargetInstallHandler(new PocsConfigSource(Loader(), new ServerContext("c.yml")),
             new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>()), PocPipelineTemplateTests.Template(), new PocPipelineWrite(sources),
-            new PocAppTemplateWrite(Checkout(), new PocAppTemplateDefaults(new PocYamlFill())),
+            new PocAppTemplateWrite(Checkout(), new PocAppTemplateDefaults(new PocYamlFill()), new PocPreviewChartFiles(new PocPreviewTemplate(new PocYamlFill()))),
             new PocPushCredential(Secrets()), new PocPipelineDefinition(Definitions(), sources,
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<PocPipelineDefinition>.Instance));
     }

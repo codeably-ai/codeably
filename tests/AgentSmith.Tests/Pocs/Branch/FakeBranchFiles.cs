@@ -21,4 +21,10 @@ internal sealed class FakeBranchFiles : IPocBranchFiles
         Asked.Add(("read", revision));
         return Task.FromResult(Answer);
     }
+
+    public Task<PocBranchRead> HeadAsync(PocBranchRevision revision, PocArchiveLimits limits, CancellationToken ct)
+    {
+        Asked.Add(("head", revision));
+        return Task.FromResult(Answer);
+    }
 }

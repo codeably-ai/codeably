@@ -87,6 +87,20 @@ public sealed class Poc : EntityBase, IProjectOwned
     /// builder (77d3f), null reads none.</summary>
     public string? DatabaseKind { get; set; }
 
+    /// <summary>2026-12-07-77d3e: its preview app's state (PocPreviewStates); null: never woken.</summary>
+    public string? PreviewState { get; set; }
+
+    /// <summary>2026-12-07-77d3e: when its preview was last active — a chat message, a sync, a visible workspace (UTC ticks);
+    /// the sleeper puts it to sleep pocs.preview.idle_seconds after.</summary>
+    public long? PreviewActiveAtTicks { get; set; }
+
+    /// <summary>2026-12-07-77d3e: the template version whose dev image its preview runs.</summary>
+    public string? PreviewTemplateVersion { get; set; }
+
+    /// <summary>2026-12-07-77d3e: the preview's run gate — the last poc-preview-wake or -sleep run, claimed with the same
+    /// compare-and-swap as <see cref="LastRunId"/>, so a running publish never blocks the preview.</summary>
+    public string? PreviewRunId { get; set; }
+
     /// <summary>2026-12-01-9351b: the people working on it besides its owner; read with the row by PocRepository.</summary>
     public List<PocMaker> Makers { get; set; } = [];
 

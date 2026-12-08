@@ -875,6 +875,16 @@ pocs:
   #   end_margin_seconds: 60
   #   commit_allowance_seconds: 120
   #   address_wait_seconds: 180   # 2026-12-02-d5ff: without Argo CD, how long the PoC's address may take to answer
+  # 2026-12-07-77d3e: a chat-built PoC's preview app (defaults shown) — a dev server at <address>-preview in the
+  # namespace <poc namespace>-preview, put to sleep after idle_seconds without activity. max_awake bounds the previews
+  # awake or waking at once across the installation (empty: no bound); a wake beyond it is refused and says so.
+  # preview:
+  #   idle_seconds: 300
+  #   wake_deadline_seconds: 120
+  #   max_awake:
+  #   sync_max_bytes: 26214400
+  #   memory_limit: 1Gi
+  #   storage_limit: 2Gi
   # 2026-11-23-c81ee: a PoC's lifetime (defaults shown). A PoC expires lifetime_days after its creation;
   # its owner sees reminders on its page, may extend it max_owner_extensions times (an admin further);
   # 2026-12-02-765fc: on expiry its deployment is deleted, reminder seen or not; the PoC stays until someone deletes it.

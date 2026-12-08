@@ -92,7 +92,6 @@ integrations:
 state:
   active: {}
   planned:
-    2026-12-07-77d3e: "POC PREVIEW APP (Pocs/Preview, sleeper). Own GitOps app per PoC running the template dev image at <address>-preview; wake = commit + Argo refresh; sleep after 5 idle minutes. -> .codeably/specs/planned/2026-12-07-77d3e-poc-preview-app.yaml"
     2026-12-07-77d3f: "POC CHAT BUILDER (poc-build, shape_poc, held sandbox). Chat a PoC: option questions, app written in a held sandbox, pushed via PocFolderWrite and synced to the preview. -> .codeably/specs/planned/2026-12-07-77d3f-poc-chat-builder.yaml"
     2026-12-07-77d3g: "POC CHAT WORKSPACE (dashboard pocs/chat). Chat left, preview iframe right, Publish popover; PoCs page actions Download template app, Import ZIP, Chat a PoC. -> .codeably/specs/planned/2026-12-07-77d3g-poc-chat-workspace.yaml"
     2026-11-29-8070: "MCP CLIENT TOOL PINS (p0342 client, mcp-servers entity). An external server's tool is used only while its hash matches the admin-approved pin; drift withheld and shown. p0306's client half. requires p0342. -> .codeably/specs/planned/2026-11-29-8070-mcp-client-tool-pins.yaml"

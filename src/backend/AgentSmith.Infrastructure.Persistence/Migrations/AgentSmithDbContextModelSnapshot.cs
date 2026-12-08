@@ -1002,6 +1002,21 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                     b.Property<string>("PlainVariablesJson")
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("PreviewActiveAtTicks")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PreviewRunId")
+                        .HasMaxLength(191)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PreviewState")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PreviewTemplateVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Project")
                         .IsRequired()
                         .HasMaxLength(191)
@@ -1147,6 +1162,19 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("PocMakers", (string)null);
+                });
+
+            modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.PocPreviewSlot", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Awake")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PocPreviewSlots", (string)null);
                 });
 
             modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.PocRevision", b =>

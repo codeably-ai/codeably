@@ -1,3 +1,4 @@
+using AgentSmith.Application.Services.Pocs.Preview;
 using AgentSmith.Application.Services.Pocs.Transfer;
 using AgentSmith.Application.Services.Pocs.Rollout;
 using AgentSmith.Application.Models;
@@ -37,6 +38,7 @@ public static class PocHandlersExtensions
             .AddTransient<ICommandHandler<PocIntakeContext>, PocIntakeHandler>()
             .AddPocScan().AddPocBuild().AddPocGitOps().AddPocRollout().AddPocActs().AddPocLifetime() // 2026-11-23-933dc, 933dd, c81eb, c81ec, c81ed, c81ee
             .AddPocTransfer() // 2026-12-01-bfd2a
-            .AddPocTemplateApp(); // 2026-12-07-77d3a
+            .AddPocTemplateApp() // 2026-12-07-77d3a
+            .AddPocPreview(); // 2026-12-07-77d3e
     }
 }

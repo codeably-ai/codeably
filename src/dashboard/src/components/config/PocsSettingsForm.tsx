@@ -18,6 +18,7 @@ import { pocSourceHost } from "./pocSourceHost";
 import { PocsFieldNotes } from "./PocsFieldNotes";
 import { placePocsProblems } from "./pocsProblems";
 import { MachineIdentityFields } from "./MachineIdentityFields";
+import { POC_PREVIEW_DEFAULTS, PocPreviewFields } from "./PocPreviewFields";
 
 // 2026-11-23-933da: the PoCs settings (codeably.yml pocs:) — the switch first, then the agent and tracker every
 // person's poc- project names, then the targets. Every field stays editable while the switch is off, so a target can
@@ -110,6 +111,7 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null }:
   const readinessPathMaxChars = value.readinessPathMaxChars ?? POC_READINESS_PATH_MAX_CHARS_DEFAULT;
   const lifetime = value.lifetime ?? POC_LIFETIME_DEFAULTS;
   const display = value.display ?? POC_DISPLAY_DEFAULTS;
+  const preview = value.preview ?? POC_PREVIEW_DEFAULTS; // 2026-12-07-77d3e
   // 2026-11-23-933dg: a target read without a secrets block is given the defaults and sends them back;
   // 2026-11-23-c81eb: so is one without an ingress, auth, network, quota or container block. 2026-11-30-c7d6: argo is
   // optional, so a target without it stays without it until its Argo section is edited.
@@ -122,7 +124,7 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null }:
   const set = (patch: Partial<PocsSetting>) =>
     onChange({
       ...value, archive, scan, blockedRetentionDays, variables, gitops, rollout, runWallTimeSeconds, readinessPathMaxChars,
-      lifetime, display, targets, ...patch,
+      lifetime, display, preview, targets, ...patch,
     });
   const setAt = (i: number, patch: Partial<PocTargetSetting>) =>
     set({ targets: targets.map((target, j) => (j === i ? { ...target, ...patch } : target)) });
@@ -208,6 +210,7 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null }:
           testId="setting-pocs-display-titleMaxChars" help={t("config.pocs.display.titleMaxChars.help")}
           onChange={(v) => set({ display: { ...display, titleMaxChars: keep(v, display.titleMaxChars ?? POC_DISPLAY_DEFAULTS.titleMaxChars) } })} />
       </DrawerSection>
+      <PocPreviewFields preview={preview} onChange={(next) => set({ preview: next })} />
       <DrawerSection title={t("config.pocs.lifetime.title")} testId="setting-pocs-lifetime">
         <span className="help">{t("config.pocs.lifetime.help")}</span>
         {LIFETIME_FIELDS.map(({ key, label, help }) => (

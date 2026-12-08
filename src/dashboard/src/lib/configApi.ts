@@ -1278,6 +1278,16 @@ export interface PocLifetimeSetting {
   maxOwnerExtensions: number;
 }
 
+/** 2026-12-07-77d3e: codeably.yml pocs.preview — a chat-built PoC's live preview app; maxAwake null bounds nothing. */
+export interface PocPreviewSetting {
+  idleSeconds: number;
+  wakeDeadlineSeconds: number;
+  maxAwake: number | null;
+  syncMaxBytes: number;
+  memoryLimit: string;
+  storageLimit: string;
+}
+
 /** 2026-12-01-ebf3c: codeably.yml pocs.targets[].gateway — the Gateway API Gateway, a DNS subdomain in a namespace. */
 export interface PocGatewaySetting {
   name: string | null;
@@ -1342,6 +1352,8 @@ export interface PocsSetting {
   lifetime: PocLifetimeSetting;
   /** 2026-12-01-b518c: how a PoC is shown — its picture's bound. */
   display?: PocDisplaySetting;
+  /** 2026-12-07-77d3e: the live preview of a chat-built PoC. */
+  preview?: PocPreviewSetting;
   /** 2026-11-25-0873: the identity every PoC act runs under, for a poc- project with no machine block of its own. */
   machine?: ProjectMachine | null;
 }

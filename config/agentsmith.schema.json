@@ -374,6 +374,19 @@
             "address_wait_seconds": { "type": "integer", "minimum": 0, "maximum": 1800, "description": "When Argo CD is not connected or refuses the follow: how long the run waits for the PoC's address (https, then http) to answer below 500, polled every poll_seconds. The app-of-apps reads the GitOps repo every 3 minutes by default, so a new file reaches the cluster within that; a longer wait holds the PoC's run slot for a check that decides nothing. 0 checks nothing. Default 180." }
           }
         },
+        "preview": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "2026-12-07-77d3e: a chat-built PoC's preview app — a dev server per PoC in its own namespace <poc namespace>-preview at <address>-preview, woken from the chat and put to sleep when idle. Absent reads as the defaults.",
+          "properties": {
+            "idle_seconds": { "type": "integer", "minimum": 60, "maximum": 86400, "description": "Seconds without a message, a sync or a visible workspace after which a preview is put to sleep. Default 300." },
+            "wake_deadline_seconds": { "type": "integer", "minimum": 30, "maximum": 1800, "description": "Seconds a wake may take until the preview answers; after them the wake fails. Default 120." },
+            "max_awake": { "type": ["integer", "null"], "minimum": 1, "description": "The most previews awake or waking at once on this installation, all targets together; a wake beyond it is refused. Empty bounds nothing." },
+            "sync_max_bytes": { "type": "integer", "minimum": 1048576, "maximum": 268435456, "description": "The largest sync body the preview's dev server takes (POC_SYNC_MAX_BYTES). Default 26214400 (25 MB)." },
+            "memory_limit": { "type": "string", "pattern": "^[1-9][0-9]{0,5}(Ki|Mi|Gi|K|M|G)$", "description": "The dev container's memory limit, a Kubernetes quantity. Default 1Gi." },
+            "storage_limit": { "type": "string", "pattern": "^[1-9][0-9]{0,5}(Ki|Mi|Gi|K|M|G)$", "description": "The size of the dev container's /work volume and its ephemeral-storage limit, a Kubernetes quantity. Default 2Gi." }
+          }
+        },
         "machine": {
           "type": "object",
           "description": "2026-11-25-0873: the identity every PoC act runs under (target install, source and GitOps commits, builds) for a poc- project without a machine block of its own; the same block as a project's. 2026-11-25-9992h: the identity codeably acts under on each hoster: commit author, and the token of every push, pull request, comment and merge. A hoster left out acts with each repo's own auth, and the project's setup says so.",

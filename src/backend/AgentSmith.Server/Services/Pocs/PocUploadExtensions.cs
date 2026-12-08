@@ -15,6 +15,7 @@ internal static class PocUploadExtensions
             .AddScoped<Acts.PocActLauncher>().AddScoped<Detail.PocDetailReader>().AddScoped<Variables.PocVariableApply>().AddScoped<Detail.PocActHistory>().AddScoped<Revisions.PocScanFactsReader>().AddScoped<Revisions.PocScanFactRule>() // 2026-11-23-c81ed, 2026-12-02-8d8d
             .AddScoped<Lifetime.PocExpiry>().AddScoped<Lifetime.PocReminderSeen>() // 2026-11-23-c81ee
             .AddScoped<Lifetime.PocExtendLauncher>().AddScoped<Lifetime.PocLifetimePass>()
+            .AddScoped<Preview.PocPreviewGate>().AddScoped<Preview.PocPreviewWakeLauncher>().AddScoped<Preview.PocPreviewUrls>().AddScoped<Preview.PocPreviewSleeper>() // 2026-12-07-77d3e
             .AddScoped<Transfer.PocTransferAccess>().AddScoped<Transfer.PocTransferTargets>().AddScoped<Transfer.PocTransferConversation>() // 2026-12-01-bfd2a
             .AddSingleton<Transfer.PocTransferBrief>().AddScoped<Transfer.PocTransferBriefing>().AddScoped<Transfer.PocTransferRun>().AddScoped<Transfer.PocTransferLauncher>()
             .AddSingleton<Targets.SealingCertificateFetch>()

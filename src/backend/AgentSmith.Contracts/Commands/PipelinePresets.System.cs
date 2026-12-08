@@ -26,6 +26,7 @@ public static partial class PipelinePresets
         [PocDeployName] = PipelineOrigin.Work, [PocPublishName] = PipelineOrigin.Work, [PocVariablesName] = PipelineOrigin.Work, [PocStopName] = PipelineOrigin.Work,
         [PocStartName] = PipelineOrigin.Work, [PocRollbackName] = PipelineOrigin.Work, [PocApplyName] = PipelineOrigin.Work,
         [PocDeleteName] = PipelineOrigin.Work, [PocRemoveName] = PipelineOrigin.Work, [PocExtendName] = PipelineOrigin.Work, [PocTransferName] = PipelineOrigin.Work, // 2026-12-01-bfd2a
+        [PocPreviewWakeName] = PipelineOrigin.Work, // 2026-12-07-77d3e: a person's chat or workspace wakes it
         [CloseName] = PipelineOrigin.Work, [ReopenName] = PipelineOrigin.Work, [AmendName] = PipelineOrigin.Work,
         [CommentName] = PipelineOrigin.Work,
         [AdminTurnName] = PipelineOrigin.Work, [ConfigName] = PipelineOrigin.Work, [SecretName] = PipelineOrigin.Work, [RepairName] = PipelineOrigin.Work,
@@ -37,6 +38,7 @@ public static partial class PipelinePresets
         [RefreshBaseName] = PipelineOrigin.System, [BranchCleanupName] = PipelineOrigin.System,
         [StartName] = PipelineOrigin.System, [RetargetName] = PipelineOrigin.System, [MergeGreenName] = PipelineOrigin.System,
         [PocUploadPurgeName] = PipelineOrigin.System,
+        [PocPreviewSleepName] = PipelineOrigin.System, // 2026-12-07-77d3e: the sleeper starts it on idle
     };
 
     /// <summary>The origin a preset declared; null for a name that is no preset.</summary>

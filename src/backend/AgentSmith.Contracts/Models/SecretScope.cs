@@ -13,6 +13,7 @@ public sealed record SecretScope
     public const string InstallationText = "installation";
     private const string PocPrefix = "poc:";
     private const string ProjectPrefix = "project:";
+    private const string PocPreviewPrefix = "poc-preview:";
 
     /// <summary>The Scope column's width: 'project:' plus a long id (27 characters) fits.</summary>
     public const int MaxLength = 32; // not a limit: the column width 'project:' + a 64-bit id fits in
@@ -30,6 +31,11 @@ public sealed record SecretScope
     /// <summary>2026-11-30-9f35a: the scope of the project whose config row is <paramref name="projectEntityId"/>.</summary>
     public static SecretScope Project(long projectEntityId) =>
         new(SecretScopeKind.Project, ProjectPrefix + projectEntityId.ToString(CultureInfo.InvariantCulture), projectEntityId);
+
+    /// <summary>2026-12-07-77d3e: the scope of one PoC's preview app — 'poc-preview:&lt;id&gt;', apart from the PoC's variables, so
+    /// nothing of it is sealed into the PoC and the variables page never shows it.</summary>
+    public static SecretScope PocPreview(long pocId) =>
+        new(SecretScopeKind.PocPreview, PocPreviewPrefix + pocId.ToString(CultureInfo.InvariantCulture), pocId);
 
     public SecretScopeKind Kind { get; }
 
@@ -50,6 +56,7 @@ public sealed record SecretScope
     {
         if (string.Equals(text, InstallationText, StringComparison.Ordinal)) return Installation;
         if (IdAfter(text, PocPrefix) is { } poc) return Poc(poc);
+        if (IdAfter(text, PocPreviewPrefix) is { } preview) return PocPreview(preview); // 2026-12-07-77d3e
         return IdAfter(text, ProjectPrefix) is { } project ? Project(project) : null;
     }
 

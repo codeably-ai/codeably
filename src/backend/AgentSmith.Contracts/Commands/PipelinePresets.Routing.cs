@@ -57,6 +57,8 @@ public static partial class PipelinePresets
         [DeployName] = "it delivers a version to an environment a person chose, and the server starts it", // 2026-11-18-3863c
         [PocDeployName] = "it takes in a PoC archive a person uploaded, and the server starts it at the import", // 2026-11-23-933db
         [PocPublishName] = "it publishes a commit on a PoC's branch a person chose, and the server starts it", // 2026-12-07-77d3c
+        [PocPreviewWakeName] = "it wakes the preview app of a PoC a person is chatting on, and the server starts it", // 2026-12-07-77d3e
+        [PocPreviewSleepName] = "it puts an idle PoC preview to sleep, and the server's sleeper starts it", // 2026-12-07-77d3e
         [PocVariablesName] = "it writes a PoC's variables a person entered, and the server starts it in memory", // 933dg
         [ProjectSecretsName] = "it writes a project's secret values a person entered, and the server starts it in memory", // 9f35a
         [PocStopName] = PocActReason, [PocStartName] = PocActReason, [PocRollbackName] = PocActReason, // 2026-11-23-c81ed

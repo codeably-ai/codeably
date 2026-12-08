@@ -29,6 +29,12 @@ public sealed class PocBranchFiles(
         return ResolvedAsync(revision, revision.CommitSha, limits, ct, (_, _, _, _) => Task.FromResult<string?>(null));
     }
 
+    public Task<PocBranchRead> HeadAsync(PocBranchRevision revision, PocArchiveLimits limits, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(revision);
+        return ResolvedAsync(revision, null, limits, ct, (_, _, _, _) => Task.FromResult<string?>(null));
+    }
+
     private Task<PocBranchRead> ResolvedAsync(
         PocBranchRevision revision, string? commit, PocArchiveLimits limits, CancellationToken ct,
         Func<PocBranchPlace, ISandbox, string, string, Task<string?>> rule)

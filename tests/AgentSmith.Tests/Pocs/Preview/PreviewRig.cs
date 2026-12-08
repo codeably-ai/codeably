@@ -1,0 +1,71 @@
+using AgentSmith.Application.Services.Pocs;
+using AgentSmith.Application.Services.Pocs.Preview;
+using AgentSmith.Application.Services.Pocs.TemplateApp;
+using AgentSmith.Contracts.Models.Configuration;
+using AgentSmith.Contracts.Pocs;
+using AgentSmith.Contracts.Services;
+using Moq;
+
+namespace AgentSmith.Tests.Pocs.Preview;
+
+/// <summary>2026-12-07-77d3e: the pieces a preview test starts from — a PoC row, a store that remembers what was recorded,
+/// a dev-image record with one digest, and the configuration source over <see cref="PocsConfigTests.Sound"/>.</summary>
+internal static class PreviewRig
+{
+    public const string Version = "1.4.0";
+    public const string DevDigest = "sha256:" + "77d3e00000000000000000000000000000000000000000000000000000000000";
+
+    public static PocPreviewSubject Subject(string? state = null, string name = "shop", string address = "shop") =>
+        new(7, name, address, "main", $"poc/main/{name}", $"pocs/{name}", null, state, null, null);
+
+    public static PocTemplateDevImages DevImages() =>
+        new("ghcr.io/codeably-ai/poc-template-dev", new Dictionary<string, string> { [Version] = DevDigest });
+
+    public static PocPreviewPlan Plan(int replicas = 1, string? head = "abc123") =>
+        new("poc-shop-preview", "shop-preview.poc.example.internal", "ghcr.io", "codeably-ai/poc-template-dev", DevDigest, replicas,
+            Version, head, "https://dashboard.example.internal");
+
+    public static PocsConfigSource Config(Action<AgentSmithConfig>? change = null)
+    {
+        var config = new AgentSmithConfig { Pocs = PocsConfigTests.Sound() };
+        change?.Invoke(config);
+        return new PocsConfigSource(Mock.Of<IConfigurationLoader>(l => l.LoadConfig(It.IsAny<string>()) == config), new ServerContext("c.yml"));
+    }
+}
+
+/// <summary>2026-12-07-77d3e: an in-memory preview store over one subject, recording every state written.</summary>
+internal sealed class FakePreviewStore(PocPreviewSubject? subject = null) : IPocPreviewStore
+{
+    public PocPreviewSubject? Subject { get; set; } = subject;
+
+    public string? Holder { get; set; }
+
+    public List<string> Recorded { get; } = [];
+
+    public int Touched { get; private set; }
+
+    public int Forgotten { get; private set; }
+
+    public Task<PocPreviewSubject?> ReadAsync(long pocId, CancellationToken ct) => Task.FromResult(Subject);
+
+    public Task<string?> HolderAsync(string target, string address, string key, long self, CancellationToken ct) => Task.FromResult(Holder);
+
+    public Task RecordAsync(long pocId, string state, string? templateVersion, CancellationToken ct)
+    {
+        Recorded.Add(state);
+        if (Subject is not null) Subject = Subject with { PreviewState = state, PreviewTemplateVersion = templateVersion ?? Subject.PreviewTemplateVersion };
+        return Task.CompletedTask;
+    }
+
+    public Task TouchAsync(long pocId, CancellationToken ct)
+    {
+        Touched++;
+        return Task.CompletedTask;
+    }
+
+    public Task ForgetAsync(long pocId, CancellationToken ct)
+    {
+        Forgotten++;
+        return Task.CompletedTask;
+    }
+}

@@ -229,6 +229,24 @@ If the Application has to recurse, say because other folders below the deploy ro
 
 codeably cannot see this Application: the Argo CD read token may read only the PoC Applications, and nothing says which Application reads the deploy root. So whenever the template folder lies below the deploy root (always, when the deploy root is the repo root), **Check template** shows a `sync_scope` warning and Install ends with the same sentence. It is a reminder to check `recurse` or `exclude`, not a failure.
 
+## The live preview
+
+A PoC built in the chat from the template app gets a live preview: the template's dev server, running the PoC's folder, at `<address>-preview` on the PoC domain. Each change the chat makes is pushed into it at once, so the person sees it without a build. A PoC that wasn't built from the template has no live preview.
+
+**What is deployed.** The preview is a second app per PoC, deployed exactly like the PoC: through the GitOps repo and Argo CD, never by codeably calling the cluster. Its file is `<deploy_root>/<poc>-preview.yaml`, with its own first line, so it is never taken for a PoC's file. It holds the Namespace `<poc namespace>-preview`, one Argo CD Application `poc-<poc>-preview` over the chart `<template_path>/preview-chart`, the ConfigMap `poc-config` and the SealedSecret `poc-secrets`. The chart is codeably's own: Install writes it on every run and Check template names it when it is missing or outdated, so don't edit it. It runs the image `poc-template-dev` of the PoC's template version, pinned by the digest codeably's release recorded, on port 8080, with a read-only root filesystem, an `emptyDir` at `/work` and the memory and storage limits from `pocs.preview`. The HTTPRoute attaches to the target's gateway, so the target needs `gateway` set. A namespace name over 63 characters is refused.
+
+**Its secrets.** The preview's sync token and view key are minted once and kept in the preview's own secret scope, apart from the PoC's variables. A PoC that keeps data in a database gets a second schema and login for its preview (`poc_<key>_preview`). The preview never gets the PoC's own variables.
+
+**Who sees it.** The preview isn't behind the PoC sign-in proxy: the dashboard's iframe gets a short-lived signed address, and the dev server turns it into its own cookie. Only the dashboard's origin may frame it (`dialogue.dashboard_url`, else the origin that asked for the wake).
+
+**Waking and sleeping.** Opening the PoC's workspace wakes the preview: a run `poc-preview-wake` renders, seals and commits its file, follows `poc-<poc>-preview` on Argo CD (or, without Argo CD, waits for `https://<address>-preview.<domain>/healthz`), and then pushes the whole folder. After `pocs.preview.idle_seconds` without activity a pass that runs every 30 seconds starts `poc-preview-sleep`, which commits the same file with 0 replicas. A wake that fails is put to sleep by that pass too. A push that fails leaves the preview unsynced; the next push sends the whole folder.
+
+**The first wake and the webhook.** A PoC's first wake commits a new file, so your app-of-apps has to read the GitOps repo before the preview's Application exists. Argo CD polls every 3 minutes by default, longer than `pocs.preview.wake_deadline_seconds` (120). Set up the GitOps repo's webhook to Argo CD (`/api/webhook`), or the first wake of each PoC fails and only the second one comes up. Later wakes change an existing Application, which codeably refreshes itself.
+
+**How many at once.** Every awake preview is a dev pod. `pocs.preview.max_awake` caps how many are awake or waking across the installation; a wake beyond it is refused and says how many are awake, why the cap exists and which key raises it. Leave it empty when the cluster's own quotas are enough.
+
+**Addresses.** `<address>-preview` must stay free, so a new PoC address may not end in `-preview`. An address change of a PoC whose preview is awake moves the preview to the new host. Delete deployment and Remove take the preview's file with them.
+
 ## Install, check, upload
 
 1. **Fill the target** in Settings > **PoCs**: source repo, GitOps repo and push token, registry, host pattern, Sealed Secrets certificate, Argo CD URL, token and project, and the agent pool if you need one. Switch PoCs on.

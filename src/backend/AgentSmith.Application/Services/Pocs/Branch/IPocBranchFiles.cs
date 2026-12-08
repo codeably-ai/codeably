@@ -11,4 +11,8 @@ public interface IPocBranchFiles
 
     /// <summary>The scan's read of the commit the intake admitted (<see cref="PocBranchRevision.CommitSha"/>).</summary>
     Task<PocBranchRead> ReadAsync(PocBranchRevision revision, PocArchiveLimits limits, CancellationToken ct);
+
+    /// <summary>2026-12-07-77d3e: the folder at the branch head, held to an upload's bounds and no folder-only rule — what a
+    /// preview wake reads its template version from.</summary>
+    Task<PocBranchRead> HeadAsync(PocBranchRevision revision, PocArchiveLimits limits, CancellationToken ct);
 }

@@ -41,6 +41,9 @@ public sealed class PocsConfig
     /// <summary>2026-12-01-b518c: how a PoC is shown — its picture's bound.</summary>
     public PocDisplayConfig Display { get; set; } = new();
 
+    /// <summary>2026-12-07-77d3e: a chat-built PoC's preview app — idle sleep, wake deadline, max awake, sync and limits.</summary>
+    public PocPreviewConfig Preview { get; set; } = new();
+
     /// <summary>
     /// 2026-11-25-0873: the identity every PoC act runs under — the target install's pipeline and app template
     /// writes, each PoC's source commit, GitOps commit and build — for a poc- project that names no <c>machine:</c> block of its
@@ -81,6 +84,7 @@ public sealed class PocsConfig
         problems.AddRange(Gitops.Problems());
         problems.AddRange(Rollout.Problems()); // 2026-11-23-c81ec
         problems.AddRange(Lifetime.Problems().Concat(Display.Problems())); // 2026-11-23-c81ee, 2026-12-01-b518c
+        problems.AddRange(Preview.Problems()); // 2026-12-07-77d3e
         problems.AddRange(MachineIdentityProblems.Of(Machine, "pocs.machine").Select(p => p.Text)); // 2026-11-25-0873
         problems.AddRange(new PocSharedArgo(Enabled ? Targets : []).Problems());
         if (RunWallTimeSeconds < 60)

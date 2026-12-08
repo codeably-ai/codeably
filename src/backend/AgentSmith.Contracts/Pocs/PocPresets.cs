@@ -17,6 +17,7 @@ public static class PocPresets
         PipelinePresets.PocTransferName, // 2026-12-01-bfd2a
         PipelinePresets.PocRemoveName, // 2026-12-02-765fb
         PipelinePresets.PocPublishName, // 2026-12-07-77d3c
+        PipelinePresets.PocPreviewWakeName, PipelinePresets.PocPreviewSleepName, // 2026-12-07-77d3e
     ];
 
     public static bool Contains(string pipeline) => Names.Contains(pipeline, StringComparer.OrdinalIgnoreCase);

@@ -35,6 +35,9 @@ public static class AdminPipelineExtensions
         // 2026-12-07-77d3b: EnsurePocDatabase writes DB_URL and DB_SCHEMA through the same SecretWrite, in the PoC's scope.
         services.AddScoped<Pocs.Database.PocDatabaseVariableWriter>()
             .AddTransient<ICommandHandler<EnsurePocDatabaseContext>, EnsurePocDatabaseHandler>();
+        // 2026-12-07-77d3e: the preview's seal step mints its tokens and DB_URL through the same SecretWrite, in its own scope.
+        services.AddTransient<Pocs.Preview.PocPreviewSecrets>()
+            .AddTransient<ICommandHandler<PocPreviewSealContext>, PocPreviewSealHandler>();
         // 2026-11-23-c81ee: the poc-upload-purge run deletes old uploads.
         services.AddTransient<ICommandHandler<PurgePocUploadsContext>, PurgePocUploadsHandler>();
         // 2026-12-02-765fb: the poc-remove run deletes the PoC's secrets through the same SecretWrite, then its rows.

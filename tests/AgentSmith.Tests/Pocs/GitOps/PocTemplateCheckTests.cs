@@ -1,3 +1,4 @@
+using AgentSmith.Application.Services.Pocs.Preview;
 using AgentSmith.Application.Services.Pocs;
 using AgentSmith.Application.Services.Pocs.GitOps;
 using AgentSmith.Application.Services.Pocs.Pipeline;
@@ -175,6 +176,22 @@ public sealed class PocTemplateCheckTests
         report.Items.Should().ContainSingle().Which.Should().Match<PocTemplateCheckItem>(i => !i.Ok && i.Sentence.Contains(sentence));
     }
 
+    // 2026-12-07-77d3e: a missing or edited preview chart is named, file by file, so the operator runs Install.
+    [Fact]
+    public async Task Run_AnOutdatedPreviewChart_WarnsPreviewChart_NamingTheFiles()
+    {
+        Seed(PocRenderRig.StarterTemplate().Files);
+        _branch.Files["poc-template/preview-chart/templates/deployment.yaml"] = "# edited\n";
+        _branch.Files.Remove("poc-template/preview-chart/Chart.yaml");
+
+        var report = await Sut().RunAsync(new PocTemplateCheckRequest(Target()), default);
+
+        report.Items.Single(i => i.Key == PocPreviewChartFiles.CheckKey).Should().Match<PocTemplateCheckItem>(i => !i.Ok
+            && i.Sentence.Contains("poc-template/preview-chart/Chart.yaml") && i.Sentence.Contains("templates/deployment.yaml")
+            && i.Sentence.Contains("run Install"));
+        _branch.Opened[0].Should().Contain("poc-template/preview-chart/");
+    }
+
     // 2026-12-02-a44d: the second example has no variable at all, so nothing is sealed and nothing placed.
     [Fact]
     public void WithoutVariables_HasNoPlainOrSecretVariable()
@@ -184,9 +201,11 @@ public sealed class PocTemplateCheckTests
         (bare.Name, bare.Plain.Count, bare.Seal.HasSecrets, bare.Seal.Files.Count).Should().Be((PocTemplateExample.Name, 0, false, 0));
     }
 
+    // 2026-12-07-77d3e: Install writes the preview chart beside every template, so a seeded template holds the current one.
     private void Seed(IEnumerable<PocTemplateFile> files)
     {
         foreach (var file in files) _branch.Files[$"poc-template/app/{file.Name}"] = file.Text;
+        foreach (var file in new PocPreviewTemplate(new PocYamlFill()).RenderChart(Target())) _branch.Files[$"poc-template/preview-chart/{file.Name}"] = file.Text;
     }
 
     private static PocTargetConfig Target() => PocRenderRig.Target();
@@ -201,6 +220,6 @@ public sealed class PocTemplateCheckTests
         var source = new PocsConfigSource(Mock.Of<IConfigurationLoader>(l => l.LoadConfig(It.IsAny<string>()) == config), new ServerContext("c.yml"));
         return new PocTemplateCheck(source, new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>()), _branch, new PocTemplateRead(),
             PocRenderRig.Render(), new PocTemplateExample([]), new PocTemplateChecklist(new PocVariablesReach(), new PocSealedScope()), new PocDeployFile(),
-            PocRenderRig.SealedDocuments(new PocDeployFile()), NullLogger<PocTemplateCheck>.Instance);
+            PocRenderRig.SealedDocuments(new PocDeployFile()), new PocPreviewChartFiles(new PocPreviewTemplate(new PocYamlFill())), NullLogger<PocTemplateCheck>.Instance);
     }
 }

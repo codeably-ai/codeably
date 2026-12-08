@@ -81,6 +81,7 @@ GET	/api/pocs/template-app	pocs.read	-
 GET	/api/pocs/{pocId:long}	pocs.read	poc
 GET	/api/pocs/{pocId:long}/image	pocs.read	poc
 GET	/api/pocs/{pocId:long}/makers/candidates	pocs.write	poc
+GET	/api/pocs/{pocId:long}/preview/url	pocs.write	poc
 GET	/api/pocs/{pocId:long}/revisions	pocs.read	poc
 GET	/api/pocs/{pocId:long}/revisions/{n:int}	pocs.read	poc
 GET	/api/pocs/{pocId:long}/rollouts/{runId}	pocs.read	poc
@@ -189,6 +190,8 @@ POST	/api/pocs/uploads/{uploadId}/import	pocs.write	-
 POST	/api/pocs/{pocId:long}/acts/extend	pocs.write	poc
 POST	/api/pocs/{pocId:long}/acts/{act}	pocs.write	poc
 POST	/api/pocs/{pocId:long}/makers	pocs.write	poc
+POST	/api/pocs/{pocId:long}/preview/touch	pocs.write	poc
+POST	/api/pocs/{pocId:long}/preview/wake	pocs.write	poc
 POST	/api/pocs/{pocId:long}/publish	pocs.write	poc
 POST	/api/pocs/{pocId:long}/reminders/seen	pocs.read	poc
 POST	/api/pocs/{pocId:long}/revisions/{n:int}/overrule	pocs.overrule	poc

@@ -2213,6 +2213,43 @@ export const coreMessages = {
     en: "the longest readiness path an owner may set on a PoC's detail page — a probe path, not a payload",
     de: "der längste Readiness-Pfad, den jemand auf der Detailseite eines PoC setzen darf — ein Prüfpfad, keine Nutzlast",
   },
+  // 2026-12-07-77d3e: pocs.preview — the live preview of a chat-built PoC.
+  "config.pocs.preview.title": { en: "Live preview", de: "Live-Vorschau" },
+  "config.pocs.preview.help": {
+    en: "a chat-built PoC gets a dev server at <address>-preview that shows each change at once; it wakes when someone works on the PoC and sleeps when nobody does",
+    de: "ein im Chat gebauter PoC bekommt einen Dev-Server unter <Adresse>-preview, der jede Änderung sofort zeigt; er startet, wenn jemand am PoC arbeitet, und schläft, wenn niemand es tut",
+  },
+  "config.pocs.preview.idleSeconds": { en: "Sleep after (seconds idle)", de: "Schlafen nach (Sekunden ohne Aktivität)" },
+  "config.pocs.preview.idleSeconds.help": {
+    en: "a preview with no message, sync or visible workspace for this long is put to sleep and frees its slot (60 to 86400)",
+    de: "eine Vorschau ohne Nachricht, Sync oder sichtbaren Arbeitsbereich so lange wird schlafen gelegt und gibt ihren Platz frei (60 bis 86400)",
+  },
+  "config.pocs.preview.wakeDeadlineSeconds": { en: "Wake deadline (seconds)", de: "Startfrist (Sekunden)" },
+  "config.pocs.preview.wakeDeadlineSeconds.help": {
+    en: "how long a wake may take until the preview answers; after that the wake fails (30 to 1800)",
+    de: "wie lange ein Start dauern darf, bis die Vorschau antwortet; danach schlägt er fehl (30 bis 1800)",
+  },
+  "config.pocs.preview.maxAwake": { en: "Previews awake at once", de: "Gleichzeitig wache Vorschauen" },
+  "config.pocs.preview.maxAwake.none": { en: "no bound", de: "keine Grenze" },
+  "config.pocs.preview.maxAwake.help": {
+    en: "the most previews awake or waking on this installation, all targets together; one more wake is refused and says so. Empty bounds nothing",
+    de: "die meisten Vorschauen, die auf dieser Installation gleichzeitig wach sind oder starten, über alle Ziele; ein weiterer Start wird mit Begründung abgelehnt. Leer heißt keine Grenze",
+  },
+  "config.pocs.preview.syncMaxBytes": { en: "Largest sync (bytes)", de: "Größter Sync (Bytes)" },
+  "config.pocs.preview.syncMaxBytes.help": {
+    en: "the largest body the dev server takes in one sync; after a wake the whole app folder is sent at once (1048576 to 268435456)",
+    de: "der größte Inhalt, den der Dev-Server in einem Sync annimmt; nach einem Start wird der ganze App-Ordner auf einmal gesendet (1048576 bis 268435456)",
+  },
+  "config.pocs.preview.memoryLimit": { en: "Memory limit", de: "Speicherlimit" },
+  "config.pocs.preview.memoryLimit.help": {
+    en: "the dev container's memory limit, a Kubernetes quantity such as 1Gi",
+    de: "das Speicherlimit des Dev-Containers, eine Kubernetes-Menge wie 1Gi",
+  },
+  "config.pocs.preview.storageLimit": { en: "Work volume size", de: "Größe des Arbeitsvolumes" },
+  "config.pocs.preview.storageLimit.help": {
+    en: "the size of the dev container's /work volume and its storage limit, a Kubernetes quantity such as 2Gi",
+    de: "die Größe des /work-Volumes des Dev-Containers und sein Speicherplatzlimit, eine Kubernetes-Menge wie 2Gi",
+  },
   // 2026-11-23-c81ee: pocs.lifetime — the poc-lifetime pass and Extend (2026-12-02-765fc: the unseen delete is retired).
   "config.pocs.lifetime.title": { en: "Lifetime", de: "Laufzeit" },
   "config.pocs.lifetime.help": {

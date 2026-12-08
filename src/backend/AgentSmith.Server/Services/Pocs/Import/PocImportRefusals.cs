@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Pocs;
 using AgentSmith.Application.Services.Pocs;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Infrastructure.Persistence.Entities;
@@ -15,6 +16,10 @@ internal static class PocImportRefusals
     public static PocRefusal BadAddress(string address) =>
         PocRefusal.BadRequest($"'{address}' is not a PoC address: use lower-case letters, digits and '-', at most "
             + $"{PocNameProposal.MaxNameChars} characters, starting and ending with a letter or digit.");
+
+    /// <summary>2026-12-07-77d3e: '&lt;address&gt;-preview' is the host of a PoC's preview app.</summary>
+    public static PocRefusal PreviewAddress(string address) =>
+        PocRefusal.BadRequest($"'{address}' ends in '{PocPreviewNames.Suffix}', which names a PoC's preview app (<address>{PocPreviewNames.Suffix}); choose another address.");
 
     public static PocRefusal AddressTaken(string address, string target) =>
         PocRefusal.Conflict($"The address '{address}' is taken on target '{target}'; choose another.");

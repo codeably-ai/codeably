@@ -73,6 +73,39 @@ public sealed class InstallationProjectTests
             .Which.Severity.Should().Be(StartupFindingSeverity.Blocking);
     }
 
+    // 2026-12-08-1ff0: chat reads the word admin as the admin conversation, so such a project is out of chat's reach.
+    [Fact]
+    public void ProjectNameConfigValidator_ProjectNamedAdmin_IsAdvisory()
+    {
+        var config = new AgentSmithConfig { Projects = { ["Admin"] = new ResolvedProject { Name = "Admin" } } };
+
+        ProjectNameConfigValidator.Findings(config).Should().ContainSingle()
+            .Which.Should().Match<StartupFinding>(f => f.Severity == StartupFindingSeverity.Advisory
+                && f.Reason.Contains("/spec admin") && f.Project == "Admin");
+    }
+
+    // 2026-12-08-1ff0: the word people use, mapped to the stored label; the label shown is codeably.
+    [Theory]
+    [InlineData("admin")]
+    [InlineData("Admin")]
+    [InlineData(" ADMIN ")]
+    public void InstallationScope_FromWord_MapsAdminInAnyCase(string word) =>
+        InstallationScope.FromWord(word).Should().Be(InstallationScope.Name);
+
+    [Theory]
+    [InlineData("shop")]
+    [InlineData("administration")]
+    [InlineData(null)]
+    public void InstallationScope_FromWord_LeavesOtherNames(string? name) =>
+        InstallationScope.FromWord(name).Should().Be(name);
+
+    [Fact]
+    public void InstallationScope_Label_IsCodeablyForTheInstallation()
+    {
+        InstallationScope.Label(InstallationScope.Name).Should().Be("codeably");
+        InstallationScope.Label("shop").Should().Be("shop");
+    }
+
     [Fact]
     public void Presets_AdminTurn_IsAKnownUnroutableDesignTurnWithItsMaster()
     {

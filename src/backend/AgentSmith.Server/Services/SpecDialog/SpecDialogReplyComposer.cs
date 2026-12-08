@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Server.Models;
 
 namespace AgentSmith.Server.Services.SpecDialog;
@@ -28,7 +29,7 @@ public sealed class SpecDialogReplyComposer
     public ComposedReply ComposeAlreadyOpen(ConversationState state) => new(m =>
         $"Spec dialog `{state.JobId}` is already open " +
         m.Wording("on this thread ", "here ") +
-        $"(scope {m.Bold(state.Project)}, {state.Transcript.Count} turn(s)). " +
+        $"(scope {m.Bold(InstallationScope.Label(state.Project))}, {state.Transcript.Count} turn(s)). " +
         "Keep typing to continue, or " +
         m.Wording(
             "start a separate spec dialog in a new thread.",
@@ -48,7 +49,7 @@ public sealed class SpecDialogReplyComposer
             string.Join(", ", projects.Select(m.Bold)));
 
     public ComposedReply ComposeTurnInProgress(ConversationState state) => new(m =>
-        $"Still working on the previous turn (scope {m.Bold(state.Project)}). " +
+        $"Still working on the previous turn (scope {m.Bold(InstallationScope.Label(state.Project))}). " +
         $"Your message is recorded in the transcript and will inform the next turn.");
 
     public ComposedReply ComposeTurnFailed(string reason) => new(_ =>

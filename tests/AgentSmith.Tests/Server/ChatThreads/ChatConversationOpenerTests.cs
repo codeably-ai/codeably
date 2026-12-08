@@ -134,6 +134,43 @@ public sealed class ChatConversationOpenerTests : IDisposable
         said.Should().Be(new ChatThreadReplies().Opened(InstallationScope.Name), "without enforcement everyone counts, as on the dashboard");
     }
 
+    // 2026-12-08-1ff0: people type the word admin, never the stored label.
+    [Theory]
+    [InlineData("admin")]
+    [InlineData("Admin")]
+    public async Task ChatConversationOpener_SpecAdmin_OpensTheAdminConversation(string word)
+    {
+        _rig.LinkToken("U1", "alice", BuiltInRoles.Admin, PersonalTokenScopes.Assist);
+
+        await _rig.Opener().OpenAsync(Message(directMessage: true),
+            new SpecOpenCommand(word, Text: "which agents are configured?"), CancellationToken.None);
+
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Be(new ChatThreadReplies().Opened(InstallationScope.Name));
+        (await LinkAsync())!.Project.Should().Be(InstallationScope.Name);
+        _rig.Tools.Calls.Should().ContainSingle().Which.Arguments["project"].Should().Be(InstallationScope.Name);
+    }
+
+    [Fact]
+    public async Task ChatConversationOpener_SpecAdminWithAProjectNamedAdmin_OpensTheAdminConversation()
+    {
+        _rig.Config.Projects["admin"] = new AgentSmith.Contracts.Models.Configuration.ResolvedProject { Name = "admin" };
+        _rig.LinkToken("U1", "alice", BuiltInRoles.Admin, PersonalTokenScopes.Assist);
+
+        await _rig.Opener().OpenAsync(Message(directMessage: true), new SpecOpenCommand("admin"), CancellationToken.None);
+
+        (await LinkAsync())!.Project.Should().Be(InstallationScope.Name, "the reserved word wins over a project of that name");
+    }
+
+    [Fact]
+    public void ChatThreadReplies_Opened_SaysTheConversationRunsHereAndNeverTheStoredLabel()
+    {
+        var replies = new ChatThreadReplies();
+
+        replies.Opened(InstallationScope.Name).Should().Contain("right here").And.Contain("keep writing")
+            .And.NotContain(InstallationScope.Name);
+        replies.Opened("shop").Should().Contain("right here").And.Contain("keep writing");
+    }
+
     private static ChatThreadMessage Message(bool directMessage) =>
         new("slack", "D1", "T1", "U1", $"/spec {InstallationScope.Name}", IsDirectMessage: directMessage);
 

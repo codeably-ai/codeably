@@ -19,6 +19,7 @@ namespace AgentSmith.Server.Services.ChatThreads;
 /// assistant, in a direct message only, without a ticket. Anything else is one line and no link; the messages route
 /// still decides.
 /// 2026-12-08-db59: a ticket the project's tracker does not return links nothing and opens nothing.
+/// 2026-12-08-1ff0: the word admin names the installation, so people never type its stored label.
 /// </summary>
 internal sealed class ChatConversationOpener(
     ChatConversationCalls calls, ChatThreadPerson persons, ChatThreadLinks links, SpecDialogScopeResolver scopes,
@@ -62,6 +63,7 @@ internal sealed class ChatConversationOpener(
     private async Task<(ChatThreadLink? Link, string? Refusal)> LinkAsync(ChatThread thread, ClaimsPrincipal person,
         string? project, string? ticketId, bool isDirectMessage, CancellationToken ct)
     {
+        project = InstallationScope.FromWord(project);
         if (await links.ForThreadAsync(thread.Platform, thread.ThreadId!, ct) is { } linked
             && !await links.FreeIfClosedAsync(linked, ct))
             return (null, isDirectMessage ? replies.AlreadyLinkedInDirectMessage(linked.Project) : replies.AlreadyLinked());

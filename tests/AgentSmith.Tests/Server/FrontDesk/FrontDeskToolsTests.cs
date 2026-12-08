@@ -76,8 +76,9 @@ public sealed class FrontDeskToolsTests : IDisposable
     [Fact]
     public void FrontDeskTools_OpenConversation_NamesTheInstallationForConfiguration()
     {
-        Tool("open_conversation").Description.Should().Contain($"\"{InstallationScope.Name}\"")
-            .And.Contain("configuration", "2026-12-07-a771a: the desk opens the admin conversation through the one opener");
+        Tool("open_conversation").Description.Should().Contain($"\"{InstallationScope.Word}\"")
+            .And.Contain("configuration", "2026-12-07-a771a: the desk opens the admin conversation through the one opener")
+            .And.NotContain(InstallationScope.Name, "2026-12-08-1ff0: the model passes the word, not the stored label");
     }
 
     /// <summary>2026-12-08-db59: a ticket the tracker does not return opens nothing; the model gets the plain line.</summary>

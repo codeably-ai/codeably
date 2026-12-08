@@ -13,7 +13,9 @@ const nav = vi.hoisted(() => ({ pathname: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
 vi.mock("@/hooks/useShellScope", () => ({ useShellScope: () => "unknown" }));
 
-import { InstallationThemeProvider, useInstallationTheme } from "../InstallationThemeProvider";
+import { InstallationThemeProvider, useInstallationTheme, useInstalledTheme } from "../InstallationThemeProvider";
+import { chooseTheme, resetThemeChoice } from "@/lib/themeChoice";
+import { pinnedAppearance, resetAppearance } from "@/lib/appearance";
 
 const ANSWER: ThemeAnswer = {
   active: true, productName: "Fleet Console", subtitle: null, sidebar: "neutral",
@@ -24,7 +26,12 @@ const ANSWER: ThemeAnswer = {
 let reads: number;
 
 function Probe() {
-  return <span data-testid="probe">{useInstallationTheme()?.productName ?? "none"}</span>;
+  return (
+    <>
+      <span data-testid="probe">{useInstallationTheme()?.productName ?? "none"}</span>
+      <span data-testid="installed">{useInstalledTheme()?.productName ?? "none"}</span>
+    </>
+  );
 }
 
 function stubStorage() {
@@ -41,6 +48,8 @@ function stubStorage() {
 
 beforeEach(() => {
   stubStorage();
+  resetThemeChoice();
+  resetAppearance();
   reads = 0;
   nav.pathname = "/";
   document.title = "codeably.ai";
@@ -95,5 +104,24 @@ describe("InstallationThemeProvider", () => {
     await act(async () => fake.emitSystem(event as SystemEvent));
     await waitFor(() => expect(reads).toBe(2));
     release();
+  });
+
+  // 2026-12-08-456f: codeably chosen — the shell shows codeably (no theme, codeably's title and icon) while the menu
+  // still knows the installation's theme; back to the installation's, it is applied again.
+  it("ThemeChoice_Codeably_ShowsNoTheme_ButKeepsTheInstalledOne", async () => {
+    renderAt(new EventStore(createFakeSource().source));
+    await waitFor(() => expect(screen.getByTestId("probe")).toHaveTextContent("Fleet Console"));
+    expect(pinnedAppearance()).toBe("dark"); // the answer ships dark only
+    act(() => chooseTheme("codeably"));
+    expect(pinnedAppearance()).toBeNull();
+    expect(screen.getByTestId("probe")).toHaveTextContent("none");
+    expect(screen.getByTestId("installed")).toHaveTextContent("Fleet Console");
+    expect(document.title).toBe("codeably.ai");
+    expect(document.head.querySelector<HTMLLinkElement>('link[rel~="icon"]')!.getAttribute("href")).toBe("/icon.svg");
+    expect(document.getElementById("installation-theme")).toBeNull();
+    act(() => chooseTheme("installation"));
+    expect(screen.getByTestId("probe")).toHaveTextContent("Fleet Console");
+    expect(document.getElementById("installation-theme")).not.toBeNull();
+    expect(pinnedAppearance()).toBe("dark");
   });
 });

@@ -6,6 +6,9 @@ import { DEFAULT_RUNTIME_SETTINGS } from "@/lib/runtimeSettings/runtimeSettings"
 import { __resetAccessTokenStoreForTests, getAccessTokenStore } from "@/lib/auth/AccessTokenStore";
 import type { CallerIdentity } from "@/lib/identityApi";
 import { pinAppearance, previewAppearance, resetAppearance } from "@/lib/appearance";
+import { applyTheme, type ThemeAnswer } from "@/lib/installationTheme";
+import { resetThemeChoice } from "@/lib/themeChoice";
+import { InstalledThemeContext } from "../InstallationThemeProvider";
 
 // 2026-11-16-0440c: the profile at the sidebar's foot. It holds every setting the sidebar does
 // not (configuration, access, installation, system) and the account, keeping the two properties
@@ -36,12 +39,31 @@ const identity: CallerIdentity = {
   findings: [], nameIsReadable: true,
 };
 
-function renderProfile(authority = "", collapsed = false) {
+function renderProfile(authority = "", collapsed = false, installed: ThemeAnswer | null = null) {
   return render(
     <RuntimeSettingsProvider settings={{ auth: { ...DEFAULT_RUNTIME_SETTINGS.auth, authority } }}>
-      <ProfileMenu collapsed={collapsed} />
+      <InstalledThemeContext.Provider value={installed}>
+        <ProfileMenu collapsed={collapsed} />
+      </InstalledThemeContext.Provider>
     </RuntimeSettingsProvider>,
   );
+}
+
+const COLORS = { "app-ground": "#ffffff", "app-text": "#111111" };
+function theme(variants: ThemeAnswer["variants"]): ThemeAnswer {
+  return {
+    active: true, productName: "Example Co", subtitle: null, sidebar: "neutral", variants,
+    fontFamily: null, radiusPx: null, hasLogo: false, version: "v1",
+  };
+}
+
+function memoryStorage(): Map<string, string> {
+  const backing = new Map<string, string>();
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: { getItem: (k: string) => backing.get(k) ?? null, setItem: (k: string, v: string) => void backing.set(k, v), removeItem: (k: string) => void backing.delete(k) },
+  });
+  return backing;
 }
 
 const open = () => fireEvent.click(screen.getByTestId("profile-button"));
@@ -190,21 +212,19 @@ describe("ProfileMenu", () => {
     expect(screen.getByTestId("profile-name")).toHaveTextContent("This installation");
   });
 
-  // 2026-12-03-2ab4a: the appearance switch beside the language — system, light, dark; a pick sets the resolved variant
-  // on <html> and is kept for this browser, on the Foot path (no authority) and on the Account path alike.
+  // 2026-12-03-2ab4a: the appearance switch beside the language — light, dark (2026-12-08-456f: no System button; an
+  // unmade choice checks the variant in force); a pick sets the resolved variant on <html> and is kept for this
+  // browser, on the Foot path (no authority) and on the Account path alike.
   it.each([
     ["Foot", ""],
     ["Account", "https://login.example/realm"],
   ])("Profile_AppearanceSwitch_LightPicked_SetsHtmlAndIsRemembered_%s", (_path, authority) => {
-    const backing = new Map<string, string>();
-    Object.defineProperty(window, "localStorage", {
-      configurable: true,
-      value: { getItem: (k: string) => backing.get(k) ?? null, setItem: (k: string, v: string) => void backing.set(k, v), removeItem: (k: string) => void backing.delete(k) },
-    });
+    const backing = memoryStorage();
     resetAppearance();
     renderProfile(authority);
     open();
-    expect(screen.getByTestId("profile-appearance-system")).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByTestId("profile-appearance-system")).toBeNull();
+    expect(screen.getByTestId("profile-appearance-dark")).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByTestId("profile-appearance-light"));
     expect(document.documentElement.getAttribute("data-appearance")).toBe("light");
     expect(backing.get("codeably.appearance")).toBe("light");
@@ -233,6 +253,59 @@ describe("ProfileMenu", () => {
     open();
     expect(screen.getByTestId("profile-appearance-dark")).not.toBeDisabled();
     expect(screen.queryByTestId("profile-appearance-pinned")).toBeNull();
+    resetAppearance();
+  });
+
+  // 2026-12-08-456f: no theme of its own — codeably is all there is, so there is nothing to choose between.
+  it("Profile_ThemeChoice_NoInstallationTheme_ShowsLightAndDarkOnly", () => {
+    memoryStorage();
+    resetThemeChoice();
+    resetAppearance();
+    renderProfile("");
+    open();
+    expect(screen.queryByTestId("profile-theme")).toBeNull();
+    expect(screen.getByTestId("profile-appearance-light")).toBeInTheDocument();
+    expect(screen.getByTestId("profile-appearance-dark")).toBeInTheDocument();
+  });
+
+  // 2026-12-08-456f: a theme of its own adds codeably | its name; the installation's is chosen until someone picks.
+  it("Profile_ThemeChoice_InstallationTheme_OffersCodeablyAndTheThemesName", () => {
+    const backing = memoryStorage();
+    resetThemeChoice();
+    resetAppearance();
+    renderProfile("", false, theme({ light: { colors: COLORS, brandSidebar: null }, dark: { colors: COLORS, brandSidebar: null } }));
+    open();
+    expect(screen.getByTestId("profile-theme-installation")).toHaveTextContent("Example Co");
+    expect(screen.getByTestId("profile-theme-installation")).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByTestId("profile-theme-codeably"));
+    expect(backing.get("codeably.theme-choice")).toBe("codeably");
+    open();
+    expect(screen.getByTestId("profile-theme-codeably")).toHaveAttribute("aria-checked", "true");
+    resetThemeChoice();
+  });
+
+  // 2026-12-08-456f: a light-only theme fixes light while it is chosen; codeably frees light and dark again.
+  it("Profile_ThemeChoice_Codeably_FreesAPinnedLightAndDark", () => {
+    memoryStorage();
+    resetThemeChoice();
+    resetAppearance();
+    const lightOnly = theme({ light: { colors: COLORS, brandSidebar: null } });
+    act(() => applyTheme(lightOnly));
+    renderProfile("", false, lightOnly);
+    open();
+    expect(screen.getByTestId("profile-appearance-dark")).toBeDisabled();
+    expect(screen.getByTestId("profile-appearance-pinned")).toBeInTheDocument();
+    act(() => {
+      fireEvent.click(screen.getByTestId("profile-theme-codeably"));
+      applyTheme(lightOnly);
+    });
+    open();
+    expect(screen.getByTestId("profile-appearance-dark")).not.toBeDisabled();
+    expect(screen.queryByTestId("profile-appearance-pinned")).toBeNull();
+    act(() => {
+      resetThemeChoice();
+      applyTheme(null);
+    });
     resetAppearance();
   });
 });

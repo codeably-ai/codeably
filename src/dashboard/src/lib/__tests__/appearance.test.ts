@@ -153,6 +153,17 @@ describe("appearance", () => {
       expect(onHtml()).toBe("light");
     });
 
+    // 2026-12-08-456f: a browser that chose codeably skips the cached installation theme, its pin included.
+    it("BootScript_ChoiceCodeably_SkipsTheCachedTheme", () => {
+      stubSystem(false);
+      backing.set("codeably.theme", JSON.stringify({ style: "html:root{--x:1}", pin: "light", answer: { active: true, sidebar: "brand" } }));
+      backing.set("codeably.theme-choice", "codeably");
+      boot();
+      expect(onHtml()).toBe("dark");
+      expect(document.getElementById("installation-theme")).toBeNull();
+      expect(document.documentElement.hasAttribute("data-theme-active")).toBe(false);
+    });
+
     it("BootScript_NoMatchMediaAndBlockedStorage_SetsDark", () => {
       Object.defineProperty(window, "matchMedia", { configurable: true, value: undefined });
       stubStorage(true);

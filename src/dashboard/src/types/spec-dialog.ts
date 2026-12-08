@@ -160,6 +160,8 @@ export interface SpecDialogSession {
   runningProposal?: SpecDialogProposalPush | null;
   /** 2026-11-11-205ff: turns that stopped before they finished, each with its last draft, oldest first; null with none. */
   interruptedTurns?: SpecDialogInterruptedTurn[] | null;
+  /** 2026-12-07-77d3g: the PoC a PoC conversation shaped or was opened on; null before it is shaped and elsewhere. */
+  pocId?: number | null;
 }
 
 /** 2026-11-11-205ff: a turn whose run stopped before it finished — not something anyone said, so not a transcript turn. */

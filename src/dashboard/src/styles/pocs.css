@@ -389,3 +389,49 @@
   .mock-pocs .poc-tab-panel .btn, .mock-pocs .poc-detail > .poc-alert .btn, .mock-pocs .poc-act-live .btn { min-height: 44px; }
   .mock-pocs .poc-detail > .poc-act-live .poc-act-steps li:not(.running):not(.bad) { display: none; }
 }
+
+/* 2026-12-07-77d3g: Chat a PoC — the approved mock in the dashboard's own colours: a header with back, title, ZIP badge,
+   sandbox state, the preview's address bar and Publish (a popover); below, the conversation left and the live app right. */
+.mock-pocs .poc-chat-start { margin-left: 0; }
+.mock-pocs .poc-chat-link { color: var(--color-app-text); }
+.pcw-main { padding: 0 !important; max-width: none !important; }
+.pcw { display: flex; flex-direction: column; min-height: calc(100vh - var(--topbar-h, 0px)); background: var(--color-app-ground); color: var(--color-app-text); font-size: 14px; }
+.pcw-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--color-app-line); background: var(--color-app-side); }
+.pcw-back { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--color-app-text-soft); border-radius: 6px; }
+.pcw-back:hover { background: var(--color-app-hover); color: var(--color-app-text); }
+.pcw-title { font-weight: 600; }
+.pcw-badge { font-size: 12px; color: var(--color-app-text-soft); border: 1px solid var(--color-app-line-strong); border-radius: 4px; padding: 2px 8px; }
+.pcw-sandbox { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-app-mute); }
+.pcw-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--color-app-mute); }
+.pcw-dot.ok { background: var(--color-app-proven); }
+.pcw-dot.run { background: var(--color-app-needs); }
+.pcw-dot.bad { background: var(--color-app-stopped); }
+.pcw-bar-wrap { flex: 1; display: flex; justify-content: center; min-width: 280px; }
+.pcw-bar { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 520px; padding: 4px 6px 4px 12px; background: var(--color-app-panel); border: 1px solid var(--color-app-line); border-radius: 8px; color: var(--color-app-mute); }
+.pcw-bar-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--color-app-text-soft); }
+.pcw-icon { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--color-app-text-soft); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.pcw-icon:hover:not([disabled]) { background: var(--color-app-hover); color: var(--color-app-text); }
+.pcw-icon[disabled] { opacity: 0.4; cursor: default; }
+.pcw-publish > .btn.primary, .pcw-popover .btn.primary { background: var(--color-app-bright); color: var(--color-app-on-bright); border: 0; border-radius: 8px; padding: 8px 16px; font-weight: 600; }
+.pcw-popover { position: absolute; right: 16px; top: 56px; z-index: 5; width: 360px; max-width: calc(100vw - 32px); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--color-app-panel); border: 1px solid var(--color-app-line-strong); border-radius: 10px; box-shadow: var(--lift); }
+.pcw-pop-title { font-weight: 600; font-size: 15px; }
+.pcw-muted { margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-app-text-soft); }
+.pcw-note { margin: 0; font-size: 12px; color: var(--color-app-mute); }
+.pcw-refusal { margin: 0; font-size: 13px; color: var(--color-app-stopped); }
+.pcw-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--color-app-mute); }
+.pcw-address { display: flex; align-items: center; padding: 0 10px; background: var(--color-app-ground); border: 1px solid var(--color-app-line-strong); border-radius: 6px; }
+.pcw-address input { flex: 1; min-width: 0; padding: 8px 0; background: transparent; border: 0; color: var(--color-app-text); font: inherit; font-family: var(--mono); font-size: 13px; }
+.pcw-address input[readonly] { color: var(--color-app-text-soft); }
+.pcw-suffix { font-family: var(--mono); font-size: 13px; color: var(--color-app-mute); }
+.pcw-body { display: flex; flex-wrap: wrap; flex: 1; min-height: 0; }
+.pcw-chat { flex: 1 1 380px; max-width: 440px; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--color-app-line); background: var(--color-app-side); }
+.pcw-transcript { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+.pcw-chat .d-foot { padding: 12px; }
+.pcw-read-along { display: flex; flex-direction: column; gap: 8px; margin: 12px; padding: 12px; border: 1px solid var(--color-app-line-strong); border-radius: 12px; background: var(--color-app-panel); font-size: 13px; color: var(--color-app-text-soft); }
+.pcw-read-along b { color: var(--color-app-text); font-weight: 600; }
+.pcw-read-along .btn { align-self: flex-start; }
+.pcw-app { flex: 999 1 560px; min-width: 0; display: flex; padding: 12px; }
+.pcw-frame { flex: 1; min-height: 480px; border: 0; border-radius: 10px; background: var(--color-app-panel); }
+.pcw-quiet { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 480px; padding: 24px; border: 1px dashed var(--color-app-line-strong); border-radius: 10px; text-align: center; color: var(--color-app-mute); }
+.pcw-quiet p { margin: 0; max-width: 420px; line-height: 1.6; }
+.pcw-quiet[role="alert"] { color: var(--color-app-text-soft); }

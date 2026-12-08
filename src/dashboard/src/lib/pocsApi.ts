@@ -40,6 +40,12 @@ export interface PocRow {
   imageVersion?: string | null;
   /** 2026-12-01-9351b: the caller works on it as a co-maker. */
   sharedWithYou?: boolean;
+  /** 2026-12-07-77d3g: its first revision was an uploaded ZIP — 'from ZIP', and no live preview. */
+  fromZip?: boolean;
+  /** 2026-12-07-77d3g: its preview app's state (waking, awake, unsynced, asleep, failed); null when never woken. */
+  previewState?: string | null;
+  /** 2026-12-07-77d3g: whether the caller may change it — the card's Chat about it. */
+  mayChange?: boolean;
 }
 
 /** 2026-12-01-b518b: a PoC's last run that failed — its sentence is null when the run left none. */
@@ -493,6 +499,12 @@ export interface PocDetail {
   makers?: PocMakers | null;
   /** 2026-12-02-8d8d: its cluster-act runs, newest first — the live card in "In the cluster" and the story's act rows. */
   actRuns?: PocActRun[];
+  /** 2026-12-07-77d3g: see PocRow.previewState. */
+  previewState?: string | null;
+  /** 2026-12-07-77d3g: see PocRow.fromZip. */
+  fromZip?: boolean;
+  /** 2026-12-07-77d3g: its newest revision's number, null before the first — Publish names the next one. */
+  latestRevision?: number | null;
 }
 
 /** 2026-12-02-8d8d: the acts whose run the cluster card follows live; 2026-12-02-765fb: a deployment's delete too;

@@ -77,6 +77,44 @@ describe("PocList", () => {
     expect(screen.queryByTestId("pocs-target-settings")).not.toBeInTheDocument();
   });
 
+  // 2026-12-07-77d3g: Download template app, Import ZIP and Chat a PoC (primary) — the last two for whoever may import.
+  it("PocList_ThreeActions_ChatAPocIsPrimary_AndOnlyForWhoMayImport", () => {
+    const { unmount } = render(<PocList list={list([])} showSettings />);
+    expect(screen.getByTestId("pocs-template-download")).toHaveTextContent("Download template app");
+    expect(screen.getByTestId("pocs-import")).toHaveTextContent("Import ZIP");
+    expect(screen.getByTestId("pocs-chat-start")).toHaveTextContent("Chat a PoC");
+    expect(screen.getByTestId("pocs-chat-start")).toHaveAttribute("href", "/pocs/chat");
+    expect(screen.getByTestId("pocs-chat-start")).toHaveClass("primary");
+    expect(screen.getByTestId("pocs-import")).not.toHaveClass("primary");
+    unmount();
+
+    render(<PocList list={list([], false)} showSettings />);
+    expect(screen.queryByTestId("pocs-chat-start")).not.toBeInTheDocument();
+    expect(screen.getByTestId("pocs-template-download")).toBeInTheDocument();
+  });
+
+  it("PocCard_ChatAboutIt_OnlyWhereTheCallerMayChangeThePoc_ContinueChatWhileInChat", () => {
+    render(<PocList list={list([
+      { ...poc(1, "mine", "ready"), mayChange: true, fromZip: true },
+      { ...poc(2, "theirs", "ready"), mayChange: false },
+      { ...poc(3, "drafted", "drafting"), mayChange: true, previewState: "awake" },
+    ])} showSettings />);
+
+    expect(screen.getByTestId("poc-card-1-chat")).toHaveTextContent("Chat about it");
+    expect(screen.getByTestId("poc-card-1-chat")).toHaveAttribute("href", "/pocs/1/chat");
+    expect(screen.getByTestId("poc-card-1-zip")).toHaveTextContent("from ZIP");
+    expect(screen.queryByTestId("poc-card-2-chat")).not.toBeInTheDocument();
+    expect(screen.getByTestId("poc-card-3-chat")).toHaveTextContent("Continue chat");
+    expect(screen.getByTestId("poc-card-3")).toHaveTextContent("In chat");
+    expect(screen.getByTestId("poc-card-3")).toHaveTextContent("not published yet");
+    expect(screen.getByTestId("poc-card-3-preview")).toHaveTextContent("preview running");
+    // The filter's In chat pill narrows to the drafting PoC.
+    fireEvent.click(screen.getByTestId("pocs-pill-drafting"));
+    expect(screen.getByTestId("pocs-pill-drafting")).toHaveTextContent("In chat");
+    expect(screen.queryByTestId("poc-card-1")).not.toBeInTheDocument();
+    expect(screen.getByTestId("poc-card-3")).toBeInTheDocument();
+  });
+
   it("PocList_ImportButton_OpensTheImportPage_AndOnlyForWhoMayImport", () => {
     const view = render(<PocList list={list([])} showSettings />);
     expect(screen.getByTestId("pocs-import")).toHaveAttribute("href", "/pocs/import");

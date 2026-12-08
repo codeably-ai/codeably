@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useT } from "@/hooks/useT";
-import { pocDetailPagePath, pocRevisionPagePath } from "@/lib/pocRevisionPath";
+import { pocChatPagePath, pocDetailPagePath, pocRevisionPagePath } from "@/lib/pocRevisionPath";
 import type { PocRow } from "@/lib/pocsApi";
 import { runPath } from "@/lib/runPath";
 import { useShellScope } from "@/hooks/useShellScope";
@@ -19,6 +19,8 @@ import { PocStateLabel } from "./PocStateLabel";
 // enough on the list, and the PoC's own page says the sentence.
 // 2026-12-01-b518c: its picture (the owner's, or the built-in app icon) in place of the grey placeholder block.
 // 2026-12-01-9351b: 'Shared with you' when the caller works on it as a co-maker.
+// 2026-12-07-77d3g: 'from ZIP' and 'preview running' beside the state; a PoC in chat says it is not published yet; Chat
+// about it (Continue chat while it is in chat) opens its conversation for whoever may change it.
 
 export function PocCard({ poc }: { poc: PocRow }) {
   const t = useT();
@@ -34,11 +36,15 @@ export function PocCard({ poc }: { poc: PocRow }) {
         <div className="poc-host">
           {poc.url
             ? <a href={poc.url} target="_blank" rel="noreferrer" data-testid={`poc-card-${poc.id}-url`}>{poc.host ?? poc.url} ↗</a>
-            : poc.host ?? t("pocs.card.noHost")}
+            : poc.state === "drafting" ? t("pocs.card.notPublished") : poc.host ?? t("pocs.card.noHost")}
         </div>
         <div className="poc-state">
           <span className={`poc-dot ${pocDot(poc.state)}`} aria-hidden="true" />
           <PocStateLabel state={poc.state} />
+          {poc.fromZip && <span data-testid={`poc-card-${poc.id}-zip`}>· {t("pocs.card.fromZip")}</span>}
+          {(poc.previewState === "awake" || poc.previewState === "unsynced") && (
+            <span data-testid={`poc-card-${poc.id}-preview`}>· {t("pocs.card.previewRunning")}</span>
+          )}
           <span className="poc-owner">{t("pocs.card.owner", { owner: poc.ownerName })}</span>
           {poc.sharedWithYou && (
             <span className="poc-badge ok poc-shared" data-testid={`poc-card-${poc.id}-shared`}>{t("pocs.card.shared")}</span>
@@ -61,6 +67,11 @@ export function PocCard({ poc }: { poc: PocRow }) {
         {/* 2026-12-01-b518d: the technical key in small type beneath the address. */}
         <div className="poc-key mono" data-testid={`poc-card-${poc.id}-key`}>{poc.name}</div>
         <div className="poc-foot">
+          {poc.mayChange && (
+            <Link href={pocChatPagePath(poc.id)} className="poc-chat-link" data-testid={`poc-card-${poc.id}-chat`}>
+              {t(poc.state === "drafting" ? "pocs.card.continueChat" : "pocs.card.chatAbout")}
+            </Link>
+          )}
           <span className="poc-project">{poc.project}</span>
           {poc.lastRunId && full
             ? <Link href={runPath(poc.lastRunId)} data-testid={`poc-card-${poc.id}-run`}>{t("pocs.card.lastRun")} →</Link>

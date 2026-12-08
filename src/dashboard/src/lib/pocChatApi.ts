@@ -1,0 +1,102 @@
+// 2026-12-07-77d3g: the Chat a PoC workspace's routes. A PoC conversation is opened on the PoCs group (a new one, or the
+// PoC's own), read and written by its dialog id there — a PoC maker holds pocs.write and no dialog.write, so Work it
+// out's own routes are not theirs. The preview is woken on open, touched while the page is visible, and shown from a
+// short-lived address; Publish names the next revision from the PoC's branch.
+
+import { apiFetch, readJson, refused } from "@/lib/apiResponse";
+import { POCS_PATH, pocDetailPath } from "@/lib/pocsApi";
+import type { SpecDialogView } from "@/types/spec-dialog";
+
+/** What opening a PoC conversation answers: the dialog id the page reads and writes it by, and the PoC it shaped. */
+export interface PocChatOpened {
+  dialogId: string;
+  sessionId: string;
+  project: string;
+  pocId: number | null;
+}
+
+export const POC_CHAT_PATH = `${POCS_PATH}/chat`;
+
+function json(method: string, body: unknown): RequestInit {
+  return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+}
+
+/** Opens a new PoC conversation with its first message (pocId absent), or the PoC's own one. */
+export async function openPocChat(pocId?: number | null, message?: string, signal?: AbortSignal): Promise<PocChatOpened> {
+  const path = pocId ? `${pocDetailPath(pocId)}/chat` : POC_CHAT_PATH;
+  const res = await apiFetch(path, { ...json("POST", message ? { message } : {}), signal });
+  if (!res.ok) throw await refused(res, path);
+  return readJson<PocChatOpened>(res, path);
+}
+
+export function pocChatDialogPath(dialogId: string): string {
+  return `${POC_CHAT_PATH}/${encodeURIComponent(dialogId)}`;
+}
+
+/** The conversation as Work it out's view; null when it is not open (any more) or not the caller's. */
+export async function readPocChat(dialogId: string, signal?: AbortSignal): Promise<SpecDialogView | null> {
+  const path = pocChatDialogPath(dialogId);
+  const res = await apiFetch(path, { signal });
+  if (res.status === 404) return null;
+  if (!res.ok) throw await refused(res, path);
+  return readJson<SpecDialogView>(res, path);
+}
+
+/** A message into the conversation; a 409 says who writes in it now (the writer claim). */
+export async function sendPocChat(dialogId: string, message: string, signal?: AbortSignal): Promise<void> {
+  const path = pocChatDialogPath(dialogId);
+  const res = await apiFetch(path, { ...json("POST", { message }), signal });
+  if (!res.ok) throw await refused(res, path);
+}
+
+/** POST preview/wake: the preview's state, and the wake run while one is under way. */
+export interface PocPreviewWoken {
+  pocId: number;
+  state: string | null;
+  runId: string | null;
+}
+
+/** GET preview/url: the iframe's address with its short-lived view token. */
+export interface PocPreviewAddress {
+  url: string;
+  expiresAt: string;
+}
+
+function previewPath(pocId: number, what: "wake" | "touch" | "url"): string {
+  return `${pocDetailPath(pocId)}/preview/${what}`;
+}
+
+export async function wakePocPreview(pocId: number, signal?: AbortSignal): Promise<PocPreviewWoken> {
+  const path = previewPath(pocId, "wake");
+  const res = await apiFetch(path, { method: "POST", signal });
+  if (!res.ok) throw await refused(res, path);
+  return readJson<PocPreviewWoken>(res, path);
+}
+
+export async function touchPocPreview(pocId: number, signal?: AbortSignal): Promise<void> {
+  const path = previewPath(pocId, "touch");
+  const res = await apiFetch(path, { method: "POST", signal });
+  if (!res.ok) throw await refused(res, path);
+}
+
+export async function getPocPreviewUrl(pocId: number, signal?: AbortSignal): Promise<PocPreviewAddress> {
+  const path = previewPath(pocId, "url");
+  const res = await apiFetch(path, { signal });
+  if (!res.ok) throw await refused(res, path);
+  return readJson<PocPreviewAddress>(res, path);
+}
+
+/** POST publish: the revision written and the poc-publish run it queued. */
+export interface PocPublished {
+  pocId: number;
+  revision: number;
+  runId: string;
+}
+
+/** Publish the branch head as the PoC's next revision. */
+export async function publishPoc(pocId: number, signal?: AbortSignal): Promise<PocPublished> {
+  const path = `${pocDetailPath(pocId)}/publish`;
+  const res = await apiFetch(path, { ...json("POST", {}), signal });
+  if (!res.ok) throw await refused(res, path);
+  return readJson<PocPublished>(res, path);
+}

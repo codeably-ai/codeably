@@ -38,4 +38,13 @@ internal sealed record PocDetailAnswer(
 
     /// <summary>2026-12-01-9351b: who makes it — the People panel.</summary>
     public Makers.PocMakersView? Makers { get; init; }
+
+    /// <summary>2026-12-07-77d3g: its preview app's state (PocPreviewStates), null when never woken — the workspace's header.</summary>
+    public string? PreviewState { get; init; }
+
+    /// <summary>2026-12-07-77d3g: its first revision was an uploaded ZIP — no live preview; changes show after Publish.</summary>
+    public bool FromZip { get; init; }
+
+    /// <summary>2026-12-07-77d3g: its newest revision's number, null before the first — Publish names the next one.</summary>
+    public int? LatestRevision { get; init; }
 }

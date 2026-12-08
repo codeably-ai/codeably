@@ -77,6 +77,7 @@ GET	/api/mcp/work-it-out/manifest	dialog.write	tool-calls
 GET	/api/openapi.json	anonymous	-
 GET	/api/pocs	pocs.read	-
 GET	/api/pocs/address-check	pocs.write	-
+GET	/api/pocs/chat/{dialogId}	pocs.write	-
 GET	/api/pocs/template-app	pocs.read	-
 GET	/api/pocs/{pocId:long}	pocs.read	poc
 GET	/api/pocs/{pocId:long}/image	pocs.read	poc
@@ -185,6 +186,7 @@ POST	/api/mcp/	identity.read	-
 POST	/api/mcp/admin/	admin.assistant	-
 POST	/api/mcp/work-it-out/	dialog.write	tool-calls
 POST	/api/pocs/chat	pocs.write	-
+POST	/api/pocs/chat/{dialogId}	pocs.write	-
 POST	/api/pocs/targets/{name}/install	pocs.admin	-
 POST	/api/pocs/uploads	pocs.write	-
 POST	/api/pocs/uploads/{uploadId}/import	pocs.write	-

@@ -30,6 +30,13 @@ public sealed class PocRepository(IUnitOfWork unitOfWork)
         await unitOfWork.Set<PocRevision>().AsNoTracking().Where(r => pocIds.Contains(r.PocId)).GroupBy(r => r.PocId)
             .Select(g => new { PocId = g.Key, Latest = g.Max(r => r.Number) }).ToDictionaryAsync(x => x.PocId, x => x.Latest, ct);
 
+    /// <summary>2026-12-07-77d3g: which of these PoCs came from a ZIP — their first revision was an upload, not a commit on
+    /// their branch (a chat-built PoC's first revision is a Publish from its branch; one without revisions came from no ZIP).</summary>
+    public async Task<IReadOnlySet<long>> FromZipAsync(IReadOnlyList<long> pocIds, CancellationToken ct) =>
+        (await unitOfWork.Set<PocRevision>().AsNoTracking()
+            .Where(r => pocIds.Contains(r.PocId) && r.Number == 1 && (r.Source == null || r.Source != AgentSmith.Contracts.Pocs.PocRevisionSources.Branch))
+            .Select(r => r.PocId).ToListAsync(ct)).ToHashSet();
+
     /// <summary>2026-11-23-c81ed: a PoC's revisions, newest first, for its detail page.</summary>
     public async Task<IReadOnlyList<PocRevision>> RevisionsAsync(long pocId, CancellationToken ct) =>
         await unitOfWork.Set<PocRevision>().AsNoTracking().Where(r => r.PocId == pocId).OrderByDescending(r => r.Number).ToListAsync(ct);

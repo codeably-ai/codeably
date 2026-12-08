@@ -10,3 +10,27 @@ decisions:
     chose: "codeably's own design.md colours"
     over: "The customer skin the operator's screenshot showed"
     reason: "decider: operator (2026-12-07)."
+  - category: Architecture
+    chose: "The workspace reads and writes a PoC conversation on the PoCs group: GET and POST /api/pocs/chat/{dialogId} on pocs.write, admitted by PocChatAdmission (opener before shape, makers and pocs.admin after; the writer claim on POST), re-read every 3 s while a turn runs and every 10 s otherwise; the view carries no projects"
+    over: "Work it out's useSpecDialog with its spec-dialog routes and hub group"
+    reason: "decider: claude. Spec fact correction: a PoC maker holds the poc role (pocs.read, pocs.write, identity.read) and no dialog.write, which Work it out's view, message route and SubscribeSpecDialog all need, so the workspace would answer 403 for the people it is for. The transcript, the question batch card, the working line and the composer are still the dialog components; only the transport is the PoC routes, under the one access decision 77d3f named."
+  - category: Data
+    chose: "A PoC is 'from ZIP' when its first revision was an upload (PocRevision.Source not branch); the list and the detail carry fromZip and previewState, the detail latestRevision, the list mayChange (PocActAccess.MayAct)"
+    over: "Reading TEMPLATE_VERSION off the PoC's branch for every page read; guessing from the state"
+    reason: "decider: claude. The row says how the PoC began without a git read; a chat-built PoC's first revision is a Publish from its branch, and one without revisions is in chat. Chat about it shows only where the caller may change the PoC."
+  - category: UX
+    chose: "A new conversation lives at /pocs/chat?dialog=<id> until shape_poc binds its PoC (SpecDialogSessionView.PocId), then the page moves to /pocs/{id}/chat"
+    over: "Opening a conversation on arrival at /pocs/chat"
+    reason: "decider: claude. POST /api/pocs/chat opens a new conversation each time; opening it with the first message leaves no empty conversation behind a visit or a reload."
+  - category: UX
+    chose: "A waking preview is followed by re-reading the PoC every 5 s; returning to a hidden page wakes it again; the heartbeat touches every 60 s only while document.visibilityState is visible"
+    over: "Calling wake repeatedly until it answers awake"
+    reason: "decider: claude. A wake of a failed preview whose run ended queues a new wake run, so polling wake would retry a failing start without end; the detail read changes nothing."
+  - category: UX
+    chose: "Publish popover: the address is editable (with the import's free check, written by PUT address before publishing) until the PoC has a revision, then fixed; the three stages group the chain's ten (scan: upload, code scan, source commit; build: build, image scan, push; rollout: seal, gitops, rollout, live) and follow the PoC's live run; the button waits while a run is under way"
+    over: "Passing the address to POST publish"
+    reason: "decider: claude. PocPublishRule refuses the address field for a drafting PoC, which took its address at shape; the naming route already changes an address and checks it."
+  - category: UX
+    chose: "DialogComposer's onAttach is optional; without it the composer offers no attachments, as in the PoC workspace; the drafting state reads 'In chat' (was 'Draft')"
+    over: "A composer of the workspace's own"
+    reason: "decider: claude. The PoC routes take no uploads, and the mock's composer has no plus; the filter pill and the card say In chat as the mock does."

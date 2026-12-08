@@ -24,13 +24,21 @@ internal sealed class PocChatAdmission(
     {
         ArgumentNullException.ThrowIfNull(session);
         var principal = SpecDialogOwnership.PrincipalOf(user);
-        var allowed = session.PocId is { } pocId
-            ? await pocs.FindAsync(pocId, ct) is { } poc && access.MayAct(user, poc)
-            : session.UserId == principal;
-        if (!allowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+        if (!await MayReadAsync(user, session, ct)) return Results.StatusCode(StatusCodes.Status403Forbidden);
         var claim = await claims.ClaimAsync(session.SessionId, principal, ct);
         if (!claim.Won) return claim.Exists ? Results.Json(new { error = PocChatClaims.Held(claim.Holder!), holder = claim.Holder }, statusCode: StatusCodes.Status409Conflict) : Results.NotFound();
         posters.Remember(session.SessionId, user);
         return null;
+    }
+
+    /// <summary>2026-12-07-77d3g: who may read a PoC conversation, and so write in it when they hold the claim — a shaped
+    /// one's owner, co-makers and pocs.admin, an unshaped one's opener.</summary>
+    public async Task<bool> MayReadAsync(ClaimsPrincipal user, SpecDialogSession session, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (session.Origin != SpecDialogOrigin.Poc) return false;
+        return session.PocId is { } pocId
+            ? await pocs.FindAsync(pocId, ct) is { } poc && access.MayAct(user, poc)
+            : session.UserId == SpecDialogOwnership.PrincipalOf(user);
     }
 }

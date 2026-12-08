@@ -34,7 +34,7 @@ facts:
 scope:
   in: >
     REFUSAL a new ConfigFileRequirement (Server/Services/Startup) answers, for a path, whether it may start: null when
-    the file exists, else one line naming the path, whether CONFIG_PATH named it, the mount (/app/config, docker -v,
+    the file exists, else one line naming the path, who named it (--config, CONFIG_PATH or the default), the mount (/app/config, docker -v,
     the k8s ConfigMap) and that the built-in defaults would mean an empty SQLite database with sign-in off; when an
     agentsmith.yml lies in the same directory the line says to rename it to codeably.yml. PROGRAM resolves the path
     (migrate: DatabaseMigrateMode.ConfigPath(args); server: ProductConfigFile.ForServer()), writes the line to stderr
@@ -65,7 +65,7 @@ steps:
 
 tests:
   - "Refusal_FileMissingAtDefault_NamesPathAndConfigPath"
-  - "Refusal_ConfigPathNamesMissingFile_SaysCONFIG_PATHNamedIt"
+  - "Refusal_NamedMissingFile_SaysWhoNamedIt (CONFIG_PATH, --config)"
   - "Refusal_AgentsmithYmlBeside_SaysToRenameIt"
   - "Refusal_FileExists_IsNull"
   - "LegacyVariableProbe_OldNamesSet_AdvisoryFindingNamesEachReplacement"

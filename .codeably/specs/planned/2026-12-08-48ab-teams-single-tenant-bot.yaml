@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-08-48ab
+goal: "A Teams bot registered as Single Tenant authenticates: TEAMS_APP_TYPE=SingleTenant takes the Bot Framework token from the bot's own tenant; multi-tenant bots keep working unchanged."
+
+applies_to: "default (Teams adapter: Bot Framework token, inbound JWT validation, Teams setup docs)"
+
+requires: [2026-12-08-f088]
+
+upgrade_impact: >
+  New environment variable TEAMS_APP_TYPE (MultiTenant, the default, or SingleTenant). A bot whose Azure Bot resource is
+  Single Tenant sets TEAMS_APP_TYPE=SingleTenant and TEAMS_TENANT_ID to the app registration's directory; codeably then
+  requests its Bot Framework token from login.microsoftonline.com/{tenant}. Unset, nothing changes. No migration.
+
+facts:
+  - claim: "The bot token is always requested from the botframework.com authority, the multi-tenant endpoint."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/BotFrameworkTokenProvider.cs:14-15,29-37"
+  - claim: "Teams settings are environment variables read at composition: TEAMS_APP_ID, TEAMS_TENANT_ID; TEAMS_APP_PASSWORD is read on every use through the credential resolver (a stored secret or the environment). TEAMS_TENANT_ID today only names the tenant for one-to-one chats."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/ChatAdaptersExtensions.cs:30-38, src/backend/AgentSmith.Server/Models/TeamsAdapterOptions.cs:8-24, src/backend/AgentSmith.Server/Services/Adapters/TeamsThreadAdapter.cs:51"
+  - claim: "Inbound activities are validated against the Bot Connector's OpenID metadata, issuer https://api.botframework.com, audience the app id; the validator fetches its metadata itself, so no test drives it."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/TeamsJwtValidator.cs:14-17,22-29,47-56, src/backend/AgentSmith.Server/Extensions/TeamsEndpoints.cs:20-29"
+  - claim: "The Teams connectivity probe acquires a token and reports the exception text as the reason it failed."
+    evidence: "src/backend/AgentSmith.Server/Services/Diagnostics/ChatConnectivityProbe.cs:46-59"
+  - claim: "Microsoft ended creation of new multi-tenant Azure Bots after 2025-07-31; existing ones keep working; Single Tenant or User-Assigned Managed Identity is offered instead."
+    evidence: "observed: learn.microsoft.com/azure/bot-service/abs-quickstart, Important note 'Multi-tenant bot creation will be deprecated after July 31, 2025', read 2026-12-08"
+  - claim: "Bot to Connector: a single-tenant bot requests its token from login.microsoftonline.com/{tenant}/oauth2/v2.0/token with scope https://api.botframework.com/.default; a managed-identity bot uses the App Service / Functions MSI endpoint. Connector to Bot: the token carries issuer https://api.botframework.com and is checked against login.botframework.com metadata, the same for every app type."
+    evidence: "observed: learn.microsoft.com/azure/bot-service/rest-api/bot-framework-rest-connector-authentication, sections 'Request an access token' (Multi-tenant / Single-tenant / User-assigned managed identity) and 'Connector to Bot authentication', read 2026-12-08"
+  - claim: "The Teams setup guide registers the app as multi-tenant and carries a TODO and warning that single-tenant bots cannot authenticate."
+    evidence: "docs/reference/setup/teams.md:47-51,61-65"
+  - claim: "TeamsJwtValidator is in the hard-coded-limits baseline at count 1."
+    evidence: "tests/AgentSmith.Tests/Architecture/hard-coded-limits-baseline.tsv:306"
+
+scope:
+  in: >
+    TYPE TeamsAppType { MultiTenant, SingleTenant }. OPTIONS TeamsAdapterOptions gains AppType, read from TEAMS_APP_TYPE at
+    composition (case-insensitive; unset or empty = MultiTenant; any other value kept as invalid). TOKEN
+    BotFrameworkTokenProvider takes its authority from the options: MultiTenant botframework.com, SingleTenant
+    TEAMS_TENANT_ID. An invalid TEAMS_APP_TYPE, or SingleTenant without TEAMS_TENANT_ID, fails the token request with one
+    line naming the variable, its value and the accepted values; the server still starts and the Teams probe shows that
+    line. INBOUND TeamsJwtValidator stays as it is for every app type (Microsoft's Connector-to-Bot rule); it gains an
+    internal constructor taking the OpenID configuration manager, so a test pins issuer and audience. DOCS teams.md: the
+    app registration and Azure Bot steps for Single Tenant, TEAMS_APP_TYPE in the env block and the table, the TODO and
+    warning replaced; chat-gateway.md table row; upgrading.md under ## Unreleased.
+  out: >
+    User-Assigned Managed Identity: its token comes from the App Service / Functions MSI endpoint, which a Docker or
+    Kubernetes host does not have (AKS uses workload identity, a different flow); a follow-up spec names it when an
+    installation runs there. A dashboard field: Teams settings are environment variables today and none of them has
+    one. Checking the serviceUrl claim against the activity (Microsoft lists it; not checked today either).
+
+decisions:
+  - "Cover Single Tenant only: it is what Azure offers for a new bot that a non-Azure host can authenticate as; managed identity needs Azure's MSI endpoint."
+  - "Reuse TEAMS_TENANT_ID as the single-tenant authority: it already names the bot's directory; a second key for the same value would let the two disagree."
+  - "Explicit TEAMS_APP_TYPE, no inference from TEAMS_TENANT_ID being set: every existing multi-tenant setup sets TEAMS_TENANT_ID (the guide asks for it), so inferring would switch them all to a token endpoint that refuses a multi-tenant app outside its home tenant."
+  - "Inbound validation unchanged: Microsoft's Connector-to-Bot rule is the same for every app type; widening the accepted issuers to tenant issuers would admit tokens the Connector never sends."
+  - "A bad value fails the token request, not startup: the server keeps serving Slack and the dashboard, and the Teams probe names the cause."
+
+steps:
+  - id: options
+    action: "TeamsAppType; TeamsAdapterOptions.AppType (+ the raw value for the message); ChatAdaptersExtensions reads TEAMS_APP_TYPE."
+  - id: token
+    action: "BotFrameworkTokenProvider: TokenUrl(options) per type; the one-line refusal."
+  - id: inbound
+    action: "TeamsJwtValidator: internal constructor with an IConfigurationManager<OpenIdConnectConfiguration>; no change to what it accepts; no new bound."
+  - id: tests
+    action: "The tests below."
+  - id: docs
+    action: "teams.md (Single Tenant steps, env block, table, checklist, TODO and warning resolved), chat-gateway.md table, upgrading.md."
+
+tests:
+  - given: "options with no app type"
+    then: "the token request goes to login.microsoftonline.com/botframework.com"
+  - given: "TEAMS_APP_TYPE=SingleTenant and TEAMS_TENANT_ID=t-1"
+    then: "the token request goes to login.microsoftonline.com/t-1 with scope https://api.botframework.com/.default"
+  - given: "TEAMS_APP_TYPE=SingleTenant and no tenant id, or TEAMS_APP_TYPE=Bogus"
+    then: "GetTokenAsync throws one line naming the variable and the accepted values; no request is sent"
+  - given: "a token signed by a Connector key with issuer https://api.botframework.com and audience the app id"
+    then: "the validator accepts it"
+  - given: "the same token with issuer https://sts.windows.net/{tenant}/ or another audience"
+    then: "the validator refuses it, whatever the app type"
+  - given: "TEAMS_APP_TYPE read at composition"
+    then: "singletenant, SINGLETENANT and SingleTenant parse alike; empty is MultiTenant"
+
+done:
+  - "A Single Tenant bot gets its token from its own tenant; a multi-tenant bot's request is byte-for-byte unchanged."
+  - "teams.md walks through a Single Tenant setup and carries no TODO(teams-single-tenant)."
+  - "Tests above pass; spec gate green."

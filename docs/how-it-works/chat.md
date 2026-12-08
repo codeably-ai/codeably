@@ -9,16 +9,15 @@ Chat is a window onto the dashboard, not a second codeably. A conversation you h
 codeably has to know who you are before it does anything for you. You do this once per chat account.
 
 1. **Send the bot a direct message.** Anything works, "hi" included. If your account isn't linked yet, the bot answers with a link to the dashboard's `/link-chat` page.
-2. **Open the link and confirm.** You sign in to the dashboard if you aren't already. The page shows the chat account you are about to link (your Slack user id, or your Teams name) and the sign-in it will act as. Check both, then press the button.
-3. **Type the code in the direct message.** The page now shows a six-digit code. Type it in the same direct message with the bot. The bot answers "Linked", and from then on that chat account acts as you.
+2. **Open the link and confirm.** You sign in to the dashboard if you aren't already. The page shows the chat account you are about to link: its name and id when the chat platform sent a name, otherwise the id. It also shows the name you are signed in as, when your sign-in provides a readable one. Check them, then press the button.
+3. **Type the code in the direct message.** The page now shows a six-digit code. Type it in your direct message with the bot, from the account the page names. The bot answers "Linked", and from then on that chat account acts as you.
 
 <!-- screenshot: chat-link-dm.png — Slack DM: the bot's message with the link to /link-chat (manual capture) -->
 <!-- screenshot: link-chat-confirm.png — dashboard /link-chat, step 1: chat account and sign-in, the confirm button -->
 <!-- screenshot: link-chat-code.png — dashboard /link-chat, step 2: the large code with the copy button -->
 <!-- screenshot: chat-linked-dm.png — Slack DM: the code typed and the bot's "Linked" answer (manual capture) -->
 
-<!-- TODO(link-page-redesign): verify against the redesigned /link-chat page once it lands: two steps, a large code with a copy button, an "Open Slack" button. -->
-The page has two steps. The first names both accounts and has one button. The second shows the code in large type, with a copy button and the time it stops working.
+The page has two steps. The first names the chat account and has one button. The second shows the code in large type with a copy button, names the account to type it from, and says until when the code works.
 
 The link and the code each work for 30 minutes (`dialogue.chat_link_minutes`). Three wrong codes void the code (`dialogue.chat_link_attempts`); send the bot another message for a fresh link.
 
@@ -83,14 +82,13 @@ The ticket has to exist. If the project's tracker doesn't return it, or the trac
 
 ## The thread is the conversation
 
-Once a thread shows a conversation, every message you write there goes to it, and its replies appear there. It is the same conversation as on the dashboard: a message written on the dashboard shows up in the thread with who wrote it, and the thread carries a link to the dashboard page.
+Once a thread shows a conversation, every message you write there goes to it, and its replies appear there. In Slack that holds for every reply in the thread. In a Teams channel or group chat, the bot only receives messages that @mention it, so mention it in every message you want to reach the conversation. It is the same conversation as on the dashboard: a message written on the dashboard shows up in the thread with who wrote it, and the thread carries a link to the dashboard page.
 
 - **A conversation opened in a channel is public in that thread.** Everyone in the channel sees its replies. Others in the thread act as themselves; when the conversation belongs to someone else, they are told so.
 - **A new thread is a new conversation.** One thread shows one conversation.
 - **A direct message holds one conversation at a time.** Everything you write to the bot directly goes to it.
 
-<!-- TODO(chat-end-command): verify the command name and the reply once the end command lands. -->
-**Ending a conversation.** Write `@codeably /end` in the thread, or `/end` in your direct message with the bot. The conversation is closed, the thread or direct message is free again, and your next `/spec` or request opens a new one. A closed conversation stays readable under Work it out on the dashboard.
+**Ending a conversation.** Write `@codeably end` (or `beenden`) in the thread, or `end` in your direct message with the bot; `/spec end` works too. While the conversation is waiting on your answer to a question, a bare `end` is taken as that answer, so use `/spec end` then. The conversation is closed, the thread or direct message is free again, and your next `/spec` or request opens a new one. A closed conversation stays readable under Work it out on the dashboard.
 
 ## Proposals and approving
 
@@ -120,8 +118,7 @@ which agents are configured?
 
 This opens the codeably admin conversation, the same [admin assistant](admin-assistant.md) as on the dashboard. It reads the installation's configuration and the names of stored secrets (never their values) and drafts the change as a proposal. Nothing changes until the proposal is approved.
 
-<!-- TODO(config-approval-dashboard-only): verify the card wording and link once dashboard-only approval lands. -->
-**Configuration changes are approved on the dashboard.** In chat, the proposal card names the change and links to the conversation on the dashboard. There you see each changed setting as before and after, and you press Apply. This is on purpose: the assistant reads text other people wrote (tickets, run output), and a change to a connection's address or a server command should be checked where the whole change is visible, not approved from a one-line summary.
+**Configuration changes are approved on the dashboard.** In chat, the proposal arrives as a message without buttons: it lists the changes and links to the conversation in codeably ("Open it in codeably"). There you see each changed setting as before and after, and you approve it. Typing "approve" in the thread gets the same pointer back. This is on purpose: the assistant reads text other people wrote (tickets, run output), and a change to a connection's address or a server command should be checked where the whole change is visible, not approved from a one-line summary.
 
 <!-- screenshot: chat-admin-dm.png — Slack DM: a configuration request, the admin conversation's reply and the proposal card with its dashboard link (manual capture) -->
 <!-- screenshot: admin-assistant.png — existing dashboard screenshot of the drafted change as Now and After -->
@@ -136,7 +133,7 @@ The admin conversation only opens in a direct message, because it reads the whol
 |---|---|---|
 | A link to connect your account | Your chat account isn't linked, or its link ended | Follow it ([Link your chat account](#link-your-chat-account-once)) |
 | It can't find the ticket | The tracker doesn't return it, or can't be reached right now | Check the number; or leave it out to talk about something new |
-| You can't start a conversation in the project | Your sign-in has no `dialog.write` in that project | Ask an administrator for access |
+| You can't start a conversation in the project (when you named a ticket), or "codeably refused that" followed by the reason | Your sign-in has no `dialog.write` in that project | Ask an administrator for access |
 | The conversation belongs to someone else | Someone else opened the conversation this thread shows | Start your own in a new thread |
 | This thread already shows a conversation | One thread holds one conversation | Use a new thread, or end the current one |
 | Our direct chat already shows a conversation | Your direct message holds one conversation at a time | End it, then start the next |
@@ -152,7 +149,7 @@ Everything chat does for you, it does as your linked personal token. That token 
 | Scope | What it reaches | Who uses it |
 |---|---|---|
 | `read` | The reader bundle: runs, the catalog, diagnostics. No conversations. | A script that only looks |
-| `act` | The operator bundle: everything in `read`, plus controlling and deleting runs, starting projects, probes, conversations (`dialog.write`) and reading PoCs | An agent that works; chat links made before the admin conversation |
+| `act` | The operator bundle: everything in `read`, plus controlling and deleting runs, initialising projects, connection probes, conversations (`dialog.write`) and reading PoCs | An agent that works; chat links made before the admin conversation |
 | `assist` | Everything in `act`, plus the admin assistant | Chat links |
 | `admin` | The whole catalog | An administrator's own tooling |
 

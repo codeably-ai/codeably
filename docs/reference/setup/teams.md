@@ -176,6 +176,14 @@ To use it in a channel, add the app to the team (**Apps** > the app > **Add to a
 The bot can only open your one-to-one chat when the app is installed for you personally or in a team you belong to.
 Where the app is installed only in a group chat, the thread asks you to write to the bot directly instead.
 
+In a channel or a group chat, Teams passes the bot only the messages that @mention it. Mention it in every message you
+want to reach a conversation, replies in its thread included.
+
+!!! note "Card buttons in Teams are not verified"
+    Teams sends a click on a card button (Approve, Reject, a run question's choices) to the bot as a message without
+    text, and codeably doesn't read those messages yet. Until that is fixed, type `@codeably approve` or
+    `@codeably reject` in the thread, and answer a run's question on the dashboard through the link it carries.
+
 ---
 
 ## Environment variables
@@ -221,7 +229,8 @@ A missing upload option is the tenant's policy ([Which Microsoft 365 works](#whi
 
 ### The one-to-one chat gets no link
 
-The bot names what's missing: sign-in, the master key, the database, or the dashboard address.
+The bot says that linking needs sign-in, a master key and a database, and names a missing dashboard address on its own
+([What the installation needs](#what-the-installation-needs)).
 
 ---
 

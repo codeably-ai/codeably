@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-08-20ee: SLACK SIGNING REQUIRED (Slack adapter, chat docs). Without SLACK_SIGNING_SECRET both Slack routes refuse with 401 and log the variable; a startup warning; chat docs corrected (scopes, setup order, link page, end command, Teams mentions). -> .codeably/specs/done/2026-12-08-20ee-slack-signing-required.yaml
 - 2026-12-08-8126b: CHAT END COMMAND (chat thread window, thread links). 'end', 'beenden' or '/spec end' detaches a linked thread or DM so a new /spec can link it; the conversation stays on the dashboard; linker or a writer may end it. -> .codeably/specs/done/2026-12-08-8126b-chat-conversation-end-command.yaml
 - 2026-12-08-8126a: CHAT CONFIG APPROVAL ON THE DASHBOARD (chat thread cards, decision path, config sink). A config proposal shows a line and the dashboard link in chat, no buttons; a chat-act approval is refused before the claim and in ConfigOutcomeSink. -> .codeably/specs/done/2026-12-08-8126a-chat-config-approval-dashboard.yaml
 - 2026-12-08-1ff0: CHAT ADMIN BY PLAIN TEXT (chat opener, front desk, replies). The front desk opens the codeably admin conversation through its own tool open_admin_conversation; /spec names projects only, no command; chat never shows '@agent-smith' (stored label kept); an opened conversation is said to run here. -> .codeably/specs/done/2026-12-08-1ff0-chat-admin-plain-text.yaml

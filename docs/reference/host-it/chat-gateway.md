@@ -42,7 +42,7 @@ The front desk needs:
 
 ## Setting it up
 
-Each platform has its own guide: [Slack](../setup/slack.md) and [Teams](../setup/teams.md). Both need, besides the platform's own credentials, dashboard sign-in, a master key, a database, `dialogue.dashboard_url` and `dialogue.admin_agent`. Nothing extra is deployed: the server serves the chat endpoints as soon as a platform's variables are set. Put a public HTTPS endpoint in front of port 8081, the same one your webhooks use.
+Each platform has its own guide: [Slack](../setup/slack.md) and [Teams](../setup/teams.md). Both need, besides the platform's own credentials, dashboard sign-in, a master key, a database, `dialogue.dashboard_url` and `dialogue.admin_agent`. Nothing extra is deployed: the server serves the chat endpoints as soon as a platform's variables are set. Slack's endpoints refuse every request with 401 until `SLACK_SIGNING_SECRET` is set, and the server warns about it at startup. Put a public HTTPS endpoint in front of port 8081, the same one your webhooks use.
 
 ## What a person writes
 
@@ -68,7 +68,7 @@ There are no chat commands besides `/spec` and the end words, and no Slack slash
 | Variable | Description | Required |
 |----------|-------------|----------|
 | `SLACK_BOT_TOKEN` | Slack bot OAuth token | Slack |
-| `SLACK_SIGNING_SECRET` | Slack request signing secret | Slack |
+| `SLACK_SIGNING_SECRET` | Slack request signing secret; without it every Slack request is refused | Slack |
 | `TEAMS_APP_ID` | Azure AD App Registration client ID | Teams |
 | `TEAMS_APP_PASSWORD` | Azure AD App Registration client secret | Teams |
 | `TEAMS_TENANT_ID` | Azure AD tenant ID | Teams |

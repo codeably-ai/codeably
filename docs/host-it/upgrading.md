@@ -11,6 +11,8 @@ How you upgrade depends on where the server runs: see Updating on [Docker Compos
 
 ## Unreleased
 
+**Slack requires the signing secret.** With `SLACK_BOT_TOKEN` set and no `SLACK_SIGNING_SECRET`, `/slack/events` and `/slack/interact` now refuse every request with 401 and log the missing variable, and the server warns at startup (2026-12-08-20ee). Before, such requests were accepted unsigned. Set `SLACK_SIGNING_SECRET` from the Slack app's Basic Information page before entering the request URLs. No migration, permission or configuration key.
+
 **The admin conversation from chat, in plain words.** In Slack and Teams the front desk opens the codeably admin conversation when an admin asks about or for a change to the configuration in a direct message; there is no command for it, `/spec` names projects only, and chat never shows the internal label `@agent-smith` (2026-12-08-1ff0).
 **Single-tenant Teams bots.** A new environment variable `TEAMS_APP_TYPE` takes `SingleTenant` or `MultiTenant` (the default). Azure creates no new multi-tenant bots since 31 July 2025; a bot whose Azure Bot resource is Single Tenant sets `TEAMS_APP_TYPE=SingleTenant`, and codeably then requests its Bot Framework token from `TEAMS_TENANT_ID`'s directory. Unset, nothing changes for an existing multi-tenant bot (2026-12-08-48ab). No migration.
 

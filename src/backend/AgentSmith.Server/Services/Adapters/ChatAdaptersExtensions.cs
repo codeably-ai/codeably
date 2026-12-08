@@ -56,6 +56,7 @@ internal static class ChatAdaptersExtensions
     {
         // 2026-11-18-9ae8: the credentials are read per use, environment first, then the secret store.
         services.AddSingleton(sp => new SlackAdapterOptions(sp.GetRequiredService<ICredentialResolver>().Lookup));
+        services.AddWorker<SlackSigningSecretStartupCheck>();
         services.AddHttpClient<SlackApiClient>(c =>
         {
             c.BaseAddress = new Uri("https://slack.com/api/");

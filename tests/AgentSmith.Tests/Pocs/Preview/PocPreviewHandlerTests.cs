@@ -121,7 +121,8 @@ public sealed class PocPreviewHandlerTests
         new(Run(), new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>()), PreviewRig.Config(), new PocPreviewEnv(),
             new PocPreviewCommit(new FakeGitOpsBranch(), new PocPreviewTemplate(new PocYamlFill()), PocRenderRig.Render(), new PocPreviewFile(),
                 PocRenderRig.SealedDocuments(new PocDeployFile()), _store),
-            new PocPreviewFailure(_store), NullLogger<PocPreviewCommitHandler>.Instance);
+            new PocPreviewFailure(_store), new PocPreviewRemoval(Run(), new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>()), PreviewRig.Config(),
+                new FakeGitOpsBranch(), new PocPreviewFile(), _store), NullLogger<PocPreviewCommitHandler>.Instance);
 
     private PocPreviewFollowHandler Follow() =>
         new(Run(), new PocPreviewFollow(Mock.Of<IArgoCdClientFactory>(), null!, null!, new SkippingClock(), NullLogger<PocPreviewFollow>.Instance),

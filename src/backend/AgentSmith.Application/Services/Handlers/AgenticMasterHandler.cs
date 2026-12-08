@@ -89,8 +89,7 @@ public sealed class AgenticMasterHandler(
         // an output_schema value outside the loader's closed {observation, plan, diff,
         // bootstrap, discovery} set would fail catalog validation on every already-
         // deployed server, so the skill deliberately declares none.
-        var isSpecDialog = string.Equals(
-            pipelineName, PipelinePresets.SpecDialogName, StringComparison.OrdinalIgnoreCase);
+        var isSpecDialog = PipelinePresets.IsConversationTurn(pipelineName); // 2026-12-07-77d3f: and a PoC conversation
         // p0315d, p0393a: the spec branch. It used to key on the pipeline name
         // "phase-execution"; that name is now an ALIAS that resolves to `code`, and every
         // code run carries a derived spec, so the presence of the SPEC is what

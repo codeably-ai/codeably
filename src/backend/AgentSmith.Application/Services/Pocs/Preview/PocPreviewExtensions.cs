@@ -19,7 +19,7 @@ public static class PocPreviewExtensions
         return services.AddTransient<PocPreviewTemplate>().AddTransient<PocPreviewChartFiles>().AddSingleton<PocPreviewFile>().AddTransient<PocPreviewPlace>()
             .AddTransient<PocPreviewFrame>().AddTransient<PocPreviewImage>().AddTransient<PocPreviewPlanner>().AddTransient<PocPreviewRun>()
             .AddTransient<PocPreviewFailure>().AddSingleton<PocPreviewEnv>().AddTransient<PocPreviewCommit>()
-            .AddTransient<PocPreviewFollow>().AddSingleton<PocPreviewTar>().AddTransient<PocPreviewSync>().AddSingleton<PocPreviewViewToken>()
+            .AddTransient<PocPreviewFollow>().AddTransient<PocPreviewRemoval>().AddSingleton<PocPreviewTar>().AddTransient<PocPreviewSync>().AddSingleton<PocPreviewViewToken>()
             .AddTransient<ICommandHandler<PocPreviewRenderContext>, PocPreviewRenderHandler>()
             .AddTransient<ICommandHandler<PocPreviewCommitContext>, PocPreviewCommitHandler>()
             .AddTransient<ICommandHandler<PocPreviewFollowContext>, PocPreviewFollowHandler>()

@@ -101,7 +101,8 @@ internal static class MasterHandlerFixture
     internal static AgentSmith.Application.Services.SpecDialog.SpecDialogTurnFlow TurnFlow() =>
         new(new AgentSmith.Application.Services.SpecDialogPromptFactory(),
             new AgentSmith.Application.Services.SpecDialog.TicketStewardPromptFactory(),
-            AgentSmith.Tests.SpecDialog.ProposalReview.ProposalReviewRig.Checks());
+            AgentSmith.Tests.SpecDialog.ProposalReview.ProposalReviewRig.Checks(),
+            new AgentSmith.Application.Services.SpecDialog.PocBuildPromptFactory(new AgentSmith.Application.Services.Pocs.PocsConfigSource()));
 
     /// <summary>The design turn's outcome gate over the given loop, with the real resolver.</summary>
     /// <summary>2026-11-12-cd4ca: the design master's write tools over the real checks (2026-11-15-06fc: as files).</summary>

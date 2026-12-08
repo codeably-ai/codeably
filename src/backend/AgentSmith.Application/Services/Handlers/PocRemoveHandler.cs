@@ -21,13 +21,15 @@ namespace AgentSmith.Application.Services.Handlers;
 /// </summary>
 public sealed class PocRemoveHandler(
     IPocGitOpsStore pocs, IPocRemovalStore removal, PocSecretRemoval secrets, PocsConfigSource config, PocTargetRepos repos,
-    PocSourceBranchDelete branches, PocDatabaseRemoval databases, ILogger<PocRemoveHandler> logger) : ICommandHandler<PocRemoveContext>
+    PocSourceBranchDelete branches, PocDatabaseRemoval databases, Pocs.Chat.PocChatRemoval chats, ILogger<PocRemoveHandler> logger) : ICommandHandler<PocRemoveContext>
 {
     public async Task<CommandResult> ExecuteAsync(PocRemoveContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (context.Seeds.PocId is not { } pocId || await pocs.ReadAsync(pocId, cancellationToken) is not { } poc)
             return CommandResult.Fail("A poc-remove run needs the PoC it was seeded with; none was found.");
+        if (context.Pipeline.TryGet<string>(ContextKeys.PocActSettled, out var settled) && !string.IsNullOrEmpty(settled))
+            return CommandResult.Ok($"{settled}; '{poc.Name}' stays."); // 2026-12-07-77d3f: a draft extended meanwhile
         var (schemas, notDropped) = await databases.DropAsync(pocId, cancellationToken); // 2026-12-07-77d3b
         if (notDropped is not null)
             return CommandResult.Fail($"'{poc.Name}' is not deleted: {notDropped}. Its data stays, so a retry can delete it.");
@@ -36,10 +38,11 @@ public sealed class PocRemoveHandler(
         if (refused is not null)
             return CommandResult.Fail($"'{poc.Name}' is not deleted: {refused}. Its data stays, so a retry can delete it.");
         var branch = await BranchAsync(poc, cancellationToken);
+        var conversations = await chats.RemoveAsync(pocId, cancellationToken); // 2026-12-07-77d3f
         await removal.RemoveAsync(pocId, cancellationToken);
         logger.LogInformation("PoC {PocId} ({Name}) is deleted with its data", pocId, poc.Name);
         return CommandResult.Ok($"'{poc.Name}' is deleted: {values} secret value(s), its uploads, picture, audit, revisions and row. "
-            + $"{branch}{(schemas is null ? string.Empty : " " + schemas)} Its name and address are free.");
+            + $"{branch}{(schemas is null ? string.Empty : " " + schemas)}{conversations} Its name and address are free.");
     }
 
     private async Task<string> BranchAsync(PocGitOpsSubject poc, CancellationToken ct)

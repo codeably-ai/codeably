@@ -149,7 +149,7 @@ public static class PipelineHandlersExtensions
         services.AddSingleton<IMasterOutputSchemaResolver, MasterOutputSchemaResolver>();
         services.AddSingleton<IScanMasterPromptFactory, ScanMasterPromptFactory>();
         // p0315b: spec-dialog — transcript prompt, spec draft gate, tier-1 cached code map, reply hand-back.
-        services.AddTransient<ISpecDialogPromptFactory, SpecDialogPromptFactory>().AddTransient<ITicketStewardPromptFactory, TicketStewardPromptFactory>();
+        services.AddTransient<ISpecDialogPromptFactory, SpecDialogPromptFactory>().AddTransient<ITicketStewardPromptFactory, TicketStewardPromptFactory>().AddTransient<PocBuildPromptFactory>(); // 77d3f
         services.AddSingleton<SpecSchemaProvider>();
         services.AddTransient<ISpecDraftValidator, SpecDraftValidator>();
         // p0315e: typed terminal outcome (answer | bug | spec | epic) —

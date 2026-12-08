@@ -45,6 +45,26 @@ public sealed class PocLifetimePlanTests
         Case(Subject(PocStates.Importing, revision: null), Expiry.AddDays(200)).Should().BeNull();
     }
 
+    // 2026-12-07-77d3f: a draft has no revision; expired, it is removed whole by poc-draft-remove, never the delete act.
+    [Fact]
+    public void CaseOf_AnExpiredDraft_QueuesTheDraftRemoval_NotTheDeleteAct()
+    {
+        var draft = Subject(PocStates.Drafting, 0, revision: null);
+
+        Case(draft, Expiry.AddHours(1)).Should().Be(PocLifetimeCases.DraftExpiry);
+        Case(draft, Expiry.AddDays(-1)).Should().BeNull("a draft's lifetime runs from its creation");
+        PocActKinds.PresetOf(PocLifetimeCases.ActOf(PocLifetimeCases.DraftExpiry)).Should().Be(PipelinePresets.PocDraftRemoveName);
+        PocLifetimeCases.ActOf(PocLifetimeCases.Expiry).Should().Be(PocActKinds.Delete);
+    }
+
+    [Fact]
+    public void Skips_AFailedDraftRemovalOfTwoHours()
+    {
+        var now = Expiry.AddDays(1);
+
+        _plan.Skips(new PocLastRun("run-1", PipelinePresets.PocDraftRemoveName, RunStatuses.Failed, now.AddHours(-2)), false, now).Should().BeTrue();
+    }
+
     [Fact]
     public void Skips_ALiveRun_AFailedDeleteOfTwoHours_NotOneOf25Hours_NorAFailedStopOrDeploy()
     {

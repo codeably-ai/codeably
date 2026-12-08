@@ -30,7 +30,7 @@ public static partial class PipelinePresets
     public static bool CountsAgainstModelLimit(string pipelineName) =>
         !string.Equals(pipelineName, SeriesRunName, StringComparison.OrdinalIgnoreCase)
         && !string.Equals(pipelineName, SeriesVerifyName, StringComparison.OrdinalIgnoreCase)
-        && !string.Equals(pipelineName, SpecDialogName, StringComparison.OrdinalIgnoreCase);
+        && !IsConversationTurn(pipelineName); // 2026-12-07-77d3f: a PoC conversation's turn is a turn too
 
     public static readonly IReadOnlyList<string> SeriesVerify =
     [

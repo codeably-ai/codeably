@@ -69,7 +69,7 @@ public sealed class SpecDialogOwnership(SpecDialogSessionRepository sessions)
         Infrastructure.Persistence.Entities.SpecDialogSession session, string owner)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return session.UserId == owner || session.TicketKey is not null;
+        return session.UserId == owner || session.TicketKey is not null || session.PocId is not null; // 77d3f: PocChatAdmission decides
     }
 
     /// <inheritdoc cref="MayReach"/>

@@ -18,6 +18,7 @@ public static class PocPresets
         PipelinePresets.PocRemoveName, // 2026-12-02-765fb
         PipelinePresets.PocPublishName, // 2026-12-07-77d3c
         PipelinePresets.PocPreviewWakeName, PipelinePresets.PocPreviewSleepName, // 2026-12-07-77d3e
+        PipelinePresets.PocBuildName, PipelinePresets.PocDraftRemoveName, // 2026-12-07-77d3f: a turn is a design turn (RunKindOf)
     ];
 
     public static bool Contains(string pipeline) => Names.Contains(pipeline, StringComparer.OrdinalIgnoreCase);

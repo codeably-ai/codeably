@@ -187,7 +187,8 @@ public sealed class PocRemoveHandlerTests : IDisposable
         var factory = Mock.Of<ISourceProviderFactory>(f => f.Create(It.IsAny<RepoConnection>()) == _provider.Object);
         return new PocRemoveHandler(store, new RepositoryRemoval(_rig), new PocSecretRemoval(vault, new SecretWrite(vault, Mock.Of<IConfigStore>())),
             source, new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>()), new PocSourceBranchDelete(factory, NullLogger<PocSourceBranchDelete>.Instance),
-            Databases(source), NullLogger<PocRemoveHandler>.Instance);
+            Databases(source), new AgentSmith.Application.Services.Pocs.Chat.PocChatRemoval(
+                new AgentSmith.Application.Services.Pocs.Chat.NoPocChatStore(), Mock.Of<AgentSmith.Contracts.Sandbox.IHeldSandboxRegister>()), NullLogger<PocRemoveHandler>.Instance);
     }
 
     private PocDatabaseRemoval Databases(PocsConfigSource source)

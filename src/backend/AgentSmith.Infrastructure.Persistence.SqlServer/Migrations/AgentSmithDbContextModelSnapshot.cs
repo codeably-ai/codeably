@@ -3512,6 +3512,13 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<long?>("HeldAtTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("HolderId")
+                        .HasMaxLength(191)
+                        .HasColumnType("nvarchar(191)");
+
                     b.Property<bool>("IsOpen")
                         .HasColumnType("bit");
 
@@ -3532,6 +3539,9 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(191)
                         .HasColumnType("nvarchar(191)");
+
+                    b.Property<long?>("PocId")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTimeOffset?>("PostedAt")
                         .HasColumnType("datetimeoffset");
@@ -3592,6 +3602,8 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                         .HasColumnType("nvarchar(2000)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PocId");
 
                     b.HasIndex("SessionId")
                         .IsUnique();

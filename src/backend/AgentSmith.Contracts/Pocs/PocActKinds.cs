@@ -16,8 +16,11 @@ public static class PocActKinds
     /// <summary>2026-12-02-765fb: deletes the PoC itself — its deployment, secrets, source branch, uploads and rows.</summary>
     public const string Remove = "remove";
 
-    /// <summary>Every act, in the order the detail page offers them.</summary>
-    public static IReadOnlyList<string> All { get; } = [Stop, Start, Rollback, Apply, Delete, Remove];
+    /// <summary>2026-12-07-77d3f: removes an expired draft — started by the lifetime pass, never offered on the detail page.</summary>
+    public const string RemoveDraft = "remove-draft";
+
+    /// <summary>Every act, in the order the detail page offers them, and the lifetime pass's draft removal last.</summary>
+    public static IReadOnlyList<string> All { get; } = [Stop, Start, Rollback, Apply, Delete, Remove, RemoveDraft];
 
     public static bool IsAct(string? act) => act is not null && All.Contains(act, StringComparer.Ordinal);
 
@@ -30,6 +33,7 @@ public static class PocActKinds
         Apply => Commands.PipelinePresets.PocApplyName,
         Delete => Commands.PipelinePresets.PocDeleteName,
         Remove => Commands.PipelinePresets.PocRemoveName,
+        RemoveDraft => Commands.PipelinePresets.PocDraftRemoveName,
         _ => throw new ArgumentOutOfRangeException(nameof(act), act, "not a PoC act"),
     };
 
@@ -41,7 +45,7 @@ public static class PocActKinds
     /// remove records none — its run deletes the PoC's audit with its row.</summary>
     public static string? AuditActOf(string act) => act switch
     {
-        Remove => null,
+        Remove or RemoveDraft => null,
         Stop => PocActs.Stopped,
         Start => PocActs.Started,
         Rollback => PocActs.RolledBack,

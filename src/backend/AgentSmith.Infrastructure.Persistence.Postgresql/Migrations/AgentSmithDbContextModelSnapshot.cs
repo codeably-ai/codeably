@@ -3497,6 +3497,13 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<long?>("HeldAtTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("HolderId")
+                        .HasMaxLength(191)
+                        .HasColumnType("character varying(191)");
+
                     b.Property<bool>("IsOpen")
                         .HasColumnType("boolean");
 
@@ -3517,6 +3524,9 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                         .IsRequired()
                         .HasMaxLength(191)
                         .HasColumnType("character varying(191)");
+
+                    b.Property<long?>("PocId")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTimeOffset?>("PostedAt")
                         .HasColumnType("timestamp with time zone");
@@ -3577,6 +3587,8 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                         .HasColumnType("character varying(2000)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PocId");
 
                     b.HasIndex("SessionId")
                         .IsUnique();

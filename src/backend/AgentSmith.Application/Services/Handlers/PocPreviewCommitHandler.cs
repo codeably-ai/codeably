@@ -19,12 +19,13 @@ namespace AgentSmith.Application.Services.Handlers;
 /// </summary>
 public sealed class PocPreviewCommitHandler(
     PocPreviewRun run, PocTargetRepos repos, PocsConfigSource config, PocPreviewEnv env, PocPreviewCommit commit,
-    PocPreviewFailure failure, ILogger<PocPreviewCommitHandler> logger) : ICommandHandler<PocPreviewCommitContext>
+    PocPreviewFailure failure, PocPreviewRemoval removal, ILogger<PocPreviewCommitHandler> logger) : ICommandHandler<PocPreviewCommitContext>
 {
     public async Task<CommandResult> ExecuteAsync(PocPreviewCommitContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (PocPreviewRun.Settled(context.Pipeline)) return CommandResult.Ok("Nothing to commit: the preview was never committed.");
+        if (PocPreviewRun.Removes(context.Pipeline)) return await removal.RemoveAsync(context, cancellationToken); // 2026-12-07-77d3f
         var wakes = PocPreviewRun.Wakes(context.Pipeline);
         var (poc, target, refused) = await run.ResolveAsync(context.Seeds, cancellationToken);
         if (poc is null || target is null) return CommandResult.Fail(refused!);

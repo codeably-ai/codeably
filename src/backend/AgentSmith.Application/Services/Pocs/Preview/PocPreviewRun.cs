@@ -26,6 +26,11 @@ public sealed class PocPreviewRun(IPocPreviewStore store, PocsConfigSource confi
             && string.Equals(name, PipelinePresets.PocPreviewSleepName, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>2026-12-07-77d3f: a poc-draft-remove run, which removes the preview instead of rendering it.</summary>
+    public static bool Removes(PipelineContext pipeline) =>
+        pipeline.TryGet<string>(ContextKeys.PipelineName, out var name)
+        && string.Equals(name, PipelinePresets.PocDraftRemoveName, StringComparison.OrdinalIgnoreCase);
+
     public static bool Settled(PipelineContext pipeline) =>
         pipeline.TryGet<string>(ContextKeys.PocPreviewSettled, out var settled) && !string.IsNullOrEmpty(settled);
 }

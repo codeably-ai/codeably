@@ -161,7 +161,7 @@ public sealed class PipelinePresetContextContractTests
         // p0315b: spec-dialog's inputs are SERVER-seeded (SpecDialogTurnRunner
         // via PipelineRequest.Context), not produced by upstream steps — mirror
         // the seeds the same way the scan presets mirror their CLI inputs.
-        if (string.Equals(presetName, PipelinePresets.SpecDialogName, StringComparison.OrdinalIgnoreCase))
+        if (PipelinePresets.IsConversationTurn(presetName)) // 2026-12-07-77d3f: and poc-build, seeded by PocChatTurnRunner
             pipeline.Set(ContextKeys.Repository,
                 new Repository(new BranchName("main"), "git://x"));
         return pipeline;

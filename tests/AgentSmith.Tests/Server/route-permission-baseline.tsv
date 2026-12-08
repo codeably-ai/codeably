@@ -184,11 +184,13 @@ POST	/api/identity/tokens	identity.read	-
 POST	/api/mcp/	identity.read	-
 POST	/api/mcp/admin/	admin.assistant	-
 POST	/api/mcp/work-it-out/	dialog.write	tool-calls
+POST	/api/pocs/chat	pocs.write	-
 POST	/api/pocs/targets/{name}/install	pocs.admin	-
 POST	/api/pocs/uploads	pocs.write	-
 POST	/api/pocs/uploads/{uploadId}/import	pocs.write	-
 POST	/api/pocs/{pocId:long}/acts/extend	pocs.write	poc
 POST	/api/pocs/{pocId:long}/acts/{act}	pocs.write	poc
+POST	/api/pocs/{pocId:long}/chat	pocs.write	poc
 POST	/api/pocs/{pocId:long}/makers	pocs.write	poc
 POST	/api/pocs/{pocId:long}/preview/touch	pocs.write	poc
 POST	/api/pocs/{pocId:long}/preview/wake	pocs.write	poc

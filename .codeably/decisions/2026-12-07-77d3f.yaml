@@ -34,3 +34,59 @@ decisions:
     chose: "The writer claim is its own key pocs.chat.claim_idle_seconds and never lapses while the conversation's turn runs; no leave route"
     over: "Reusing pocs.preview.idle_seconds; an explicit leave"
     reason: "decider: claude, after the third review. A turn longer than the preview idle would let a second writer into the running turn's inbox; a leave route is UI for a case the idle covers."
+  - category: Architecture
+    chose: "A PoC conversation is a SpecDialogSession with Origin poc and a PocId; it stays out of Work it out's conversation list"
+    over: "A conversation table of its own"
+    reason: "decider: claude. No second path: the transcript, held sandbox and dialog components already key on the session."
+  - category: Architecture
+    chose: "PoC turns run through PocChatTurnRunner (preset poc-build, one sandbox entry 'poc' over the build sandbox), branched from SpecDialogTurnRunner on IsPocChat"
+    over: "Seeding the design partner's turn with PoC flags"
+    reason: "decider: claude. The design turn's source-scope sandboxes and seeds don't apply; one branch at the runner keeps the spec-dialog turn untouched."
+  - category: Security
+    chose: "The poster's principal is kept in a process-local PocChatPosters store between the request and the turn; SpecDialogOwnership.MayReach admits a PocId-bound session and the PoC gate decides"
+    over: "Serialising claims into the session row"
+    reason: "decider: claude. The turn needs the principal to create the PoC under its owner; the route gate (PocRouteAccess, the writer claim) is the one access decision."
+  - category: Security
+    chose: "The writer claim is checked in the PoC routes and in the generic Work it out message route (PocChatAdmission)"
+    over: "Checking only the PoC routes"
+    reason: "decider: claude. A message to a PoC conversation id through the generic route would otherwise bypass the claim."
+  - category: Security
+    chose: "A non-maker sending to POST /api/pocs/{pocId}/chat gets 404, not 403"
+    over: "403 as the spec's prose suggests"
+    reason: "decider: claude. PocRouteAccess (2026-12-01-9351b) answers 404 for a PoC the caller may not see, so its existence does not leak; one rule for every PoC route."
+  - category: Design
+    chose: "Company sign-in is stored as the PoC plain variable POC_SIGN_IN=proxy"
+    over: "A new Pocs column"
+    reason: "decider: claude. The template reads plain variables already; a column would need a second path into the deployment."
+  - category: Scope
+    chose: "A second shape_poc changing title or address is refused with the reason; the look cannot be compared and is ignored"
+    over: "Silently applying or silently dropping the change"
+    reason: "decider: claude. The spec allows only data and sign-in after creation; the look is not stored, so a refusal on it would be a guess."
+  - category: Architecture
+    chose: "Publishing syncs the changed files to the preview first, then writes the whole folder through PocFolderWrite, then touches the preview"
+    over: "Writing only the diff to the branch"
+    reason: "decider: claude. PocFolderWrite replaces a folder; a whole-folder write needs no deletion bookkeeping and the snapshot diff keeps the preview sync small."
+  - category: Design
+    chose: "When the sandbox, checkout or publish cannot happen, the tools and the reply say why; the turn never fails"
+    over: "Failing the run"
+    reason: "decider: claude. The spec says a failure is said in the reply; a failed run would hide the reason behind a run page."
+  - category: Scope
+    chose: "A PoC imported from a ZIP uses the plain template's dev image version and gets no preview wake"
+    over: "Refusing the conversation for an imported PoC"
+    reason: "decider: claude. Only template-built PoCs have a preview (77d3e); the files still need a sandbox to edit."
+  - category: Architecture
+    chose: "MasterToolComposition takes the PoC tool surface as an optional last parameter and returns it alone when the context is a PoC builder"
+    over: "A second tool composition"
+    reason: "decider: claude. One composition point; the design partner's tools are not offered to the PoC builder."
+  - category: Architecture
+    chose: "poc-draft-remove runs the PocAct step for the lifetime recheck, then the preview removal and PocRemove; RemoveDraft is in PocActKinds.All but never offered on the detail page"
+    over: "A remove path outside the act model"
+    reason: "decider: claude. The act model already rechecks a lifetime act at run time; RemoveDraft is a lifetime act only."
+  - category: Architecture
+    chose: "Every branch on SpecDialogName that means 'a conversation turn' now reads IsConversationTurn: AgenticMasterHandler, Routing NeedsHostContext, SeriesRun CountsAgainstModelLimit, RunKindOf (via PocPresets), MasterPromptSections.HasRemember and the context contract test. Left as spec-dialog only: MayStartRuns (a PoC turn starts no runs), SpecDialogNameable (seeded by the design turn only), the origin/type/master/data-flow maps (poc-build has its own entries)"
+    over: "Leaving the audit to review"
+    reason: "decider: claude. Audit of every SpecDialogName reference, as the spec asks."
+  - category: Scope
+    chose: "poc-builder-master is committed in the skills repo and wired through PipelinePresets.PocBuilderMaster; the SkillsCatalogVersion pin bump follows the skills release"
+    over: "Pinning an unreleased catalog"
+    reason: "decider: claude. The pin names a released catalog; until it carries the master, a poc-build turn cannot load it."

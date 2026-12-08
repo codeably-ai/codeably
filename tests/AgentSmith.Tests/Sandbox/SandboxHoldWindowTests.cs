@@ -71,7 +71,8 @@ public sealed class SandboxHoldWindowTests
         loader.Fails = true;
         var reader = new HeldConversationReader(
             SandboxHoldRailDoubles.Resolver(loader),
-            new SandboxHoldRailDoubles.StubConversations(JustSpoke()), SandboxHoldRailDoubles.Clock,
+            new SandboxHoldRailDoubles.StubConversations(JustSpoke()), new AgentSmith.Application.Services.Pocs.Chat.NoPocChatStore(),
+            new AgentSmith.Application.Services.Pocs.PocsConfigSource(), SandboxHoldRailDoubles.Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<HeldConversationReader>.Instance);
 
         var held = await reader.ReadAsync(Candidates(), CancellationToken.None);
@@ -85,7 +86,8 @@ public sealed class SandboxHoldWindowTests
         var loader = Loader(new AgentSmithConfig());
         var reader = new HeldConversationReader(
             SandboxHoldRailDoubles.Resolver(loader),
-            new SandboxHoldRailDoubles.StubConversations(JustSpoke()), SandboxHoldRailDoubles.Clock,
+            new SandboxHoldRailDoubles.StubConversations(JustSpoke()), new AgentSmith.Application.Services.Pocs.Chat.NoPocChatStore(),
+            new AgentSmith.Application.Services.Pocs.PocsConfigSource(), SandboxHoldRailDoubles.Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<HeldConversationReader>.Instance);
 
         await reader.ReadAsync(ManyCandidates(count: 5), CancellationToken.None);

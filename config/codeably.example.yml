@@ -769,6 +769,7 @@ pocs:
   #    lifetime_days: 90
   #    reminder_days: [14, 7, 1]
   #    per_person_limit: 3
+  #    sign_in_proxy: false     # 2026-12-07-77d3f: true only behind a proxy that strips and sets the user headers
   #    # 2026-11-23-933de: the CONTAINER registry PoC images live in (required; a project's
   #    # registries: list is for package feeds). 2026-12-01-3515a: codeably holds no pull credential —
   #    # the cluster pulls by itself. Old images
@@ -885,6 +886,10 @@ pocs:
   #   sync_max_bytes: 26214400
   #   memory_limit: 1Gi
   #   storage_limit: 2Gi
+  # 2026-12-07-77d3f: a PoC's conversation — one person writes at a time; the claim lapses after
+  # claim_idle_seconds without a message from the writer, never while a turn runs.
+  # chat:
+  #   claim_idle_seconds: 300
   # 2026-11-23-c81ee: a PoC's lifetime (defaults shown). A PoC expires lifetime_days after its creation;
   # its owner sees reminders on its page, may extend it max_owner_extensions times (an admin further);
   # 2026-12-02-765fc: on expiry its deployment is deleted, reminder seen or not; the PoC stays until someone deletes it.

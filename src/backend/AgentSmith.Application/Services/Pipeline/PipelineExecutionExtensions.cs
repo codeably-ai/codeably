@@ -55,7 +55,7 @@ public static class PipelineExecutionExtensions
         services.AddSingleton<IStepDataFlow, SecurityScanDataFlow>();
         services.AddSingleton<IStepDataFlow, ApiSecurityScanDataFlow>();
         services.AddSingleton<IStepDataFlow, MadDiscussionDataFlow>().AddSingleton<IStepDataFlow, LegalAnalysisDataFlow>().AddSingleton<IStepDataFlow, PrReviewDataFlow>();
-        services.AddSingleton<IStepDataFlow, SpecDialogDataFlow>().AddSingleton<IStepDataFlow, SpecDeriveDataFlow>().AddSingleton<IStepDataFlow, FileDataFlow>().AddSingleton<IStepDataFlow, SeriesRunDataFlow>().AddSingleton<IStepDataFlow, SeriesVerifyDataFlow>() // bdd0a, 5701b
+        services.AddSingleton<IStepDataFlow, SpecDialogDataFlow>().AddSingleton<IStepDataFlow, PocBuildDataFlow>().AddSingleton<IStepDataFlow, PocDraftRemoveDataFlow>().AddSingleton<IStepDataFlow, SpecDeriveDataFlow>().AddSingleton<IStepDataFlow, FileDataFlow>().AddSingleton<IStepDataFlow, SeriesRunDataFlow>().AddSingleton<IStepDataFlow, SeriesVerifyDataFlow>() // bdd0a, 5701b
             .AddSingleton<IStepDataFlow, AdminTurnDataFlow>().AddSingleton<IStepDataFlow, ConfigDataFlow>().AddSingleton<IStepDataFlow, SecretDataFlow>().AddSingleton<IStepDataFlow, ProjectSecretsDataFlow>().AddSingleton<IStepDataFlow, RepairDataFlow>().AddSingleton<IStepDataFlow, CloseDataFlow>().AddSingleton<IStepDataFlow, ReopenDataFlow>().AddSingleton<IStepDataFlow, StartDataFlow>() // e061a-b
             .AddSingleton<IStepDataFlow, AmendDataFlow>().AddSingleton<IStepDataFlow, CommentDataFlow>().AddSingleton<IStepDataFlow, RetargetDataFlow>().AddSingleton<IStepDataFlow, MergeGreenDataFlow>(); // e061c, 9a39c, 3435b
         services.AddSingleton<IStepDataFlowResolver, StepDataFlowResolver>();

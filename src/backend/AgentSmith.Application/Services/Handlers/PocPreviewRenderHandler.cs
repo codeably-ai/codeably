@@ -19,6 +19,8 @@ public sealed class PocPreviewRenderHandler(
     public async Task<CommandResult> ExecuteAsync(PocPreviewRenderContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
+        if (PocPreviewRun.Removes(context.Pipeline)) // 2026-12-07-77d3f: PocPreviewCommit deletes the preview's file
+            return CommandResult.Ok("A draft's removal renders no preview; its file is deleted by the next step.");
         var wakes = PocPreviewRun.Wakes(context.Pipeline);
         var (poc, target, refused) = await run.ResolveAsync(context.Seeds, cancellationToken);
         if (poc is null) return CommandResult.Fail(refused!);

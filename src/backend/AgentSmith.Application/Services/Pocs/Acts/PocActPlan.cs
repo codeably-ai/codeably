@@ -24,6 +24,8 @@ public sealed class PocActPlan
         ArgumentNullException.ThrowIfNull(poc);
         if (!PocActKinds.IsAct(act)) return $"'{act}' is not a PoC act; the acts are {string.Join(", ", PocActKinds.All)}";
         if (act == PocActKinds.Remove) return null;
+        if (act == PocActKinds.RemoveDraft) // 2026-12-07-77d3f
+            return poc.State == PocStates.Drafting ? null : $"'{poc.Name}' is {poc.State}; only a draft is removed on its expiry";
         if (act == PocActKinds.Delete)
             return poc.Revision is null && !poc.IsDeletePending ? $"'{poc.Name}' has no deployment to delete; Delete PoC removes the PoC itself" : null;
         if (poc.State == PocStates.Undeployed) return WhyNotRedeploy(act, poc);
@@ -59,7 +61,7 @@ public sealed class PocActPlan
             : new PocDesiredState(poc.Replicas, poc.Revision ?? 0, poc.ImageDigest ?? string.Empty, poc.ReadinessPath);
         return order.Act switch
         {
-            PocActKinds.Delete or PocActKinds.Remove => new PocActDecision(null, true, null),
+            PocActKinds.Delete or PocActKinds.Remove or PocActKinds.RemoveDraft => new PocActDecision(null, true, null),
             PocActKinds.Stop => new PocActDecision(current with { Replicas = 0 }, false, null),
             PocActKinds.Start => new PocActDecision(current with { Replicas = 1 }, false, null),
             PocActKinds.Rollback => Rollback(order, poc, current, target),

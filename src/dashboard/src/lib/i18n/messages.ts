@@ -1540,6 +1540,7 @@ export const coreMessages = {
   },
   "pocs.filter.all": { en: "All", de: "Alle" },
   "pocs.filter.label": { en: "Filter by state", de: "Nach Zustand filtern" },
+  "pocs.state.drafting": { en: "Draft", de: "Entwurf" },
   "pocs.state.importing": { en: "Importing", de: "Wird importiert" },
   "pocs.state.refused": { en: "Refused", de: "Abgelehnt" },
   "pocs.state.blocked": { en: "Blocked", de: "Blockiert" },
@@ -1700,6 +1701,25 @@ export const coreMessages = {
   "config.pocs.target.reminders.help": { en: "comma-separated, e.g. 14, 7, 1", de: "durch Kommas getrennt, z. B. 14, 7, 1" },
   "config.pocs.target.limit": { en: "PoCs per person", de: "PoCs pro Person" },
   "config.pocs.target.limit.help": { en: "admins have no limit", de: "für Admins gilt keine Grenze" },
+  "config.pocs.target.signInProxy": { en: "A sign-in proxy stands in front", de: "Ein Anmelde-Proxy steht davor" },
+  "config.pocs.target.signInProxy.help": {
+    en: "Turn on only when a proxy strips the user headers from every request and sets them for the signed-in person. Then a chat-built PoC can offer company sign-in.",
+    de: "Nur einschalten, wenn ein Proxy die Benutzer-Header aus jeder Anfrage entfernt und für die angemeldete Person setzt. Dann kann ein per Chat gebauter PoC die Firmenanmeldung anbieten.",
+  },
+  "config.pocs.target.signInProxy.info": {
+    en: "Company sign-in trusts the user headers a request carries. That is safe only when a proxy removes them from what the browser sends and sets them itself.",
+    de: "Die Firmenanmeldung vertraut den Benutzer-Headern einer Anfrage. Das ist nur sicher, wenn ein Proxy sie aus dem entfernt, was der Browser schickt, und sie selbst setzt.",
+  },
+  "config.pocs.chat.title": { en: "PoC conversations", de: "PoC-Gespräche" },
+  "config.pocs.chat.help": {
+    en: "One person writes in a PoC's conversation at a time; the others read along.",
+    de: "In einem PoC-Gespräch schreibt immer nur eine Person; die anderen lesen mit.",
+  },
+  "config.pocs.chat.claimIdleSeconds": { en: "Writer's turn lasts (seconds idle)", de: "Schreibrecht hält (Sekunden ohne Nachricht)" },
+  "config.pocs.chat.claimIdleSeconds.help": {
+    en: "After this many seconds without a message from the writer, another maker may write. Never while a turn runs.",
+    de: "Nach so vielen Sekunden ohne Nachricht der schreibenden Person darf ein anderer Macher schreiben. Nie während ein Zug läuft.",
+  },
   "config.pocs.registry.title": { en: "Container registry", de: "Container-Registry" },
   "config.pocs.registry.help": {
     en: "Where this target's PoC images live, as <login server>/<repository>/<PoC>. Not the package feeds under Registries. The cluster pulls by itself; codeably holds no pull credential. On Azure DevOps, Install hands the push user and password to the pipeline; on GitHub and GitLab the push secret stays in the host.",

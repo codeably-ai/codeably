@@ -1217,6 +1217,8 @@ export interface PocTargetSetting {
   lifetimeDays: number;
   reminderDays: number[];
   perPersonLimit: number;
+  /** 2026-12-07-77d3f: a proxy in front of this target's PoCs strips and sets the user headers, so a chat-built PoC may offer company sign-in. */
+  signInProxy?: boolean;
   /** 2026-11-23-933de: the container registry PoC images are read from; required, null on a target saved before it. */
   registry: PocRegistrySetting | null;
   /** 2026-11-23-933dg: how a PoC's secret variables and pull secret are sealed; absent reads as the defaults. */
@@ -1276,6 +1278,11 @@ export interface PocLifetimeSetting {
   intervalSeconds: number;
   extendDays: number;
   maxOwnerExtensions: number;
+}
+
+/** 2026-12-07-77d3f: codeably.yml pocs.chat — one person writes in a PoC conversation at a time. */
+export interface PocChatSetting {
+  claimIdleSeconds: number;
 }
 
 /** 2026-12-07-77d3e: codeably.yml pocs.preview — a chat-built PoC's live preview app; maxAwake null bounds nothing. */
@@ -1354,6 +1361,8 @@ export interface PocsSetting {
   display?: PocDisplaySetting;
   /** 2026-12-07-77d3e: the live preview of a chat-built PoC. */
   preview?: PocPreviewSetting;
+  /** 2026-12-07-77d3f: a PoC conversation — how long a writer's claim lasts after their last message. */
+  chat?: PocChatSetting;
   /** 2026-11-25-0873: the identity every PoC act runs under, for a poc- project with no machine block of its own. */
   machine?: ProjectMachine | null;
 }

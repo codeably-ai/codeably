@@ -247,6 +247,10 @@ A PoC built in the chat from the template app gets a live preview: the template'
 
 **Addresses.** `<address>-preview` must stay free, so a new PoC address may not end in `-preview`. An address change of a PoC whose preview is awake moves the preview to the new host. Delete deployment and Remove take the preview's file with them.
 
+## Building a PoC in the chat
+
+New PoC in the chat (`POST /api/pocs/chat`) opens a conversation that builds a PoC from the template app. The model asks the name, whether it keeps data, sign-in and the look as one batch of option lists, then `shape_poc` creates the PoC as a **draft** on its own branch, seeded from the template, and wakes its preview. The model works in a build sandbox of its own, from the template's dev image of this release, held while the preview is active; it edits files only. Each change is synced into the preview and written to the PoC's branch by codeably's own GitOps write, never by the model's clone. A draft counts toward the per-person limit and is removed by `poc-draft-remove` when its lifetime ends. Sign-in is offered only on a target with `sign_in_proxy` set. One person writes at a time (`pocs.chat.claim_idle_seconds`); a second writer gets 409 naming the holder.
+
 ## Install, check, upload
 
 1. **Fill the target** in Settings > **PoCs**: source repo, GitOps repo and push token, registry, host pattern, Sealed Secrets certificate, Argo CD URL, token and project, and the agent pool if you need one. Switch PoCs on.

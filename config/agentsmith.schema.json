@@ -387,6 +387,14 @@
             "storage_limit": { "type": "string", "pattern": "^[1-9][0-9]{0,5}(Ki|Mi|Gi|K|M|G)$", "description": "The size of the dev container's /work volume and its ephemeral-storage limit, a Kubernetes quantity. Default 2Gi." }
           }
         },
+        "chat": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "2026-12-07-77d3f: a PoC's conversation. One person writes in it at a time; the others read along.",
+          "properties": {
+            "claim_idle_seconds": { "type": "integer", "minimum": 1, "description": "Seconds after the writer's last message before another maker may write; never while a turn runs. Default 300." }
+          }
+        },
         "machine": {
           "type": "object",
           "description": "2026-11-25-0873: the identity every PoC act runs under (target install, source and GitOps commits, builds) for a poc- project without a machine block of its own; the same block as a project's. 2026-11-25-9992h: the identity codeably acts under on each hoster: commit author, and the token of every push, pull request, comment and merge. A hoster left out acts with each repo's own auth, and the project's setup says so.",
@@ -438,6 +446,7 @@
               "lifetime_days": { "type": "integer", "minimum": 1, "description": "How many days a PoC lives. Default 90." },
               "reminder_days": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "description": "Days before expiry the owner is reminded, each below lifetime_days. Default [14, 7, 1]." },
               "per_person_limit": { "type": "integer", "minimum": 1, "description": "The most live PoCs one person holds on this target; pocs.admin is not bound by it. Default 3." },
+              "sign_in_proxy": { "type": "boolean", "description": "2026-12-07-77d3f: a proxy in front of this target's PoCs strips the user headers from every request and sets them for the signed-in person; only then does a chat-built PoC offer company sign-in. Default false." },
               "registry": {
                 "type": "object",
                 "additionalProperties": false,

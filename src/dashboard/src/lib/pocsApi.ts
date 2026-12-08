@@ -10,7 +10,7 @@ export const POCS_PATH = "/api/pocs";
 
 /** The states a PoC row carries; later specs write them, this one only reads them. 2026-12-02-765fb: undeployed replaces
  *  deleted — a deleted PoC has no row. */
-export type PocState = "importing" | "refused" | "blocked" | "ready" | "failed" | "stopped" | "undeployed";
+export type PocState = "drafting" | "importing" | "refused" | "blocked" | "ready" | "failed" | "stopped" | "undeployed";
 
 export interface PocRow {
   id: number;

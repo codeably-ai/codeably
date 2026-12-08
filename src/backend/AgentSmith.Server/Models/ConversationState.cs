@@ -24,7 +24,7 @@ public sealed record ConversationState
     public string? TicketKey { get; init; }
 
     /// <summary>True when this conversation belongs to a ticket, and is therefore shared.</summary>
-    public bool MayBeReachedBy(string owner) => UserId == owner || TicketKey is not null;
+    public bool MayBeReachedBy(string owner) => UserId == owner || TicketKey is not null || PocId is not null; // 77d3f: the PoC gate decides
     public required string Platform { get; init; }
     public required string Project { get; init; }
     public required string TicketId { get; init; }
@@ -69,6 +69,11 @@ public sealed record ConversationState
 
     /// <summary>2026-11-10-d854c: the run id of the turn last started on this conversation, or null before any.</summary>
     public string? RunningRunId { get; init; }
+
+    /// <summary>2026-12-07-77d3f: a PoC conversation (origin poc) and the PoC it shaped, null before shape_poc.</summary>
+    public bool IsPocChat { get; init; }
+
+    public long? PocId { get; init; }
 
     /// <summary>
     /// 2026-09-17-042ed: the proposal THIS turn is revising, set by the router when an edit note

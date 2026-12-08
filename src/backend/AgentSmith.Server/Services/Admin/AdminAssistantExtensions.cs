@@ -13,7 +13,7 @@ public static class AdminAssistantExtensions
 {
     public static IServiceCollection AddConversationTurnRunners(this IServiceCollection services)
     {
-        services.AddScoped<SpecDialogTurnRunner>().AddScoped<AdminTurnRunner>();
+        services.AddScoped<SpecDialogTurnRunner>().AddScoped<AdminTurnRunner>().AddScoped<Pocs.Chat.PocChatTurnRunner>(); // + 77d3f
         services.AddScoped<ISpecDialogTurnRunner, ConversationTurnRunner>();
         // 2026-11-17-f3a8b: the server's read tools, scoped with the turn's unit of work.
         services.AddScoped<Read.AdminReadSettings>().AddScoped<Read.AdminRunTools>().AddScoped<Read.AdminCallTools>()

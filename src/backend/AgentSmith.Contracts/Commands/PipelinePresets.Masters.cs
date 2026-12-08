@@ -11,6 +11,9 @@ public static partial class PipelinePresets
     /// design partner; the turn asks for it and keeps the design partner when the loaded catalog lacks it.</summary>
     public const string TicketStewardMaster = "ticket-steward-master";
 
+    /// <summary>2026-12-07-77d3f: the master that builds a PoC app in a PoC conversation (agent-smith-skills).</summary>
+    public const string PocBuilderMaster = "poc-builder-master";
+
     // p0408: the routing table lives NEXT TO the presets, not inside the context
     // builder that used to own it. A run resolves its master here and so does the
     // generated control-flow diagram — one table, so the picture cannot describe a
@@ -24,6 +27,7 @@ public static partial class PipelinePresets
             ["mad-discussion"] = "mad-discussion-master",
             ["pr-review"] = "pr-review-master", // p0312c
             [SpecDialogName] = "design-partner-master",
+            [PocBuildName] = PocBuilderMaster, [PocDraftRemoveName] = string.Empty, // 2026-12-07-77d3f
             [FileName] = string.Empty, // 2026-11-17-5701b: a filing runs no master
             [CloseName] = string.Empty, // 2026-11-17-e061a: an act on a filed ticket runs no master
             [ReopenName] = string.Empty, [StartName] = string.Empty, [AmendName] = string.Empty, [CommentName] = string.Empty,

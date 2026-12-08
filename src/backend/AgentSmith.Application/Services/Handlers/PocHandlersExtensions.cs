@@ -11,6 +11,7 @@ using AgentSmith.Application.Services.Pocs.Scan;
 using AgentSmith.Application.Services.Pocs.TemplateApp;
 using AgentSmith.Contracts.Commands;
 using AgentSmith.Contracts.Pocs;
+using AgentSmith.Application.Services.Pocs.Chat;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -39,6 +40,7 @@ public static class PocHandlersExtensions
             .AddPocScan().AddPocBuild().AddPocGitOps().AddPocRollout().AddPocActs().AddPocLifetime() // 2026-11-23-933dc, 933dd, c81eb, c81ec, c81ed, c81ee
             .AddPocTransfer() // 2026-12-01-bfd2a
             .AddPocTemplateApp() // 2026-12-07-77d3a
-            .AddPocPreview(); // 2026-12-07-77d3e
+            .AddPocPreview() // 2026-12-07-77d3e
+            .AddPocChat(); // 2026-12-07-77d3f
     }
 }

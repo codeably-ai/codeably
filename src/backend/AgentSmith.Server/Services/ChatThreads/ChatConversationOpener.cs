@@ -74,8 +74,9 @@ internal sealed class ChatConversationOpener(
     private async Task<(ChatThreadLink? Link, string? Refusal)> LinkResolvedAsync(
         ChatThread thread, ClaimsPrincipal person, string project, string? ticketId, CancellationToken ct)
     {
-        if (!string.IsNullOrWhiteSpace(ticketId) && !await tickets.ExistsAsync(project, ticketId, ct))
-            return (null, replies.UnknownTicket(project, ticketId));
+        if (!string.IsNullOrWhiteSpace(ticketId)
+            && await tickets.CheckAsync(person, project, ticketId, ct) is var answer and not ChatTicketAnswer.Exists)
+            return (null, answer == ChatTicketAnswer.NoAccess ? replies.NoProjectAccess(project) : replies.UnknownTicket(project, ticketId));
         var link = Link(thread, person, project, ticketId);
         return await links.AddAsync(link, ct) ? (link, null) : (null, replies.AlreadyLinked());
     }

@@ -9,6 +9,7 @@ using AgentSmith.Infrastructure.Persistence;
 using AgentSmith.Infrastructure.Persistence.Repositories;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Models;
+using AgentSmith.Server.Security;
 using AgentSmith.Server.Services;
 using AgentSmith.Server.Services.Adapters;
 using AgentSmith.Server.Services.ChatIdentity;
@@ -16,6 +17,7 @@ using AgentSmith.Server.Services.ChatThreads;
 using AgentSmith.Server.Services.Acts;
 using AgentSmith.Server.Services.FrontDesk;
 using AgentSmith.Server.Services.SpecDialog;
+using AgentSmith.Tests.Server.Auth;
 using AgentSmith.Tests.Server.ChatIdentity;
 using AgentSmith.Tests.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -72,7 +74,17 @@ internal sealed class ChatThreadRig : IDisposable
     public ChatConversationOpener Opener() => new(new ChatConversationCalls(Tools), Person(), Links(),
         new SpecDialogScopeResolver(Loader()), new SpecDialogReplyComposer(), Threads, new ChatThreadReplies(), _store.Clock,
         new ChatTicketCheck(Loader(), new TicketConversationBinder(TicketProviders(), new SpecDialogSessionRepository(Context),
-            NullLogger<TicketConversationBinder>.Instance)));
+            NullLogger<TicketConversationBinder>.Instance), ProjectScopeUnderTest.Access(Access, null, "shop")));
+
+    /// <summary>2026-12-08-db59: the sign-in rule the ticket check asks; enforcing only when a case says so.</summary>
+    public TokenAuthorityConfig Access { get; set; } = new() { Enforce = false, NameClaim = "sub" };
+
+    /// <summary>2026-12-08-db59: how often the tracker was asked for a ticket.</summary>
+    public int TicketReads { get; private set; }
+
+    /// <summary>2026-12-08-db59: links a chat user to a person holding only the reader role, so no dialog.write.</summary>
+    public ClaimsPrincipal LinkReader(string chatUserId, string subject) => Linked[chatUserId] =
+        ResolverUnderTest.Caller(Access, ("sub", subject), ("roles", BuiltInRoles.Reader));
 
     /// <summary>2026-12-08-db59: the tickets shop's tracker returns, by bare id; any other id is not there.</summary>
     public HashSet<string> Tickets { get; } = ["12"];
@@ -81,6 +93,7 @@ internal sealed class ChatThreadRig : IDisposable
     {
         var provider = new Mock<ITicketProvider>();
         provider.Setup(p => p.GetTicketAsync(It.IsAny<TicketId>(), It.IsAny<CancellationToken>()))
+            .Callback(() => TicketReads++)
             .ReturnsAsync((TicketId id, CancellationToken _) => Tickets.Contains(id.Value)
                 ? new Ticket(id, $"Ticket {id.Value}", string.Empty, null, "open", "github")
                 : throw new InvalidOperationException($"no ticket {id.Value}"));

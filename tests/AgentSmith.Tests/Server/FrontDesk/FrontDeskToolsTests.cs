@@ -73,6 +73,18 @@ public sealed class FrontDeskToolsTests : IDisposable
         call.Arguments["text"].Should().Be("let's talk about #12", "the person's own words open it, nothing the model wrote");
     }
 
+    /// <summary>2026-12-08-db59: a ticket the tracker does not return opens nothing; the model gets the plain line.</summary>
+    [Fact]
+    public async Task FrontDeskTools_OpenConversationUnknownTicket_ReturnsTheLineAndLinksNothing()
+    {
+        var result = await Tool("open_conversation").InvokeAsync(
+            new AIFunctionArguments { ["project"] = "shop", ["ticket_id"] = "999" }, CancellationToken.None);
+
+        Text(result).Should().Contain("can't find ticket 999").And.Contain("didn't start a conversation");
+        (await _rig.Links().ForThreadAsync("slack", "T1", CancellationToken.None)).Should().BeNull();
+        _rig.Tools.Calls.Should().BeEmpty();
+    }
+
     private AIFunction Tool(string name)
     {
         var person = _rig.Linked.TryGetValue("U1", out var linked) ? linked : _rig.Link("U1", "alice");

@@ -22,3 +22,7 @@ decisions:
     chose: "DashboardDialogOpening returns DialogOpeningOutcome (route on, answered, or stop and say this)"
     over: "Giving DashboardDialogOpening the messenger"
     reason: "The dispatcher already owns telling the dialog (TellAsync, with its warning); the opening only decides."
+  - category: Security
+    chose: "ChatTicketCheck asks the person's dialog.write in the project (ProjectAccess.HoldsIn, the messages route's rule) before the tracker; without it one fixed line, no tracker call"
+    over: "Asking the tracker first (independent review, SHIP WITH FIXES)"
+    reason: "Otherwise 'can't find' versus 'opens' told a linked chat user without access whether a ticket exists in that project, through /spec or the front desk's open_conversation, which takes any project string."

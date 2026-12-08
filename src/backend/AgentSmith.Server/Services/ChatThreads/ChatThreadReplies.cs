@@ -19,6 +19,10 @@ internal sealed class ChatThreadReplies
         $"I can't find ticket {ticketId} in {Chat.Bold(project)}'s tracker, or the tracker can't be reached right now, so I "
         + $"didn't start a conversation. Check the number, or send /spec {project} without a ticket to talk about something new.";
 
+    /// <summary>2026-12-08-db59: the same line whatever the ticket, so it says nothing about the project's tickets.</summary>
+    public string NoProjectAccess(string project) =>
+        $"You can't start a Work it out conversation in {Chat.Bold(project)}: your sign-in has no access to write there.";
+
     public string AlreadyLinked() =>
         "This thread already shows a Work it out conversation. Start another one with /spec in a new thread.";
 

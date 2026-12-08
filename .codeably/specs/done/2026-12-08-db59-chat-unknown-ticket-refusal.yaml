@@ -34,7 +34,7 @@ facts:
 scope:
   in: >
     CHAT ChatConversationOpener.LinkAsync, once the project resolves and a ticket is named, asks a new
-    ChatTicketCheck (IConfigurationLoader + TicketConversationBinder) whether the project's tracker returns it; if
+    ChatTicketCheck (IConfigurationLoader + TicketConversationBinder) whether the person holds dialog.write there (else one fixed line, no tracker call) and the project's tracker returns it; if
     not, no link is written and the reply is ChatThreadReplies.UnknownTicket(project, ticket): "I can't find ticket
     <ticket> in <project>'s tracker, or the tracker can't be reached right now, so I didn't start a conversation.
     Check the number, or send /spec <project> without a ticket to talk about something new." This covers /spec with
@@ -66,6 +66,9 @@ tests:
   - "ChatThreadWindow_SpecWithUnknownTicket_RefusesAndLinksNothing"
   - "ChatThreadWindow_SpecWithUnknownTicketAndText_CallsNoTool"
   - "ChatThreadWindow_SpecWithKnownTicket_OpensAsBefore"
+  - "ChatThreadWindow_SpecWithTicketWithoutAccess_SameReplyAndNoTrackerCall (existing and missing ticket)"
+  - "ChatThreadWindow_SpecWithTicketWithAccess_AsksTheTracker"
+  - "FrontDeskTools_OpenConversationUnknownTicket_ReturnsTheLineAndLinksNothing"
   - "DashboardDialogOpening_UnknownTicketNothingOpen_OpensNothingAndSaysSo"
   - "DashboardDialogOpening_UnknownTicketConversationOpen_RoutesAsBefore"
 

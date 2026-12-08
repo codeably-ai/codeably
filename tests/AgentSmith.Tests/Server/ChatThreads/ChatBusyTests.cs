@@ -41,6 +41,51 @@ public sealed class ChatBusyTests
         _marks.Marks.Should().BeEmpty();
     }
 
+    // An HttpClient timeout surfaces as a TaskCanceledException the caller's token did not raise.
+    [Fact]
+    public async Task ChatBusy_SlackTimesOutWhileShowing_TheTurnGoesOnAndTheMarkStays()
+    {
+        _slack.ShowThrows = new TaskCanceledException("the request timed out");
+
+        await Busy().Invoking(b => b.MarkAsync(Thread, "1700.03", default)).Should().NotThrowAsync();
+
+        _marks.Marks[ChatBusy.KeyOf(Thread)].Should().ContainSingle()
+            .Which.Should().Be("1700.03", "the answer still takes off a sign that did arrive");
+    }
+
+    [Fact]
+    public async Task ChatBusy_CallersCancellation_StillEndsTheTurn()
+    {
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        _slack.ShowThrows = new OperationCanceledException(cancelled.Token);
+
+        await Busy().Invoking(b => b.MarkAsync(Thread, "1700.04", cancelled.Token)).Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
+    public async Task ChatBusy_Mark_IsKeptLongerThanAnyTurnRuns()
+    {
+        await Busy().MarkAsync(Thread, "1700.05", default);
+
+        _marks.Lapse.Should().Be(ChatBusy.Kept);
+        ChatBusy.Kept.Should().BeGreaterThan(ChatBusy.Fading, "a turn longer than the typing window still clears its hourglass");
+    }
+
+    [Fact]
+    public async Task ChatBusy_FadingSign_OneLoopPerThread_EndsOnShutdown()
+    {
+        var thread = new ChatThread("teams", "19:d", "19:d", "A1");
+        var busy = Busy();
+
+        await busy.MarkAsync(thread, "act1", default);
+        await busy.MarkAsync(thread, "act2", default);
+        busy.Repeating.Should().Be(1);
+        busy.Dispose();
+
+        await TestWaits.UntilAsync(() => busy.Repeating == 0, "the repeat ended by the shutdown");
+    }
+
     [Fact]
     public async Task ChatBusy_ClearWithoutMark_DoesNothing()
     {

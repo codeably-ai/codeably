@@ -51,15 +51,21 @@ public sealed class SpecDialogMessenger(
         string platform, string channelId, string threadId, string text, CancellationToken cancellationToken)
     {
         await DeliverAsync(platform, channelId, threadId, text.Rendered(platform), cancellationToken);
-        if (mirror is not null && text.Length > 0)
-            await mirror.ReplyAsync(string.IsNullOrEmpty(threadId) ? channelId : threadId, text, cancellationToken);
+        if (mirror is null) return;
+        if (text.Length > 0) await mirror.ReplyAsync(DialogOf(channelId, threadId), text, cancellationToken);
+        else await mirror.SettledAsync(DialogOf(channelId, threadId), cancellationToken);
     }
+
+    /// <summary>2026-12-08-c513a: a turn ended with nothing sent (cancelled); a chat thread showing the dialog stops
+    /// showing that it waits.</summary>
+    public Task SettledAsync(string channelId, string threadId, CancellationToken cancellationToken) =>
+        mirror?.SettledAsync(DialogOf(channelId, threadId), cancellationToken) ?? Task.CompletedTask;
 
     // The dialog id is the thread; a session with none is addressed by its channel (DialogTarget's rule).
     private Task MirrorAsync(string channelId, string threadId, string text, CancellationToken ct) =>
-        mirror is not null && text.Length > 0
-            ? mirror.TextAsync(string.IsNullOrEmpty(threadId) ? channelId : threadId, text, ct)
-            : Task.CompletedTask;
+        mirror is not null && text.Length > 0 ? mirror.TextAsync(DialogOf(channelId, threadId), text, ct) : Task.CompletedTask;
+
+    private static string DialogOf(string channelId, string threadId) => string.IsNullOrEmpty(threadId) ? channelId : threadId;
 
     private async Task DeliverAsync(
         string platform, string channelId, string threadId, string text, CancellationToken cancellationToken)

@@ -75,11 +75,18 @@ public sealed class SlackThreadAdapter(
     public Task ClearBusyAsync(ChatThread thread, string? messageId, CancellationToken cancellationToken) =>
         ReactAsync("reactions.remove", thread, messageId, cancellationToken);
 
-    // Slack answers a missing scope or an already-set reaction with ok=false, which the client logs; nothing more to do.
+    internal const string MissingScope = "Slack shows no hourglass on a message being answered: the app lacks the "
+        + "reactions:write scope. Add it under OAuth & Permissions and reinstall the app.";
+    private int _scopeTold; // the adapter is a singleton: once per process
+
+    // An already-set or already-gone reaction is no news; a missing scope is told once per process, not per message.
     private async Task ReactAsync(string method, ChatThread thread, string? messageId, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(messageId)) return;
-        await api.PostAsync(method, new { channel = thread.ChannelId, timestamp = messageId, name = BusyReaction }, cancellationToken);
+        var answer = await api.PostAsync(method, new { channel = thread.ChannelId, timestamp = messageId, name = BusyReaction },
+            cancellationToken, logRefusal: false);
+        if (answer?["error"]?.GetValue<string>() == "missing_scope" && Interlocked.Exchange(ref _scopeTold, 1) == 0)
+            logger.LogWarning(MissingScope);
     }
 
     private async Task PointAsync(ChatThread thread, string pointer, CancellationToken cancellationToken)

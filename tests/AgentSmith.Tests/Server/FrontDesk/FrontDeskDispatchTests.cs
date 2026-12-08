@@ -90,6 +90,31 @@ public sealed class FrontDeskDispatchTests
         _threads.Posts.Should().ContainSingle().Which.Text.Should().StartWith("Something went wrong with your message");
     }
 
+    // 2026-12-08-c513a: a message whose handling threw is answered by the error, so its busy sign comes off.
+    [Fact]
+    public async Task SlackMessageDispatcher_HandlingThrows_TakesTheBusySignOff()
+    {
+        var marks = new InMemoryChatBusyMarks();
+        var adapters = new ChatThreadAdapters([_threads], NullLogger<ChatThreadAdapters>.Instance);
+        var busy = new AgentSmith.Server.Services.ChatThreads.ChatBusy(marks, adapters, TimeProvider.System,
+            NullLogger<AgentSmith.Server.Services.ChatThreads.ChatBusy>.Instance);
+        _window.Setup(w => w.TryMessageAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _desk.Setup(d => d.TakeAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>()))
+            .Returns(async (ChatThreadMessage m, CancellationToken ct) =>
+            {
+                await busy.MarkAsync(new ChatThread(m.Platform, m.ChannelId, m.ThreadId, m.UserId), m.MessageId, ct);
+                throw new InvalidOperationException("the turn broke");
+            });
+        var dispatcher = new SlackMessageDispatcher(_desk.Object, adapters, NullLogger<SlackMessageDispatcher>.Instance,
+            Mock.Of<IChatLinkOffer>(), _window.Object, busy);
+
+        await dispatcher.DispatchAsync("hi", "U1", "D1", CancellationToken.None, "D1", DispatcherDefaults.PlatformSlack,
+            ChatEventKind.DirectMessage, messageId: "1700.10");
+
+        _threads.Busy.Should().Equal(("show", "1700.10"), ("clear", "1700.10"));
+        marks.Marks.Should().BeEmpty();
+    }
+
     private async Task DispatchAsync(ChatEventKind kind, bool linked)
     {
         _window.Setup(w => w.TryMessageAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>())).ReturnsAsync(linked);

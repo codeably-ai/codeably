@@ -16,8 +16,12 @@ internal sealed class RecordingThreadAdapter(string platform, string? replyEndpo
 
     public string? ReplyEndpointFor(string channelId) => replyEndpoint;
 
+    /// <summary>2026-12-08-c513a: a text post that throws, as a platform outage does.</summary>
+    public bool PostFails { get; set; }
+
     public Task PostAsync(ChatThread thread, string text, CancellationToken cancellationToken)
     {
+        if (PostFails) throw new HttpRequestException("the platform is down");
         lock (Posts) Posts.Add((thread, text));
         return Task.CompletedTask;
     }
@@ -57,8 +61,12 @@ internal sealed class RecordingThreadAdapter(string platform, string? replyEndpo
     /// <summary>2026-12-08-c513a: how often this platform's busy sign must be shown again; none by default.</summary>
     public TimeSpan? BusyRepeat { get; set; }
 
+    /// <summary>2026-12-08-c513a: what showing the sign throws — an HttpClient timeout is a TaskCanceledException.</summary>
+    public Exception? ShowThrows { get; set; }
+
     public Task ShowBusyAsync(ChatThread thread, string? messageId, CancellationToken cancellationToken)
     {
+        if (ShowThrows is { } thrown) throw thrown;
         lock (Busy) Busy.Add(("show", messageId));
         return Task.CompletedTask;
     }

@@ -43,6 +43,7 @@ public sealed class SpecDialogTurnEnding(
     {
         logger.LogInformation("Spec-dialog turn for session {SessionId} was cancelled (run {RunId})", state.JobId, runId);
         await notices.KeepAsync(state, CancelledNotice, CancellationToken.None, runId);
+        await notices.SettledAsync(state); // 2026-12-08-c513a: nothing is sent, so nothing else takes the sign off
     }
 
     private string FailureReply(ConversationState state, CommandResult result)

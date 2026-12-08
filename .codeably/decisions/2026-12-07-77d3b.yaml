@@ -24,7 +24,7 @@ decisions:
     reason: "decider: operator (2026-12-07: the server does it; the database is part of the PoC config, a secret and a connection string per database type; both types codeably itself supports). The server is in the database's network; the admin secret never leaves codeably."
   - category: Architecture
     chose: "DB_URL as a URL — mssql://login:password@host:port/database or postgres://… — with host, port and database taken from the admin connection string; DB_PROVIDER mssql|postgres (the template's TypeORM types)"
-    over: "An ADO.NET connection string in DB_URL; copying TLS options from the admin connection"
+    over: "An ADO.NET connection string in DB_URL"
     reason: "decider: claude. TypeORM reads a url for both drivers and 77d3a's template reads DB_PROVIDER mssql|postgres; TLS settings belong to the app template, not the admin login."
   - category: Architecture
     chose: "A second run reuses the password carried in the stored DB_URL; a new one is 32 letters and digits from RandomNumberGenerator"
@@ -58,3 +58,7 @@ decisions:
     chose: "Re-grounded 77d3e's fact path to src/backend/AgentSmith.Server/Services/Pocs/Naming/PocAddressChange.cs"
     over: "Leaving it"
     reason: "decider: claude. SpecEvidenceRuleTests failed on the planned sibling's wrong path at HEAD and would block this spec's gate; only the path changed."
+  - category: Architecture
+    chose: "SQL Server's Encrypt=False and TrustServerCertificate=True travel from the admin connection into DB_URL (encrypt=false, trustServerCertificate=true)"
+    over: "Leaving TLS to the template, which encrypts and verifies the certificate by default"
+    reason: "decider: claude, found when joining 77d3a and 77d3b. A database the server reaches only with a self-signed certificate would refuse every PoC; the PoC runs in the same network as the server."

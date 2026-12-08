@@ -37,7 +37,17 @@ public sealed class SqlServerPocDatabaseProvisioner : IPocDatabaseProvisioner
         var source = admin.DataSource.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase) ? admin.DataSource[4..] : admin.DataSource;
         var comma = source.IndexOf(',');
         var (host, port) = comma < 0 ? (source, DefaultPort) : (source[..comma], int.Parse(source[(comma + 1)..]));
-        return $"mssql://{names.Login}:{password}@{host.Trim()}:{port}/{Uri.EscapeDataString(admin.InitialCatalog)}";
+        return $"mssql://{names.Login}:{password}@{host.Trim()}:{port}/{Uri.EscapeDataString(admin.InitialCatalog)}{TlsQuery(admin)}";
+    }
+
+    /// <summary>The TLS the server needed to reach the database is what the PoC needs too: encrypt off and a trusted server
+    /// certificate travel from the admin connection into the URL the template reads (encrypt is on unless said off).</summary>
+    private static string TlsQuery(SqlConnectionStringBuilder admin)
+    {
+        var parts = new List<string>(2);
+        if (admin.Encrypt == SqlConnectionEncryptOption.Optional) parts.Add("encrypt=false");
+        if (admin.TrustServerCertificate) parts.Add("trustServerCertificate=true");
+        return parts.Count == 0 ? string.Empty : "?" + string.Join('&', parts);
     }
 
     private static async Task RunAsync(string adminConnection, string sql, PocDatabaseNames names, string? password, CancellationToken ct)

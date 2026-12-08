@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-cadc
+goal: "A studio entity whose id holds a slash can be edited and deleted, and deleting an id that names no entity answers 404 instead of a 204 that changed nothing."
+
+applies_to: "default (ConfigEntityRoutes: the per-entity PUT and DELETE of the config studio)"
+
+requires: []
+
+facts:
+  - claim: "The dashboard sends an entity id URL-encoded, so a slash travels as %2F."
+    evidence: "src/dashboard/src/lib/configApi.ts:907-913"
+  - claim: "The PUT and DELETE routes bind {id} straight from the route, and ASP.NET Core leaves %2F encoded in a route value, so an id holding a slash reaches the store as https:%2F%2Fgithub.com%2F… and matches no row."
+    evidence: "src/backend/AgentSmith.Server/Extensions/ConfigEntityRoutes.cs:73-85; observed 2026-12-07: DELETE /api/config/repos/https%3A%2F%2Fgithub.com%2Fcur-10%2Fcur10-api answered 204 and the repo stayed listed"
+  - claim: "Deleting a row that does not exist commits nothing and returns, so the route answers 204 and the dashboard shows the delete as done."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Services/ConfigDocumentRepository.cs:48-49"
+  - claim: "The store finds a row by exact, case-sensitive id."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Services/ConfigDocumentRepository.cs:77-78"
+
+scope:
+  in: "The PUT and DELETE routes MapEntity generates for every studio entity type: decode the slash in the route id; DELETE answers 404 naming the type and id when no entity has that id."
+  out: "Refusing a slash in an id at create (a repo id that is its URL is legitimate). The other routes that take an id segment (project contexts, connection repos, change revert)."
+
+decisions:
+  - key: "Decode only %2F, not the whole id. Routing has already decoded every other escape; decoding the value again would turn an id that literally holds %41 into A. The cost: an id that literally holds the three characters %2F cannot be addressed, which no catalog id does."
+  - key: "The 404 is decided in the route against the entity list, compared ordinal like the store's own lookup, rather than by changing IConfigStore's eight Delete methods to return a bool. One place, no interface change, and the guard's change signal is not raised for a delete that removed nothing."
+
+steps:
+  - id: route-id
+    action: "ConfigRouteId.Decode turns %2F (either case) back into '/'; MapEntity's PUT and DELETE bind through it."
+  - id: delete-404
+    action: "MapEntity takes the entity's id selector; DELETE answers 404 when no listed entity has the decoded id, before the write guard runs."
+  - id: tests
+    action: "Unit tests for ConfigRouteId; a live-HTTP case in ConfigStudioApiSmokeTests: a repo whose id is a URL is updated and deleted through the encoded route; an unknown id answers 404."
+
+tests:
+  - "ConfigRouteId_Decode_EncodedSlash_BecomesSlash"
+  - "ConfigRouteId_Decode_OtherEscapes_AreLeftAlone"
+  - "ConfigStudioApi_IdHoldingSlashes_IsUpdatedAndDeletedThroughTheEncodedRoute"
+  - "ConfigStudioApi_DeleteUnknownId_AnswersNotFound"
+
+done:
+  - "A repo whose id is https://github.com/owner/name is edited and deleted from the dashboard"
+  - "Deleting an id that names nothing answers 404 and the dashboard shows the refusal"
+  - "Full backend suite green"

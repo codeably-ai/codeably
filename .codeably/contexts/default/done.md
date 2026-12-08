@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-07-cadc: CONFIG ROUTE ID (ConfigEntityRoutes, ConfigRouteId). A studio entity whose id holds a slash (a repo id that is its URL) is edited and deleted through the encoded route; a delete naming no entity answers 404 instead of a 204 that changed nothing. -> .codeably/specs/done/2026-12-07-cadc-config-route-id-slash.yaml
 - 2026-12-07-ccdf: FORCE-STAGE EXCLUDE (SandboxGitOperations, ForceStagePathspec). A force-stage adds the reference-directory exclude only when a staged path contains that directory; git 2.54 answered 0 and staged nothing for files paired with it, so series commits came out empty. -> .codeably/specs/done/2026-12-07-ccdf-force-stage-exclude.yaml
 - 2026-12-07-77d3g: Chat a PoC workspace (dashboard pocs/chat): /pocs/chat and /pocs/{id}/chat with transcript, option-list questions, read-along on 409, preview iframe woken and touched while visible, Publish popover; PoCs page Chat a PoC, Chat about it, In chat; GET/POST /api/pocs/chat/{dialogId} on pocs.write -> .codeably/specs/done/2026-12-07-77d3g-poc-chat-workspace.yaml
 - 2026-12-07-77d3f: PoC chat builder (Pocs/Chat): POST /api/pocs/chat and /{pocId}/chat with a writer claim (409), preset poc-build on poc-builder-master in a held dev-image sandbox, shape_poc creates a drafting PoC, show_changes syncs the preview and writes via PocFolderWrite, poc-draft-remove expires drafts -> .codeably/specs/done/2026-12-07-77d3f-poc-chat-builder.yaml

@@ -73,6 +73,14 @@ public sealed class InstallationProjectTests
             .Which.Severity.Should().Be(StartupFindingSeverity.Blocking);
     }
 
+    // 2026-12-08-1ff0: the label shown for the installation is codeably.
+    [Fact]
+    public void InstallationScope_Label_IsCodeablyForTheInstallation()
+    {
+        InstallationScope.Label(InstallationScope.Name).Should().Be("codeably");
+        InstallationScope.Label("shop").Should().Be("shop");
+    }
+
     [Fact]
     public void Presets_AdminTurn_IsAKnownUnroutableDesignTurnWithItsMaster()
     {

@@ -87,6 +87,18 @@ public sealed class DashboardDialogSurfaceTests : IDisposable
         question.Should().StartWith(":question:");
     }
 
+    // 2026-12-08-1ff0: the admin conversation's scope reads codeably, never the stored label.
+    [Fact]
+    public void SpecDialogReplyComposer_OnTheInstallation_ShowsCodeably()
+    {
+        var composer = new SpecDialogReplyComposer();
+        var state = State() with { Project = AgentSmith.Contracts.Models.Configuration.InstallationScope.Name };
+
+        foreach (var line in new[] { composer.ComposeAlreadyOpen(state), composer.ComposeTurnInProgress(state) }
+                     .Select(c => c.In(SpecDialogMarkup.ChatMrkdwn)))
+            line.Should().Contain("*codeably*").And.NotContain(AgentSmith.Contracts.Models.Configuration.InstallationScope.Name);
+    }
+
     [Fact]
     public async Task Messenger_TheMastersOwnReply_IsSentByteForByte()
     {

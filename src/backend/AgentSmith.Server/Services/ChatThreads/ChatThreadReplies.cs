@@ -12,10 +12,11 @@ internal sealed class ChatThreadReplies
         ? "Your next message here opens the codeably admin conversation."
         : $"Your next message here opens a Work it out conversation in {Chat.Bold(project)}.";
 
-    /// <summary>2026-12-06-d153d: what open_conversation tells the front desk once the conversation is open.</summary>
+    /// <summary>2026-12-06-d153d: what open_conversation tells the front desk once the conversation is open.
+    /// 2026-12-08-1ff0: it says the conversation runs HERE — "there" read as somewhere else.</summary>
     public string Opened(string project) => InstallationScope.Is(project)
-        ? "The codeably admin conversation is open in this thread. It drafts the change as a proposal; nothing changes until you approve it."
-        : $"A Work it out conversation in {Chat.Bold(project)} is open; this thread shows it, so its replies appear here and the next messages here go to it.";
+        ? "The codeably admin conversation is open right here: keep writing in this chat and its replies appear here. It drafts a change as a proposal; nothing changes until you approve it."
+        : $"A Work it out conversation in {Chat.Bold(project)} is open right here: keep writing in this chat, its replies appear here, and it is on the dashboard too.";
 
     /// <summary>2026-12-07-a771a: the admin conversation asked for by someone whose chat link does not hold the admin assistant.</summary>
     public string AdminOnly() =>

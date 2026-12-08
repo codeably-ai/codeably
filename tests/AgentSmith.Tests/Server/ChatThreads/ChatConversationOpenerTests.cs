@@ -8,8 +8,9 @@ using FluentAssertions;
 namespace AgentSmith.Tests.Server.ChatThreads;
 
 /// <summary>
-/// 2026-12-07-a771a: the installation's name opens the codeably admin conversation from chat — for a link whose token
-/// holds the admin assistant, in a direct message, without a ticket; anything else is one line and no link.
+/// 2026-12-07-a771a: the codeably admin conversation opens from chat — for a link whose token holds the admin assistant,
+/// in a direct message; anything else is one line and no link. 2026-12-08-1ff0: only through the front desk's
+/// OpenAdminNowAsync, never by a typed name.
 /// </summary>
 public sealed class ChatConversationOpenerTests : IDisposable
 {
@@ -66,17 +67,6 @@ public sealed class ChatConversationOpenerTests : IDisposable
     }
 
     [Fact]
-    public async Task ChatConversationOpener_InstallationWithATicket_LinksWithoutIt()
-    {
-        var person = _rig.LinkToken("U1", "alice", BuiltInRoles.Admin, PersonalTokenScopes.Assist);
-
-        await OpenAsync(person, directMessage: true, ticket: "12");
-
-        (await LinkAsync())!.TicketId.Should().BeNull("the admin conversation is about the installation, not a ticket");
-        _rig.Tools.Calls.Should().ContainSingle().Which.Arguments["ticket_id"].Should().BeNull();
-    }
-
-    [Fact]
     public async Task ChatConversationOpener_ProjectInAChannel_StillOpens()
     {
         var person = _rig.LinkToken("U1", "alice", BuiltInRoles.Operator, PersonalTokenScopes.Assist);
@@ -101,45 +91,46 @@ public sealed class ChatConversationOpenerTests : IDisposable
     }
 
     [Fact]
-    public async Task ChatConversationOpener_SpecInstallationInDirectMessage_LinksForTheNextMessage()
-    {
-        _rig.LinkToken("U1", "alice", BuiltInRoles.Admin, PersonalTokenScopes.Assist);
-
-        await _rig.Opener().OpenAsync(Message(directMessage: true), new SpecOpenCommand(InstallationScope.Name), CancellationToken.None);
-
-        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Be(new ChatThreadReplies().NextMessageOpens(InstallationScope.Name));
-        (await LinkAsync())!.Project.Should().Be(InstallationScope.Name);
-    }
-
-    [Fact]
-    public async Task ChatConversationOpener_SpecInstallationInAChannel_PointsToADirectMessage()
-    {
-        _rig.LinkToken("U1", "alice", BuiltInRoles.Admin, PersonalTokenScopes.Assist);
-
-        await _rig.Opener().OpenAsync(Message(directMessage: false), new SpecOpenCommand(InstallationScope.Name), CancellationToken.None);
-
-        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Be(new ChatThreadReplies().AdminInDirectMessage());
-        await NothingHappenedAsync();
-    }
-
-    [Fact]
     public async Task ChatConversationOpener_InstallationNotEnforcing_OpensForAnyLinkedPerson()
     {
         using var rig = new ChatThreadRig();
         var person = rig.LinkToken("U1", "bob", BuiltInRoles.Operator, PersonalTokenScopes.Act);
 
-        var said = await rig.Opener().OpenNowAsync(Thread, person, InstallationScope.Name, null, "add project shop2", true,
-            CancellationToken.None);
+        var said = await rig.Opener().OpenAdminNowAsync(Thread, person, "add project shop2", true, CancellationToken.None);
 
         said.Should().Be(new ChatThreadReplies().Opened(InstallationScope.Name), "without enforcement everyone counts, as on the dashboard");
+    }
+
+    // 2026-12-08-1ff0: no typed word reaches the admin conversation — /spec names projects only.
+    [Theory]
+    [InlineData("admin")]
+    [InlineData(InstallationScope.Name)]
+    public async Task ChatConversationOpener_SpecNamingTheInstallation_IsAnUnknownProject(string word)
+    {
+        _rig.LinkToken("U1", "alice", BuiltInRoles.Admin, PersonalTokenScopes.Assist);
+
+        await _rig.Opener().OpenAsync(Message(directMessage: true),
+            new SpecOpenCommand(word, Text: "which agents are configured?"), CancellationToken.None);
+
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Contain("Unknown project");
+        await NothingHappenedAsync();
+    }
+
+    [Fact]
+    public void ChatThreadReplies_Opened_SaysTheConversationRunsHereAndNeverTheStoredLabel()
+    {
+        var replies = new ChatThreadReplies();
+
+        replies.Opened(InstallationScope.Name).Should().Contain("right here").And.Contain("keep writing")
+            .And.NotContain(InstallationScope.Name);
+        replies.Opened("shop").Should().Contain("right here").And.Contain("keep writing");
     }
 
     private static ChatThreadMessage Message(bool directMessage) =>
         new("slack", "D1", "T1", "U1", $"/spec {InstallationScope.Name}", IsDirectMessage: directMessage);
 
-    private Task<string> OpenAsync(System.Security.Claims.ClaimsPrincipal person, bool directMessage, string? ticket = null) =>
-        _rig.Opener().OpenNowAsync(Thread, person, InstallationScope.Name, ticket, "add project shop2", directMessage,
-            CancellationToken.None);
+    private Task<string> OpenAsync(System.Security.Claims.ClaimsPrincipal person, bool directMessage) =>
+        _rig.Opener().OpenAdminNowAsync(Thread, person, "add project shop2", directMessage, CancellationToken.None);
 
     private Task<AgentSmith.Infrastructure.Persistence.Entities.ChatThreadLink?> LinkAsync() =>
         _rig.Links().ForThreadAsync("slack", "T1", CancellationToken.None);

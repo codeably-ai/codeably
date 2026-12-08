@@ -50,7 +50,7 @@ public sealed class SpecDialogMessenger(
     public async Task SendReplyAsync(
         string platform, string channelId, string threadId, string text, CancellationToken cancellationToken)
     {
-        await DeliverAsync(platform, channelId, threadId, text.Rendered(platform), cancellationToken);
+        await DeliverAsync(platform, channelId, threadId, text.Rendered(platform).Defused(platform), cancellationToken);
         if (mirror is null) return;
         if (text.Length > 0) await mirror.ReplyAsync(DialogOf(channelId, threadId), text, cancellationToken);
         else await mirror.SettledAsync(DialogOf(channelId, threadId), cancellationToken);

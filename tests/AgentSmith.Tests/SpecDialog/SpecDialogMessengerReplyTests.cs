@@ -25,4 +25,18 @@ public sealed class SpecDialogMessengerReplyTests
         mirror.Verify(m => m.ReplyAsync("T1", "**done**", It.IsAny<CancellationToken>()));
         mirror.Verify(m => m.TextAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
+
+    // Converted first, defused last: the heading's bold marks cannot glue a broadcast back together.
+    [Fact]
+    public async Task SpecDialogMessenger_Reply_ToSlack_CannotBroadcast()
+    {
+        var adapter = new Mock<IPlatformAdapter>();
+        adapter.SetupGet(a => a.Platform).Returns("slack");
+        var messenger = new SpecDialogMessenger([adapter.Object], NullLogger<SpecDialogMessenger>.Instance);
+
+        await messenger.SendReplyAsync("slack", "C1", "T1", "# <**!channel**>", default);
+
+        adapter.Verify(a => a.SendInfoAsync("C1", It.IsAny<string>(), It.Is<string>(t => !t.Contains("<!")), "T1",
+            It.IsAny<CancellationToken>()));
+    }
 }

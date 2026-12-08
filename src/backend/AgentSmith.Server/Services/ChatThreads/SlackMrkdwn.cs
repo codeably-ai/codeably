@@ -18,14 +18,24 @@ public static partial class SlackMrkdwn
     public static string FromCommonMark(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        var lines = text.Split('\n');
+        // The two marks the conversion sets aside text with never come from the model.
+        var lines = text.Replace(Bold.ToString(), string.Empty, StringComparison.Ordinal)
+            .Replace(Kept.ToString(), string.Empty, StringComparison.Ordinal).Split('\n');
         var inFence = false;
         for (var i = 0; i < lines.Length; i++)
         {
-            if (lines[i].TrimStart().StartsWith(Fence, StringComparison.Ordinal)) inFence = !inFence;
+            if (OpensOrClosesFence(lines[i])) inFence = !inFence;
             else if (!inFence) lines[i] = Line(lines[i]);
         }
         return string.Join('\n', lines);
+    }
+
+    // A fence on one line (```code```) opens nothing; it is inline code.
+    private static bool OpensOrClosesFence(string line)
+    {
+        var trimmed = line.Trim();
+        return trimmed.StartsWith(Fence, StringComparison.Ordinal)
+            && !(trimmed.Length > 2 * Fence.Length && trimmed.EndsWith(Fence, StringComparison.Ordinal));
     }
 
     private static string Line(string line)
@@ -41,14 +51,11 @@ public static partial class SlackMrkdwn
     private static string Inline(string text, bool bold)
     {
         var kept = new List<string>();
-        string Keep(string s)
-        {
-            kept.Add(s);
-            return $"{Kept}{kept.Count - 1}{Kept}";
-        }
+        string Keep(string s) { kept.Add(s); return $"{Kept}{kept.Count - 1}{Kept}"; }
         text = CodePattern().Replace(text, m => Keep(m.Value));
         text = LinkPattern().Replace(text, m => SafeLink(m.Groups["url"].Value, m.Groups["text"].Value) is { } link
             ? Keep(link) : m.Value);
+        text = BareUrlPattern().Replace(text, m => Keep(m.Value));
         text = Emphasis(text, bold);
         return KeptPattern().Replace(text, m => kept[int.Parse(m.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture)]);
     }
@@ -62,13 +69,14 @@ public static partial class SlackMrkdwn
         return text.Replace(Bold, '*');
     }
 
-    // A url that could end the link early, or one that is not a web or mail address, stays as the model wrote it.
+    // A url that could end the link early, or one that is not a web or mail address, stays as the model wrote it. A
+    // label that reads as an address is no label: the reader is shown where the link goes instead.
     private static string? SafeLink(string url, string label)
     {
         if (!SafeUrlPattern().IsMatch(url) || label.Contains('<', StringComparison.Ordinal)
             || label.Contains('>', StringComparison.Ordinal)) return null;
         var shown = Emphasis(label, bold: true);
-        return shown.Length == 0 ? $"<{url}>" : $"<{url}|{shown}>";
+        return shown.Length == 0 || AddressPattern().IsMatch(label) ? $"<{url}>" : $"<{url}|{shown}>";
     }
 
     [GeneratedRegex(@"^\s{0,3}#{1,6}\s+(?<text>.+?)\s*#*\s*$")]
@@ -82,6 +90,12 @@ public static partial class SlackMrkdwn
 
     [GeneratedRegex(@"\[(?<text>[^\[\]]*)\]\((?<url>[^()\s]*)\)")]
     private static partial Regex LinkPattern();
+
+    [GeneratedRegex(@"(?:https?://|mailto:)[^\s<>|()\[\]]+", RegexOptions.IgnoreCase)]
+    private static partial Regex BareUrlPattern();
+
+    [GeneratedRegex(@"(?:[a-z][a-z0-9+.-]*://|mailto:|www\.|[\w-]+\.[a-z]{2,}\b)", RegexOptions.IgnoreCase)]
+    private static partial Regex AddressPattern();
 
     [GeneratedRegex(@"^(?:https?://|mailto:)[^\s<>|]+$", RegexOptions.IgnoreCase)]
     private static partial Regex SafeUrlPattern();

@@ -28,7 +28,7 @@ public sealed class EnsurePocDatabaseHandler(
             return CommandResult.Fail($"'{poc.Name}' names the target '{poc.Target}', which pocs.targets no longer holds.");
         var stored = await values.ReadAsync(pocId, cancellationToken);
         var storedUrl = stored.Values.TryGetValue(PocDatabaseVariables.Url, out var url) ? url.Reveal() : null;
-        var (connection, refused) = await provisioning.EnsureAsync(target, PocDatabaseNames.For(poc.Name), storedUrl, cancellationToken);
+        var (connection, refused) = await provisioning.EnsureAsync(target, PocDatabaseNames.For(pocId), storedUrl, cancellationToken);
         if (connection is null) return CommandResult.Fail($"'{poc.Name}' has no database: {refused}.");
         var runId = context.Pipeline.TryGet<string>(ContextKeys.RunId, out var id) ? id ?? string.Empty : string.Empty;
         if (await writer.WriteAsync(poc, connection, runId, cancellationToken) is { } notWritten)

@@ -27,24 +27,24 @@ public sealed class PostgresPocDatabaseProvisionerTests : IAsyncLifetime
     [Fact]
     public async Task Ensure_TwoPocs_EachRoleSeesOnlyItsOwnSchema_AndDropRemovesBoth()
     {
-        var (a, b) = (PocDatabaseNames.For("a-app"), PocDatabaseNames.For("b-app"));
+        var (a, b) = (PocDatabaseNames.For(1), PocDatabaseNames.For(2));
         await _provisioner.EnsureAsync(_admin, a, Password, default);
         await _provisioner.EnsureAsync(_admin, a, Password, default);
         await _provisioner.EnsureAsync(_admin, b, Password, default);
         await ExecuteAsync(As(a), "CREATE TABLE todos (id int PRIMARY KEY); INSERT INTO todos VALUES (1)");
 
-        (await ScalarAsync(As(a), "SELECT COUNT(*) FROM poc_a_app.todos")).Should().Be(1);
-        (await ScalarAsync(As(b), "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'poc_a_app'")).Should().Be(0);
-        await FluentActions.Awaiting(() => ScalarAsync(As(b), "SELECT COUNT(*) FROM poc_a_app.todos")).Should().ThrowAsync<PostgresException>();
+        (await ScalarAsync(As(a), "SELECT COUNT(*) FROM poc_000001.todos")).Should().Be(1);
+        (await ScalarAsync(As(b), "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'poc_000001'")).Should().Be(0);
+        await FluentActions.Awaiting(() => ScalarAsync(As(b), "SELECT COUNT(*) FROM poc_000001.todos")).Should().ThrowAsync<PostgresException>();
         await FluentActions.Awaiting(() => ExecuteAsync(As(b), "CREATE TABLE public.stray (id int)")).Should().ThrowAsync<PostgresException>();
 
         NpgsqlConnection.ClearAllPools();
         await _provisioner.DropAsync(_admin, a, default);
         await _provisioner.DropAsync(_admin, a, default);
 
-        (await ScalarAsync(_admin, "SELECT COUNT(*) FROM pg_namespace WHERE nspname = 'poc_a_app'")).Should().Be(0);
-        (await ScalarAsync(_admin, "SELECT COUNT(*) FROM pg_roles WHERE rolname = 'poc_a_app'")).Should().Be(0);
-        (await ScalarAsync(_admin, "SELECT COUNT(*) FROM pg_namespace WHERE nspname = 'poc_b_app'")).Should().Be(1);
+        (await ScalarAsync(_admin, "SELECT COUNT(*) FROM pg_namespace WHERE nspname = 'poc_000001'")).Should().Be(0);
+        (await ScalarAsync(_admin, "SELECT COUNT(*) FROM pg_roles WHERE rolname = 'poc_000001'")).Should().Be(0);
+        (await ScalarAsync(_admin, "SELECT COUNT(*) FROM pg_namespace WHERE nspname = 'poc_000002'")).Should().Be(1);
     }
 
     [Fact]

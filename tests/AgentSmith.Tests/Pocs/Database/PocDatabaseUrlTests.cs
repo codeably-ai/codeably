@@ -8,7 +8,7 @@ namespace AgentSmith.Tests.Pocs.Database;
 /// that is not letters and digits is refused before it could reach SQL.</summary>
 public sealed class PocDatabaseUrlTests
 {
-    private static readonly PocDatabaseNames Names = PocDatabaseNames.For("42-todo");
+    private static readonly PocDatabaseNames Names = new PocDatabaseNames("poc_42_todo", "poc_42_todo");
 
     [Theory]
     [InlineData("Server=tcp:sql.example.internal,14330;Database=pocs;User Id=sa;Password=x", "mssql://poc_42_todo:Pw1@sql.example.internal:14330/pocs")]

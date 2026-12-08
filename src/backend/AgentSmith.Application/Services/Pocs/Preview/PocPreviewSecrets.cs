@@ -10,7 +10,7 @@ namespace AgentSmith.Application.Services.Pocs.Preview;
 /// <summary>
 /// 2026-12-07-77d3e: the preview's own secret values, kept in its scope (SecretScope.PocPreview) apart from the PoC's —
 /// POC_SYNC_TOKEN and POC_VIEW_KEY minted once and reused, and for a PoC that keeps data in a database the preview schema's
-/// DB_URL and DB_SCHEMA (77d3b's provisioner, login poc_&lt;key&gt;_preview, its stored password reused). Answers the values
+/// DB_URL and DB_SCHEMA (77d3b's provisioner, login poc_&lt;id&gt;_preview, its stored password reused). Answers the values
 /// to seal, or the first refusal.
 /// </summary>
 public sealed class PocPreviewSecrets(IPocVariableValues values, SecretWrite secrets, PocDatabaseProvisioning provisioning)
@@ -31,7 +31,7 @@ public sealed class PocPreviewSecrets(IPocVariableValues values, SecretWrite sec
         if (PocDatabaseKinds.AsksForDatabase(poc.DatabaseKind))
         {
             var url = stored.Values.TryGetValue(PocDatabaseVariables.Url, out var held) ? held.Reveal() : null;
-            var (connection, refused) = await provisioning.EnsureAsync(target, PocDatabaseNames.PreviewFor(poc.Name), url, ct);
+            var (connection, refused) = await provisioning.EnsureAsync(target, PocDatabaseNames.PreviewFor(poc.PocId), url, ct);
             if (connection is null) return (null, $"the preview has no database: {refused}");
             (wanted[PocDatabaseVariables.Url], wanted[PocDatabaseVariables.Schema]) = (connection.Url, connection.Schema);
         }

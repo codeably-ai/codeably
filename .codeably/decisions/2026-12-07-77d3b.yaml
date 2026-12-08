@@ -62,3 +62,11 @@ decisions:
     chose: "SQL Server's Encrypt=False and TrustServerCertificate=True travel from the admin connection into DB_URL (encrypt=false, trustServerCertificate=true)"
     over: "Leaving TLS to the template, which encrypts and verifies the certificate by default"
     reason: "decider: claude, found when joining 77d3a and 77d3b. A database the server reaches only with a self-signed certificate would refuse every PoC; the PoC runs in the same network as the server."
+  - category: Architecture
+    chose: "Schema and login are poc_<id> and poc_<id>_preview from the PoC's id, zero-padded to six digits"
+    over: "Names from the PoC's key"
+    reason: "decider: claude, after the code review of PR #1132. A PoC named 'foo-preview' took the preview schema and login of PoC 'foo'; an id is unique and a digit run never ends in '_preview'. Six digits because DB_SCHEMA is a secret value and one under six characters is never masked. Nothing is deployed, so no rename of existing schemas."
+  - category: Architecture
+    chose: "PocRemove drops both schemas and logins (drop-if-exists) whenever the target names a database, whatever the PoC's DatabaseKind; a refusal fails the removal only for a PoC that keeps data now, for any other it is said and the removal goes on"
+    over: "Deciding from the current DatabaseKind alone"
+    reason: "decider: claude, after the code review of PR #1132, amending the earlier choice. A PoC reshaped to 'no database' kept the schemas it had made; a PoC without data still never depends on the database being reachable to be deleted."

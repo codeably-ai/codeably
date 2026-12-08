@@ -112,9 +112,9 @@ public sealed class PocRemoveHandlerTests : IDisposable
         var result = await RunAsync(poc);
 
         result.IsSuccess.Should().BeTrue(result.Message);
-        result.Message.Should().Contain("poc_data_app and poc_data_app_preview");
-        _database.Verify(d => d.DropAsync(AdminConnection, PocDatabaseNames.For("data-app"), It.IsAny<CancellationToken>()));
-        _database.Verify(d => d.DropAsync(AdminConnection, PocDatabaseNames.PreviewFor("data-app"), It.IsAny<CancellationToken>()));
+        result.Message.Should().Contain($"{PocDatabaseNames.For(poc.Id).Schema} and {PocDatabaseNames.PreviewFor(poc.Id).Schema}");
+        _database.Verify(d => d.DropAsync(AdminConnection, PocDatabaseNames.For(poc.Id), It.IsAny<CancellationToken>()));
+        _database.Verify(d => d.DropAsync(AdminConnection, PocDatabaseNames.PreviewFor(poc.Id), It.IsAny<CancellationToken>()));
     }
 
     [Fact]
@@ -134,13 +134,29 @@ public sealed class PocRemoveHandlerTests : IDisposable
     }
 
     [Fact]
-    public async Task Execute_APocWithoutADatabase_DropsNothing()
+    public async Task Execute_APocReshapedToNoDatabase_StillDropsBothSchemas()
     {
         var poc = await SeedAsync("plain-app", "up-plain");
 
         (await RunAsync(poc)).IsSuccess.Should().BeTrue();
 
-        _database.Verify(d => d.DropAsync(It.IsAny<string>(), It.IsAny<PocDatabaseNames>(), It.IsAny<CancellationToken>()), Times.Never);
+        _database.Verify(d => d.DropAsync(AdminConnection, PocDatabaseNames.For(poc.Id), It.IsAny<CancellationToken>()));
+        _database.Verify(d => d.DropAsync(AdminConnection, PocDatabaseNames.PreviewFor(poc.Id), It.IsAny<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task Execute_APocWithoutData_IsDeletedEvenWhenTheDatabaseRefuses()
+    {
+        var poc = await SeedAsync("plain-down-app", "up-plain-down");
+        _database.Setup(d => d.DropAsync(It.IsAny<string>(), It.IsAny<PocDatabaseNames>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("the database is down"));
+
+        var result = await RunAsync(poc);
+
+        result.IsSuccess.Should().BeTrue(result.Message);
+        result.Message.Should().Contain("the database is down");
+        await using var db = _rig.Db();
+        (await db.Set<Poc>().AsNoTracking().CountAsync(p => p.Id == poc.Id)).Should().Be(0);
     }
 
     private const string AdminConnection = "Host=db.example.internal;Database=pocs;Username=admin;Password=admin-pass";

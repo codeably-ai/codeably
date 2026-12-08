@@ -59,10 +59,10 @@ public sealed class EnsurePocDatabaseHandlerTests : IDisposable
         var result = await RunAsync(poc);
 
         result.IsSuccess.Should().BeTrue(result.Message);
-        _provisioner.Verify(p => p.EnsureAsync(Admin, PocDatabaseNames.For("data-app"), It.IsAny<string>(), It.IsAny<CancellationToken>()));
+        _provisioner.Verify(p => p.EnsureAsync(Admin, PocDatabaseNames.For(poc.Id), It.IsAny<string>(), It.IsAny<CancellationToken>()));
         var values = (await _rig.PocValues().ReadAsync(poc.Id, default)).Values;
-        values[PocDatabaseVariables.Url].Reveal().Should().Be($"postgres://poc_data_app:{_passwords[0]}@db.example.internal:5432/pocs");
-        values[PocDatabaseVariables.Schema].Reveal().Should().Be("poc_data_app");
+        values[PocDatabaseVariables.Url].Reveal().Should().Be($"postgres://{PocDatabaseNames.For(poc.Id).Login}:{_passwords[0]}@db.example.internal:5432/pocs");
+        values[PocDatabaseVariables.Schema].Reveal().Should().Be(PocDatabaseNames.For(poc.Id).Schema);
         var plain = (await _rig.Variables().ReadAsync(poc.Id, default))!.Plain;
         plain.Should().ContainSingle(v => v.Name == PocDatabaseVariables.Provider).Which.Value.Should().Be("postgres");
     }
@@ -90,7 +90,7 @@ public sealed class EnsurePocDatabaseHandlerTests : IDisposable
         var result = await RunAsync(poc);
 
         result.IsSuccess.Should().BeFalse();
-        result.Message.Should().Contain("poc_down_app").And.Contain("connection refused");
+        result.Message.Should().Contain(PocDatabaseNames.For(poc.Id).Schema).And.Contain("connection refused");
         (await _rig.Vault().StatesAsync(SecretScope.Poc(poc.Id), default)).Should().BeEmpty();
     }
 

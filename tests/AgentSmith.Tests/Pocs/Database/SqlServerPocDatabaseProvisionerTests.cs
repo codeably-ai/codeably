@@ -29,24 +29,24 @@ public sealed class SqlServerPocDatabaseProvisionerTests : IAsyncLifetime
     [Fact]
     public async Task Ensure_TwoPocs_EachLoginSeesOnlyItsOwnSchema_AndDropRemovesBoth()
     {
-        var (a, b) = (PocDatabaseNames.For("a-app"), PocDatabaseNames.For("b-app"));
+        var (a, b) = (PocDatabaseNames.For(1), PocDatabaseNames.For(2));
         await _provisioner.EnsureAsync(_admin, a, Password, default);
         await _provisioner.EnsureAsync(_admin, a, Password, default);
         await _provisioner.EnsureAsync(_admin, b, Password, default);
         await ExecuteAsync(As(a), "CREATE TABLE todos (id int PRIMARY KEY); INSERT INTO todos VALUES (1)");
 
         (await ScalarAsync(As(a), "SELECT COUNT(*) FROM todos")).Should().Be(1);
-        (await ScalarAsync(As(b), "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'poc_a_app'")).Should().Be(0);
-        (await ScalarAsync(As(b), "SELECT COUNT(*) FROM sys.tables WHERE SCHEMA_NAME(schema_id) = 'poc_a_app'")).Should().Be(0);
-        await FluentActions.Awaiting(() => ScalarAsync(As(b), "SELECT COUNT(*) FROM poc_a_app.todos")).Should().ThrowAsync<SqlException>();
+        (await ScalarAsync(As(b), "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'poc_000001'")).Should().Be(0);
+        (await ScalarAsync(As(b), "SELECT COUNT(*) FROM sys.tables WHERE SCHEMA_NAME(schema_id) = 'poc_000001'")).Should().Be(0);
+        await FluentActions.Awaiting(() => ScalarAsync(As(b), "SELECT COUNT(*) FROM poc_000001.todos")).Should().ThrowAsync<SqlException>();
 
         SqlConnection.ClearAllPools();
         await _provisioner.DropAsync(_admin, a, default);
         await _provisioner.DropAsync(_admin, a, default);
 
-        (await ScalarAsync(_admin, "SELECT COUNT(*) FROM sys.schemas WHERE name = 'poc_a_app'")).Should().Be(0);
-        (await ScalarAsync(_admin, "SELECT COUNT(*) FROM sys.server_principals WHERE name = 'poc_a_app'")).Should().Be(0);
-        (await ScalarAsync(_admin, "SELECT COUNT(*) FROM sys.schemas WHERE name = 'poc_b_app'")).Should().Be(1);
+        (await ScalarAsync(_admin, "SELECT COUNT(*) FROM sys.schemas WHERE name = 'poc_000001'")).Should().Be(0);
+        (await ScalarAsync(_admin, "SELECT COUNT(*) FROM sys.server_principals WHERE name = 'poc_000001'")).Should().Be(0);
+        (await ScalarAsync(_admin, "SELECT COUNT(*) FROM sys.schemas WHERE name = 'poc_000002'")).Should().Be(1);
     }
 
     [Fact]

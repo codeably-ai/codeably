@@ -11,6 +11,8 @@ How you upgrade depends on where the server runs: see Updating on [Docker Compos
 
 ## Unreleased
 
+**A conversation on a ticket that isn't there opens nothing.** `/spec <project> <ticket>` in Slack or Teams, the chat front desk and a `work_it_out` open that names a ticket no longer open a conversation when the project's tracker does not return that ticket or can't be reached (2026-12-08-db59); they say so instead. Before, the conversation opened without its ticket. No migration, permission or configuration key.
+
 **Rename to codeably.** This release renames the product. In each project repository the `.agentsmith/` directory becomes `.codeably/`. New work gets `codeably/<ticket>` branches and the git identity `codeably <codeably@noreply.local>`, and new trackers get `codeably:<state>` labels. Posted comments, pull request texts, Slack, the CLI and the dashboard say codeably, and the texts that name a comment command name `/codeably`. codeably composes a ticket's branch from the ticket every time it reads it and never stores it, so work started before the upgrade can't continue after it. Upgrade with nothing in flight.
 
 **Conversation origin.** A migration adds `Origin` to `SpecDialogSessions` (default `person`). Work it out lists the conversations a series opened on a ticket under From tickets; conversations from before the upgrade stay under Mine.

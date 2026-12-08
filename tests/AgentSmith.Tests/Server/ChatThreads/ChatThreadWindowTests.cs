@@ -52,6 +52,43 @@ public sealed class ChatThreadWindowTests : IDisposable
         (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().NotBeNull();
     }
 
+    /// <summary>2026-12-08-db59: a ticket the tracker does not return links nothing and calls no tool.</summary>
+    [Fact]
+    public async Task ChatThreadWindow_SpecWithUnknownTicket_RefusesAndLinksNothing()
+    {
+        _rig.Link("U1", "ada");
+
+        await MessageAsync("U1", "/spec shop 999");
+
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should()
+            .Contain("can't find ticket 999").And.Contain("didn't start a conversation").And.Contain("/spec shop without a ticket");
+        _rig.Tools.Calls.Should().BeEmpty();
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ChatThreadWindow_SpecWithUnknownTicketAndText_CallsNoTool()
+    {
+        _rig.Link("U1", "ada");
+
+        await MessageAsync("U1", "/spec shop #999 the login fails");
+
+        _rig.Tools.Calls.Should().BeEmpty();
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Contain("can't find ticket #999");
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ChatThreadWindow_SpecWithKnownTicket_OpensAsBefore()
+    {
+        _rig.Link("U1", "ada");
+
+        await MessageAsync("U1", "/spec shop 12");
+
+        _rig.Slack.Posts.Should().ContainSingle(p => p.Text.Contains("next message here opens"));
+        (await _rig.Links().ForThreadAsync("slack", "T1", default))!.TicketId.Should().Be("12");
+    }
+
     [Fact]
     public async Task ChatThreadWindow_SpecWithUnknownProjectAndText_SaysTheProjectIsUnknown()
     {

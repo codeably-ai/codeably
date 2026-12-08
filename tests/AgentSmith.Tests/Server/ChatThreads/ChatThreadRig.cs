@@ -2,7 +2,11 @@ using System.Security.Claims;
 using AgentSmith.Application.Services.SpecDialog;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Services;
+using AgentSmith.Contracts.Providers;
+using AgentSmith.Domain.Entities;
+using AgentSmith.Domain.Models;
 using AgentSmith.Infrastructure.Persistence;
+using AgentSmith.Infrastructure.Persistence.Repositories;
 using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Models;
 using AgentSmith.Server.Services;
@@ -66,7 +70,24 @@ internal sealed class ChatThreadRig : IDisposable
         new(Principals.Object, Offer.Object, _store.Availability(), Threads, new ChatThreadReplies());
 
     public ChatConversationOpener Opener() => new(new ChatConversationCalls(Tools), Person(), Links(),
-        new SpecDialogScopeResolver(Loader()), new SpecDialogReplyComposer(), Threads, new ChatThreadReplies(), _store.Clock);
+        new SpecDialogScopeResolver(Loader()), new SpecDialogReplyComposer(), Threads, new ChatThreadReplies(), _store.Clock,
+        new ChatTicketCheck(Loader(), new TicketConversationBinder(TicketProviders(), new SpecDialogSessionRepository(Context),
+            NullLogger<TicketConversationBinder>.Instance)));
+
+    /// <summary>2026-12-08-db59: the tickets shop's tracker returns, by bare id; any other id is not there.</summary>
+    public HashSet<string> Tickets { get; } = ["12"];
+
+    private ITicketProviderFactory TicketProviders()
+    {
+        var provider = new Mock<ITicketProvider>();
+        provider.Setup(p => p.GetTicketAsync(It.IsAny<TicketId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TicketId id, CancellationToken _) => Tickets.Contains(id.Value)
+                ? new Ticket(id, $"Ticket {id.Value}", string.Empty, null, "open", "github")
+                : throw new InvalidOperationException($"no ticket {id.Value}"));
+        var factory = new Mock<ITicketProviderFactory>();
+        factory.Setup(f => f.Create(It.IsAny<TrackerConnection>())).Returns(provider.Object);
+        return factory.Object;
+    }
 
     /// <summary>2026-12-06-d153d: the installation's configuration, where dialogue.admin_agent is set per case.</summary>
     public AgentSmithConfig Config => _store.Config;

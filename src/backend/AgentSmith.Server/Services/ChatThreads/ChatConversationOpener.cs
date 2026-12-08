@@ -13,10 +13,12 @@ namespace AgentSmith.Server.Services.ChatThreads;
 /// 2026-12-06-d153d: the front desk's open_conversation links the same way and opens the conversation at once with the
 /// person's own words. This is the one place a thread link is written.
 /// 2026-12-07-a771d: a /spec that carries text after the project and ticket opens at once with that text, the same way.
+/// 2026-12-08-db59: a ticket the project's tracker does not return links nothing and opens nothing.
 /// </summary>
 internal sealed class ChatConversationOpener(
     ChatConversationCalls calls, ChatThreadPerson persons, ChatThreadLinks links, SpecDialogScopeResolver scopes,
-    SpecDialogReplyComposer composer, ChatThreadAdapters threads, ChatThreadReplies replies, TimeProvider clock)
+    SpecDialogReplyComposer composer, ChatThreadAdapters threads, ChatThreadReplies replies, TimeProvider clock,
+    ChatTicketCheck tickets)
 {
     public async Task OpenAsync(ChatThreadMessage message, SpecOpenCommand command, CancellationToken ct)
     {
@@ -63,11 +65,19 @@ internal sealed class ChatConversationOpener(
             case ScopeUnknownProject unknown:
                 return (null, composer.ComposeUnknownProject(unknown.Requested, unknown.Projects).In(SpecDialogMarkup.ChatMrkdwn));
             case ScopeResolved resolved:
-                var link = Link(thread, person, resolved.Scope.Project, ticketId);
-                return await links.AddAsync(link, ct) ? (link, null) : (null, replies.AlreadyLinked());
+                return await LinkResolvedAsync(thread, person, resolved.Scope.Project, ticketId, ct);
             default:
                 throw new InvalidOperationException("Unhandled scope resolution");
         }
+    }
+
+    private async Task<(ChatThreadLink? Link, string? Refusal)> LinkResolvedAsync(
+        ChatThread thread, ClaimsPrincipal person, string project, string? ticketId, CancellationToken ct)
+    {
+        if (!string.IsNullOrWhiteSpace(ticketId) && !await tickets.ExistsAsync(project, ticketId, ct))
+            return (null, replies.UnknownTicket(project, ticketId));
+        var link = Link(thread, person, project, ticketId);
+        return await links.AddAsync(link, ct) ? (link, null) : (null, replies.AlreadyLinked());
     }
 
     private ChatThreadLink Link(ChatThread thread, ClaimsPrincipal person, string project, string? ticketId) => new()

@@ -88,7 +88,7 @@ public sealed class DashboardDialogChannelTests : IDisposable
             NullLogger<SpecDialogMessenger>.Instance);
         _ownership = new SpecDialogOwnership(_repository);
         _services = Services(new DashboardDialogDispatcher(Router(messenger), new DashboardDialogOpening(new SpecDialogConversationResolver(_sessions, _ownership, Commands(messenger)), AgentSmith.Tests.TestSupport.TicketBinders.Unused(_repository), AgentSmith.Tests.TestSupport.TicketBinders.NoTicketText(
-                new AgentSmith.Infrastructure.Persistence.Repositories.SpecDialogTicketTextRepository(_context)), AgentSmith.Tests.TestSupport.TicketBinders.NoConfig(), AgentSmith.Tests.TestSupport.TicketBinders.NoPath()), messenger, NullLogger<DashboardDialogDispatcher>.Instance));
+                new AgentSmith.Infrastructure.Persistence.Repositories.SpecDialogTicketTextRepository(_context)), SingleProjectLoader(), AgentSmith.Tests.TestSupport.TicketBinders.NoPath()), messenger, NullLogger<DashboardDialogDispatcher>.Instance));
     }
 
     [Fact]
@@ -602,6 +602,34 @@ public sealed class DashboardDialogChannelTests : IDisposable
         (await _sessions.GetOpenByThreadAsync(Platform, Dialog, CancellationToken.None))
             .Should().BeNull("a project nobody configured opens nothing");
         _turnRunner.Verify(runner => runner.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>2026-12-08-db59: a ticket the tracker does not return opens nothing, and the dialog hears why. The
+    /// binder's tracker here returns no ticket at all.</summary>
+    [Fact]
+    public async Task DashboardDialogOpening_UnknownTicketNothingOpen_OpensNothingAndSaysSo()
+    {
+        var before = _hub.Pushes.Count;
+
+        await _services.GetRequiredService<DashboardDialogDispatcher>().DispatchAsync(
+            Dialog, FirstSentence, Owner, mayStartRuns: false, "sample", CancellationToken.None, ticketId: "999");
+
+        LastText().Should().Contain("Ticket 999 is not in sample's tracker").And.Contain("no conversation was started");
+        (await StaysAtAsync(before + 1)).Should().BeTrue("the refusal is the whole answer");
+        (await _sessions.GetOpenByThreadAsync(Platform, Dialog, CancellationToken.None)).Should().BeNull();
+        _turnRunner.Verify(runner => runner.RunTurnAsync(It.IsAny<ConversationState>(), It.IsAny<TurnPoster>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DashboardDialogOpening_UnknownTicketConversationOpen_RoutesAsBefore()
+    {
+        await OpenAsync();
+        var before = _hub.Pushes.Count;
+
+        await _services.GetRequiredService<DashboardDialogDispatcher>().DispatchAsync(
+            Dialog, FirstSentence, Owner, mayStartRuns: false, "sample", CancellationToken.None, ticketId: "999");
+
+        _hub.Pushes.Skip(before).Select(TextOf).Should().ContainSingle().Which.Should().Be(CannedReply);
     }
 
     [Fact]

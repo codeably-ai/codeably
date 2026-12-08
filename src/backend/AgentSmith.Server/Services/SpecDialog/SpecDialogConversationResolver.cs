@@ -28,6 +28,10 @@ public sealed class SpecDialogConversationResolver(
 {
     private const string Platform = DispatcherDefaults.PlatformDashboard;
 
+    /// <summary>2026-12-08-db59: whether a conversation is open on this dialog id.</summary>
+    public async Task<bool> IsOpenAsync(string dialogId, CancellationToken ct) =>
+        await sessions.GetOpenByThreadAsync(Platform, dialogId, ct) is not null;
+
     /// <summary>For a caller that arrives as a principal — an HTTP route with the request in hand.</summary>
     public Task<SpecDialogConversationTarget> ResolveOrOpenAsync(
         string dialogId, string? project, ClaimsPrincipal? caller, CancellationToken ct,

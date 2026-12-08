@@ -14,6 +14,11 @@ internal sealed class ChatThreadReplies
     public string Opened(string project) =>
         $"A Work it out conversation in {Chat.Bold(project)} is open; this thread shows it, so its replies appear here and the next messages here go to it.";
 
+    /// <summary>2026-12-08-db59: a /spec or front-desk open naming a ticket the project's tracker does not return.</summary>
+    public string UnknownTicket(string project, string ticketId) =>
+        $"I can't find ticket {ticketId} in {Chat.Bold(project)}'s tracker, or the tracker can't be reached right now, so I "
+        + $"didn't start a conversation. Check the number, or send /spec {project} without a ticket to talk about something new.";
+
     public string AlreadyLinked() =>
         "This thread already shows a Work it out conversation. Start another one with /spec in a new thread.";
 

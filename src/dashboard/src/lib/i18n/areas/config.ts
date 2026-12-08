@@ -1553,6 +1553,11 @@ export const configMessages = {
     de: "höchstens so viele Zeichen trägt ein Tool-Ergebnis des Admin-Assistenten",
   },
   // 2026-12-06-9801c: names the value, the reason and the key.
+  "config.dialogue.questionBatch.label": { en: "Questions asked together", de: "Gemeinsam gestellte Fragen" },
+  "config.dialogue.questionBatch.help": {
+    en: "4 by default. The most questions a turn asks in one go. Work it out shows them as one card of option lists and the person answers them all at once; more would no longer fit one readable card. Key: dialogue.question_batch_max",
+    de: "Standard 4. So viele Fragen stellt ein Zug höchstens auf einmal. Work it out zeigt sie als eine Karte mit Auswahllisten, und die Person beantwortet alle zusammen; mehr passen nicht mehr lesbar auf eine Karte. Schlüssel: dialogue.question_batch_max",
+  },
   "config.dialogue.mcpTalkWait.label": { en: "Talk waits for a turn (seconds)", de: "Talk wartet auf einen Zug (Sekunden)" },
   "config.dialogue.mcpTalkWait.help": {
     en: "40 by default. How long the MCP talk tool waits for a Work it out turn before it answers that the turn still runs, so the calling agent gets an answer within its client's tool-call timeout, commonly 60 seconds. The agent then calls talk again for the reply. Key: dialogue.mcp_talk_wait_seconds",

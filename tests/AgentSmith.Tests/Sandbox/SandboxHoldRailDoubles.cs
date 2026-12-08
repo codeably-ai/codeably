@@ -23,11 +23,11 @@ internal static class SandboxHoldRailDoubles
 
     public static HeldConversationReader Reader(
         AgentSmithConfig config, params ConversationLiveness[] rows) =>
-        new(Resolver(new CountingConfigLoader(config)), new StubConversations(rows), Clock,
+        new(Resolver(new CountingConfigLoader(config)), new StubConversations(rows), new AgentSmith.Application.Services.Pocs.Chat.NoPocChatStore(), new AgentSmith.Application.Services.Pocs.PocsConfigSource(), Clock,
             NullLogger<HeldConversationReader>.Instance);
 
     public static HeldConversationReader Reader(IConversationLivenessReader conversations) =>
-        new(Resolver(new CountingConfigLoader(new AgentSmithConfig())), conversations, Clock,
+        new(Resolver(new CountingConfigLoader(new AgentSmithConfig())), conversations, new AgentSmith.Application.Services.Pocs.Chat.NoPocChatStore(), new AgentSmith.Application.Services.Pocs.PocsConfigSource(), Clock,
             NullLogger<HeldConversationReader>.Instance);
 
     public static SandboxHoldWindowResolver Resolver(IConfigurationLoader loader) =>

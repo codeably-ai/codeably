@@ -34,16 +34,18 @@ public sealed class TrackerPoller(
     public string TrackerName => tracker.Name;
     public int IntervalSeconds => tracker.Polling.IntervalSeconds;
     private string Source => $"tracker:{tracker.Type.ToString().ToLowerInvariant()}/{tracker.Name}";
+    private readonly PollOutcomeMemory _outcomes = new(); // 2026-12-07-b471a: a repeat is not news
 
     public async Task<PollResult> PollAsync(CancellationToken ct)
     {
+        _outcomes.BeginCycle();
         var provider = ticketFactory.Create(tracker);
         var tickets = await PullOpenTicketsAsync(provider, ct);
-        if (tickets.Count == 0) return PollResult.Empty();
-
         var counts = new TrackerPollCounts(tickets.Count);
         foreach (var ticket in tickets)
             await DispatchTicketAsync(ticket, counts, ct);
+        _outcomes.EndCycle();
+        if (tickets.Count == 0) return PollResult.Empty();
 
         logger.LogInformation(
             "Polled tracker '{Tracker}' ({Type}): {Polled} tickets, {Matched} matched, "
@@ -86,11 +88,11 @@ public sealed class TrackerPoller(
         {
             // 2026-11-30-de1ed: this board's words and every one ever written
             var lifecycle = string.Join(",", (t.Labels ?? []).Where(TicketLabelVocabulary.For(tracker).IsLifecycleLabel));
-            logger.LogInformation(
+            var source = pendingIds.Contains(t.Id.Value) ? "pending-tag-query" : "open-discovery-query";
+            var repeat = _outcomes.ClaimableUnchanged(t.Id.Value, $"{t.Status}|{lifecycle}|{source}");
+            logger.Log(repeat ? LogLevel.Debug : LogLevel.Information,
                 "poll-claimable: tracker={Tracker} ticket={Ticket} state={State} lifecycle=[{Lifecycle}] source={Source}",
-                tracker.Name, t.Id.Value, t.Status,
-                string.IsNullOrEmpty(lifecycle) ? "<none>" : lifecycle,
-                pendingIds.Contains(t.Id.Value) ? "pending-tag-query" : "open-discovery-query");
+                tracker.Name, t.Id.Value, t.Status, string.IsNullOrEmpty(lifecycle) ? "<none>" : lifecycle, source);
         }
         return claimable;
     }
@@ -107,49 +109,56 @@ public sealed class TrackerPoller(
     private async Task DispatchTicketAsync(Ticket ticket, TrackerPollCounts counts, CancellationToken ct)
     {
         var envelope = await envelopes.ForAsync(tracker, ticket, ct);
-        await TryPublishSystemAsync(new TicketScannedEvent(
-            Source, tracker.Name, ticket.Id.Value,
-            (IReadOnlyList<string>)(ticket.Labels?.ToArray() ?? Array.Empty<string>()),
-            DateTimeOffset.UtcNow), ct);
-
         var resolved = envelopeResolver.Resolve(config, envelope); // 2026-10-08-101b: only this entry's projects are polled here;
         var matches = resolved.Where(m => config.Projects[m.ProjectName].Tracker.Name == tracker.Name).ToList(); // others are not zero-match
+        // 2026-12-07-b471a: skips are worked out first, so an unchanged, nothing-but-skipped ticket is not scanned again.
+        var skips = SkipsOf(ticket, resolved.Count, matches);
+        var repeat = _outcomes.SkipsUnchanged(ticket.Id.Value, skips);
+        if (!repeat || skips.Count < Math.Max(matches.Count, 1))
+            await TryPublishSystemAsync(new TicketScannedEvent(Source, tracker.Name, ticket.Id.Value,
+                (IReadOnlyList<string>)(ticket.Labels?.ToArray() ?? Array.Empty<string>()), DateTimeOffset.UtcNow), ct);
+
         if (matches.Count == 0 && resolved.Count > 0) return;
         if (matches.Count == 0)
         {
             counts.ZeroMatched++;
-            logger.LogDebug(
-                "polling-zero-match: tracker={Tracker} ticket={Ticket} labels=[{Labels}]",
-                tracker.Name, ticket.Id.Value, string.Join(",", ticket.Labels ?? Array.Empty<string>()));
-            await TryPublishSystemAsync(new TicketSkippedEvent(
-                Source, tracker.Name, ticket.Id.Value,
-                TicketSkipReason.ZeroMatch,
-                $"no project trigger matched labels=[{string.Join(",", ticket.Labels ?? Array.Empty<string>())}]",
-                DateTimeOffset.UtcNow), ct);
+            logger.LogDebug("polling-zero-match: tracker={Tracker} ticket={Ticket} {Detail}", tracker.Name, ticket.Id.Value, skips[0].Detail);
+            if (!repeat) await PublishSkipAsync(ticket, skips[0], ct);
             return;
         }
 
         foreach (var match in matches)
-            await SpawnIfStatusAllowedAsync(match, ticket, envelope, counts, ct);
+            await SpawnIfStatusAllowedAsync(match, ticket, envelope, counts, repeat, ct);
     }
+
+    private List<TicketSkip> SkipsOf(Ticket ticket, int resolvedCount, List<ProjectMatch> matches) => matches.Count > 0
+        ? [.. matches.Select(m => StatusFilterDetail(config.Projects[m.ProjectName], ticket)).OfType<string>()
+            .Select(d => new TicketSkip(TicketSkipReason.StatusFilter, d))]
+        : resolvedCount > 0 ? []
+        : [new(TicketSkipReason.ZeroMatch, $"no project trigger matched labels=[{string.Join(",", ticket.Labels ?? Array.Empty<string>())}]")];
+
+    private string? StatusFilterDetail(ResolvedProject project, Ticket ticket) =>
+        TriggerSelectionHelper.ByTrackerType(project, tracker.Type) is { } trigger && !IsStatusAllowed(trigger, ticket.Status)
+            ? $"status '{ticket.Status}' not in trigger_statuses [{string.Join(",", trigger.TriggerStatuses)}] for project '{project.Name}'"
+            : null;
+
+    private Task PublishSkipAsync(Ticket ticket, TicketSkip skip, CancellationToken ct) => TryPublishSystemAsync(
+        new TicketSkippedEvent(Source, tracker.Name, ticket.Id.Value, skip.Reason, skip.Detail, DateTimeOffset.UtcNow), ct);
 
     private async Task SpawnIfStatusAllowedAsync(
         ProjectMatch match, Ticket ticket, IncomingTicketEnvelope envelope,
-        TrackerPollCounts counts, CancellationToken ct)
+        TrackerPollCounts counts, bool repeat, CancellationToken ct)
     {
         counts.Matched++;
         var project = config.Projects[match.ProjectName];
         var trigger = TriggerSelectionHelper.ByTrackerType(project, tracker.Type);
         if (trigger is null) return;
 
-        if (!IsStatusAllowed(trigger, ticket.Status))
+        if (StatusFilterDetail(project, ticket) is { } detail)
         {
             counts.StatusFiltered++;
-            var detail = $"status '{ticket.Status}' not in trigger_statuses [{string.Join(",", trigger.TriggerStatuses)}] for project '{project.Name}'";
-            logger.LogInformation("polling-status-filter: ticket={Ticket} {Detail}", ticket.Id.Value, detail);
-            await TryPublishSystemAsync(new TicketSkippedEvent(
-                Source, tracker.Name, ticket.Id.Value,
-                TicketSkipReason.StatusFilter, detail, DateTimeOffset.UtcNow), ct);
+            logger.Log(repeat ? LogLevel.Debug : LogLevel.Information, "polling-status-filter: ticket={Ticket} {Detail}", ticket.Id.Value, detail);
+            if (!repeat) await PublishSkipAsync(ticket, new TicketSkip(TicketSkipReason.StatusFilter, detail), ct);
             return;
         }
 
@@ -195,16 +204,4 @@ public sealed class TrackerPoller(
     private static bool IsStatusAllowed(WebhookTriggerConfig trigger, string status) =>
         trigger.TriggerStatuses.Count == 0
         || trigger.TriggerStatuses.Contains(status, StringComparer.OrdinalIgnoreCase);
-}
-
-/// <summary>Mutable cycle counts accumulated by TrackerPoller; converted to PollResult on return.</summary>
-internal sealed class TrackerPollCounts(int polled)
-{
-    public int Polled { get; } = polled;
-    public int Matched;
-    public int Spawned;
-    public int StatusFiltered;
-    public int ZeroMatched;
-
-    public PollResult ToResult() => new(Polled, Matched, Spawned, StatusFiltered, ZeroMatched);
 }

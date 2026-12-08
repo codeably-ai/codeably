@@ -31,7 +31,7 @@ internal static class SchemaValidator
 
         using (document)
         {
-            return Judge(schema.Evaluate(document.RootElement, ListOutput()), schema, schemaName);
+            return Judge(schema.EvaluateSerially(document.RootElement, ListOutput()), schema, schemaName);
         }
     }
 
@@ -41,7 +41,7 @@ internal static class SchemaValidator
     /// JSON string that no longer knows which scalars were numbers.
     /// </summary>
     public static ValidationResult Validate(JsonNode? document, JsonSchema schema, string schemaName) =>
-        Judge(schema.Evaluate(document, ListOutput()), schema, schemaName);
+        Judge(schema.EvaluateSerially(document, ListOutput()), schema, schemaName);
 
     private static EvaluationOptions ListOutput() => new() { OutputFormat = OutputFormat.List };
 

@@ -11,7 +11,7 @@ public sealed class PocStatesTests
     public void IsLive_EveryStateButRefused()
     {
         PocStates.All.Where(PocStates.IsLive).Should().Equal(
-            PocStates.Importing, PocStates.Blocked, PocStates.Ready, PocStates.Failed, PocStates.Stopped, PocStates.Undeployed);
+            PocStates.Drafting, PocStates.Importing, PocStates.Blocked, PocStates.Ready, PocStates.Failed, PocStates.Stopped, PocStates.Undeployed);
         PocStates.IsLive(PocStates.Refused).Should().BeFalse();
         PocStates.All.Should().NotContain("deleted");
     }

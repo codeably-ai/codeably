@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-07-b471b
+
+decisions:
+  - category: Architecture
+    chose: "The push-only lines that answer a message (turn in progress, a typed /spec in an open conversation, a dispatch that failed) go through SpecDialogNotices, the existing keep-then-send pair, so they land as Notice turns in the transcript the view and talk read"
+    over: "A new store or channel for refusals talk could poll; talk reading the SignalR push; talk inferring a refusal from the in-memory turn gate"
+    reason: "decider: claude. No second path: SpecDialogNotices already keeps and sends thrown-turn, rejected, replaced and divert lines for the same reason (a reload shows why). The transcript is the DB, so every replica reads it; the gate and the push are process memory and a client connection. The live page appends pushes and re-seeds only when the conversation changes, so it is unchanged; a reload now also shows the line, which serves the person the same way it serves talk."
+  - category: Behaviour
+    chose: "Kept lines join the transcript the next design turn's prompt renders, and Slack/Teams threads keep them too"
+    over: "Excluding the new Notice turns from the master's context or keeping them on the dashboard only"
+    reason: "decider: claude. Notice turns are already part of that context for every other framework line, and a turn that sees 'your message is recorded and will inform the next turn' is told the truth about it. A per-platform split would be a second rule for one mechanism. The pushed text on every platform is byte-identical; the golden pins are unaffected (green, not regenerated)."
+  - category: Behaviour
+    chose: "The already-open line is kept only on the router's typed /spec path; SpecDialogConversationResolver's opening race stays push-only"
+    over: "Keeping it wherever SpecDialogCommandHandler says it"
+    reason: "decider: claude, from the adversarial review. A page's image upload and first message racing on a fresh dialog id reach the handler through the resolver; keeping that line would put a bogus 'already open' in a fresh conversation and settle a first talk call on it."
+  - category: API
+    chose: "SpecDialogTurnView gains FrameworkLine (true on a Notice or Filing turn, null otherwise); talk settles on a framework line after its message even while a turn computes"
+    over: "Settling only once nothing computes (today), which hid a refusal behind a steward turn holding the gate and a decision taken mid-turn until that turn ended; declaring those cases out of scope"
+    reason: "decider: claude. The field is additive JSON the dashboard does not read. Every framework line kept after a message answers it — a refusal, a divert, a decision's result, a failure — while a turn's own reply still waits for the turn. Thrown and cancelled notices are written after the computing span ends, so they settle as before."
+  - category: Behaviour
+    chose: "talk tells a conversation's absence from the view it already reads: open at the send and closed now ends the wait at once; a first call still unopened after the wait is told it has not opened yet and to call again with the id alone"
+    over: "Recording the dashboard's NoOpenDialog / unknown-project pushes (no session exists to keep them in, so that would need a new store); answering 'did not open, no turn runs' outright"
+    reason: "decider: claude, from the adversarial review. The route answers 202 before its dispatch opens the conversation, so a short or zero wait cannot tell 'not yet' from 'never'. The follow-up call's existing refusal ('There is no open conversation') is the true ending, and talk's own pre-check already refuses an unknown project before sending."
+  - category: Robustness
+    chose: "DashboardDialogDispatcher keeps its failure line only when it can read the open session and keep the line; any failure there falls back to today's push"
+    over: "Always going through SpecDialogNotices, which keeps before it sends"
+    reason: "decider: claude, from the adversarial review. The dispatch's failure is often the store itself; a keep that throws must not take the push the page relies on with it."

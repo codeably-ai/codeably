@@ -6,4 +6,6 @@ namespace AgentSmith.Application.Services.Pocs;
 public sealed class NoPocVariableValues : IPocVariableValues
 {
     public Task<PocVariableValues> ReadAsync(long pocId, CancellationToken ct) => Task.FromResult(PocVariableValues.None);
+
+    public Task<PocVariableValues> ReadPreviewAsync(long pocId, CancellationToken ct) => Task.FromResult(PocVariableValues.None);
 }

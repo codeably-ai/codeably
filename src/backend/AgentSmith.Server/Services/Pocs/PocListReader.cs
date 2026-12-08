@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using AgentSmith.Application.Services.Pocs.TemplateApp;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Pocs;
 using AgentSmith.Infrastructure.Persistence.Contracts;
@@ -19,7 +20,7 @@ namespace AgentSmith.Server.Services.Pocs;
 /// </summary>
 internal sealed class PocListReader(
     CallerProjectScope scopes, ProjectAccess access, PocRepository pocs, TicketProjects projects,
-    Lifetime.PocLifetimeViews lifetimes, PocLifetimeRunRepository runs, PocActAccess acts)
+    Lifetime.PocLifetimeViews lifetimes, PocLifetimeRunRepository runs, PocActAccess acts, PocTemplateAppFiles template)
 {
     private static readonly string[] Write = [Permissions.PocsWrite];
     private static readonly string[] Read = [Permissions.RunsRead];
@@ -32,6 +33,7 @@ internal sealed class PocListReader(
         var latest = await pocs.LatestRevisionsAsync([.. rows.Select(p => p.Id)], ct);
         var last = await runs.RunsAsync([.. rows.Select(p => p.LastRunId).OfType<string>()], ct); // 2026-12-01-b518b
         var running = await pocs.RunningRolloutsAsync([.. rows.Select(p => p.Id)], ct); // 2026-12-02-d5ff
+        var fromZip = await pocs.FromZipAsync([.. rows.Select(p => p.Id)], ct); // 2026-12-07-77d3g
         var mayImport = !access.Enforcing || access.HoldsEverywhere(user, Write);
         return new PocListAnswer(
             [.. rows.Select(poc => Item(poc, config.Pocs, LastOf(poc, last), running.GetValueOrDefault(poc.Id)) with
@@ -39,8 +41,12 @@ internal sealed class PocListReader(
                 SharedWithYou = poc.IsCoMaker(me), // 2026-12-01-9351b
                 LatestRevision = latest.TryGetValue(poc.Id, out var n) ? n : null,
                 Lifetime = lifetimes.Of(user, poc, config.Pocs),
+                FromZip = fromZip.Contains(poc.Id), PreviewState = poc.PreviewState, MayChange = acts.MayAct(user, poc), // 2026-12-07-77d3g
             })], mayImport,
-            [.. config.Pocs.Targets.Select(t => new PocTargetView(t.Name, t.SourceRepo, t.Root))]);
+            [.. config.Pocs.Targets.Select(t => new PocTargetView(t.Name, t.SourceRepo, t.Root))])
+        {
+            TemplateVersion = template.Version(), // 2026-12-07-77d3a
+        };
     }
 
     // 2026-12-01-9351b: an installation-wide reader (runs.read globally), pocs.admin or an unenforced installation reads the

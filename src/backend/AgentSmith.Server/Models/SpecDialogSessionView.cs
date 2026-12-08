@@ -76,6 +76,10 @@ public sealed record SpecDialogSessionView(
 
     /// <summary>2026-11-29-c7c2d: who read this transcript as an admin, and when, oldest first; null when nobody did.</summary>
     public IReadOnlyList<Infrastructure.Persistence.Models.TranscriptRead>? TranscriptReads { get; init; }
+
+    /// <summary>2026-12-07-77d3g: the PoC a PoC conversation shaped or was opened on; null before shape_poc and for every
+    /// other conversation — the workspace moves to the PoC's own address once it is set.</summary>
+    public long? PocId { get; init; }
 }
 
 /// <summary>2026-11-11-205ff: a turn no kept turn carries — its run, when its draft was kept, the draft. Review fix:

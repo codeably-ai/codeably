@@ -23,8 +23,8 @@ public sealed class RedisDialogueTransport(
         var db = redis.GetDatabase();
         var streamKey = OutboundKey(jobId);
 
-        var entries = new NameValueEntry[]
-        {
+        NameValueEntry[] entries =
+        [
             new("type", "question"),
             new("questionId", question.QuestionId),
             new("questionType", question.Type.ToString()),
@@ -33,7 +33,8 @@ public sealed class RedisDialogueTransport(
             new("choices", question.Choices is not null ? string.Join("|", question.Choices.Select(c => c.Label)) : ""),
             new("defaultAnswer", question.DefaultAnswer ?? ""),
             new("timeoutSeconds", question.Timeout.TotalSeconds.ToString("F0")),
-        };
+            .. Bus.QuestionStreamFields.Of(question),
+        ];
 
         await db.StreamAddAsync(streamKey, entries, maxLength: StreamMaxLen, useApproximateMaxLength: true);
         await db.KeyExpireAsync(streamKey, KeyTtl);

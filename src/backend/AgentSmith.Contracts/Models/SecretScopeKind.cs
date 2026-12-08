@@ -11,4 +11,7 @@ public enum SecretScopeKind
 
     /// <summary>One project's — keyed by its config row (2026-11-30-9f35a).</summary>
     Project,
+
+    /// <summary>One PoC's preview app — its sync token, view key and preview schema (2026-12-07-77d3e).</summary>
+    PocPreview,
 }

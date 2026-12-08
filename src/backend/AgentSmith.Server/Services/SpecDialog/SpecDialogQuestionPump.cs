@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Infrastructure.Models;
 using AgentSmith.Server.Models;
 using Microsoft.Extensions.Logging;
@@ -53,10 +54,7 @@ public sealed class SpecDialogQuestionPump(
             {
                 if (message.Type != BusMessageType.Question
                     || string.IsNullOrEmpty(message.QuestionId)) continue;
-                pendingQuestions.Set(state.JobId, message.QuestionId!, message.Text);
-                await messenger.SendAsync(
-                    state.Platform, state.ChannelId, state.ThreadId!,
-                    composer.ComposeQuestion(message.Text), cancellationToken);
+                await RelayAsync(state, message, cancellationToken);
             }
         }
         catch (OperationCanceledException)
@@ -69,5 +67,26 @@ public sealed class SpecDialogQuestionPump(
                 "Question bridge unavailable for spec-dialog session {SessionId} — "
                 + "ask_human answers cannot reach this turn", state.JobId);
         }
+    }
+
+    /// <summary>
+    /// 2026-12-07-77d3d: the question is kept with its choices and batch. On the dashboard a question that offers
+    /// choices or asks a batch goes as its line, then the typed question the page renders as option lists;
+    /// a chat thread gets the whole question as text, which is how it answers anyway.
+    /// </summary>
+    private async Task RelayAsync(ConversationState state, BusMessage message, CancellationToken cancellationToken)
+    {
+        var question = pendingQuestions.Set(state.JobId, message.QuestionId!, message.Text,
+            message.Choices, message.RecommendedIndex, message.Batch);
+        if (question.Type != QuestionType.Choice
+            || !string.Equals(state.Platform, DispatcherDefaults.PlatformDashboard, StringComparison.OrdinalIgnoreCase))
+        {
+            await messenger.SendAsync(state.Platform, state.ChannelId, state.ThreadId!,
+                composer.ComposeQuestion(DialogQuestionText.Plain(question)), cancellationToken);
+            return;
+        }
+        // The line above the options is the agent's own sentence, as it wrote it; the card under it is the answer.
+        await messenger.SendAsync(state.Platform, state.ChannelId, state.ThreadId!, message.Text, cancellationToken);
+        await messenger.AskQuestionAsync(state.Platform, state.ChannelId, state.ThreadId!, question, cancellationToken);
     }
 }

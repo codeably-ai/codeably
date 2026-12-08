@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-77d3b
+goal: "A PoC target names one shared database; a PoC that asks for data gets its own schema and login there, handed to the app as reserved sealed variables."
+
+applies_to: "default (Contracts PocDatabaseConfig, Application Pocs/Database + EnsurePocDatabase step + PocRemove, Persistence Poc.DatabaseKind, three migrations) + dashboard (PoCs target settings)"
+
+requires: [2026-11-23-c81ea, 2026-12-02-765fb]
+
+upgrade_impact: "New optional key pocs.targets[].database {provider, admin_secret}; nullable column Pocs.DatabaseKind (three providers). Unset: no PoC can ask for a database. The PoC namespaces' network policy must allow the database (pocs-platform.md)."
+
+facts:
+  - claim: "No PoC database provisioning exists; runtime values reach the app only as plain or secret variables."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/SealPocVariablesHandler.cs; src/backend/AgentSmith.Contracts/Models/SecretScopeKind.cs:10"
+  - claim: "Secret variables are sealed per PoC before the GitOps commit in poc-deploy."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Poc.cs:8-20; src/backend/AgentSmith.Infrastructure/Services/Pocs/Sealing/SealedSecretsProvider.cs:12-28"
+  - claim: "poc-remove ends with PocRemove, which deletes the PoC's secrets, branch and rows after Argo pruned it; poc-delete only undeploys."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Poc.cs:43-54"
+  - claim: "A target's settings carry no database."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/PocTargetConfig.cs:17-55"
+
+scope:
+  in: >
+    CONFIG pocs.targets[].database: provider sqlserver|postgres, admin_secret (catalog secret: connection string of a
+    login that may create schemas and logins). Settings field; the target check connects from the server and reports the
+    version — provisioning runs in the server's PoC runs, so the server must reach the database.
+    POC: DatabaseKind none|database, set only by 77d3f (a ZIP PoC stays none).
+    PROVISIONER (SqlServer, Postgres): EnsureAsync(schema, login) idempotent — schema poc_<key>, login owning only it;
+    Postgres also revokes CREATE on public and CONNECT/TEMP from PUBLIC; DropAsync. Names only from the key's [a-z0-9-],
+    - mapped to _. The preview gets its own schema and login (poc_<key>_preview), provisioned by 77d3e, its connection kept
+    in the preview's own secret scope, never in the PoC's variables.
+    STEP EnsurePocDatabase in poc-deploy before SealPocVariables (no-op for none): ensures the PoC's schema; password
+    generated once in the PoC's secret scope; sets DB_URL and DB_SCHEMA (secret) and DB_PROVIDER (plain). These three names
+    are reserved: the variables routes refuse them. PocRemove drops the PoC's and the preview's schema and login.
+  out: "A server per PoC; backups; the app's own migrations (TypeORM); blob storage."
+
+steps:
+  - id: config
+    action: "PocDatabaseConfig with Problems(); target check; settings field (i18n)."
+  - id: provisioner
+    action: "IPocDatabaseProvisioner with SqlServer and Postgres implementations; PocDatabaseNames."
+  - id: step
+    action: "EnsurePocDatabase handler in poc-deploy; reserved names in the variables validation; drop in PocRemove."
+  - id: entity
+    action: "Poc.DatabaseKind + migrations (SqlServer, Postgres, Sqlite)."
+  - id: tests
+    action: "Names, handler, reserved names; NeedsDocker isolation tests on both providers."
+
+tests:
+  - "PocDatabaseNamesTests: schema and login from a key; anything outside [a-z0-9_] refused"
+  - "EnsurePocDatabaseHandlerTests: none is a no-op; database sets the three variables; a second run reuses the password"
+  - "PocVariablesValidationTests: DB_URL, DB_SCHEMA, DB_PROVIDER refused"
+  - "SqlServer/PostgresPocDatabaseProvisionerTests (NeedsDocker): the login cannot list or read another schema's tables; Drop removes both"
+
+definition_of_done:
+  - "A PoC with DatabaseKind database deploys with DB_URL sealed and its schema created; poc-remove drops it"
+  - "Affected test classes green; spec gate green; upgrading.md line; pocs-platform.md network note"

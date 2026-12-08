@@ -27,6 +27,23 @@ public sealed class PocManifestFiles(PocArchiveLayout layout, BoundedZipInflater
         }
     }
 
+    /// <summary>2026-12-07-77d3c: a branch revision's files as git holds them, held to its validated manifest — exactly the
+    /// manifest's paths (what the intake's ignore list dropped stays out), each matching its sha256.</summary>
+    public (IReadOnlyList<ReferenceSetFile> Files, string? Failure) Match(IReadOnlyList<ReferenceSetFile> read, string manifestJson)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        var byPath = read.ToDictionary(f => f.Path, StringComparer.Ordinal);
+        var files = new List<ReferenceSetFile>();
+        foreach (var (path, entry) in PocManifest.FromJson(manifestJson).Files)
+        {
+            if (!byPath.TryGetValue(path, out var file)) return ([], $"'{path}' of the validated manifest is missing from the commit");
+            if (Convert.ToHexStringLower(SHA256.HashData(file.Content)) != entry.Sha256)
+                return ([], $"'{path}' of the commit does not match the validated manifest's sha256");
+            files.Add(file);
+        }
+        return (files, null);
+    }
+
     private (IReadOnlyList<ReferenceSetFile>, string?) Collect(ZipArchive archive, PocManifest manifest)
     {
         var items = layout.Read(archive).Items.Where(i => !i.IsDirectory).ToDictionary(i => i.Path, StringComparer.Ordinal);

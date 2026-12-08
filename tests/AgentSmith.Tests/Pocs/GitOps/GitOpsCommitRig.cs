@@ -1,3 +1,4 @@
+using AgentSmith.Application.Services.Pocs.Preview;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Deployment;
 using AgentSmith.Application.Services.Handlers;
@@ -61,7 +62,7 @@ internal sealed class GitOpsCommitRig
             new PocDeployFilePlan(file, PocRenderRig.SealedDocuments(file), new PocLegacyDeployFolder(file)), new PocSealedScope());
         var acted = new PocActedPublisher(events.Object, TimeProvider.System);
         var commit = new PocGitOpsCommit(Branch, planner, Store, new PocDeployedPublisher(events.Object, TimeProvider.System), acted);
-        var delete = new PocGitOpsDelete(Branch, new PocDeployRemovalPlan(file, new PocLegacyDeployFolder(file)), Store, acted); // 2026-11-23-c81ed
+        var delete = new PocGitOpsDelete(Branch, new PocDeployRemovalPlan(file, new PocLegacyDeployFolder(file), new PocPreviewFile()), Store, new NoPocPreviewStore(), acted); // 2026-11-23-c81ed
         return new GitOpsCommitHandler(Store, source, new PocDesiredStates(Store, source, new PocLifetime(), Clock), new PocRenderInputs(Store), commit, delete,
             new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>()), NullLogger<GitOpsCommitHandler>.Instance);
     }

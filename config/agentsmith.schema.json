@@ -374,6 +374,27 @@
             "address_wait_seconds": { "type": "integer", "minimum": 0, "maximum": 1800, "description": "When Argo CD is not connected or refuses the follow: how long the run waits for the PoC's address (https, then http) to answer below 500, polled every poll_seconds. The app-of-apps reads the GitOps repo every 3 minutes by default, so a new file reaches the cluster within that; a longer wait holds the PoC's run slot for a check that decides nothing. 0 checks nothing. Default 180." }
           }
         },
+        "preview": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "2026-12-07-77d3e: a chat-built PoC's preview app — a dev server per PoC in its own namespace <poc namespace>-preview at <address>-preview, woken from the chat and put to sleep when idle. Absent reads as the defaults.",
+          "properties": {
+            "idle_seconds": { "type": "integer", "minimum": 60, "maximum": 86400, "description": "Seconds without a message, a sync or a visible workspace after which a preview is put to sleep. Default 300." },
+            "wake_deadline_seconds": { "type": "integer", "minimum": 30, "maximum": 1800, "description": "Seconds a wake may take until the preview answers; after them the wake fails. Default 120." },
+            "max_awake": { "type": ["integer", "null"], "minimum": 1, "description": "The most previews awake or waking at once on this installation, all targets together; a wake beyond it is refused. Empty bounds nothing." },
+            "sync_max_bytes": { "type": "integer", "minimum": 1048576, "maximum": 268435456, "description": "The largest sync body the preview's dev server takes (POC_SYNC_MAX_BYTES). Default 26214400 (25 MB)." },
+            "memory_limit": { "type": "string", "pattern": "^[1-9][0-9]{0,5}(Ki|Mi|Gi|K|M|G)$", "description": "The dev container's memory limit, a Kubernetes quantity. Default 1Gi." },
+            "storage_limit": { "type": "string", "pattern": "^[1-9][0-9]{0,5}(Ki|Mi|Gi|K|M|G)$", "description": "The size of the dev container's /work volume and its ephemeral-storage limit, a Kubernetes quantity. Default 2Gi." }
+          }
+        },
+        "chat": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "2026-12-07-77d3f: a PoC's conversation. One person writes in it at a time; the others read along.",
+          "properties": {
+            "claim_idle_seconds": { "type": "integer", "minimum": 1, "description": "Seconds after the writer's last message before another maker may write; never while a turn runs. Default 300." }
+          }
+        },
         "machine": {
           "type": "object",
           "description": "2026-11-25-0873: the identity every PoC act runs under (target install, source and GitOps commits, builds) for a poc- project without a machine block of its own; the same block as a project's. 2026-11-25-9992h: the identity codeably acts under on each hoster: commit author, and the token of every push, pull request, comment and merge. A hoster left out acts with each repo's own auth, and the project's setup says so.",
@@ -425,6 +446,7 @@
               "lifetime_days": { "type": "integer", "minimum": 1, "description": "How many days a PoC lives. Default 90." },
               "reminder_days": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "description": "Days before expiry the owner is reminded, each below lifetime_days. Default [14, 7, 1]." },
               "per_person_limit": { "type": "integer", "minimum": 1, "description": "The most live PoCs one person holds on this target; pocs.admin is not bound by it. Default 3." },
+              "sign_in_proxy": { "type": "boolean", "description": "2026-12-07-77d3f: a proxy in front of this target's PoCs strips the user headers from every request and sets them for the signed-in person; only then does a chat-built PoC offer company sign-in. Default false." },
               "registry": {
                 "type": "object",
                 "additionalProperties": false,
@@ -465,7 +487,18 @@
                   "url": { "type": "string", "description": "The Argo CD server's http or https URL. Over http to a host outside the cluster the role token travels unencrypted; Test connection says so." },
                   "token_secret": { "type": "string", "description": "The catalog secret holding the AppProject role JWT (argocd proj role create-token). Empty: Argo CD is not connected yet." },
                   "project": { "type": "string", "description": "The AppProject the PoC Applications belong to; set it when the role token is scoped to one, so a delete's follow sees the Application gone. Optional." },
+                  "namespace": { "type": "string", "description": "2026-12-07-77d3c: the namespace Argo CD reads Applications from; the starter template puts each PoC's Application poc-<key> there. Default argocd." },
+                  "repo_url": { "type": "string", "description": "2026-12-07-77d3c: the GitOps repository as Argo CD knows it, the starter Application's source. Empty: the GitOps repository's clone URL." },
                   "token_warn_days": { "type": "integer", "minimum": 0, "description": "How many days before the token expires the probe and the studio warn: a role token expires silently and every PoC run then fails; two weeks leaves time to mint and store a new one. Default 14." }
+                }
+              },
+              "database": {
+                "type": ["object", "null"],
+                "additionalProperties": false,
+                "description": "The one shared database this target's PoCs keep data in. A PoC that asks for data gets its own schema poc_<key> and a login owning only it, created and dropped by the codeably server, which must therefore reach the database; the app gets DB_URL and DB_SCHEMA sealed and DB_PROVIDER plain. Unset: no PoC on the target can ask for a database.",
+                "properties": {
+                  "provider": { "type": "string", "enum": ["sqlserver", "postgres"], "description": "The database type: sqlserver or postgres, the two codeably runs on itself." },
+                  "admin_secret": { "type": "string", "description": "The catalog secret holding the connection string of a login that may create schemas and logins (on Postgres, the database's owner). It never leaves codeably." }
                 }
               }
             }
@@ -527,6 +560,7 @@
         "mock_versions_per_spec": { "type": "integer", "description": "The most mock versions one spec keeps in a conversation. Default 20." },
         "mock_versions_per_conversation": { "type": "integer", "description": "The most mock versions one conversation keeps over all its specs. Default 100." },
         "mcp_talk_wait_seconds": { "type": "integer", "minimum": 0, "description": "How long the MCP talk tool (/api/mcp/work-it-out) waits for a Work it out turn before it answers that the turn still runs, in seconds; kept below a common MCP client's 60-second tool-call timeout. The caller calls talk again for the reply. Default 40." },
+        "question_batch_max": { "type": "integer", "minimum": 1, "description": "The most questions a design turn asks together in one ask_human call, shown as one card of option lists on Work it out. Default 4." },
         "series_master_budget_ask_usd": { "type": "number", "description": "Once no more than this is left of a series master's budget, in USD, the series asks its conversation once whether to raise the budget by series_master_budget_usd or stop the series; there is no default answer. 0 asks only once it is spent. Default 2." },
         "series_master_budget_usd": { "type": "number", "description": "What a series master's own loops may spend over one series, in USD; past it the series keeps reporting but its master judges no more. Default 20." },
         "series_master_thread_max_chars": { "type": "integer", "description": "The most characters a series master's stored thread carries from earlier beats; past it the master writes notes (decisions and why, open questions, acts, plan) in place of its older beats, so a series that runs for days stays inside its context and cost. 0 turns compaction off. Default 60000." },

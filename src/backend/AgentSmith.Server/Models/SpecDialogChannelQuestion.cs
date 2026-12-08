@@ -23,6 +23,13 @@ public sealed record SpecDialogChannelQuestion(
     string DialogId, string QuestionId, string Kind, string Text,
     IReadOnlyList<DialogChoice> Choices, DateTimeOffset At, DateTimeOffset? ExpiresAt)
 {
+    /// <summary>2026-12-07-77d3d: the recommended choice's 0-based index, when one is.</summary>
+    public int? RecommendedIndex { get; init; }
+
+    /// <summary>2026-12-07-77d3d: the questions a design turn's ask_human put together, answered in one message; Text
+    /// is then the line above them. Null for a single question.</summary>
+    public IReadOnlyList<DialogBatchQuestion>? Batch { get; init; }
+
     /// <summary>The question as this channel carries it.</summary>
     public static SpecDialogChannelQuestion From(
         string dialogId, DialogQuestion question, DateTimeOffset at,
@@ -31,6 +38,10 @@ public sealed record SpecDialogChannelQuestion(
         ArgumentNullException.ThrowIfNull(question);
         return new(dialogId, question.QuestionId, question.Type.ToString().ToLowerInvariant(),
             question.Text, question.Choices ?? [], at,
-            expiresAt ?? (question.Timeout > TimeSpan.Zero ? at + question.Timeout : null));
+            expiresAt ?? (question.Timeout > TimeSpan.Zero ? at + question.Timeout : null))
+        {
+            RecommendedIndex = question.RecommendedIndex,
+            Batch = question.Batch,
+        };
     }
 }

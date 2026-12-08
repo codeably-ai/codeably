@@ -1,3 +1,4 @@
+using AgentSmith.Application.Services.Pocs.Preview;
 using AgentSmith.Application.Services.Pocs.GitOps;
 using AgentSmith.Domain.Models;
 using FluentAssertions;
@@ -11,8 +12,8 @@ public sealed class PocDeployRemovalPlanTests
     private readonly PocDeployFile _file = new();
 
     private Task<(PocDeployChanges? Plan, string? Refusal, string? Kept)> RunAsync() =>
-        new PocDeployRemovalPlan(_file, new PocLegacyDeployFolder(_file)).PlanAsync(_branch.Tree(),
-            new PocDeployPaths("shop", "deploy/shop.yaml", "deploy/shop"), 500, default);
+        new PocDeployRemovalPlan(_file, new PocLegacyDeployFolder(_file), new PocPreviewFile()).PlanAsync(_branch.Tree(),
+            new PocDeployPaths("shop", "deploy/shop.yaml", "deploy/shop") { PreviewFile = "deploy/shop-preview.yaml" }, 500, default);
 
     [Fact]
     public async Task Plan_OursAndAnOldFolder_DeletesBoth()

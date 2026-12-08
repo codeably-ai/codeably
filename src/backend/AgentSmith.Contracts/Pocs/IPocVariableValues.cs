@@ -5,4 +5,8 @@ namespace AgentSmith.Contracts.Pocs;
 public interface IPocVariableValues
 {
     Task<PocVariableValues> ReadAsync(long pocId, CancellationToken ct);
+
+    /// <summary>2026-12-07-77d3e: the stored values of the PoC's preview app (SecretScope.PocPreview), for its seal and its
+    /// sync and view token — never shown.</summary>
+    Task<PocVariableValues> ReadPreviewAsync(long pocId, CancellationToken ct);
 }

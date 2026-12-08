@@ -60,7 +60,8 @@ public sealed class AgenticMasterHandler(
     Specs.Reports.MasterReportRecorder reportRecorder, // 2026-11-22-96c8a: the report and what is read off it
     TurnActivityTools reportingTools, MidTurnMessageTools midTurn, // 042ee: steps reported; a1fa: messages handed on
     ILogger<AgenticMasterHandler> logger,
-    RegistryFeedRestage? feeds = null) // 2026-11-26-49d3b: a package command stages the feeds again first
+    RegistryFeedRestage? feeds = null, // 2026-11-26-49d3b: a package command stages the feeds again first
+    Contracts.Models.Configuration.DialogueGlobalConfig? dialogue = null) // 2026-12-07-77d3d: ask_human's batch bound
     : ICommandHandler<AgenticMasterContext>
 {
     public async Task<CommandResult> ExecuteAsync(
@@ -88,8 +89,7 @@ public sealed class AgenticMasterHandler(
         // an output_schema value outside the loader's closed {observation, plan, diff,
         // bootstrap, discovery} set would fail catalog validation on every already-
         // deployed server, so the skill deliberately declares none.
-        var isSpecDialog = string.Equals(
-            pipelineName, PipelinePresets.SpecDialogName, StringComparison.OrdinalIgnoreCase);
+        var isSpecDialog = PipelinePresets.IsConversationTurn(pipelineName); // 2026-12-07-77d3f: and a PoC conversation
         // p0315d, p0393a: the spec branch. It used to key on the pipeline name
         // "phase-execution"; that name is now an ALIAS that resolves to `code`, and every
         // code run carries a derived spec, so the presence of the SPEC is what
@@ -266,7 +266,7 @@ public sealed class AgenticMasterHandler(
             : null;
         IToolHost human = ticketClarifications is not null
             ? ticketClarifications
-            : new HumanToolHost(dialogueTransport, dialogueJobId);
+            : new HumanToolHost(dialogueTransport, dialogueJobId, dialogue?.QuestionBatchMax);
         // 2026-09-22-9519: the withdrawal door, built on the SAME gate ask_human is built on — a
         // dialogue identity. The port is seeded by the turn runner that has one, so a run with no
         // conversation behind it never constructs it and never carries the tool.

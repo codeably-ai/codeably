@@ -1,0 +1,6 @@
+# @@MARKER@@
+apiVersion: v2
+name: poc-app
+description: The chart every PoC's Application poc-<key> deploys; written once by poc-target-install, yours to edit.
+type: application
+version: 1.0.0

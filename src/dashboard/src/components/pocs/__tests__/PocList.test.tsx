@@ -1,10 +1,17 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import type { PocLifetime, PocList as PocListAnswer, PocRow } from "@/lib/pocsApi";
 import { PocList } from "../PocList";
 import { PocCard } from "../PocCard";
 import { ShellScopeContext } from "@/components/shell/ShellScopeProvider";
 import { runPath } from "@/lib/runPath";
+
+// 2026-12-07-77d3a: the template download goes through the API module, which the tests replace.
+const downloadTemplateApp = vi.fn<(version: string | null | undefined) => Promise<void>>();
+vi.mock("@/lib/pocsApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/pocsApi")>()),
+  downloadTemplateApp: (version: string | null | undefined) => downloadTemplateApp(version),
+}));
 
 // 2026-11-23-933da: the PoCs list — the empty state, the target strip with its settings link for config readers, the
 // cards and the state pills that narrow them.
@@ -23,6 +30,27 @@ function list(pocs: PocRow[], mayImport = true): PocListAnswer {
 }
 
 describe("PocList", () => {
+  // 2026-12-07-77d3a: Download template app beside Import ZIP, for every reader of the list; the strip names its version.
+  it("PocList_DownloadTemplateApp_IsOfferedToEveryReader_AndDownloadsTheListedVersion", async () => {
+    downloadTemplateApp.mockReset().mockResolvedValue(undefined);
+    render(<PocList list={{ ...list([], false), templateVersion: "1.0.0" }} showSettings />);
+
+    fireEvent.click(screen.getByTestId("pocs-template-download"));
+
+    expect(screen.getByTestId("pocs-template-download")).toHaveTextContent(/Download template app|Downloading/);
+    await waitFor(() => expect(downloadTemplateApp).toHaveBeenCalledWith("1.0.0"));
+    expect(screen.getByTestId("pocs-template-version")).toHaveTextContent("Template app 1.0.0");
+  });
+
+  it("PocList_DownloadTemplateApp_AFailedDownloadSaysWhy", async () => {
+    downloadTemplateApp.mockReset().mockRejectedValue(new Error("GET /api/pocs/template-app answered 503"));
+    render(<PocList list={list([])} showSettings />);
+
+    fireEvent.click(screen.getByTestId("pocs-template-download"));
+
+    expect(await screen.findByTestId("pocs-template-failed")).toHaveTextContent("The download failed: GET /api/pocs/template-app answered 503");
+  });
+
   // 2026-12-02-7754: the PoC page sends the list here once Delete PoC's run deleted the PoC.
   it("PocList_AfterDeletePoc_SaysWhichPocWasDeleted", () => {
     render(<PocList list={list([poc(1, "shift-planner", "ready")])} showSettings deleted="Todo" />);
@@ -47,6 +75,44 @@ describe("PocList", () => {
     render(<PocList list={list([])} showSettings={false} />);
     expect(screen.getByTestId("pocs-targets")).toBeInTheDocument();
     expect(screen.queryByTestId("pocs-target-settings")).not.toBeInTheDocument();
+  });
+
+  // 2026-12-07-77d3g: Download template app, Import ZIP and Chat a PoC (primary) — the last two for whoever may import.
+  it("PocList_ThreeActions_ChatAPocIsPrimary_AndOnlyForWhoMayImport", () => {
+    const { unmount } = render(<PocList list={list([])} showSettings />);
+    expect(screen.getByTestId("pocs-template-download")).toHaveTextContent("Download template app");
+    expect(screen.getByTestId("pocs-import")).toHaveTextContent("Import ZIP");
+    expect(screen.getByTestId("pocs-chat-start")).toHaveTextContent("Chat a PoC");
+    expect(screen.getByTestId("pocs-chat-start")).toHaveAttribute("href", "/pocs/chat");
+    expect(screen.getByTestId("pocs-chat-start")).toHaveClass("primary");
+    expect(screen.getByTestId("pocs-import")).not.toHaveClass("primary");
+    unmount();
+
+    render(<PocList list={list([], false)} showSettings />);
+    expect(screen.queryByTestId("pocs-chat-start")).not.toBeInTheDocument();
+    expect(screen.getByTestId("pocs-template-download")).toBeInTheDocument();
+  });
+
+  it("PocCard_ChatAboutIt_OnlyWhereTheCallerMayChangeThePoc_ContinueChatWhileInChat", () => {
+    render(<PocList list={list([
+      { ...poc(1, "mine", "ready"), mayChange: true, fromZip: true },
+      { ...poc(2, "theirs", "ready"), mayChange: false },
+      { ...poc(3, "drafted", "drafting"), mayChange: true, previewState: "awake" },
+    ])} showSettings />);
+
+    expect(screen.getByTestId("poc-card-1-chat")).toHaveTextContent("Chat about it");
+    expect(screen.getByTestId("poc-card-1-chat")).toHaveAttribute("href", "/pocs/1/chat");
+    expect(screen.getByTestId("poc-card-1-zip")).toHaveTextContent("from ZIP");
+    expect(screen.queryByTestId("poc-card-2-chat")).not.toBeInTheDocument();
+    expect(screen.getByTestId("poc-card-3-chat")).toHaveTextContent("Continue chat");
+    expect(screen.getByTestId("poc-card-3")).toHaveTextContent("In chat");
+    expect(screen.getByTestId("poc-card-3")).toHaveTextContent("not published yet");
+    expect(screen.getByTestId("poc-card-3-preview")).toHaveTextContent("preview running");
+    // The filter's In chat pill narrows to the drafting PoC.
+    fireEvent.click(screen.getByTestId("pocs-pill-drafting"));
+    expect(screen.getByTestId("pocs-pill-drafting")).toHaveTextContent("In chat");
+    expect(screen.queryByTestId("poc-card-1")).not.toBeInTheDocument();
+    expect(screen.getByTestId("poc-card-3")).toBeInTheDocument();
   });
 
   it("PocList_ImportButton_OpensTheImportPage_AndOnlyForWhoMayImport", () => {

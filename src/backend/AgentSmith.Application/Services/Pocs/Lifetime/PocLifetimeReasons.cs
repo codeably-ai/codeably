@@ -10,6 +10,7 @@ public sealed class PocLifetimeReasons
     {
         PocLifetimeCases.Expiry => new(PocActs.Expired,
             $"deployment deleted on expiry, reminder {(reminderSeen ? "seen" : "not seen")}; the PoC stays"),
+        PocLifetimeCases.DraftExpiry => new(PocActs.Expired, "draft removed on expiry; it was never published"), // 77d3f
         _ => throw new ArgumentOutOfRangeException(nameof(lifetimeCase), lifetimeCase, "not a PoC lifetime case"),
     };
 }

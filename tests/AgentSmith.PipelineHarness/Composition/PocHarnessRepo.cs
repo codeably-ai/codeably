@@ -76,7 +76,7 @@ internal sealed class PocHarnessRepo : IAsyncDisposable
             Name = "main", Gateway = new() { Name = "poc-gateway", Namespace = "gateway-system" },
         };
         Directory.CreateDirectory(Path.Combine(seed, "poc-template", "app"));
-        foreach (var file in new Application.Services.Pocs.GitOps.PocAppTemplateDefaults(new Application.Services.Pocs.Pipeline.PocYamlFill()).Render(target))
+        foreach (var file in new Application.Services.Pocs.GitOps.PocAppTemplateDefaults(new Application.Services.Pocs.Pipeline.PocYamlFill()).Render(target, new Application.Services.Pocs.GitOps.PocStarterSource("https://git.example.internal/poc-gitops.git", "main")))
             File.WriteAllText(Path.Combine(seed, "poc-template", "app", file.Name), file.Text);
     }
 

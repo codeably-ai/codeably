@@ -75,7 +75,7 @@ public sealed class PocDeployCompositionTests
         // 2026-11-23-c81eb: and commits the rendered PoC onto main (2026-12-01-f674: one file); a second run commits nothing.
         var head = await repo.OriginAsync("rev-parse", "main");
         (await repo.OriginAsync("show", $"main:deploy/{pocKey}.yaml")).Should().Contain($"@{PocHarnessBuildHost.Digest}").And.Contain("replicas: 1")
-            .And.Contain("kind: HTTPRoute").And.NotContain("kind: SealedSecret");
+            .And.Contain("kind: Application").And.Contain("path: \"poc-template/chart\"").And.NotContain("kind: SealedSecret"); // 2026-12-07-77d3c: the starter's Application over its chart
         runner.LastContext!.Get<string>(ContextKeys.PocCommitSha).Should().Be(head);
         var poc = await sp.GetRequiredService<AgentSmithDbContext>().Set<Poc>().AsNoTracking().SingleAsync(p => p.Id == started!.PocId);
         (poc.Revision, poc.ImageDigest, poc.SealFingerprint).Should().Be((1, PocHarnessBuildHost.Digest, seal.SealFingerprint));

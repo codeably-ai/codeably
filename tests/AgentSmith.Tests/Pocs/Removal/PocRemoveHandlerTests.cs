@@ -3,6 +3,7 @@ using AgentSmith.Application.Services.Admin;
 using AgentSmith.Application.Services.Handlers;
 using AgentSmith.Application.Services.Pocs;
 using AgentSmith.Application.Services.Pocs.Commit;
+using AgentSmith.Application.Services.Pocs.Database;
 using AgentSmith.Application.Services.Pocs.Pipeline;
 using AgentSmith.Application.Services.Pocs.Removal;
 using AgentSmith.Contracts.Commands;
@@ -32,12 +33,14 @@ public sealed class PocRemoveHandlerTests : IDisposable
     private readonly SecretStoreRig _rig = new();
     private readonly Mock<ISourceProvider> _provider = new();
     private readonly Mock<IWorkBranchCleanup> _host;
+    private readonly Mock<IPocDatabaseProvisioner> _database = new();
 
     public PocRemoveHandlerTests()
     {
         _host = _provider.As<IWorkBranchCleanup>();
         _provider.Setup(p => p.BranchExistsAsync(It.IsAny<BranchName>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         _host.Setup(h => h.DeleteBranchAsync(It.IsAny<WorkBranchTip>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _database.SetupGet(d => d.Provider).Returns(PocDatabaseProviders.Postgres);
     }
 
     private sealed class RepositoryRemoval(SecretStoreRig rig) : IPocRemovalStore
@@ -100,7 +103,65 @@ public sealed class PocRemoveHandlerTests : IDisposable
         (await db.Set<Poc>().AsNoTracking().CountAsync()).Should().Be(0);
     }
 
-    private async Task<Poc> SeedAsync(string name, string upload)
+    // 2026-12-07-77d3b: a PoC that kept data in the target's database loses its and its preview's schema first.
+    [Fact]
+    public async Task Execute_APocWithADatabase_DropsItsAndItsPreviewsSchema()
+    {
+        var poc = await SeedAsync("data-app", "up-data", PocDatabaseKinds.Database);
+
+        var result = await RunAsync(poc);
+
+        result.IsSuccess.Should().BeTrue(result.Message);
+        result.Message.Should().Contain($"{PocDatabaseNames.For(poc.Id).Schema} and {PocDatabaseNames.PreviewFor(poc.Id).Schema}");
+        _database.Verify(d => d.DropAsync(AdminConnection, PocDatabaseNames.For(poc.Id), It.IsAny<CancellationToken>()));
+        _database.Verify(d => d.DropAsync(AdminConnection, PocDatabaseNames.PreviewFor(poc.Id), It.IsAny<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task Execute_ASchemaThatCannotBeDropped_FailsAndLeavesEverything()
+    {
+        var poc = await SeedAsync("stuck-app", "up-stuck", PocDatabaseKinds.Database);
+        _database.Setup(d => d.DropAsync(It.IsAny<string>(), It.IsAny<PocDatabaseNames>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("the database is down"));
+
+        var result = await RunAsync(poc);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().Contain("is not deleted").And.Contain("the database is down");
+        await using var db = _rig.Db();
+        (await db.Set<Poc>().AsNoTracking().CountAsync(p => p.Id == poc.Id)).Should().Be(1);
+        (await _rig.Vault().StatesAsync(SecretScope.Poc(poc.Id), default)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Execute_APocReshapedToNoDatabase_StillDropsBothSchemas()
+    {
+        var poc = await SeedAsync("plain-app", "up-plain");
+
+        (await RunAsync(poc)).IsSuccess.Should().BeTrue();
+
+        _database.Verify(d => d.DropAsync(AdminConnection, PocDatabaseNames.For(poc.Id), It.IsAny<CancellationToken>()));
+        _database.Verify(d => d.DropAsync(AdminConnection, PocDatabaseNames.PreviewFor(poc.Id), It.IsAny<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task Execute_APocWithoutData_IsDeletedEvenWhenTheDatabaseRefuses()
+    {
+        var poc = await SeedAsync("plain-down-app", "up-plain-down");
+        _database.Setup(d => d.DropAsync(It.IsAny<string>(), It.IsAny<PocDatabaseNames>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("the database is down"));
+
+        var result = await RunAsync(poc);
+
+        result.IsSuccess.Should().BeTrue(result.Message);
+        result.Message.Should().Contain("the database is down");
+        await using var db = _rig.Db();
+        (await db.Set<Poc>().AsNoTracking().CountAsync(p => p.Id == poc.Id)).Should().Be(0);
+    }
+
+    private const string AdminConnection = "Host=db.example.internal;Database=pocs;Username=admin;Password=admin-pass";
+
+    private async Task<Poc> SeedAsync(string name, string upload, string? databaseKind = null)
     {
         var poc = await _rig.PocAsync(name, "poc-ann");
         await using var db = _rig.Db();
@@ -109,6 +170,8 @@ public sealed class PocRemoveHandlerTests : IDisposable
         db.Add(PocRows.Entry(poc.Id, PocActs.Imported, $"run-{name}"));
         db.Add(new PocMaker { PocId = poc.Id, Principal = $"bob-{name}", Name = "Bob", AddedBy = "Ann" });
         await db.SaveChangesAsync();
+        if (databaseKind is not null) // 2026-12-07-77d3b
+            await db.Set<Poc>().Where(p => p.Id == poc.Id).ExecuteUpdateAsync(set => set.SetProperty(p => p.DatabaseKind, databaseKind));
         poc.ImageSetId = await new PocImageRepository(db, new ReferenceFileRepository(db)).ReplaceAsync(poc.Id, "image/png", [1, 2], default);
         await _rig.SetAsync(SecretScope.Poc(poc.Id), "API_KEY", $"secret-value-{name}");
         return poc;
@@ -125,6 +188,7 @@ public sealed class PocRemoveHandlerTests : IDisposable
     private PocRemoveHandler Handler(Poc poc, ISecretVault vault)
     {
         var pocs = PocsConfigTests.Sound();
+        pocs.Targets[0].Database = new PocDatabaseConfig { Provider = PocDatabaseProviders.Postgres, AdminSecret = "poc_db_admin" };
         var config = new AgentSmithConfig
         {
             Pocs = pocs,
@@ -139,7 +203,16 @@ public sealed class PocRemoveHandlerTests : IDisposable
         var factory = Mock.Of<ISourceProviderFactory>(f => f.Create(It.IsAny<RepoConnection>()) == _provider.Object);
         return new PocRemoveHandler(store, new RepositoryRemoval(_rig), new PocSecretRemoval(vault, new SecretWrite(vault, Mock.Of<IConfigStore>())),
             source, new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>()), new PocSourceBranchDelete(factory, NullLogger<PocSourceBranchDelete>.Instance),
-            NullLogger<PocRemoveHandler>.Instance);
+            Databases(source), new AgentSmith.Application.Services.Pocs.Chat.PocChatRemoval(
+                new AgentSmith.Application.Services.Pocs.Chat.NoPocChatStore(), Mock.Of<AgentSmith.Contracts.Sandbox.IHeldSandboxRegister>()), NullLogger<PocRemoveHandler>.Instance);
+    }
+
+    private PocDatabaseRemoval Databases(PocsConfigSource source)
+    {
+        var secrets = Mock.Of<ISecretValues>(s => s.Resolve("poc_db_admin") == AdminConnection);
+        var provisioning = new PocDatabaseProvisioning(new PocDatabaseAdmin([_database.Object], secrets), new PocDatabasePasswordMint(),
+            NullLogger<PocDatabaseProvisioning>.Instance);
+        return new PocDatabaseRemoval(_rig.Variables(), source, provisioning);
     }
 
     public void Dispose() => _rig.Dispose();

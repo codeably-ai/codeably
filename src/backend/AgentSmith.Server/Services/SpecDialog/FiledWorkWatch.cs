@@ -26,7 +26,7 @@ public sealed class FiledWorkWatch(
     {
         ArgumentNullException.ThrowIfNull(context);
         var owner = ownership.OwnerOf(context.User);
-        if (!await ownership.MayWatchAsync(dialogId, owner, context.ConnectionAborted))
+        if (!await ownership.MayWatchAsync(dialogId, context.User, context.ConnectionAborted))
             throw new HubException($"Spec dialog '{dialogId}' belongs to another principal.");
         registry.Watch(
             context.ConnectionId, await FollowedAsync(dialogId, context.ConnectionAborted));

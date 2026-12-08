@@ -1,0 +1,5 @@
+{
+  "id": "x-forwarded-user",
+  "email": "x-forwarded-email",
+  "name": "x-forwarded-preferred-username"
+}

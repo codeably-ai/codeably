@@ -8,7 +8,8 @@ namespace AgentSmith.Contracts.Models.Configuration;
 /// every PoC run follows its own rollout. 2026-12-01-f674: read-only status — the operator's app-of-apps over the deploy
 /// root deploys each PoC's file, and the follow reads the Application poc-&lt;name&gt; the file holds; the ApplicationSet
 /// and its keys (namespace, destination_server, repo_url, install_application_set, application_set,
-/// generator_requeue_seconds) are retired.
+/// generator_requeue_seconds) are retired. 2026-12-07-77d3c: namespace and repo_url return with a new meaning — where the
+/// starter template's Application lives and the repo it reads its chart from.
 /// </summary>
 public sealed class PocArgoConfig
 {
@@ -23,6 +24,14 @@ public sealed class PocArgoConfig
 
     /// <summary>The AppProject the PoC Applications belong to; empty names none on the reads.</summary>
     public string Project { get; set; } = string.Empty;
+
+    /// <summary>2026-12-07-77d3c: the namespace Argo CD reads Applications from — where the starter template puts each
+    /// PoC's Application poc-&lt;key&gt;.</summary>
+    public string Namespace { get; set; } = "argocd";
+
+    /// <summary>2026-12-07-77d3c: the GitOps repository as Argo CD knows it — the starter Application's source; empty means
+    /// the GitOps repository's clone URL.</summary>
+    public string RepoUrl { get; set; } = string.Empty;
 
     /// <summary>How many days before the token's expiry the probe and the studio warn.</summary>
     public int TokenWarnDays { get; set; } = 14;

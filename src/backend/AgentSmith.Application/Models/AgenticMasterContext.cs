@@ -24,4 +24,8 @@ public sealed record AgenticMasterContext(
     /// a proposal.</summary>
     public bool IsTicketSteward =>
         string.Equals(MasterSkillName, PipelinePresets.TicketStewardMaster, StringComparison.Ordinal);
+
+    /// <summary>2026-12-07-77d3f: the PoC builder leads this turn: a PoC conversation, answered and built, never a proposal.</summary>
+    public bool IsPocBuilder =>
+        string.Equals(MasterSkillName, PipelinePresets.PocBuilderMaster, StringComparison.Ordinal);
 }

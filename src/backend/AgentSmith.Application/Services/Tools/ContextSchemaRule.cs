@@ -29,7 +29,7 @@ public sealed class ContextSchemaRule(ContextSchemaProvider schema, ContextDefec
     /// <summary>Everything the schema refused, unworded.</summary>
     public IReadOnlyList<ContextSchemaDefect> Defects(JsonNode? document)
     {
-        var result = schema.Schema.Evaluate(
+        var result = schema.Schema.EvaluateSerially(
             document, new EvaluationOptions { OutputFormat = OutputFormat.List });
         if (result.IsValid) return [];
         return [.. result.Details

@@ -1,0 +1,52 @@
+# The preview app of a chat-built PoC: its own Namespace and its Argo CD Application poc-{app}-preview over the chart
+# codeably keeps at <template_path>/preview-chart. codeably renders this file at every wake and sleep; it is not the
+# operator's template, and nothing in it is read from the target's app/ or chart/.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: "{namespace}"
+  labels:
+    agent-smith.io/poc: "{app}"
+    agent-smith.io/preview: "true"
+---
+# Synced after the Namespace, the ConfigMap poc-config and the sealed secrets (wave 0), so the dev server finds them.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: "poc-{app}-preview"
+  namespace: @@ARGO_NAMESPACE@@
+  labels:
+    agent-smith.io/poc: "{app}"
+    agent-smith.io/preview: "true"
+  annotations:
+    argocd.argoproj.io/sync-wave: @@SYNC_WAVE@@
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: @@ARGO_PROJECT@@
+  source:
+    repoURL: @@REPO_URL@@
+    path: @@CHART_PATH@@
+    targetRevision: @@TARGET_REVISION@@
+    helm:
+      releaseName: "{namespace}"
+      valuesObject:
+        app: "{app}"
+        image: "{image}"
+        replicas: {replicas}
+        port: {port}
+        host: "{host}"
+        variablesChecksum: "{variables_checksum}"
+        memoryLimit: @@MEMORY_LIMIT@@
+        storageLimit: @@STORAGE_LIMIT@@
+        configMap: poc-config
+        secret:
+          name: poc-secrets
+          optional: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: "{namespace}"
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

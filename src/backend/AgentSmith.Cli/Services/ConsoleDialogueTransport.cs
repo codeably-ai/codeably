@@ -112,7 +112,7 @@ public sealed class ConsoleDialogueTransport(
             sb.AppendLine();
         }
 
-        sb.AppendLine(question.Text);
+        sb.AppendLine(DialogQuestionText.Plain(question)); // 2026-12-07-77d3d: a batch keeps its questions
 
         switch (question.Type)
         {

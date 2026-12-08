@@ -160,6 +160,8 @@ export interface SpecDialogSession {
   runningProposal?: SpecDialogProposalPush | null;
   /** 2026-11-11-205ff: turns that stopped before they finished, each with its last draft, oldest first; null with none. */
   interruptedTurns?: SpecDialogInterruptedTurn[] | null;
+  /** 2026-12-07-77d3g: the PoC a PoC conversation shaped or was opened on; null before it is shaped and elsewhere. */
+  pocId?: number | null;
 }
 
 /** 2026-11-11-205ff: a turn whose run stopped before it finished — not something anyone said, so not a transcript turn. */
@@ -289,6 +291,18 @@ export interface SpecDialogQuestionPush {
    *  pushed when one expires, so without this the card offers a button whose click has
    *  stopped being an answer and becomes a whole design turn on the word "approve". */
   expiresAt: string | null;
+  /** 2026-12-07-77d3d: the recommended choice's 0-based index, when one is. */
+  recommendedIndex?: number | null;
+  /** 2026-12-07-77d3d: the questions a turn asked together and that one message answers; `text` is then the line
+   *  above them. Null for a single question. */
+  batch?: SpecDialogBatchQuestion[] | null;
+}
+
+/** 2026-12-07-77d3d: one question of a batch — answered by a choice, or in words when it offers none. */
+export interface SpecDialogBatchQuestion {
+  text: string;
+  choices?: SpecDialogChoice[] | null;
+  recommendedIndex?: number | null;
 }
 
 /** How far a design turn got with opening one repository. */

@@ -10,7 +10,8 @@ namespace AgentSmith.Application.Services.Pocs.Variables;
 /// is written and again by the run: an environment-variable name of at most the stored name's width, a secret value as
 /// long as the masker masks, a value under pocs.variables.max_value_kb, and at most pocs.variables.max_names names once
 /// written. Each problem names the value, the reason and the key; none names a value. 2026-11-30-9f35a: the name rule
-/// is <see cref="SecretNameRule"/>, shared with project secrets.
+/// is <see cref="SecretNameRule"/>, shared with project secrets. 2026-12-07-77d3b: DB_URL, DB_SCHEMA and DB_PROVIDER
+/// are refused whether set, written plain or deleted: EnsurePocDatabase owns them.
 /// </summary>
 public sealed class PocVariableRules(SecretNameRule names)
 {
@@ -32,6 +33,8 @@ public sealed class PocVariableRules(SecretNameRule names)
     private IEnumerable<string> EntryProblems(PocVariableEntry entry, PocVariablesConfig limits)
     {
         if (names.Problem(entry.Name, "PoC variable") is { } name) yield return name;
+        if (PocDatabaseVariables.Reserved.Contains(entry.Name)) // 2026-12-07-77d3b
+            yield return $"{entry.Name} is reserved: codeably sets it from the PoC's database schema, so it cannot be written here.";
         if (entry.Kind is not (PocVariableKinds.Secret or PocVariableKinds.Plain or PocVariableKinds.Delete))
             yield return $"'{entry.Kind}' is no PoC variable kind (secret, plain, delete).";
         if (entry.Kind == PocVariableKinds.Secret && (entry.Secret?.Length ?? 0) < SecretMasker.MinimumMaskedLength)

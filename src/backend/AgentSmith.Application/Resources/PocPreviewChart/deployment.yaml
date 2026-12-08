@@ -1,0 +1,153 @@
+# @@MARKER@@
+# The dev server of the template app (poc-template-dev): one pod, the app's files in the emptyDir /work, everything else
+# read-only. Three containers of the one image: seed (init) copies the template into /work; guard holds the port, the
+# view guard and the sync, and alone gets POC_SYNC_TOKEN and POC_VIEW_KEY; app runs nest --watch and Vite with no
+# secret of the preview. No shareProcessNamespace: the app's code cannot see the guard's processes or environment.
+# /healthz is open; every other path is guarded by the view token.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  labels:
+    app.kubernetes.io/name: app
+    agent-smith.io/poc: {{ .Values.app | quote }}
+    agent-smith.io/preview: "true"
+spec:
+  replicas: {{ .Values.replicas }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: app
+      agent-smith.io/poc: {{ .Values.app | quote }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: app
+        agent-smith.io/poc: {{ .Values.app | quote }}
+        agent-smith.io/preview: "true"
+      annotations:
+        codeably.ai/variables-checksum: {{ .Values.variablesChecksum | quote }}
+    spec:
+      automountServiceAccountToken: false
+      shareProcessNamespace: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: seed
+          image: {{ .Values.image | quote }}
+          command: ["node", "/opt/codeably-dev/src/main.js", "seed"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            limits:
+              memory: "256Mi"
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: tmp-app
+              mountPath: /tmp
+      containers:
+        - name: guard
+          image: {{ .Values.image | quote }}
+          command: ["node", "/opt/codeably-dev/src/main.js", "guard"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.port }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.port }}
+            periodSeconds: 3
+          envFrom:
+            - configMapRef:
+                name: {{ .Values.configMap | quote }}
+          env:
+            - name: POC_SYNC_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secret.name | quote }}
+                  key: POC_SYNC_TOKEN
+                  optional: {{ .Values.secret.optional }}
+            - name: POC_VIEW_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secret.name | quote }}
+                  key: POC_VIEW_KEY
+                  optional: {{ .Values.secret.optional }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "64Mi"
+            limits:
+              memory: "256Mi"
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: tmp-guard
+              mountPath: /tmp
+        - name: app
+          image: {{ .Values.image | quote }}
+          command: ["node", "/opt/codeably-dev/src/main.js", "app"]
+          envFrom:
+            - configMapRef:
+                name: {{ .Values.configMap | quote }}
+          env:
+            - name: DB_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secret.name | quote }}
+                  key: DB_URL
+                  optional: true
+            - name: DB_SCHEMA
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secret.name | quote }}
+                  key: DB_SCHEMA
+                  optional: true
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              memory: {{ .Values.memoryLimit | quote }}
+              ephemeral-storage: {{ .Values.storageLimit | quote }}
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: tmp-app
+              mountPath: /tmp
+      volumes:
+        - name: work
+          emptyDir:
+            sizeLimit: {{ .Values.storageLimit | quote }}
+        - name: tmp-guard
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: tmp-app
+          emptyDir:
+            sizeLimit: 256Mi

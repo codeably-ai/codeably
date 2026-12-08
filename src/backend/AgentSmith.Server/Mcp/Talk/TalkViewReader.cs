@@ -19,7 +19,8 @@ internal sealed class TalkViewReader
         var approval = Text(question, "kind") == ApprovalKind;
         return new TalkView(
             session is not null,
-            [.. Items(session?["transcript"]).Select(t => new TalkTurn(Text(t, "role") == "assistant", Text(t, "text") ?? ""))],
+            [.. Items(session?["transcript"]).Select(t => new TalkTurn(
+                Text(t, "role") == "assistant", Text(t, "text") ?? "", t["frameworkLine"]?.GetValue<bool>() == true))],
             view["turn"]?["computing"]?.GetValue<bool>() == true,
             question is not null && !approval ? Text(question, "text") : null,
             question is not null && !approval ? Text(question, "questionId") : null,

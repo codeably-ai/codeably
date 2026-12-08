@@ -12,11 +12,14 @@ import { PocBuildFields } from "./PocBuildFields";
 import { newPocSecrets, PocSecretsFields } from "./PocSecretsFields";
 import { PocTemplateCheckPanel } from "./PocTemplateCheckPanel";
 import { PocArgoFields } from "./PocArgoFields";
+import { PocDatabaseFields } from "./PocDatabaseFields";
 import { SourceRepoPicker } from "./SourceRepoPicker";
 import { pocSourceHost } from "./pocSourceHost";
 import { PocsFieldNotes } from "./PocsFieldNotes";
 import { placePocsProblems } from "./pocsProblems";
 import { MachineIdentityFields } from "./MachineIdentityFields";
+import { POC_PREVIEW_DEFAULTS, PocPreviewFields } from "./PocPreviewFields";
+import { POC_CHAT_DEFAULTS, PocChatFields } from "./PocChatFields";
 
 // 2026-11-23-933da: the PoCs settings (codeably.yml pocs:) — the switch first, then the agent and tracker every
 // person's poc- project names, then the targets. Every field stays editable while the switch is off, so a target can
@@ -109,6 +112,8 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null }:
   const readinessPathMaxChars = value.readinessPathMaxChars ?? POC_READINESS_PATH_MAX_CHARS_DEFAULT;
   const lifetime = value.lifetime ?? POC_LIFETIME_DEFAULTS;
   const display = value.display ?? POC_DISPLAY_DEFAULTS;
+  const preview = value.preview ?? POC_PREVIEW_DEFAULTS; // 2026-12-07-77d3e
+  const chat = value.chat ?? POC_CHAT_DEFAULTS; // 2026-12-07-77d3f
   // 2026-11-23-933dg: a target read without a secrets block is given the defaults and sends them back;
   // 2026-11-23-c81eb: so is one without an ingress, auth, network, quota or container block. 2026-11-30-c7d6: argo is
   // optional, so a target without it stays without it until its Argo section is edited.
@@ -121,7 +126,7 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null }:
   const set = (patch: Partial<PocsSetting>) =>
     onChange({
       ...value, archive, scan, blockedRetentionDays, variables, gitops, rollout, runWallTimeSeconds, readinessPathMaxChars,
-      lifetime, display, targets, ...patch,
+      lifetime, display, preview, chat, targets, ...patch,
     });
   const setAt = (i: number, patch: Partial<PocTargetSetting>) =>
     set({ targets: targets.map((target, j) => (j === i ? { ...target, ...patch } : target)) });
@@ -207,6 +212,8 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null }:
           testId="setting-pocs-display-titleMaxChars" help={t("config.pocs.display.titleMaxChars.help")}
           onChange={(v) => set({ display: { ...display, titleMaxChars: keep(v, display.titleMaxChars ?? POC_DISPLAY_DEFAULTS.titleMaxChars) } })} />
       </DrawerSection>
+      <PocPreviewFields preview={preview} onChange={(next) => set({ preview: next })} />
+      <PocChatFields chat={chat} onChange={(next) => set({ chat: next })} />
       <DrawerSection title={t("config.pocs.lifetime.title")} testId="setting-pocs-lifetime">
         <span className="help">{t("config.pocs.lifetime.help")}</span>
         {LIFETIME_FIELDS.map(({ key, label, help }) => (
@@ -343,6 +350,8 @@ function PocTargetFields({ target, index, catalog, enabled, problems, onChange }
       <ReminderDaysField value={target.reminderDays} testId={`${id}-reminders`} onChange={(v) => onChange({ reminderDays: v })} />
       <NumberField label={t("config.pocs.target.limit")} info={t("config.pocs.target.limit.info")} value={target.perPersonLimit} testId={`${id}-limit`}
         help={t("config.pocs.target.limit.help")} onChange={(v) => onChange({ perPersonLimit: keep(v, target.perPersonLimit) })} />
+      <CheckField label={t("config.pocs.target.signInProxy")} info={t("config.pocs.target.signInProxy.info")} value={target.signInProxy ?? false} testId={`${id}-signInProxy`}
+        help={t("config.pocs.target.signInProxy.help")} onChange={(v) => onChange({ signInProxy: v })} />
       <PocRegistryFields registry={target.registry} host={host} secrets={catalog.secrets} testId={`${id}-registry`}
         onChange={(registry) => onChange({ registry })} />
       <PocBuildFields target={target} host={host} enabled={enabled} testId={`${id}-build`} problems={problems.agent_pool}
@@ -350,6 +359,8 @@ function PocTargetFields({ target, index, catalog, enabled, problems, onChange }
       <PocSecretsFields secrets={target.secrets} testId={`${id}-secrets`} onChange={(secrets) => onChange({ secrets })} />
       <PocTemplateCheckPanel target={target} testId={`${id}-template`} />
       <PocArgoFields argo={target.argo} target={target.name} secrets={catalog.secrets} testId={id} onChange={(argo) => onChange({ argo })} />
+      <PocDatabaseFields database={target.database} target={target.name} secrets={catalog.secrets} testId={id}
+        onChange={(database) => onChange({ database })} />
     </>
   );
 }

@@ -17,7 +17,7 @@ import { useSpecDialog } from "@/hooks/useSpecDialog";
 import { useT } from "@/hooks/useT";
 import type { T } from "@/lib/i18n/translate";
 import { approvalProposal } from "@/components/dialog/approvalProposal";
-import { approvalDecision } from "@/components/dialog/approvalDecision";
+import { approvalDecision, hasExpired } from "@/components/dialog/approvalDecision";
 import { ticketApprovalEffect } from "@/lib/tickets/approvalEffect";
 import { useApprovalPreview } from "@/lib/tickets/useApprovalPreview";
 import { FailedSurface } from "@/components/shell/FailedSurface";
@@ -40,6 +40,8 @@ import { DialogGreeting } from "./DialogGreeting";
 import { DialogTranscript } from "./DialogTranscript";
 import { DialogWorkPicture } from "./DialogWorkPicture";
 import { DialogWorking } from "./DialogWorking";
+import { QuestionBatchCard } from "./QuestionBatchCard";
+import { batchOf } from "./questionBatch";
 import { useComposerHandover } from "./useComposerHandover";
 
 // 2026-09-15-cb3e: the design conversation, in the dashboard.
@@ -337,6 +339,7 @@ export function SpecDialogSurface() {
   // it). File and Discard follow the proposal awaiting a decision, by its id (2026-11-10-ccd9 review), under the
   // card's guards; a pending ask_human question stands in the approval's place, so neither shows beside it.
   const awaitingCard = approvalProposal(dialog.question, dialog.awaitingProposal);
+  const asked = dialog.question && batchOf(dialog.question).length > 0 && !hasExpired(dialog.question) ? dialog.question : null;
   const decision = dialog.question && awaitingCard
     ? approvalDecision(t, dialog.question, awaitingCard, ticketEffect, bound !== null)
     : null;
@@ -470,6 +473,10 @@ export function SpecDialogSurface() {
                   greeting={<DialogGreeting />}
                   onOpenUpload={openUpload}
                 />
+                {/* 2026-12-07-77d3d: a turn waiting on questions with choices asks them here, under its last line. */}
+                {asked && (
+                  <QuestionBatchCard key={asked.questionId} question={asked} onSend={(answer) => void dialog.send(answer, project)} />
+                )}
                 {/* 2026-09-18-2f8b: this page's own post OR a turn the view says is running,
                     so a page arriving mid-turn is not shown a conversation that looks over. */}
                 {dialog.working && (

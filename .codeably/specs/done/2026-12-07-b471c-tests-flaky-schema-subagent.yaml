@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-b471c
+goal: "A shared JsonSchema is evaluated one call at a time, a sub-agent wait never returns before the child's answer is posted, and the team-loop tests read that answer from any tool result."
+
+applies_to: "default (validation, sub-agent tests)"
+
+requires: []
+
+upgrade_impact: "None."
+
+facts:
+  - claim: "JsonSchema.Net 7.0.4 is not safe to evaluate concurrently on one JsonSchema instance: 16 threads over one ContextSchemaProvider judged lazy placeholders (TBD, todo, n/a, ???) VALID 34-91 times in 200 rounds of 32 calls, also after a warm-up call; a lock per instance gave 0."
+    evidence: "scratch probe over ContextSchemaRule.Defect; decompiled JsonSchema.Evaluate: constraints are cached on the instance and CLEARED whenever the options object differs from the last call's (every caller here passes a new one), while another thread evaluates over them"
+  - claim: "The same holds for the library's static MetaSchemas.Draft7: ContextSchemaProvider instances built on parallel threads threw IndexOutOfRangeException inside SchemaConstraint.BuildEvaluation."
+    evidence: "ContextSchemaProvider.cs:63; scratch probe stack trace"
+  - claim: "JsonSchema.Net 7.3.4 does not fix it: the same probe failed 26 times warm and threw NullReferenceException cold."
+    evidence: "scratch probe with the pin swapped to [7.3.4]"
+  - claim: "ContextGates holds ONE static ContextSchemaProvider that nine test classes evaluate from parallel xunit collections; ContextSchemaProvider is a DI singleton, so parallel runs' write_context_yaml calls share it the same way."
+    evidence: "tests/AgentSmith.Tests/TestHelpers/ContextGates.cs:14; LoopRuntimeExtensions.cs:72; ContextSchemaRule.cs:32"
+  - claim: "Every product evaluation of a shared schema: ContextSchemaRule.Defects, SchemaValidator.Validate (two overloads, JsonSchemaLoader singletons), the meta-schema checks in ContextSchemaProvider, SpecSchemaProvider and JsonSchemaLoader; the test helpers ContextSchemaFile, SpecSchemaFile and ConfigSchemaFile hold static schemas too."
+    evidence: "grep '\\.Evaluate(' over files with 'using Json.Schema;' (plus ContextVocabularyTests.cs:61 on a local instance)"
+  - claim: "The team-loop tests read the child's continued answer from the LAST tool result, but the product hands a finished child's notice on with the NEXT tool result: when the child finishes before send_message returns, the notice rides on send_message's result and the following wait returns 'No sub-agent is running.'"
+    evidence: "SubAgentTeamLoopTests.cs:62,94; MidTurnMessageAIFunction.cs:35-36; captured tool results of a failing run: '... continues with your message ... A sub-agent finished ... 404 test added ~ No sub-agent is running.'"
+  - claim: "A product window beside it: BackgroundAsync ends the member before it posts the notice, and WaitAsync returned as soon as no member read as running — so a wait in that gap answered 'No sub-agent is running.' with the answer not yet posted, and a lead ending on that reply never read it."
+    evidence: "SubAgentRunner.cs:99-101; SubAgentTeam.cs WaitAsync; SubAgentTeamToolHost.cs:65-70; not hit in 48,000 probe waits — shown by a test that holds the gap open"
+  - claim: "Under CPU load (one burner per core, 20 concurrent copies, 50 rounds) Lead_SendsWorkBack failed 1-3/1000 and Master_StartsWaits 1-2/1000; reading all tool results gave 0/6000, with the product unchanged."
+    evidence: "scratch stress runs"
+
+scope:
+  in: >
+    A public extension JsonSchemaSerialEvaluation.EvaluateSerially(JsonSchema, JsonNode|JsonElement, options) that locks on
+    the schema instance; every Evaluate call above goes through it; an architecture test that no other file calls
+    JsonSchema.Evaluate; a concurrency test over one shared schema. SubAgentTeam.WaitAsync waits on
+    open passes (complete only after the notice) instead of IsRunning. The two team-loop tests read the child's answer
+    from all tool results.
+  out: "Upgrading JsonSchema.Net (7.3.4 races too); a word posted to a child between its last tool result and its End (Continue already drains it); retries or timeouts."
+
+decisions:
+  - "Serialize per schema instance, not per process: different instances share no state in our schemas (no external $ref), and the meta-schema is its own instance."
+  - "The observed team-loop failure is the test's assumption: the tool contract says the answer comes with the next tool result, whichever it is. The End-before-Post window is fixed in WaitAsync, not by reordering the runner, which would let a lead's word land in a finished child's inbox as 'Delivered'."
+
+steps:
+  - id: serial
+    action: "JsonSchemaSerialEvaluation in Application/Services/Validation; route ContextSchemaRule, SchemaValidator, the three meta-schema checks and the three test schema files through it."
+  - id: guard
+    action: "JsonSchemaSerialEvaluationTests: 16 threads x 200 rounds over one shared schema judge every document as alone; architecture test: no Evaluate on a JsonSchema outside the extension."
+  - id: team
+    action: "SubAgentTeam.WaitAsync waits on open passes; SubAgentTeamTests holds the gap open; SubAgentTeamLoopTests steps that check the continued child's answer read ToolResults."
+
+tests:
+  - "JsonSchemaSerialEvaluationTests: 16 threads over one shared schema refuse every placeholder and accept every honest value; no source file outside the extension calls Evaluate on a JsonSchema."
+  - "SubAgentTeamTests: a child ended but not yet posted keeps the wait open until its notice; no open pass returns at once."
+  - "SubAgentTeamLoopTests pass 0/6000 failed under the stress harness."
+
+done:
+  - "Both flakes have a proven cause and fix with before/after counts in decisions/2026-12-07-b471c.yaml; the gate is green."

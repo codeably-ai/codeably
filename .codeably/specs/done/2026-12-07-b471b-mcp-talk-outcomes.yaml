@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-b471b
+goal: "talk tells its caller every ending of a message — reply, question, refusal or failure with the dashboard's reason — and says 'still running' only while an open conversation has not answered."
+
+applies_to: "default (Mcp/Talk, SpecDialogQueuedTurns, SpecDialogCommandHandler, DashboardDialogDispatcher)"
+
+requires: [2026-12-06-9801c]
+
+facts:
+  - claim: "talk settles only on a new question or, with no turn computing, an assistant turn stored after its message; otherwise it answers 'No reply yet: the turn is still running' — also when the conversation is not open at all."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Talk/TalkView.cs:22; src/backend/AgentSmith.Server/Mcp/Talk/TalkCaller.cs:52-53; src/backend/AgentSmith.Server/Mcp/Talk/TalkAnswer.cs:27-30"
+  - claim: "Every dashboard line the framework sends through SpecDialogMessenger is a SignalR push only (DashboardAdapter.SendInfoAsync); the view talk reads holds only stored transcript turns, so a line that is pushed and not kept never reaches talk."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/DashboardAdapter.cs:38-43; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogViewReader.cs:75-80"
+  - claim: "SpecDialogNotices is the existing keep-then-send mechanism: it appends an assistant Notice turn and pushes the same text; the live page appends pushes and re-seeds its transcript only when the conversation changes, so a kept notice adds nothing to a live page and shows on a reload."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogNotices.cs:13-28; src/dashboard/src/hooks/useSpecDialog.ts:212-216,510-518"
+  - claim: "Whether a turn computes and whether a question waits are process memory; the session row and its transcript are the DB, read the same from every replica."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogTurnGate.cs:25-28; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogPendingQuestions.cs:37; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogViewReader.cs:33-34"
+  - claim: "Outcome table — path: what the person sees / does talk's view show it today."
+    evidence: >
+      (1) reply, offered draft, upload notice: kept by SpecDialogTurnKeeper.KeepAsync (SpecDialogTurnKeeper.cs:29-32) / yes.
+      (2) question of a blocked turn: pushed, held in process memory (SpecDialogQuestionPump.cs:56-59) / yes on the replica running the turn (unchanged, out).
+      (3) failed turn, cost cap included (the master's budget fence fails the run, MasterLoopHooksFactory.cs:35-44): Failure turn kept (SpecDialogTurnEnding.cs:28-33) / yes.
+      (4) thrown turn: Notice kept and sent (SpecDialogTurnEnding.cs:37-41) / yes.
+      (5) cancelled turn: Notice kept, not sent (SpecDialogTurnEnding.cs:43-47) / yes.
+      (6) decision refused, replaced, rejected, approval refused by its shape or sink, filing failed or done: kept (SpecDialogDecisionPath.cs:80,86,100; TicketFilingOutcomeSink.cs:72-84,102-106) / yes.
+      (7) message diverted to a running code attempt: Notice kept (SpecDialogRunDivert.cs:40) / yes; to a running series: no notice, the series master answers in the conversation (SeriesConversation.cs:17) / yes once it answers.
+      (8) message while the gate is held and cannot be queued (a steward turn, a resume, a repair, a deletion holds it): 'Still working on the previous turn' PUSHED ONLY (SpecDialogQueuedTurns.cs:30) / NO — and when the holder is not a turn nothing ever answers.
+      (9) a typed '/spec …' in an open conversation: 'Spec dialog … is already open' PUSHED ONLY, no turn runs (SpecDialogRouter.cs:59-68; SpecDialogCommandHandler.cs:33-36) / NO.
+      (10) the dispatch throws outside a turn (opening, admission, decision, divert, queue, digest): 'The spec dialog could not continue' PUSHED ONLY (DashboardDialogDispatcher.cs:65-69) / NO.
+      (11) no open conversation when the dispatch runs (closed meanwhile): NoOpenDialog PUSHED ONLY (DashboardDialogDispatcher.cs:62-63) / NO, and there is no session to keep it in.
+      (12) a first message whose conversation does not open (unknown project, a foreign open session): ComposeUnknownProject / choice PUSHED ONLY (SpecDialogCommandHandler.cs:57-63; DashboardDialogOpening.cs:42) / NO, no session to keep it in.
+      (13) route refusal (400/403/404): HTTP answer / yes, talk answers the route's error (TalkCaller.cs:31-34).
+      (14) process dies mid-turn: nothing anywhere / NO (out: no ending exists to record).
+
+scope:
+  in: >
+    (8), (9), (10): the push-only line is sent through SpecDialogNotices (kept as a Notice turn, then the same push):
+    SpecDialogQueuedTurns' turn-in-progress line; SpecDialogCommandHandler's already-open line only for a TYPED /spec (the
+    router's path), never for the resolver's opening race; DashboardDialogDispatcher's failure line when a session is
+    open, falling back to the push alone when reading or keeping fails. The view's turns carry FrameworkLine (true on a
+    Notice or Filing turn, additive, the dashboard ignores it), and talk settles on a framework line after its message
+    even while some turn computes — a steward turn holding the gate, a decision taken mid-turn. (11): TalkMark records
+    whether the conversation was open at the send; a read that finds it closed ends the wait at once ("not open any
+    more, no turn runs"). (12): a first call still not open at the end of the wait is told it has not opened yet and
+    to call again with the id alone, whose existing refusal says there is no open conversation — never 'still
+    running'. Instructions and docs/connect-your-stuff/mcp.md say so; the tool description (pinned) is unchanged.
+    Slack and Teams threads get the same pushed text; their stored transcript grows by the kept lines.
+  out: >
+    (2) the blocked turn's question on another replica and (14) a dead process: both need shared turn state that does
+    not exist (SpecDialogTurnGate is in-memory by design); not built here, named in the report. (1)'s existing race —
+    the upload notice and the reply are two writes, a read between them settles on the notice — is unchanged.
+
+steps:
+  - id: keep
+    action: "SpecDialogQueuedTurns and the typed /spec path keep through SpecDialogNotices; DashboardDialogDispatcher keeps its failure line in an open session, else pushes alone."
+  - id: view
+    action: "SpecDialogTurnView.FrameworkLine from SpecDialogShownTranscript; TalkViewReader reads it."
+  - id: talk
+    action: "TalkMark.WasOpen; TalkView settles on a framework line or a closed conversation; TalkTurnWait returns the last read; TalkAnswer.Closed and NotOpenYet."
+  - id: docs
+    action: "TalkInstructions and mcp.md name the endings talk answers."
+
+tests:
+  - "TalkToolTests: refused before start while another turn computes, failed turn, cost-cap failure, cancelled turn, a decision mid-turn, a conversation closed after the send, a first call that never opens, still running only while the open conversation computes (an earlier notice answers nothing)."
+  - "TalkViewReaderTests: a Notice and a Filing turn of the shown transcript read as framework lines."
+  - "DashboardDialogChannelTests: typed /spec in an open conversation keeps the already-open Notice; a throwing dispatch keeps its failure line; with the store down the line is still pushed."
+  - "MidTurn SpecDialogRouterTests: a steward-held gate keeps the turn-in-progress Notice after the message."
+
+definition_of_done:
+  - "No outcome in the table that has an ending leaves talk answering 'still running'"
+  - "DesignTurnGoldenPinTests green unregenerated; affected test classes green; spec gate green"

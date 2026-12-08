@@ -39,7 +39,7 @@ internal static class ContextSchemaFile
 
     public static IReadOnlyList<string> Validate(string yaml)
     {
-        var result = Schema.Evaluate(YamlAsJson.Convert(yaml),
+        var result = Schema.EvaluateSerially(YamlAsJson.Convert(yaml),
             new EvaluationOptions { OutputFormat = OutputFormat.List });
         return [.. result.Details
             .Where(detail => !detail.IsValid && detail.Errors is { Count: > 0 })

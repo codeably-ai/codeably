@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-77d3c
+goal: "A PoC's next revision can come from a commit on its branch instead of a ZIP; Publish runs the import chain from that commit, intake and scans included."
+
+applies_to: "default (Application PocIntakeHandler + Pocs/Scan/PocRevisionFiles, Contracts PipelinePresets.Poc + PocRevisionSources, Persistence PocRevision.Source, three migrations, Server Pocs/Publish)"
+
+requires: [2026-11-23-933da, 2026-12-01-b518a, 2026-12-01-7adea, 2026-12-07-77d3b]
+
+upgrade_impact: "Nullable column PocRevisions.Source (upload|branch; null = upload) on three providers. New preset poc-publish; route POST /api/pocs/{pocId}/publish (pocs.write on the PoC). The starter app template Install writes becomes one Argo CD Application poc-{app} over a chart Install writes beside it (also for a target with its own template), new keys pocs.targets[].argo.namespace and argo.repo_url, new placeholder {readiness_path}; a target already on the plain starter keeps it until its operator replaces it (pocs-platform.md)."
+
+facts:
+  - claim: "Intake reads the stored archive itself; code scan and source commit read files through PocRevisionFiles, which reads only the upload."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/PocIntakeHandler.cs:30-32; src/backend/AgentSmith.Application/Services/Pocs/Scan/PocCodeScanner.cs:16; src/backend/AgentSmith.Application/Services/Handlers/PocSourceCommitHandler.cs:49; src/backend/AgentSmith.Application/Services/Pocs/Scan/PocRevisionFiles.cs:8-18"
+  - claim: "Build and the steps after it work from the revision's CommitSha."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/PocPipelineBuildHandler.cs:45; src/backend/AgentSmith.Infrastructure.Persistence/Entities/PocRevision.cs:56"
+  - claim: "poc-deploy is LoadCatalog, PocIntake, PocCodeScan, PocSourceCommit, PocPipelineBuild, SealPocVariables, GitOpsCommit, PocRolloutFollow."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Poc.cs:8-20"
+  - claim: "An update import checks expiry, asks when the app looks different, refuses while a run is under way; a new PoC checks the per-person limit."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Import/PocImportChoice.cs:37-41,53-55"
+  - claim: "Each PoC has its own branch poc/<target>/<key>; the folder on it holds the revision's files."
+    evidence: "src/backend/AgentSmith.Contracts/Pocs/PocBranch.cs:5-6; src/backend/AgentSmith.Application/Services/Pocs/Commit/PocFolderWrite.cs:18"
+
+scope:
+  in: >
+    SOURCE: PocRevision.Source branch means CommitSha is set at admission and the files come from git at that sha. One
+    reader, PocRevisionFiles, answers both sources (git: sparse blob-less fetch of the PoC's folder at the sha, same count
+    and size bounds as an upload). Intake gets the same files as an archive view, built as an in-memory zip of the fetched files, so
+    PocArchiveReader.Intake(byte[], limits) applies every rule it applies to a ZIP (forbidden names, binaries, layout,
+    Dockerfile) unchanged.
+    PRESET poc-publish: LoadCatalog, PocIntake, PocCodeScan, EnsurePocDatabase, PocPipelineBuild, SealPocVariables,
+    GitOpsCommit, PocRolloutFollow — no PocSourceCommit, the commit exists.
+    ROUTE POST /api/pocs/{pocId}/publish {commit?, address?} (default: branch head): refuses a commit whose diff against
+    the PoC's last published commit (or the branch's base) touches anything outside the PoC's folder — except the
+    pipeline file when its content equals the default branch head's copy (PocFolderWrite stages it on every write); 409 while a run is
+    under way or when the head equals the running revision's commit; expiry as an update import. A drafting PoC (77d3f, which
+    took its address at shape) gets its first revision here; the route's address field is refused for it. The different-app question is not asked: the PoC's own conversation wrote
+    the commit. Writes an admitted revision, queues poc-publish through the PoC's run gate.
+    STARTER: every PoC is its own Argo CD Application. The plain starter makes none, so PocRolloutFollow, which reads
+    poc-{app}, waits out its deadline on it today. Install now writes into an empty template folder a poc.yaml of two
+    documents — the Namespace {namespace} (kept here so the parent creates it before poc-config and the sealed secret land
+    in it, as PocTemplateChecklist already warns) and an Application poc-{app} in argo.namespace, project argo.project,
+    finalizer resources-finalizer.argocd.argoproj.io, the sync wave the Deployment carries today (PocManifestNames, "1") so
+    it syncs after the SealedSecret, source argo.repo_url at <template_path>/chart and targetRevision the GitOps branch —
+    and writes the chart whenever <template_path>/chart is empty, whatever app/ holds (PocAppTemplateWrite checks out and
+    lists app/ and chart/ separately; its refusal names a missing gateway when chart/ is absent): Deployment, Service and HTTPRoute app with the starter's
+    security context and limits, envFrom poc-config and poc-secrets (optional: true), the gateway from
+    pocs.targets[].gateway written in as values. The Application's helm values carry {image}, {replicas}, {port}, {host},
+    {variables_checksum} and a new placeholder {readiness_path} (Desired.ReadinessPath; empty means the chart probes
+    tcpSocket on the port, as a null ReadinessPath does today), so nothing the Deployment
+    setters set today is lost; PocAppRender keeps rendering ConfigMap poc-config as its own document. New keys
+    pocs.targets[].argo.namespace (default argocd) and argo.repo_url (the GitOps repo as Argo knows it; default the
+    GitOps clone URL). codeably refreshes only poc-{app}, with the AppProject token it already has; no parent is
+    configured or read. A non-empty template folder is left alone.
+  out: "The chat that writes the branch (77d3f); the Publish popover (77d3g)."
+
+steps:
+  - id: entity
+    action: "PocRevision.Source + PocRevisionSources + migrations."
+  - id: reader
+    action: "PocRevisionFiles reads git for branch revisions; an archive view of them for PocIntakeHandler."
+  - id: preset
+    action: "poc-publish preset, run-kind Poc."
+  - id: route
+    action: "PocPublishLauncher + endpoint, reusing PocImportLauncher's revision numbering and run gate; folder-only diff check."
+  - id: argo
+    action: "Starter template as an Application over an installed chart; PocAppTemplateDefaults + PocAppTemplateWrite write app/ and chart/ independently; {readiness_path}; docs."
+  - id: tests
+    action: "Reader, intake, launcher, preset and follow tests; a harness poc-publish on a local bare repo."
+
+tests:
+  - "PocRevisionFilesTests: a branch revision reads the folder at its sha; bounds refuse an oversized tree"
+  - "PocIntakeHandlerTests: a branch revision with a forbidden file or a bad Dockerfile is refused as a ZIP would be"
+  - "PocPublishLauncherTests: 409 unchanged or under way; a change outside the folder refused; numbering continues after ZIP revisions"
+  - "PocPublishPresetTests: no PocSourceCommit; build gets the branch sha"
+  - "PocAppTemplateWriteTests: an empty folder gets the Application starter and its chart, the repo URL filled in; a non-empty app/ untouched while an empty chart/ is still written; an empty readiness path renders a tcpSocket probe"
+  - "PocAppRenderTests: the starter renders to the Namespace and one Application poc-{app} with finalizer, project, namespace and repo URL from config; {readiness_path} filled; poc-config rendered beside them"
+  - "PocPublishLauncherTests: a commit whose only outside change is the unchanged pipeline file is accepted"
+
+definition_of_done:
+  - "A commit on a PoC branch publishes through intake, scans and build to a live revision, as a ZIP would"
+  - "Affected test classes green; spec gate green; upgrading.md line"

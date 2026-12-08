@@ -59,7 +59,8 @@ public sealed partial class PocTargetConfig
     public IEnumerable<string> Problems() =>
         [.. NameProblems(), .. new PocTargetRepoRefs(this).Problems(), .. new PocTargetFolders(this).Problems(), .. DomainProblems(),
             .. LifetimeProblems(), .. RegistryProblems(), .. AgentPoolProblems(),
-            .. Secrets.Problems(Name), .. Gateway.Problems(Name), .. (Argo?.Problems(Name) ?? [])];
+            .. Secrets.Problems(Name), .. Gateway.Problems(Name), .. (Argo?.Problems(Name) ?? []),
+            .. (Database?.Problems(Name) ?? [])]; // 2026-12-07-77d3b
 
     /// <summary>2026-12-01-f674: the PoC's deployment file in the GitOps repo — &lt;deploy_root&gt;/&lt;poc&gt;.yaml, or
     /// &lt;poc&gt;.yaml at the root when deploy_root is empty.</summary>

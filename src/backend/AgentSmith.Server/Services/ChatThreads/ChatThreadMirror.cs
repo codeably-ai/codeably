@@ -14,16 +14,30 @@ namespace AgentSmith.Server.Services.ChatThreads;
 /// 2026-12-07-8c7f: what a person wrote is posted as text the platform shows literally, so it cannot ping a channel or
 /// a person; the conversation's own lines keep their links but not their mentions. Only a source chat's own call
 /// vouched for keeps a message out of its thread, and an unvouched one naming a chat platform is shown as the dashboard.
+/// 2026-12-08-c513b: the model's reply is converted for Slack; the framework's lines are already in chat mrkdwn.
+/// 2026-12-08-c513a: a line the conversation says takes the thread's busy sign off — its reply, a notice or a question.
 /// </summary>
 internal sealed class ChatThreadMirror(
     ChatThreadLinks links, ChatThreadAdapters threads, ChatThreadReplies replies, ChatConversationAddress address,
-    ChatLinkReplies names, ILogger<ChatThreadMirror> logger) : IChatThreadMirror
+    ChatLinkReplies names, ILogger<ChatThreadMirror> logger, ChatBusy? busy = null) : IChatThreadMirror
 {
     private const string Dashboard = "the dashboard";
     private const string Someone = "Someone";
 
     public Task TextAsync(string dialogId, string text, CancellationToken ct) =>
-        GuardAsync(dialogId, target => PostAsync(target.Link, text.Defused(target.Link.Platform), ct), ct);
+        GuardAsync(dialogId, target => SayAsync(target.Link, text.Defused(target.Link.Platform), ct), ct);
+
+    // 2026-12-08-c513b: converted before defusing, so nothing the conversion makes can mention or broadcast.
+    public Task ReplyAsync(string dialogId, string text, CancellationToken ct) =>
+        GuardAsync(dialogId, target => SayAsync(target.Link,
+            text.Rendered(target.Link.Platform).Defused(target.Link.Platform), ct), ct);
+
+    // What the conversation says answers whoever waited in the thread.
+    private async Task SayAsync(ChatThreadLink link, string text, CancellationToken ct)
+    {
+        await PostAsync(link, text, ct);
+        if (busy is not null) await busy.ClearAsync(ThreadOf(link), ct);
+    }
 
     public Task UserTurnAsync(
         string dialogId, string? author, string? source, bool sourceVouched, string text, CancellationToken ct) =>

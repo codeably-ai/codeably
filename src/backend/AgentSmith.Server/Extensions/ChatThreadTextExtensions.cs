@@ -1,4 +1,5 @@
 using AgentSmith.Server.Services;
+using AgentSmith.Server.Services.ChatThreads;
 
 namespace AgentSmith.Server.Extensions;
 
@@ -21,6 +22,11 @@ internal static class ChatThreadTextExtensions
     internal static string Defused(this string text, string platform) => IsSlack(platform)
         ? text.Replace("<!", "&lt;!", StringComparison.Ordinal).Replace("<@", "&lt;@", StringComparison.Ordinal)
         : text;
+
+    /// <summary>2026-12-08-c513b: what the model wrote, in the shapes the platform renders: Slack gets mrkdwn, Teams
+    /// renders the CommonMark as it stands.</summary>
+    internal static string Rendered(this string text, string platform) =>
+        IsSlack(platform) ? SlackMrkdwn.FromCommonMark(text) : text;
 
     private static bool IsSlack(string platform) =>
         string.Equals(platform, DispatcherDefaults.PlatformSlack, StringComparison.OrdinalIgnoreCase);

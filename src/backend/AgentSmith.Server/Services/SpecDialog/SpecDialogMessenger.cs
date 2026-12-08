@@ -1,5 +1,6 @@
 using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Server.Contracts;
+using AgentSmith.Server.Extensions;
 using Microsoft.Extensions.Logging;
 
 namespace AgentSmith.Server.Services.SpecDialog;
@@ -40,6 +41,18 @@ public sealed class SpecDialogMessenger(
     {
         await DeliverAsync(platform, channelId, threadId, text, cancellationToken);
         await MirrorAsync(channelId, threadId, text, cancellationToken);
+    }
+
+    /// <summary>
+    /// 2026-12-08-c513b: the design master's own reply, written in CommonMark. Marked as the model's here, where that is
+    /// known, so Slack can be given mrkdwn without rewriting the lines the framework composed.
+    /// </summary>
+    public async Task SendReplyAsync(
+        string platform, string channelId, string threadId, string text, CancellationToken cancellationToken)
+    {
+        await DeliverAsync(platform, channelId, threadId, text.Rendered(platform), cancellationToken);
+        if (mirror is not null && text.Length > 0)
+            await mirror.ReplyAsync(string.IsNullOrEmpty(threadId) ? channelId : threadId, text, cancellationToken);
     }
 
     // The dialog id is the thread; a session with none is addressed by its channel (DialogTarget's rule).

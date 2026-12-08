@@ -107,8 +107,8 @@ internal static class TeamsEndpoints
                 await scope.ServiceProvider
                     .GetRequiredService<SlackMessageDispatcher>()
                     .DispatchAsync(text, fromId, conversationId, CancellationToken.None, conversationId,
-                        AgentSmith.Server.Services.DispatcherDefaults.PlatformTeams, TeamsActivitySender.KindOf(json),
-                        TeamsActivitySender.Name(json), TeamsActivitySender.Tenant(json)); // d153a, d153d, 2026-12-07-dce3b
+                        Services.DispatcherDefaults.PlatformTeams, TeamsActivitySender.KindOf(json), TeamsActivitySender.Name(json),
+                        TeamsActivitySender.Tenant(json), json["id"]?.GetValue<string>()); // d153a, d153d, dce3b; c513a: the busy mark
             }
             catch (Exception ex)
             {

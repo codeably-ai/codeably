@@ -51,6 +51,7 @@ You also need a Slack workspace where you may install apps.
 | `app_mentions:read` | Receive `@codeably` mentions |
 | `im:write` | Open a direct message with a person: private answers and the link go there |
 | `im:history` | Receive direct messages: linking happens in one |
+| `reactions:write` | Put an hourglass on a message while codeably works on its answer |
 
 3. Click **Install to Workspace** at the top and authorize the app
 4. Copy the **Bot User OAuth Token** (`xoxb-…`)

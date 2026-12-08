@@ -21,11 +21,12 @@ namespace AgentSmith.Server.Services.ChatThreads;
 /// 2026-12-08-db59: a ticket the project's tracker does not return links nothing and opens nothing.
 /// 2026-12-08-1ff0: the admin conversation opens only through <see cref="OpenAdminNowAsync"/>, the front desk's
 /// tool for a configuration question or change in plain text; /spec names projects only, so no person types it.
+/// 2026-12-08-c513a: a /spec that opens at once with text shows the busy sign until the conversation's first answer.
 /// </summary>
 internal sealed class ChatConversationOpener(
     ChatConversationCalls calls, ChatThreadPerson persons, ChatThreadLinks links, SpecDialogScopeResolver scopes,
     SpecDialogReplyComposer composer, ChatThreadAdapters threads, ChatThreadReplies replies, TimeProvider clock,
-    ProjectAccess access, ChatTicketCheck tickets)
+    ProjectAccess access, ChatTicketCheck tickets, ChatBusy? busy = null)
 {
     public async Task OpenAsync(ChatThreadMessage message, SpecOpenCommand command, CancellationToken ct)
     {
@@ -39,8 +40,11 @@ internal sealed class ChatConversationOpener(
         if (await persons.ResolveAsync(thread, message.Account, message.IsDirectMessage, ct) is not { } person) return;
         if (command is { Project: { } project, Text: { } text })
         {
-            await threads.PostAsync(thread,
-                await OpenNowAsync(thread, person, project, command.TicketId, text, message.IsDirectMessage, ct), ct);
+            if (busy is not null) await busy.MarkAsync(thread, message.MessageId, ct);
+            var said = await OpenNowAsync(thread, person, project, command.TicketId, text, message.IsDirectMessage, ct);
+            if (busy is not null && await links.ForThreadAsync(thread.Platform, thread.ThreadId!, ct) is null)
+                await busy.ClearAsync(thread, ct);
+            await threads.PostAsync(thread, said, ct);
             return;
         }
         var (link, refusal) = await LinkAsync(thread, person, command.Project, command.TicketId, message.IsDirectMessage,

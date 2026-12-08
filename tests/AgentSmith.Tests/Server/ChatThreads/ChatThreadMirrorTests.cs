@@ -1,3 +1,4 @@
+using AgentSmith.Server.Models;
 using AgentSmith.Infrastructure.Persistence.Entities;
 using AgentSmith.Server.Services;
 using AgentSmith.Server.Services.SpecDialog;
@@ -66,6 +67,48 @@ public sealed class ChatThreadMirrorTests : IDisposable
             "_&lt;!here&gt; ada on &lt;@U2&gt;:_ ping &lt;!channel&gt; and &lt;!subteam^S1|devs&gt; &amp; &lt;@U9&gt;");
         _rig.Slack.Posts.Should().Contain(p => p.Text == "See <https://x.example|the spec>, &lt;!channel>, &lt;@U9>, &lt;!subteam^S1>",
             "the conversation's links stay links; its broadcasts and mentions become text");
+    }
+
+    // 2026-12-08-c513a: what the conversation says answers whoever waited in the thread; a person's turn does not.
+    [Fact]
+    public async Task ChatThreadMirror_ConversationLine_TakesTheThreadsBusySignOff()
+    {
+        var dialog = await OpenAsync();
+        await _rig.Busy().MarkAsync(new ChatThread("slack", "C1", "T1", "U1"), "1700.07", default);
+
+        await _rig.Mirror().UserTurnAsync(dialog, "ada", source: null, sourceVouched: false, "typed on the dashboard", default);
+        _rig.Slack.Busy.Should().Equal(("show", "1700.07"));
+        await _rig.Mirror().TextAsync(dialog, "Here is the plan.", default);
+
+        _rig.Slack.Busy.Should().Equal(("show", "1700.07"), ("clear", "1700.07"));
+    }
+
+    // 2026-12-08-c513b: the model's reply in the shapes the thread's platform renders.
+    [Fact]
+    public async Task ChatThreadMirror_Reply_SlackConvertedTeamsAsWritten()
+    {
+        var dialog = await OpenAsync();
+        var teams = await _rig.LinkThreadAsync(thread: "T2", platform: "teams");
+        await _rig.OpenDashboardAsync(teams);
+        _rig.Teams.Posts.Clear();
+
+        await _rig.Mirror().ReplyAsync(dialog, "**Plan:** see [the PR](https://example.com/1)", default);
+        await _rig.Mirror().ReplyAsync(teams, "**Plan:** see [the PR](https://example.com/1)", default);
+
+        _rig.Slack.Posts[^1].Text.Should().Be("*Plan:* see <https://example.com/1|the PR>");
+        _rig.Teams.Posts.Should().Contain(p => p.Text == "**Plan:** see [the PR](https://example.com/1)");
+    }
+
+    [Fact]
+    public async Task ChatThreadMirror_Reply_MentionInsideBoldStaysDefused()
+    {
+        var dialog = await OpenAsync();
+
+        await _rig.Mirror().ReplyAsync(dialog, "**<!channel> look** and [<@U9>](https://example.com)", default);
+
+        var text = _rig.Slack.Posts[^1].Text;
+        text.Should().Be("*&lt;!channel> look* and [&lt;@U9>](https://example.com)");
+        text.Should().NotContain("<!").And.NotContain("<@");
     }
 
     [Fact]

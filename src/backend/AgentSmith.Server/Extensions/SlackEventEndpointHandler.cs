@@ -84,7 +84,7 @@ internal static class SlackEventEndpointHandler
                     .GetRequiredService<SlackMessageDispatcher>()
                     .DispatchAsync(text, userId, channelId ?? "?", CancellationToken.None,
                         threadId, DispatcherDefaults.PlatformSlack,
-                        kind: SlackPayloadExtractor.KindOf(json)); // 2026-12-06-d153d: a DM or a mention reaches the front desk
+                        kind: SlackPayloadExtractor.KindOf(json), messageId: json["event"]?["ts"]?.GetValue<string>()); // d153d; c513a
             }
             catch (Exception ex)
             {

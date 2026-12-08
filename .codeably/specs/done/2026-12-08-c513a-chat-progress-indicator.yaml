@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-08-c513a
+goal: "While a chat message waits on a front-desk or conversation turn, Slack shows an hourglass reaction on it and Teams a typing indicator, until the turn's reply is posted."
+
+applies_to: "default (chat front desk, chat thread window, platform thread adapters)"
+
+requires: [2026-12-07-a771a]
+
+upgrade_impact: >
+  New Slack bot scope reactions:write (reinstall the app). Without it the reaction call fails, is logged once per
+  message at debug level and nothing else changes. No migration, permission or config key.
+
+facts:
+  - claim: "A front-desk turn runs between admission and the posted reply, in the process that took the message."
+    evidence: "src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskTurnRunner.cs:23-45"
+  - claim: "A message in a linked thread is sent to its conversation through the MCP tools and the turn's reply comes back later through the mirror, possibly on another replica."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadInbound.cs:17-35, src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadMirror.cs:25-26"
+  - claim: "Every line a conversation says into a chat thread passes ChatThreadMirror.TextAsync (its reply, notices, a question as text)."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogMessenger.cs:28-48, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogMessenger.cs:66-75"
+  - claim: "The Slack event carries the message's own ts, which the extractor reads only as a thread anchor today."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SlackPayloadExtractor.cs:24-29"
+  - claim: "Every chat message enters through SlackMessageDispatcher (Teams resolves the same class), fire-and-forget after the HTTP ack."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/SlackMessageDispatcher.cs:22-39, src/backend/AgentSmith.Server/Extensions/SlackEventEndpointHandler.cs:78-90"
+  - claim: "The Slack app's documented bot scopes hold no reactions:write."
+    evidence: "docs/reference/setup/slack.md:34-42"
+  - claim: "A Teams activity is posted as JSON to the conversation's activities endpoint; a typing activity is the same call with type typing."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/TeamsThreadAdapter.cs:76-83"
+  - claim: "Cross-replica chat state with an expiry already lives in Redis (Slack event receipts)."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/SlackEventReceipts.cs:11-29"
+
+scope:
+  in: >
+    MESSAGE ChatThreadMessage carries MessageId (Slack event ts, Teams activity id), passed by both endpoints.
+    ADAPTER IChatThreadAdapter gains ShowBusyAsync / ClearBusyAsync and BusyRepeat: Slack reactions.add / reactions.remove
+    hourglass_flowing_sand on the message (BusyRepeat none); Teams a typing activity (BusyRepeat 3 s, Clear does nothing).
+    MARKS ChatBusy marks a thread busy in Redis (a set of message ids, expiring after 10 minutes, not a limit) and shows
+    it; Teams repeats the typing activity while the mark stands. Clear takes the set and removes each reaction. Never
+    throws. CALLS front desk marks before its turn and clears after its reply unless the thread is now linked (the
+    conversation's first turn is still running); the inbound marks before it sends and clears when the send is answered
+    with a line instead of a turn; the opener marks a /spec that opens with text and clears when nothing was linked; the
+    mirror clears after any conversation line it posts; the dispatcher clears on an error. DOCS slack.md scope table,
+    chat-gateway.md, upgrading.md.
+  out: >
+    Slack's assistant status API (needs the app configured as an AI assistant and works only in assistant threads).
+    A spinner message that is edited (a second post per turn). Progress inside a long turn.
+
+decisions:
+  - "Slack: a reaction on the person's message — alternatives: a 'thinking…' message edited into the reply (a second post, and the reply often arrives as several messages), assistant.threads.setStatus (only in assistant threads of apps configured as AI assistants)."
+  - "Teams: a typing activity repeated every 3 s while the mark stands — alternative: one typing activity (Teams shows it only a few seconds, a turn takes 10-30)."
+  - "The mark lives in Redis, keyed by thread — alternative: in memory (the reply is posted by whichever replica runs the turn), a column on ChatThreadLinks (a migration for a cosmetic state, and the front desk has no link)."
+  - "Cleared by the mirror on any conversation line — alternative: only on the model's reply (a failed turn's notice would leave the hourglass)."
+
+steps:
+  - id: message
+    action: "ChatThreadMessage.MessageId; dispatcher parameter; Slack event ts and Teams activity id passed."
+  - id: adapters
+    action: "IChatThreadAdapter ShowBusyAsync, ClearBusyAsync, BusyRepeat; Slack and Teams; ChatThreadAdapters forwards."
+  - id: marks
+    action: "IChatBusyMarks (Redis) and ChatBusy with the Teams repeat."
+  - id: calls
+    action: "FrontDeskTurnRunner, ChatThreadInbound, ChatConversationOpener, ChatThreadMirror, SlackMessageDispatcher."
+  - id: tests
+    action: "ChatBusy, Slack and Teams adapters, front desk and mirror cases."
+  - id: docs
+    action: "slack.md scopes, chat-gateway.md, upgrading.md under ## Unreleased."
+
+tests:
+  - "ChatBusy_Mark_ShowsAndRemembers; Clear_RemovesEveryReaction; Clear_WithoutMark_DoesNothing"
+  - "ChatBusy_MarksStoreFails_ShowsNothing (a reaction nobody could clear is not added)"
+  - "ChatBusy_Teams_RepeatsTypingUntilCleared (fake time)"
+  - "SlackThreadAdapter_ShowBusy_AddsHourglassReaction; ClearBusy_RemovesIt; no message id does nothing"
+  - "TeamsThreadAdapter_ShowBusy_SendsTypingActivity"
+  - "FrontDesk_Turn_MarksThenClears; OpensConversation_LeavesMarkForTheMirror"
+  - "ChatThreadMirror_Text_ClearsTheThreadsMark"
+  - "ChatThreadInbound_Refused_ClearsTheMark"
+
+done:
+  - "A Slack DM to the front desk shows an hourglass on the message until the reply arrives"
+  - "A message in a linked thread keeps its hourglass until the conversation's reply is mirrored"
+  - "Backend tests green"

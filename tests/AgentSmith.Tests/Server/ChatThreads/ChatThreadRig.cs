@@ -63,12 +63,17 @@ internal sealed class ChatThreadRig : IDisposable
     public ChatThreadAdapters Threads => new([Slack, Teams], NullLogger<ChatThreadAdapters>.Instance);
     public ChatThreadLinks Links() => new(_store.Scopes);
     public ChatThreadMirror Mirror() => new(Links(), Threads, new ChatThreadReplies(), Address(), new ChatLinkReplies(),
-        NullLogger<ChatThreadMirror>.Instance);
+        NullLogger<ChatThreadMirror>.Instance, Busy());
+
+    /// <summary>2026-12-08-c513a: the busy marks every replica shares.</summary>
+    public InMemoryChatBusyMarks BusyMarks { get; } = new();
+
+    public ChatBusy Busy() => new(BusyMarks, Threads, TimeProvider.System, NullLogger<ChatBusy>.Instance);
     public ChatThreadCards Cards() => new(Links(), Mirror(), Threads, new SpecDialogOutcomeComposer(), Address(),
         NullLogger<ChatThreadCards>.Instance);
 
     public ChatThreadWindow Window() => new(new SpecCommandParser(), Opener(),
-        new ChatThreadInbound(new ChatConversationCalls(Tools), Person(), Links(), Mirror(), Threads, new ChatThreadReplies()), Links(),
+        new ChatThreadInbound(new ChatConversationCalls(Tools), Person(), Links(), Mirror(), Threads, new ChatThreadReplies(), Busy()), Links(),
         Ending());
 
     /// <summary>2026-12-08-8126b: the end of what a thread shows, over this rig's links and access.</summary>
@@ -86,7 +91,7 @@ internal sealed class ChatThreadRig : IDisposable
         new SpecDialogScopeResolver(Loader()), new SpecDialogReplyComposer(), Threads, new ChatThreadReplies(), _store.Clock,
         Access(),
         new ChatTicketCheck(Loader(), new TicketConversationBinder(TicketProviders(), new SpecDialogSessionRepository(Context),
-            NullLogger<TicketConversationBinder>.Instance), Access()));
+            NullLogger<TicketConversationBinder>.Instance), Access()), Busy());
 
     /// <summary>2026-12-07-a771a: whether this installation enforces permissions; off by default, as before.</summary>
     public bool Enforcing { get; set; }
@@ -140,7 +145,7 @@ internal sealed class ChatThreadRig : IDisposable
         new FrontDeskAdmission(Tools, Person(), Threads, new ChatThreadReplies(), new FrontDeskReplies(), Loader(),
             new ServerContext("codeably.yml")),
         DeskRows(), new FrontDeskTurn(runs, new FrontDeskReplies()), Links(), Window(), Threads, TimeProvider.System,
-        NullLogger<FrontDeskTurnRunner>.Instance);
+        NullLogger<FrontDeskTurnRunner>.Instance, Busy());
 
     /// <summary>The outcome flow and decisions with the thread's card beside the dashboard's.</summary>
     public SpecDialogDecisionHarness Harness(IOutcomeSink? sink = null) => new(Context,

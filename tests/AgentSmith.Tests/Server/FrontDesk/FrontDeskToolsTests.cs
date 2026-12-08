@@ -96,10 +96,11 @@ public sealed class FrontDeskToolsTests : IDisposable
     /// <summary>2026-12-08-335a: a question about the configuration goes to the admin conversation too, since the desk
     /// holds no configuration read of its own.</summary>
     [Fact]
-    public void FrontDeskTools_OpenConversation_RoutesConfigurationQuestionsToTheInstallation()
+    public void FrontDeskTools_OpenAdminConversation_RoutesConfigurationQuestionsToTheInstallation()
     {
-        Tool("open_conversation").Description.Should().Contain("question about the installation's own configuration")
-            .And.Contain($"\"{InstallationScope.Name}\"").And.Contain("reads and changes the configuration");
+        Tool("open_admin_conversation").Description.Should().Contain("ask about the installation's own configuration")
+            .And.Contain("want any configuration changed").And.Contain("read_project");
+        Tool("open_conversation").Description.Should().NotContain(InstallationScope.Name, "2026-12-08-1ff0: no project name stands for it");
     }
 
     /// <summary>2026-12-08-db59: a ticket the tracker does not return opens nothing; the model gets the plain line.</summary>

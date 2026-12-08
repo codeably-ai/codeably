@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-08-db59
+goal: "A conversation named for a ticket its project's tracker does not return is not opened: chat /spec and the front desk say so plainly, and the dashboard path refuses instead of opening it unbound."
+
+applies_to: "default (chat conversation opener, dashboard dialog opening)"
+
+requires: [2026-12-07-a771d]
+
+upgrade_impact: >
+  Behaviour: `/spec <project> <ticket>` in Slack or Teams, the chat front desk's open_conversation and a work_it_out
+  open with a ticket_id no longer open a conversation when the project's tracker does not return that ticket (or
+  cannot be reached); they say so and open nothing. No migration, permission or config key.
+
+facts:
+  - claim: "The binder fetches the ticket and returns null when the tracker does not return it or fails, logging a warning."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/TicketConversationBinder.cs:27-54"
+  - claim: "DashboardDialogOpening binds a named ticket and opens the conversation with a null binding, i.e. unbound."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/DashboardDialogOpening.cs:29-48"
+  - claim: "The resolver returns the open session on the dialog first and only opens when none is open."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogConversationResolver.cs:42-61"
+  - claim: "The messages route answers 202 before the dispatch that binds runs, so the chat caller sees success either way."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:34-61"
+  - claim: "In chat, the thread link is written only in ChatConversationOpener.LinkAsync, after the project resolves; /spec without text links and waits, with text and the front desk open at once through OpenNowAsync."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatConversationOpener.cs:9-71, src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskToolSurface.cs:31-38"
+  - claim: "After /spec links a thread, its next message opens through work_it_out; a refusal is posted as 'codeably refused that: …' and the link stays."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadInbound.cs:18-36,58-65, src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadReplies.cs:34"
+  - claim: "The ticket page route and a series message already refuse a ticket the binder cannot read."
+    evidence: "src/backend/AgentSmith.Server/Extensions/TicketConversationEndpoints.cs:82-85, src/backend/AgentSmith.Server/Services/Series/SeriesTicketMessage.cs:23-24"
+  - claim: "a771d left refusing an unreadable ticket as an open operator question on DashboardDialogOpening and the binder."
+    evidence: ".codeably/decisions/2026-12-07-a771d.yaml:21-24"
+  - claim: "The chat docs describe /spec with a ticket and the front desk opening on a ticket."
+    evidence: "docs/reference/host-it/chat-gateway.md:21,74-76"
+
+scope:
+  in: >
+    CHAT ChatConversationOpener.LinkAsync, once the project resolves and a ticket is named, asks a new
+    ChatTicketCheck (IConfigurationLoader + TicketConversationBinder) whether the project's tracker returns it; if
+    not, no link is written and the reply is ChatThreadReplies.UnknownTicket(project, ticket): "I can't find ticket
+    <ticket> in <project>'s tracker, or the tracker can't be reached right now, so I didn't start a conversation.
+    Check the number, or send /spec <project> without a ticket to talk about something new." This covers /spec with
+    and without text and the front desk (OpenNowAsync), which returns the same line to the model. DASHBOARD
+    DashboardDialogOpening: a named ticket in a configured project that does not bind, on a dialog with no open
+    conversation, opens nothing; the dispatcher tells the dialog the same fact in dashboard wording and stops. A
+    dialog whose conversation is already open is routed as today. DOCS chat-gateway.md says a ticket the tracker does
+    not return opens nothing.
+  out: >
+    The ticket page route and series messages, which refuse already. Telling "not found" from "tracker unreachable"
+    (the binder returns null for both; one line names both).
+
+decisions:
+  - "Chat checks before the link is written — alternative: refuse only in the messages route (a /spec without text would leave a linked thread whose every message is refused)."
+  - "DashboardDialogOpening refuses too — alternative: chat only (an MCP client's work_it_out open with a wrong ticket would still open unbound). Both read the one binder; chat's check is synchronous so the thread gets the line, the dashboard's covers every other caller."
+  - "One line for not-found and unreachable — alternative: distinguish them (the binder swallows both; a second binder result is a wider change)."
+
+steps:
+  - id: chat
+    action: "ChatTicketCheck; ChatConversationOpener.LinkAsync refuses an unbindable ticket; ChatThreadReplies.UnknownTicket."
+  - id: dashboard
+    action: "SpecDialogConversationResolver.IsOpenAsync; DashboardDialogOpening refuses an unbindable ticket on a dialog with nothing open; the dispatcher says so."
+  - id: tests
+    action: "ChatThreadWindowTests and the front desk case; DashboardDialogOpening case; rig gets a ticket provider."
+  - id: docs
+    action: "docs/reference/host-it/chat-gateway.md; docs/host-it/upgrading.md under ## Unreleased."
+
+tests:
+  - "ChatThreadWindow_SpecWithUnknownTicket_RefusesAndLinksNothing"
+  - "ChatThreadWindow_SpecWithUnknownTicketAndText_CallsNoTool"
+  - "ChatThreadWindow_SpecWithKnownTicket_OpensAsBefore"
+  - "DashboardDialogOpening_UnknownTicketNothingOpen_OpensNothingAndSaysSo"
+  - "DashboardDialogOpening_UnknownTicketConversationOpen_RoutesAsBefore"
+
+done:
+  - "'/spec shop 999' for a ticket the tracker lacks answers the plain line and leaves the thread unlinked"
+  - "A work_it_out open naming that ticket opens no conversation"
+  - "Backend tests green"

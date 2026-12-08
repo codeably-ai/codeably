@@ -1,314 +1,225 @@
-# Slack Setup Guide
+# Slack setup
 
-This guide walks through connecting codeably to Slack, from app creation to
-first message. It covers both local development (ngrok) and production.
-
----
-
-## Prerequisites
-
-- A Slack workspace where you have permission to install apps
-- codeably running and reachable via a public HTTPS URL
-  - Local development: [ngrok](https://ngrok.com) to expose your local port
-  - Production: reverse proxy (nginx, Traefik, etc.)
+This guide connects codeably to a Slack workspace, from creating the app to the first answer. It covers production and
+local development with ngrok. What people can do once the bot is there is on
+[Working from Slack and Teams](../../how-it-works/chat.md).
 
 ---
 
-## Step 1: Create a Slack App
+## Before you start
+
+Chat acts as each person's dashboard sign-in, so the installation needs more than the Slack app:
+
+| You need | Why | Where it's set |
+|---|---|---|
+| A running codeably server behind a public HTTPS URL | Slack delivers events to it | [Docker Compose](../../host-it/docker-compose.md) or [Kubernetes](../../host-it/kubernetes.md); locally, ngrok (Step 7) |
+| Dashboard sign-in (a token authority) | A chat account is linked to a sign-in | [Access control](../security/access-control.md) |
+| A master key, `CODEABLY_SECRET_MASTER_KEY` | The chat link is a personal token, and tokens are hashed under it | [Secrets](../../configure-it/secrets.md) |
+| A database | Links, threads and the front desk's history are rows in it | [Docker Compose](../../host-it/docker-compose.md) |
+| The dashboard's address, `dialogue.dashboard_url` | The link a person opens points there | Settings > Workflow > Dialogue > Dashboard address |
+| An agent for the front desk, `dialogue.admin_agent` | The front desk runs on it | Settings > Workflow > Dialogue > Admin assistant and chat front desk agent |
+
+Without sign-in, a master key or a database, the bot offers no link and says what is missing. Without the dashboard
+address it says that too. Without an agent the front desk answers in one line naming the Settings field.
+
+You also need a Slack workspace where you may install apps.
+
+---
+
+## Step 1: Create the Slack app
 
 1. Go to https://api.slack.com/apps
 2. Click **Create New App** > **From scratch**
-3. Enter:
-   - **App Name:** `codeably`
-   - **Pick a workspace:** select your workspace
+3. Enter **App Name** `codeably` and pick your workspace
 4. Click **Create App**
 
+<!-- screenshot: slack-create-app.png — api.slack.com: the "Create an app" dialog, From scratch (manual capture) -->
+
 ---
 
-## Step 2: Configure Bot Token Scopes
+## Step 2: Bot token scopes
 
-1. In the left sidebar, go to **OAuth & Permissions**
-2. Scroll down to **Scopes > Bot Token Scopes**
-3. Add the following scopes:
+1. Open **OAuth & Permissions**
+2. Under **Scopes > Bot Token Scopes**, add:
 
-| Scope | Purpose |
+| Scope | What it's for |
 |-------|---------|
-| `chat:write` | Post messages to channels |
-| `chat:write.public` | Post to channels the bot hasn't joined yet |
-| `channels:read` | List channels |
-| `channels:history` | Read messages in channels (required for Events API) |
+| `chat:write` | Post replies |
+| `chat:write.public` | Post in channels the bot hasn't joined |
+| `channels:read` | Look up channels |
+| `channels:history` | Receive messages in channels the bot is in |
 | `app_mentions:read` | Receive `@codeably` mentions |
-| `im:write` | Send direct messages |
-| `im:history` | Receive direct messages: linking your Slack account to your dashboard sign-in happens in one |
+| `im:write` | Open a direct message with a person: private answers and the link go there |
+| `im:history` | Receive direct messages: linking happens in one |
 
-4. Scroll up and click **Install to Workspace**
-5. Authorize the app
-6. Copy the **Bot User OAuth Token** (starts with `xoxb-`) — you need this later
+3. Click **Install to Workspace** at the top and authorize the app
+4. Copy the **Bot User OAuth Token** (`xoxb-…`)
 
-!!! warning "Reinstall after scope changes"
-    After adding scopes later, Slack shows a banner asking you to reinstall.
-    You must do this or the new scopes won't take effect.
+<!-- screenshot: slack-scopes.png — OAuth & Permissions: the Bot Token Scopes list with the seven scopes (manual capture) -->
 
-!!! info "App-Level Token not needed"
-    The **App-Level Token** (`xapp-...`) on the Basic Information page is for
-    Socket Mode only. codeably uses HTTP webhooks, not Socket Mode.
+!!! warning "Reinstall after a scope change"
+    When you add a scope later, Slack shows a banner asking you to reinstall the app. Do it, or the new scope has no
+    effect.
+
+!!! info "No App-Level Token"
+    The App-Level Token (`xapp-…`) on Basic Information is for Socket Mode. codeably receives events over HTTPS and
+    doesn't need it.
 
 ---
 
-## Step 3: Enable Event Subscriptions
+## Step 3: Direct messages
 
-1. In the left sidebar, go to **Event Subscriptions**
-2. Toggle **Enable Events** to ON
-3. Set the **Request URL** to:
-   ```
-   https://<your-host>/slack/events
-   ```
-   Slack immediately sends a `url_verification` challenge. codeably handles
-   this automatically — you should see a green checkmark.
+1. Open **App Home**
+2. Under **Show Tabs**, turn on the **Messages Tab**
+3. Tick **Allow users to send Slash commands and messages from the messages tab**
 
-   !!! warning "Server must be running first"
-       The server must be running and publicly reachable *before* you paste
-       the URL. Start ngrok first, then paste the URL.
+Without this, people can't write to the bot directly, and linking a chat account needs a direct message.
 
-4. Under **Subscribe to bot events**, add:
+<!-- screenshot: slack-app-home.png — App Home: Messages Tab on and the "Allow users to send…" box ticked (manual capture) -->
 
-| Event | Purpose |
+---
+
+## Step 4: Event subscriptions
+
+The server has to be running and reachable before you do this step: Slack checks the URL at once.
+
+1. Open **Event Subscriptions** and turn **Enable Events** on
+2. Set the **Request URL** to `https://<your-host>/slack/events`. Slack sends a challenge, and codeably answers it: you
+   see a green **Verified**.
+3. Under **Subscribe to bot events**, add:
+
+| Event | What it's for |
 |-------|---------|
-| `message.channels` | Messages posted in channels the bot is a member of |
-| `app_mention` | Messages that `@mention` the bot directly |
-| `message.im` | Direct messages to the bot, where it offers the link to your dashboard sign-in |
+| `app_mention` | Mentions of the bot |
+| `message.channels` | Messages in threads the bot follows in channels it is in |
+| `message.im` | Direct messages to the bot |
 
-5. Click **Save Changes**
+4. Click **Save Changes**, and reinstall when Slack asks
+
+<!-- screenshot: slack-events.png — Event Subscriptions: Request URL verified and the three bot events (manual capture) -->
 
 ---
 
-## Step 4: Enable Interactivity
+## Step 5: Interactivity
 
-Required for the question/answer flow (confirmation buttons, choice menus).
+Buttons on cards (approve a proposal, answer a run's question) arrive here.
 
-1. In the left sidebar, go to **Interactivity & Shortcuts**
-2. Toggle **Interactivity** to ON
-3. Set the **Request URL** to:
+1. Open **Interactivity & Shortcuts** and turn **Interactivity** on
+2. Set the **Request URL** to `https://<your-host>/slack/interact`
+3. Click **Save Changes**
+
+<!-- screenshot: slack-interactivity.png — Interactivity & Shortcuts with the /slack/interact URL (manual capture) -->
+
+There is no slash command to configure. `/spec` is written after a mention (`@codeably /spec shop`) and read by
+codeably, not by Slack. If an older setup of yours has a `/agentsmith` slash command, delete it under
+**Slash Commands**.
+
+---
+
+## Step 6: Give codeably the credentials
+
+You need two values:
+
+| Value | Where in Slack | Variable |
+|---|---|---|
+| Bot token | OAuth & Permissions > Bot User OAuth Token (`xoxb-…`) | `SLACK_BOT_TOKEN` |
+| Signing secret | Basic Information > App Credentials > Signing Secret | `SLACK_SIGNING_SECRET` |
+
+Set both on the server: in `.env` next to the compose file, or in the server's Kubernetes Secret.
+
+```bash
+SLACK_BOT_TOKEN=xoxb-your-token
+SLACK_SIGNING_SECRET=your-signing-secret
+```
+
+Restart the server so it reads them. The server serves `/slack/events` and `/slack/interact` once both are set. There
+is no separate chat process.
+
+---
+
+## Step 7: Local development with ngrok
+
+Slack needs a public HTTPS URL. Locally, ngrok gives you one. The server listens on 8081 inside the container and is
+published on `SERVER_PORT` (8081 unless you changed it):
+
+```bash
+curl http://localhost:8081/health     # must answer 200 first
+ngrok http 8081
+```
+
+ngrok prints a forwarding address such as `https://abc123.ngrok-free.app`. Use it as `<your-host>` in Steps 4 and 5.
+
+!!! warning "A new ngrok address means new URLs in Slack"
+    A free ngrok address changes on every restart. Update both Request URLs (Event Subscriptions and Interactivity)
+    each time, or use an ngrok plan with a fixed domain.
+
+For links in chat to open your local dashboard, set `dialogue.dashboard_url` to the dashboard's local address, for
+example `http://localhost:4200`, and make sure that address is a redirect URI of your sign-in app registration.
+
+---
+
+## Step 8: Invite the bot and test
+
+1. In a channel, type `/invite @codeably`. The bot only hears channels it's a member of.
+2. Send the bot a direct message. It answers with the link to connect your account
+   ([how linking works](../../how-it-works/chat.md#link-your-chat-account-once)).
+3. Once linked, ask in the channel:
+
    ```
-   https://<your-host>/slack/interact
+   @codeably what's open in my-project?
    ```
-4. Click **Save Changes**
 
----
-
-## Step 5: Retrieve Credentials
-
-You need exactly two values:
-
-| Credential | Where to find it |
-|------------|-----------------|
-| **Bot Token** | OAuth & Permissions > Bot User OAuth Token (`xoxb-...`) |
-| **Signing Secret** | Basic Information > App Credentials > Signing Secret |
-
----
-
-## Step 6: Configure Environment
-
-Add credentials to your `.env` file:
-
-```bash
-SLACK_BOT_TOKEN=xoxb-your-token-here
-SLACK_SIGNING_SECRET=your-signing-secret-here
-```
-
----
-
-## Step 7: Start the Server
-
-### Docker Compose (local development)
-
-```bash
-docker compose -f deploy/docker-compose.yml up -d server redis
-```
-
-The `server` service runs the chat gateway. A run a conversation started from Slack is queued and executed
-by the server like any other run, in the sandboxes the server is configured with.
-
-Verify it's running:
-
-```bash
-curl http://localhost:6000/health
-# Expected: {"status":"ok","timestamp":"..."}
-```
-
-!!! tip "Service names"
-    The chat gateway service is called `server` in docker-compose.yml (not
-    `dispatcher`). It listens on port 8081 internally, mapped to `${DISPATCHER_PORT:-6000}`.
-
-### Kubernetes
-
-```bash
-kubectl apply -k k8s/overlays/prod
-```
-
-Chat runs use the server's own Kubernetes sandboxes; there is nothing chat-specific to set.
-
----
-
-## Step 8: Expose Locally via ngrok
-
-Slack needs a public HTTPS URL to deliver events to your local server.
-
-```bash
-ngrok http 6000
-```
-
-ngrok prints something like:
-
-```
-Forwarding  https://abc123.ngrok.io -> http://localhost:6000
-```
-
-Use `https://abc123.ngrok.io` as your base URL in Steps 3 and 4.
-
-!!! warning "ngrok URL changes on restart"
-    Every time you restart ngrok, you get a new URL. Update both URLs in
-    Slack (Event Subscriptions and Interactivity). Use a paid ngrok plan
-    with a fixed subdomain to avoid this.
-
----
-
-## Step 9: Invite the Bot to a Channel
-
-The bot only receives `message.channels` events in channels it is a **member** of.
-
-1. Open any Slack channel (e.g. `#test-agent`)
-2. Type `/invite @codeably`
-
-### Direct messages and linking your account
-
-Under **App Home**, turn on the **Messages Tab** and tick "Allow users to send Slash commands and messages from the
-messages tab", then reinstall the app (the `im:history` scope and the `message.im` event need it). A person who sends
-the bot a direct message and is not linked yet gets a link to `/link-chat` on the dashboard. It works once, for
-`dialogue.chat_link_minutes` (30). They sign in, check that the page names their Slack user id, and confirm; the page
-shows a six-digit code, which they type in the same direct message to finish (`dialogue.chat_link_attempts`, 3, wrong
-codes void it). The link is a personal access token in their name, scope `assist` (act plus the admin assistant), labelled Slack, shown on Your
-identity; revoking it ends the link. The link is never posted in a channel. It needs
-a token authority, a master key, a database and `dialogue.dashboard_url`; without them no link is offered and the person
-is told what is missing: without the dashboard address, that an administrator enters it in Settings > Workflow >
-Dialogue > Dashboard address.
-
----
-
-## Step 10: Test the Integration
-
-Mention the bot in a channel, or write to it directly:
-
-```
-@codeably what's open in my-project?
-```
-
-The front desk answers you, and only you, in your direct messages with the bot; the thread of your message gets one line
-pointing there. In a direct message it answers in place. It reads codeably as you, through the same tools your
-dashboard sign-in may use, so it sees exactly the projects, tickets, runs and conversations you can see, and the answer
-is yours alone. When nothing in the message settles which project you mean, it asks; mention the bot again in the
-thread with your answer, and it reaches the desk with its question (a reply in your direct messages starts afresh). Opening your direct messages needs the `im:write` scope from Step 2. When the bot cannot
-write to you there, the thread gets a line asking you to send it a direct message instead, never the answer. An error
-handling your message reaches you the same way.
-
-```
-@codeably let's talk about #12 in my-project
-```
-
-When you want something done (discuss, change, build, fix or file it), the front desk opens a
-[Work it out conversation](../../how-it-works/spec-dialogue.md) as you, with what you wrote as its first message. The
-thread then shows that conversation: its replies appear there, for everyone in the channel, and your next messages go to it. Starting a run,
-merging, cancelling, closing or deploying happens inside that conversation or on the dashboard, never at the front desk.
-Runs on the tickets that conversation files post their questions and their end into the thread (see
-[What the thread hears after filing](../../how-it-works/spec-dialogue.md#what-the-thread-hears-after-filing)).
-
-The front desk needs a linked account (Step 9), the dashboard API and `dialogue.admin_agent`, the agent it runs on.
-Without an agent it says so in the thread and names the key. Each answer is a run on the installation with its own run
-id, transcript and cost. A plain channel message that neither mentions the bot nor sits in a thread that shows a
-conversation is not answered.
-
----
-
-## What you can write
-
-| Message | What happens |
-|---------|--------------|
-| `@codeably what needs me?` | The front desk answers from what your sign-in can see |
-| `@codeably what is run 7f3a doing?` | It reads that run and answers |
-| `@codeably let's plan the export in my-project` | It opens a Work it out conversation in this thread |
-| `@codeably /spec my-project #12` | Links this thread to a new conversation on ticket 12; your next message opens it |
-| `@codeably /spec my-project #12 the login fails` | Opens a conversation on ticket 12 at once, with "the login fails" as its first message |
-
-`/spec <project> [ticket] [what you want]`: a number, `#number` or a key such as `ABC-12` right after the project is read as the ticket; every other word after the project, newlines included, is the conversation's first message. `/spec` opens a [spec dialogue](../../how-it-works/spec-dialogue.md) in the thread of the message that asked for it, and every later message in that thread continues it. Send it with the mention: a message that starts with `/` is taken by Slack as a slash command. Approving a proposal from Slack files the ticket but never moves it into a trigger status, so the run starts only when the status the ticket is created in already triggers. Otherwise move it into a trigger status in the tracker.
+   The thread gets a line pointing to your direct messages, and the answer is there.
 
 ---
 
 ## Troubleshooting
 
-### Bot doesn't respond at all
+### The bot doesn't answer at all
 
-Check that events reach the server:
+Watch the server log while you write to the bot:
 
 ```bash
 docker compose -f deploy/docker-compose.yml logs server -f
 ```
 
-If you see no incoming requests, the problem is the URL — either ngrok is not
-running, or the Event Subscriptions URL in Slack is outdated.
+Nothing arrives: the Request URL in Slack is wrong or outdated, or ngrok isn't running. Something arrives but nothing
+comes back: check that the event is subscribed (Step 4), the scope is added and the app reinstalled (Step 2), and the
+bot is in the channel (Step 8).
 
-### "Project X not found in configuration"
+### Verification of the Request URL fails
 
-A project named in `/spec` or to the front desk must exactly match a key in your
-`codeably.yml`. Check what projects are configured:
+The server has to answer before you paste the URL:
 
-```bash
-grep "^  [a-z]" config/codeably.yml
-```
+1. `curl http://localhost:8081/health` answers 200
+2. `ngrok http 8081` is running
+3. Paste the ngrok address with `/slack/events` into Slack
 
-### URL verification fails (no green checkmark)
+### The direct message gets no link
 
-Check the order:
+The bot names what's missing: sign-in, the master key, the database, or the dashboard address
+([Before you start](#before-you-start)). If it says nothing at all, the Messages Tab (Step 3) or the `message.im`
+event (Step 4) is missing.
 
-1. `docker compose -f deploy/docker-compose.yml up -d server redis`
-2. `curl http://localhost:6000/health` — must return 200
-3. `ngrok http 6000` — must be running
-4. Paste the ngrok URL into Slack
+### The link opens the wrong dashboard
 
-### Bot doesn't respond to messages (but URL verification worked)
+`dialogue.dashboard_url` points at another installation. Change it under Settings > Workflow > Dialogue > Dashboard
+address.
 
-- `message.channels` must be in the bot event subscriptions
-- `channels:history` scope must be added and the app reinstalled
-- The bot must be **invited to the channel** (`/invite @codeably`)
+### "Project X not found"
 
-### ngrok URL changed after restart
-
-Update both URLs in the Slack App settings:
-
-- **Event Subscriptions** > Request URL
-- **Interactivity & Shortcuts** > Request URL
+A project named in `/spec` or to the front desk must match a configured project's name. The Config studio lists them.
 
 ---
 
-## Checklists
+## Checklist
 
-### Local Development
-
-- [ ] Slack App created with correct Bot Token Scopes
-- [ ] `message.channels` and `app_mention` events subscribed
-- [ ] Interactivity enabled with `/slack/interact` URL
-- [ ] App installed to workspace (reinstall after scope changes)
-- [ ] `.env` contains `SLACK_BOT_TOKEN` and `SLACK_SIGNING_SECRET`
-- [ ] `docker compose -f deploy/docker-compose.yml up -d server redis` running
-- [ ] `curl http://localhost:6000/health` returns 200
-- [ ] ngrok running and URL set in Slack Event Subscriptions + Interactivity
-- [ ] Bot invited to at least one channel
-
-### Production
-
-- [ ] Server deployed with stable public HTTPS URL
-- [ ] `SLACK_BOT_TOKEN` set in K8s Secret / environment
-- [ ] `SLACK_SIGNING_SECRET` set in K8s Secret / environment
-- [ ] Slack Event Subscriptions URL pointing to production server
-- [ ] Slack Interactivity URL pointing to production server
-- [ ] Bot invited to all relevant channels
-- [ ] Redis running
+- [ ] Sign-in, a master key, a database, `dialogue.dashboard_url` and `dialogue.admin_agent` are set
+- [ ] Slack app created with the seven bot scopes
+- [ ] Messages Tab on, messages allowed
+- [ ] `app_mention`, `message.channels` and `message.im` subscribed; Request URL verified
+- [ ] Interactivity on with `/slack/interact`
+- [ ] App installed (and reinstalled after every scope change)
+- [ ] `SLACK_BOT_TOKEN` and `SLACK_SIGNING_SECRET` set on the server, server restarted
+- [ ] Bot invited to the channels it should serve
+- [ ] A direct message offers the link; after linking, a mention gets an answer

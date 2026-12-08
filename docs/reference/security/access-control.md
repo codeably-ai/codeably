@@ -426,7 +426,14 @@ that resolves to and never adds to it:
 |---------|--------------------------------------------------------------------------|
 | `read`  | the `reader` bundle — no `dialog.write`, so no conversation              |
 | `act`   | the `operator` bundle                                                    |
+| `assist` | the `operator` bundle plus `admin.assistant`; what a chat link carries  |
 | `admin` | the whole catalog, still no more than the owner holds                    |
+
+`assist` reaches, through the admin assistant, what that conversation reads (the configuration, and stored secrets'
+names and details, never their values) and the configuration an approved proposal applies. It holds no
+`secrets.write`, `access.write` or `admin.repair`, so secret values, deleting a secret value, the role mapping, repairs
+and archives stay out of its reach. The dashboard's token form offers `read`, `act` and `admin`; `assist` is issued by
+linking a chat account.
 
 Every token expires. The lifetime is at most `role_mapping.personal_token_max_days` (90 by
 default, edited in the Access studio's **Tokens** pane), because a directory change — a group
@@ -451,3 +458,17 @@ was taken.
 
 Without a token authority nothing signs in and nothing is refused, so a client connects with
 no header at all and no token can be created.
+
+### Chat link tokens
+
+Linking a Slack or Teams account ([Working from Slack and Teams](../../how-it-works/chat.md#link-your-chat-account-once))
+creates an ordinary personal token in the person's name: scope `assist`, labelled Slack or Teams, with the usual
+lifetime. It is issued only after the chat account types the six-digit code the link page shows, so a link someone
+forwards links nothing without that code. The link stores the token's id, never its secret. Revoking the token, its
+expiry, or a master key the server no longer holds ends the link, and the next direct message offers a new one. A link
+made before `assist` existed carries `act` and doesn't reach the admin assistant until the person links again.
+
+When chat acts for a person, its calls carry a chat act assertion instead of the token's secret:
+`codeably_act_<token id>_<expiry>_<signature>`, valid for 60 seconds and signed with HMAC under a key derived from the
+master key. The server accepts it only for a token that belongs to a live chat link, and builds the caller from that
+token's stored record, so the call may do exactly what the token may do at that moment.

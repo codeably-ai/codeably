@@ -89,12 +89,37 @@ public sealed class PocPreviewHandlerTests
     {
         var pipeline = Pipeline(PipelinePresets.PocPreviewWakeName);
         pipeline.Set(ContextKeys.PocPreviewPlan, PreviewRig.Plan(head: null));
-        var sync = new PocPreviewSyncHandler(Run(), _branches, new PocPreviewSync(_store, Mock.Of<IPocVariableValues>(), _branches,
+        var sync = new PocPreviewSyncHandler(Run(), _branches, new PocPreviewSync(_store, Mock.Of<IPocVariableValues>(),
             new PocPreviewTar(), Mock.Of<IPocPreviewSyncTransport>(), PreviewRig.Config()), PreviewRig.Config());
 
         var result = await sync.ExecuteAsync(new PocPreviewSyncContext(pipeline, Project(), PocSeeds.From(pipeline)), default);
 
         result.Message.Should().Contain("named no branch head");
+    }
+
+    [Fact]
+    public async Task Sync_AHeadThatMovedDuringThePush_IsPushedWholeToo()
+    {
+        var pipeline = Pipeline(PipelinePresets.PocPreviewWakeName);
+        pipeline.Set(ContextKeys.PocPreviewPlan, PreviewRig.Plan(head: "head-1"));
+        _branches.Answer = new PocBranchRead([new ReferenceSetFile("a.ts", "1"u8.ToArray())], "head-1", null, null);
+        _branches.HeadAnswers.Enqueue(new PocBranchRead([new ReferenceSetFile("a.ts", "2"u8.ToArray())], "head-2", null, null));
+        _branches.HeadAnswers.Enqueue(new PocBranchRead([new ReferenceSetFile("a.ts", "2"u8.ToArray())], "head-2", null, null));
+        var posted = new List<byte[]>();
+        var values = new Mock<IPocVariableValues>();
+        values.Setup(v => v.ReadPreviewAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(new PocVariableValues(
+            new Dictionary<string, AgentSmith.Contracts.Models.SecretInput> { [PocPreviewSecretNames.SyncToken] = new("sync-token") }, new Dictionary<string, string>()));
+        var transport = new Mock<IPocPreviewSyncTransport>();
+        transport.Setup(t => t.PostAsync(It.IsAny<Uri>(), It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<CancellationToken>()))
+            .Callback<Uri, string, byte[], CancellationToken>((_, _, body, _) => posted.Add(body)).ReturnsAsync(new PocPreviewSyncAnswer(200, "ok"));
+        var sync = new PocPreviewSyncHandler(Run(), _branches, new PocPreviewSync(_store, values.Object, new PocPreviewTar(), transport.Object,
+            PreviewRig.Config()), PreviewRig.Config());
+
+        var result = await sync.ExecuteAsync(new PocPreviewSyncContext(pipeline, Project(), PocSeeds.From(pipeline)), default);
+
+        result.IsSuccess.Should().BeTrue(result.Message);
+        posted.Should().HaveCount(2, "the head moved once while the first push ran");
+        Encoding.UTF8.GetString(posted[1]).Should().Contain(PocPreviewTar.Replace);
     }
 
     [Fact]

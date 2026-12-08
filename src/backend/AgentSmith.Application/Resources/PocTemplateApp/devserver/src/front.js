@@ -1,5 +1,5 @@
 "use strict";
-// The one port of the preview: /__codeably/sync takes codeably's pushes, /healthz is open for the platform, and every
+// The one port of the preview (the guard container): /__codeably/sync takes codeably's pushes, /healthz is open for the platform, and every
 // other request passes the view guard first — /api to the api, everything else to Vite. Every answer forbids framing
 // by anyone but POC_FRAME_ANCESTORS.
 const http = require("node:http");

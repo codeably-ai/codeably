@@ -1,10 +1,8 @@
-using AgentSmith.Application.Services.Pocs.Branch;
 using AgentSmith.Application.Services.Pocs.Preview;
 using AgentSmith.Contracts.Models;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Pocs;
 using AgentSmith.Contracts.Sandbox;
-using AgentSmith.Tests.Pocs.Branch;
 using FluentAssertions;
 using Moq;
 
@@ -12,20 +10,19 @@ namespace AgentSmith.Tests.Pocs.Preview;
 
 /// <summary>
 /// 2026-12-07-77d3e: the server pushes files into an awake preview with its sync token; a failed push leaves it unsynced,
-/// and the next push sends the whole folder at the branch head instead of the turn's files; a body over
+/// and the next push sends the whole folder the caller holds, replacing the preview's; a body over
 /// pocs.preview.sync_max_bytes is never sent.
 /// </summary>
 public sealed class PocPreviewSyncTests
 {
     private readonly FakePreviewStore _store = new(PreviewRig.Subject(PocPreviewStates.Awake));
-    private readonly FakeBranchFiles _branches = new();
     private readonly List<(Uri Url, string Token, byte[] Body)> _posted = [];
     private PocPreviewSyncAnswer _answer = new(200, "ok");
 
     [Fact]
     public async Task Push_SendsTheTurnsFiles_WithTheToken_AndTouchesThePreview()
     {
-        var result = await Sut().PushAsync(7, [File("src/a.js")], ["src/b.js"], default);
+        var result = await Sut().PushAsync(7, [File("src/a.js")], ["src/b.js"], [File("src/a.js")], default);
 
         result.Pushed.Should().BeTrue(result.Sentence);
         _posted.Should().ContainSingle().Which.Should().Match<(Uri Url, string Token, byte[] Body)>(p =>
@@ -38,15 +35,14 @@ public sealed class PocPreviewSyncTests
     public async Task AFailedPush_LeavesItUnsynced_AndTheNextSendsTheWholeFolder()
     {
         _answer = new PocPreviewSyncAnswer(502, "bad gateway");
-        (await Sut().PushAsync(7, [File("src/a.js")], [], default)).Sentence.Should().Contain("the next push sends the whole folder");
+        (await Sut().PushAsync(7, [File("src/a.js")], [], [File("src/a.js")], default)).Sentence.Should().Contain("the next push sends the whole folder");
         _store.Recorded.Should().Equal(PocPreviewStates.Unsynced);
 
         _answer = new PocPreviewSyncAnswer(200, "ok");
-        _branches.Answer = new PocBranchRead([File("src/a.js"), File("src/c.js")], "head-2", null, null);
-        var result = await Sut().PushAsync(7, [File("src/a.js")], [], default);
+        var result = await Sut().PushAsync(7, [File("src/c.js")], [], [File("src/a.js"), File("src/c.js")], default);
 
-        result.Sentence.Should().StartWith("2 file(s) written");
-        _branches.Asked.Should().ContainSingle().Which.Kind.Should().Be("head");
+        result.Sentence.Should().StartWith("The whole folder (2 file(s)) replaced");
+        TarEntries(_posted[^1].Body).Should().Equal(PocPreviewTar.Replace, "src/a.js", "src/c.js");
         _store.Recorded.Should().Equal(PocPreviewStates.Unsynced, PocPreviewStates.Awake);
     }
 
@@ -55,7 +51,7 @@ public sealed class PocPreviewSyncTests
     {
         _store.Subject = PreviewRig.Subject(PocPreviewStates.Asleep);
 
-        var result = await Sut().PushAsync(7, [File("a")], [], default);
+        var result = await Sut().PushAsync(7, [File("a")], [], [File("a")], default);
 
         (result.Pushed, _posted.Count).Should().Be((false, 0));
         result.Sentence.Should().Contain("wake it");
@@ -81,9 +77,17 @@ public sealed class PocPreviewSyncTests
         var transport = new Mock<IPocPreviewSyncTransport>();
         transport.Setup(t => t.PostAsync(It.IsAny<Uri>(), It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<CancellationToken>()))
             .Callback<Uri, string, byte[], CancellationToken>((u, t, b, _) => _posted.Add((u, t, b))).ReturnsAsync(() => _answer);
-        return new PocPreviewSync(_store, values.Object, _branches, new PocPreviewTar(), transport.Object,
+        return new PocPreviewSync(_store, values.Object, new PocPreviewTar(), transport.Object,
             PreviewRig.Config(c => c.Pocs.Preview.SyncMaxBytes = maxBytes));
     }
 
     private static ReferenceSetFile File(string path) => new(path, "x"u8.ToArray());
+
+    private static List<string> TarEntries(byte[] body)
+    {
+        using var reader = new System.Formats.Tar.TarReader(new MemoryStream(body));
+        var names = new List<string>();
+        while (reader.GetNextEntry() is { } entry) names.Add(entry.Name);
+        return names;
+    }
 }

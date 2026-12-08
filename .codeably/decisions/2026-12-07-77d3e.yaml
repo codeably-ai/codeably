@@ -98,3 +98,11 @@ decisions:
     chose: "Every PoC GitOps job opens the preview file in its sparse clone; a delete removes it when its header is codeably's"
     over: "A separate commit for the preview's removal"
     reason: "decider: claude. Delete deployment and Remove are one commit today; the preview going with the PoC in that commit leaves no orphan Application."
+  - category: Security
+    chose: "The preview chart runs the dev image three times: an init container seed, a container guard (port 8080, the readiness probe, POC_SYNC_TOKEN and POC_VIEW_KEY by secretKeyRef) and a container app (DB_URL and DB_SCHEMA by secretKeyRef, the ConfigMap, the memory and storage limits), sharing the emptyDir /work, each with its own /tmp, no shareProcessNamespace; both run as uid 10001"
+    over: "A different uid for the guard; one container"
+    reason: "decider: claude, after the code review of PR #1132. The boundary is the PID namespace each container has of its own: the app's code cannot list or read the guard's /proc whatever its uid, and the service account token is not mounted. One uid keeps every file in /work writable by both, which a second uid would need group-writable modes and a umask for."
+  - category: Architecture
+    chose: "A wake's sync pushes the folder at the render's head replacing the preview's, then reads the head again and pushes again while it moved (at most three rounds)"
+    over: "One push at the render's head"
+    reason: "decider: claude, after the code review of PR #1132. A chat turn writes its branch before it pushes its diff, so any diff that landed before this push ended is in the head read after it; the wake never leaves the preview older than a turn's push."

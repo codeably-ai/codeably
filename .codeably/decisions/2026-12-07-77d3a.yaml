@@ -62,3 +62,19 @@ decisions:
     chose: "The download is a ZIP with one top folder poc-app/ named poc-app-<version>.zip; an unreadable theme store answers 503; the list answer carries TemplateVersion, shown in the target strip and the button's title"
     over: "Files at the ZIP root; falling back to the neutral DESIGN.md on a store failure"
     reason: "decider: claude. A folder unpacks cleanly and the import strips it; a store hiccup must not hand out the wrong look silently."
+  - category: Security
+    chose: "devserver/main.js takes a role — seed, guard, app — and the preview pod runs each as its own container; the guard alone gets POC_SYNC_TOKEN and POC_VIEW_KEY, npm install runs in the app container, asked by the guard over 127.0.0.1:3999 (POST /install)"
+    over: "One process tree that drops the secrets from its children's environment"
+    reason: "decider: claude, after the code review of PR #1132. The app's code ran as the dev server's uid and read /proc/1/environ; a container of its own has its own PID namespace, so the guard's processes and environment are out of its sight, and npm install (which runs package scripts) never runs beside the secrets."
+  - category: Security
+    chose: "The proxy takes the codeably_view cookie out of the Cookie header (requests and websocket upgrades) before the app sees it; the guard's redirect after the token exchange keeps exactly one leading slash"
+    over: "Forwarding the browser's headers unchanged; redirecting to url.pathname as parsed"
+    reason: "decider: claude, after the code review of PR #1132. The app's code could replay the session cookie; '/.//evil.com' normalises to '//evil.com', a protocol-relative redirect to another host."
+  - category: Architecture
+    chose: "Vite runs with server.allowedHosts true, set again after the app's own config is resolved"
+    over: "Listing the preview host"
+    reason: "decider: claude, after the code review of PR #1132. Vite 8 applies its host check in middleware mode too (verified against the built dev image: <address>-preview hosts answer 200 only with the setting); every request reaches Vite through the guard, which let the browser in already."
+  - category: Architecture
+    chose: "A sync tar carrying the empty entry .codeably-sync-replace is the whole folder: the dev server deletes every file it does not hold, except node_modules, .git, dist, web/src/tokens.css and *.tsbuildinfo (the template's .gitignore); npm install runs only when a package file's content changed"
+    over: "Full pushes that only write; npm install on every package file written"
+    reason: "decider: claude, after the code review of PR #1132. A whole-folder push after a failed sync or a wake has to remove what the branch no longer holds; every whole push writes package.json, which would otherwise reinstall each time."

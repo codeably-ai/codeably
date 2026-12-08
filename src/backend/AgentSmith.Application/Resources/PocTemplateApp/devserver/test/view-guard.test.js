@@ -1,5 +1,5 @@
 "use strict";
-const { createViewGuard, signed } = require("../src/view-guard");
+const { createViewGuard, withoutGuardCookie, signed } = require("../src/view-guard");
 
 const KEY = "view-key-for-tests";
 const NOW = 1_800_000_000;
@@ -34,4 +34,16 @@ test("no cookie, or a forged one, is refused", () => {
 
 test("without POC_VIEW_KEY nobody is let in", () => {
   expect(createViewGuard({ key: "", sessionSeconds: 60 }).check(request("/")).status).toBe(503);
+});
+
+test("a path that normalises to two leading slashes is redirected to one, never to another host", () => {
+  const verdict = guard.check(request(`/.//evil.com/x?codeably_view=${signed(KEY, "view", NOW + 60)}`));
+
+  expect(verdict.redirect).toBe("/evil.com/x");
+});
+
+test("the guard's cookie is taken out of what the app is handed", () => {
+  expect(withoutGuardCookie(`a=1; codeably_view=${signed(KEY, "session", NOW)}; b=2`)).toBe("a=1; b=2");
+  expect(withoutGuardCookie(`codeably_view=${signed(KEY, "session", NOW)}`)).toBeNull();
+  expect(withoutGuardCookie(undefined)).toBeNull();
 });

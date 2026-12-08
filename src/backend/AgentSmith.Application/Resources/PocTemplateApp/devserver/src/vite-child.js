@@ -1,7 +1,9 @@
 "use strict";
 // The web's Vite dev server in middleware mode on 127.0.0.1, with hot reload over the same port, so the front can
 // pass both through one public port. The app's own vite.config.ts is loaded; the preview's file rules are not its
-// to change: only the working tree may be served, and dotfiles, /proc and /etc never.
+// to change: only the working tree may be served, and dotfiles, /proc and /etc never. Every host is allowed: requests
+// reach Vite only through the guard, which has let the browser in already, under the host <address>-preview that
+// Vite's own host check would refuse.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -26,6 +28,7 @@ const fileRules = {
   configResolved(config) {
     config.server.fs.strict = true;
     config.server.fs.allow = [workDir];
+    config.server.allowedHosts = true;
   },
 };
 
@@ -37,7 +40,7 @@ async function main() {
     cacheDir: path.join(workDir, "node_modules", ".vite"),
     appType: "spa",
     plugins: [fileRules],
-    server: { middlewareMode: true, hmr: { server }, fs: { strict: true, allow: [workDir], deny: DENY } },
+    server: { middlewareMode: true, hmr: { server }, allowedHosts: true, fs: { strict: true, allow: [workDir], deny: DENY } },
   });
   server.on("request", vite.middlewares);
   server.listen(port, "127.0.0.1");

@@ -3,22 +3,19 @@ const fs = require("node:fs");
 const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
-const { createSyncHandler, DELETE_LIST } = require("../src/sync");
+const { createSyncHandler, DELETE_LIST, REPLACE } = require("../src/sync");
 const { tarOf } = require("./tar-builder");
 
 const TOKEN = "sync-token-for-tests";
 let root;
 let server;
 let installs;
-let restarts;
 
 function start(maxBytes = 64 * 1024) {
   installs = 0;
-  restarts = 0;
   const handler = createSyncHandler({
     root, token: TOKEN, maxBytes,
     install: async () => { installs += 1; },
-    restart: () => { restarts += 1; },
   });
   server = http.createServer(handler);
   return new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -116,9 +113,39 @@ test("a write under a link the app made that leads out is refused", async () => 
   fs.rmSync(outside, { recursive: true, force: true });
 });
 
-test("a changed package.json runs npm install and restarts the app", async () => {
+test("a changed package.json has the app container install and restart", async () => {
   const answer = await post(tarOf([{ path: "web/package.json", data: "{}" }]));
 
   expect(answer.body.installed).toBe(true);
-  expect([installs, restarts]).toEqual([1, 1]);
+  expect(installs).toBe(1);
+});
+
+test("a package.json pushed again unchanged installs nothing", async () => {
+  await post(tarOf([{ path: "web/package.json", data: "{}" }]));
+  const answer = await post(tarOf([{ path: "web/package.json", data: "{}" }]));
+
+  expect(answer.body.installed).toBe(false);
+  expect(installs).toBe(1);
+});
+
+test("a replace deletes every file the push does not hold, and leaves what npm and a build generate", async () => {
+  fs.mkdirSync(path.join(root, "node_modules/vite"), { recursive: true });
+  fs.writeFileSync(path.join(root, "node_modules/vite/index.js"), "vite");
+  fs.mkdirSync(path.join(root, "api/dist"), { recursive: true });
+  fs.writeFileSync(path.join(root, "api/dist/main.js"), "built");
+  fs.writeFileSync(path.join(root, "web/src/tokens.css"), ":root{}");
+
+  const answer = await post(tarOf([{ path: REPLACE, data: "" }, { path: "web/src/keep.ts", data: "kept" }]));
+
+  expect(answer.status).toBe(200);
+  expect(answer.body.deleted).toBe(1);
+  expect(exists("web/src/old.ts")).toBe(false);
+  expect(read("web/src/keep.ts")).toBe("kept");
+  expect([exists("node_modules/vite/index.js"), exists("api/dist/main.js"), exists("web/src/tokens.css")]).toEqual([true, true, true]);
+});
+
+test("without the replace entry a push deletes nothing it does not name", async () => {
+  await post(tarOf([{ path: "web/src/keep.ts", data: "kept" }]));
+
+  expect(read("web/src/old.ts")).toBe("old");
 });

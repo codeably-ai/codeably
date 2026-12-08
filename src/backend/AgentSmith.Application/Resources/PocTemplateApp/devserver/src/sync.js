@@ -1,9 +1,10 @@
 "use strict";
 // POST /__codeably/sync: codeably pushes the files that changed as one tar. The request carries the bearer
 // POC_SYNC_TOKEN; the tar is bounded by POC_SYNC_MAX_BYTES; it may hold regular files and folders only, each inside
-// the working tree, and one entry named DELETE_LIST listing paths to remove, one per line. Every entry is checked
-// before anything is written, so a refused tar changes nothing. A changed package.json or package-lock.json runs
-// npm install, then the app restarts.
+// the working tree, and one entry named DELETE_LIST listing paths to remove, one per line. A tar carrying the entry
+// REPLACE is the whole folder: every file of the working tree it does not hold is deleted, except what npm and a build
+// generate (GENERATED, the template's .gitignore). Every entry is checked before anything is written, so a refused tar
+// changes nothing. A package.json or package-lock.json whose content changed runs npm install, then the app restarts.
 const crypto = require("node:crypto");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -11,7 +12,12 @@ const { parseTar, TarError } = require("./tar");
 const { checkedPath, inside } = require("./sync-paths");
 
 const DELETE_LIST = ".codeably-sync-delete";
+const REPLACE = ".codeably-sync-replace";
 const PACKAGE_FILES = new Set(["package.json", "package-lock.json"]);
+// What a whole-folder sync leaves in place: what npm, Vite and nest generate in the working tree (the template's
+// .gitignore), never part of a push.
+const GENERATED_SEGMENTS = new Set(["node_modules", ".git", "dist"]);
+const GENERATED_FILES = new Set(["web/src/tokens.css"]);
 
 class SyncRefusal extends Error {
   constructor(status, message) {
@@ -41,15 +47,16 @@ function readBounded(request, maxBytes) {
   });
 }
 
-/** What a tar asks for: { writes: [{ path, data }], folders: [path], deletes: [path] }, or a SyncRefusal. */
+/** What a tar asks for: { writes: [{ path, data }], folders: [path], deletes: [path], replace }, or a SyncRefusal. */
 function planOf(entries) {
-  const plan = { writes: [], folders: [], deletes: [] };
+  const plan = { writes: [], folders: [], deletes: [], replace: false };
   for (const entry of entries) {
     if (entry.kind !== "file" && entry.kind !== "directory")
       throw new SyncRefusal(400, `'${entry.path}' is a ${entry.kind}; a sync carries regular files and folders only`);
     const checked = checkedPath(entry.path);
     if (checked.refusal) throw new SyncRefusal(400, checked.refusal);
     if (checked.path === DELETE_LIST) plan.deletes.push(...deletesIn(entry.data));
+    else if (checked.path === REPLACE) plan.replace = true;
     else if (entry.kind === "directory") plan.folders.push(checked.path);
     else plan.writes.push({ path: checked.path, data: entry.data });
   }
@@ -78,26 +85,55 @@ async function exists(file) {
   try { await fs.lstat(file); return true; } catch { return false; }
 }
 
+function generated(relative) {
+  return GENERATED_FILES.has(relative) || relative.split("/").some((segment) => GENERATED_SEGMENTS.has(segment)) || relative.endsWith(".tsbuildinfo");
+}
+
+// Every file under root (relative, forward slashes) that is not generated; links are listed, never followed.
+async function filesUnder(root, relative = "") {
+  const found = [];
+  for (const entry of await fs.readdir(path.join(root, relative), { withFileTypes: true })) {
+    const name = relative ? `${relative}/${entry.name}` : entry.name;
+    if (generated(name)) continue;
+    if (entry.isDirectory()) found.push(...(await filesUnder(root, name)));
+    else found.push(name);
+  }
+  return found;
+}
+
+// A replace deletes what the push does not hold; the deletes join the plan, so they are checked like a delete list.
+async function withReplaced(plan, root) {
+  if (!plan.replace) return plan;
+  const kept = new Set(plan.writes.map((w) => w.path));
+  const gone = (await filesUnder(root)).filter((file) => !kept.has(file) && !plan.deletes.includes(file));
+  return { ...plan, deletes: [...plan.deletes, ...gone] };
+}
+
+async function sameContent(target, data) {
+  const current = await fs.readFile(target).catch(() => null);
+  return current !== null && current.equals(data);
+}
+
+/** Applies the plan; answers whether a package file's content changed. */
 async function apply(plan, root) {
   const targets = [...plan.folders, ...plan.writes.map((w) => w.path), ...plan.deletes].map((p) => inside(root, p));
   for (const target of targets) await assertParentInside(root, target);
+  let packages = plan.deletes.some((p) => PACKAGE_FILES.has(path.posix.basename(p)));
   for (const folder of plan.folders) await fs.mkdir(inside(root, folder), { recursive: true });
   for (const write of plan.writes) {
     const target = inside(root, write.path);
+    if (PACKAGE_FILES.has(path.posix.basename(write.path)) && !(await sameContent(target, write.data))) packages = true;
     await fs.mkdir(path.dirname(target), { recursive: true });
     if ((await fs.lstat(target).catch(() => null))?.isSymbolicLink()) await fs.unlink(target);
     await fs.writeFile(target, write.data, { mode: 0o644 });
   }
   for (const gone of plan.deletes) await fs.rm(inside(root, gone), { recursive: true, force: true });
+  return packages;
 }
 
-function touchesPackages(plan) {
-  return [...plan.writes.map((w) => w.path), ...plan.deletes].some((p) => PACKAGE_FILES.has(path.posix.basename(p)));
-}
-
-/** The handler of POST /__codeably/sync. `install` runs npm install and resolves when it is done; `restart` restarts
- *  the app's processes. */
-function createSyncHandler({ root, token, maxBytes, install, restart }) {
+/** The handler of POST /__codeably/sync. `install` has the app container run npm install and restart the app's
+ *  processes, and resolves when that is done. */
+function createSyncHandler({ root, token, maxBytes, install }) {
   return async function sync(request, response) {
     try {
       if (request.method !== "POST") throw new SyncRefusal(405, "the sync takes POST only");
@@ -106,10 +142,9 @@ function createSyncHandler({ root, token, maxBytes, install, restart }) {
       const body = await readBounded(request, maxBytes);
       if (body === null)
         throw new SyncRefusal(413, `the sync is over POC_SYNC_MAX_BYTES (${maxBytes} bytes), the bound on one sync's tar`);
-      const plan = planOf(parseTar(body));
-      await apply(plan, root);
-      const installed = touchesPackages(plan);
-      if (installed) { await install(); restart(); }
+      const plan = await withReplaced(planOf(parseTar(body)), root);
+      const installed = await apply(plan, root);
+      if (installed) await install();
       send(response, 200, { written: plan.writes.length, deleted: plan.deletes.length, installed });
     } catch (error) {
       if (error instanceof TarError) return send(response, 400, { error: error.message });
@@ -124,4 +159,4 @@ function send(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-module.exports = { createSyncHandler, planOf, DELETE_LIST };
+module.exports = { createSyncHandler, planOf, DELETE_LIST, REPLACE };

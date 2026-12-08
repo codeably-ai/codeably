@@ -1,19 +1,22 @@
 using AgentSmith.Application.Services.Pocs.Branch;
 using AgentSmith.Application.Services.Pocs.Preview;
+using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Pocs;
 using Microsoft.Extensions.Logging;
 
 namespace AgentSmith.Application.Services.Pocs.Chat;
 
 /// <summary>
-/// 2026-12-07-77d3f: pushes what changed in a PoC conversation's /work/poc since the last push — the changed and deleted
-/// files into the preview first (PocPreviewSync), so the preview never waits on git, then the whole folder to the PoC's
-/// branch (<see cref="PocBuildBranchWrite"/>), then the preview touched. Nothing changed pushes nothing. Every failure is a
-/// sentence for the reply; the turn never fails on it, and a push that did not reach git keeps the old snapshot.
+/// 2026-12-07-77d3f: pushes what changed in a PoC conversation's /work/poc since the last push — the whole folder to the
+/// PoC's branch (<see cref="PocBuildBranchWrite"/>), then the changed and deleted files into the preview (PocPreviewSync;
+/// an unsynced preview gets the whole folder of this turn instead), then the preview touched. The branch goes first so a
+/// wake that reads the head after this push's diff landed pushes the turn's changes too (PocPreviewSyncHandler). The folder
+/// is held to pocs.archive's bounds from the listing's sizes before a byte is read. Nothing changed pushes nothing. Every
+/// failure is a sentence for the reply; the turn never fails on it, and a push that did not reach git keeps the old snapshot.
 /// </summary>
 public sealed class PocBuildPublisher(
     PocBuildManifest manifest, PocBranchBytes bytes, PocPreviewSync sync, PocBuildBranchWrite branch, IPocPreviewStore previews,
-    ILogger<PocBuildPublisher> logger)
+    PocsConfigSource config, ILogger<PocBuildPublisher> logger)
 {
     public async Task<string> PublishAsync(PocBuildTurn turn, CancellationToken ct)
     {
@@ -26,8 +29,15 @@ public sealed class PocBuildPublisher(
             var now = await manifest.ReadAsync(sandbox.Sandbox, ct);
             var (changed, deleted) = Diff(turn.Snapshot, now);
             if (changed.Count == 0 && deleted.Count == 0) return "Nothing changed since the last push.";
-            var synced = await sync.PushAsync(pocId, await ReadAsync(sandbox, changed, ct), deleted, ct);
-            var sha = await branch.WriteAsync(turn, poc, await ReadAsync(sandbox, now, ct), "chat change", ct);
+            if (Oversize(now, config.Current().Archive) is { } tooLarge)
+            {
+                turn.Say(tooLarge);
+                return tooLarge;
+            }
+            var files = await ReadAsync(sandbox, now, ct);
+            var sha = await branch.WriteAsync(turn, poc, files, "chat change", ct);
+            var paths = changed.Select(e => e.Path).ToHashSet(StringComparer.Ordinal);
+            var synced = await sync.PushAsync(pocId, [.. files.Where(f => paths.Contains(f.Path))], deleted, files, ct);
             await previews.TouchAsync(pocId, ct);
             turn.Snapshot = now;
             return $"{changed.Count} file(s) changed and {deleted.Count} deleted are commit {sha} on {poc.Branch}. {synced.Sentence}";
@@ -39,6 +49,23 @@ public sealed class PocBuildPublisher(
             turn.Say(said);
             return said;
         }
+    }
+
+    /// <summary>Why the folder is not pushed, from the listing's sizes alone: more files or bytes than an upload may hold
+    /// (pocs.archive.max_entries, max_unpacked_mb); null when it fits.</summary>
+    public static string? Oversize(IReadOnlyList<PocBuildEntry> now, PocArchiveLimits limits)
+    {
+        ArgumentNullException.ThrowIfNull(now);
+        ArgumentNullException.ThrowIfNull(limits);
+        if (now.Count > limits.MaxEntries)
+            return $"Nothing was pushed: the folder holds {now.Count} files, more than {PocArchiveLimits.MaxEntriesKey} ({limits.MaxEntries}), "
+                + "the bound every PoC folder is held to; remove files and push again.";
+        var bytes = now.Sum(e => e.Size);
+        var bound = limits.MaxUnpackedMb * 1024L * 1024L;
+        return bytes > bound
+            ? $"Nothing was pushed: the folder is {bytes} bytes, more than {PocArchiveLimits.MaxUnpackedMbKey} ({limits.MaxUnpackedMb} MB), "
+                + "the bound every PoC folder is held to; remove files and push again."
+            : null;
     }
 
     /// <summary>Changed: new, or another sha. Deleted: in the snapshot and gone.</summary>

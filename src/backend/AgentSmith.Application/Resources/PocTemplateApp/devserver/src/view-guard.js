@@ -45,7 +45,8 @@ function createViewGuard({ key, sessionSeconds, now = () => Math.floor(Date.now(
         url.searchParams.delete(PARAM);
         const exp = now() + sessionSeconds;
         const cookie = `${COOKIE}=${signed(key, "session", exp)}; Path=/; Max-Age=${sessionSeconds}; HttpOnly; Secure; SameSite=None; Partitioned`;
-        return { redirect: url.pathname + url.search, cookie };
+        // One leading slash: a path such as '/.//evil.com' normalises to '//evil.com', which a browser reads as a host.
+        return { redirect: `/${url.pathname.replace(/^\/+/, "")}${url.search}`, cookie };
       }
       if (valid(key, "session", cookieOf(request.headers.cookie), now())) return { pass: true };
       return { status: 403, message: "Open this preview from codeably." };
@@ -53,4 +54,11 @@ function createViewGuard({ key, sessionSeconds, now = () => Math.floor(Date.now(
   };
 }
 
-module.exports = { createViewGuard, signed, PARAM, COOKIE };
+/** The Cookie header without the guard's own cookie, or null when nothing else is left — what the app is handed. */
+function withoutGuardCookie(header) {
+  if (header === undefined || header === null) return null;
+  const rest = String(header).split(";").map((part) => part.trim()).filter((part) => part !== "" && part.split("=")[0] !== COOKIE);
+  return rest.length > 0 ? rest.join("; ") : null;
+}
+
+module.exports = { createViewGuard, withoutGuardCookie, signed, PARAM, COOKIE };

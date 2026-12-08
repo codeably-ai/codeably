@@ -80,6 +80,15 @@ public sealed class FrontDeskToolsTests : IDisposable
             .And.Contain("configuration", "2026-12-07-a771a: the desk opens the admin conversation through the one opener");
     }
 
+    /// <summary>2026-12-08-335a: a question about the configuration goes to the admin conversation too, since the desk
+    /// holds no configuration read of its own.</summary>
+    [Fact]
+    public void FrontDeskTools_OpenConversation_RoutesConfigurationQuestionsToTheInstallation()
+    {
+        Tool("open_conversation").Description.Should().Contain("question about codeably's own configuration")
+            .And.Contain($"\"{InstallationScope.Name}\"").And.Contain("reads and changes the configuration");
+    }
+
     /// <summary>2026-12-08-db59: a ticket the tracker does not return opens nothing; the model gets the plain line.</summary>
     [Fact]
     public async Task FrontDeskTools_OpenConversationUnknownTicket_ReturnsTheLineAndLinksNothing()

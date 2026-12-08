@@ -37,6 +37,8 @@ internal sealed class FrontDeskToolSurface(
         "open_conversation",
         "Opens a Work it out conversation in a project, as the person who wrote here, with what they wrote here as its "
         + "first message; this thread then shows it. Use it when they want to discuss, change, build, fix or file something. "
-        + "For a change to codeably's own configuration (projects, repositories, trackers, agents, settings) pass project "
-        + $"\"{InstallationScope.Name}\" and no ticket: that opens the codeably admin conversation."); // 2026-12-07-a771a
+        + "For a question about codeably's own configuration or a change to it (agents, models, trackers, connections, "
+        + "repositories, settings, secret names) pass project "
+        + $"\"{InstallationScope.Name}\" and no ticket: that opens the codeably admin conversation, which reads and changes "
+        + "the configuration."); // 2026-12-07-a771a, 2026-12-08-335a: questions too
 }

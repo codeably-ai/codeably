@@ -395,6 +395,14 @@
             "claim_idle_seconds": { "type": "integer", "minimum": 1, "description": "Seconds after the writer's last message before another maker may write; never while a turn runs. Default 300." }
           }
         },
+        "template": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "2026-12-09-06d8: the PoC templates the PoCs page offers. An admin may upload the installation's own template in the settings; Chat a PoC always builds from codeably's.",
+          "properties": {
+            "offer_codeably": { "type": "boolean", "description": "Whether codeably's template is offered beside the uploaded one; without an upload it is always offered. Default true." }
+          }
+        },
         "machine": {
           "type": "object",
           "description": "2026-11-25-0873: the identity every PoC act runs under (target install, source and GitOps commits, builds) for a poc- project without a machine block of its own; the same block as a project's. 2026-11-25-9992h: the identity codeably acts under on each hoster: commit author, and the token of every push, pull request, comment and merge. A hoster left out acts with each repo's own auth, and the project's setup says so.",

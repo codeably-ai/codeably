@@ -435,3 +435,17 @@
 .pcw-quiet { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 480px; padding: 24px; border: 1px dashed var(--color-app-line-strong); border-radius: 10px; text-align: center; color: var(--color-app-mute); }
 .pcw-quiet p { margin: 0; max-width: 420px; line-height: 1.6; }
 .pcw-quiet[role="alert"] { color: var(--color-app-text-soft); }
+/* 2026-12-09-06d8: codeably's template and the installation's, offered together as a small menu under the button. */
+.mock-pocs .poc-template-box { position: relative; display: inline-flex; }
+.mock-pocs .poc-template-menu {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; min-width: 240px; max-width: 320px;
+  display: flex; flex-direction: column; padding: 4px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); box-shadow: var(--lift);
+}
+.mock-pocs .poc-template-item {
+  display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 0; border-radius: 6px;
+  background: none; color: inherit; text-align: left; cursor: pointer;
+}
+.mock-pocs .poc-template-item:hover, .mock-pocs .poc-template-item:focus-visible { background: var(--panel-2); }
+.mock-pocs .poc-template-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mock-pocs .poc-template-item small { color: var(--ink-3); font-size: 12px; }

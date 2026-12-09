@@ -43,7 +43,9 @@ public sealed class PocArchiveReader(
             var check = refusal is null ? dockerfile.Check(files, limits) : new PocDockerfileCheck(refusal, null);
             var why = check.Refusal ?? rules.RefusalOf(Inflated(read.Items, files), zip.LongLength, limits)
                 ?? rules.BinaryRefusalOf(files, limits);
-            return why is null ? new PocArchiveIntake(null, null, Manifest(files), check.Dockerfile) : PocArchiveIntake.Refused(why);
+            return why is null
+                ? new PocArchiveIntake(null, null, Manifest(files), check.Dockerfile) { Files = files } // 2026-12-09-06d8
+                : PocArchiveIntake.Refused(why);
         }, PocArchiveIntake.Refused);
     }
 

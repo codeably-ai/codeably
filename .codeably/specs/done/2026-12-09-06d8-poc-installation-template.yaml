@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-09-06d8
+goal: "An admin uploads the installation's own PoC template as a ZIP (Dockerfile required); the PoCs page offers it for download, beside codeably's template unless the admin turns that off."
+
+applies_to: "default (Server PocEndpoints, Pocs/Import upload store, PocsConfig) + dashboard (PocsSettingsForm, PocList download)"
+
+requires: [2026-12-07-77d3a]
+
+upgrade_impact: "New config key pocs.template.offer_codeably (default true). New routes: GET (config.read), POST and DELETE /{id} (config.write) /api/config/pocs/installation-template; GET /api/pocs/installation-template (pocs.read). No migration: the ZIPs live in the ReferenceFile byte store."
+
+facts:
+  - claim: "The only PoC template is codeably's, embedded in the Application assembly and downloaded at GET /api/pocs/template-app."
+    evidence: "src/backend/AgentSmith.Application/AgentSmith.Application.csproj:55-59; src/backend/AgentSmith.Server/Extensions/PocEndpoints.cs:29,42-48"
+  - claim: "A PoC ZIP is admitted by PocArchiveReader; Intake inflates every file, strips one top folder and runs every rule including the root Dockerfile check."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/PocArchiveReader.cs:14-48"
+  - claim: "PoC uploads are stored whole in the ReferenceFile byte store under a 'poc-upload:' session key no conversation deletion reaches."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Import/PocUploadStore.cs:12-31; src/backend/AgentSmith.Server/Services/Pocs/Import/PocUploadKey.cs:8-13"
+  - claim: "A PoC without TEMPLATE_VERSION gets no preview and no chat build; its changes go to its branch."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildCheckout.cs:36; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewPlanner.cs:25"
+  - claim: "Every PoC settings field stays editable while pocs.enabled is off."
+    evidence: "src/dashboard/src/components/config/PocsSettingsForm.tsx:25-27"
+
+scope:
+  in: >
+    UPLOAD (config.write, NOT behind PocsGate so it can be set up before PoCs are on): one ZIP in form field 'file',
+    bounded by pocs.archive.max_zip_mb, refused unless PocArchiveReader.Intake admits it under pocs.archive (the root
+    Dockerfile among its rules), the refusal's sentence answered. An admitted ZIP is stored as a new set under the
+    session key 'poc-template:installation'; every upload is a new version, earlier ones are kept.
+    VERSIONS (config.read): list file name, upload time and size, newest first; the newest is the one offered.
+    DELETE (config.write) removes one version.
+    DOWNLOAD GET /api/pocs/installation-template (pocs.read, behind PocsGate): the newest version, re-read through
+    Intake, DESIGN.md at the root replaced by theme.design_md when a theme is active (added when the ZIP has none),
+    zipped under one top folder; 404 when nothing is uploaded; 503 when the theme cannot be read (as template-app).
+    SWITCH pocs.template.offer_codeably (default true): with an installation template uploaded and the switch off,
+    GET /api/pocs/template-app answers 404 and the list answer names no codeably template. Without an upload the
+    switch has no effect. Chat a PoC is untouched: it always seeds codeably's template.
+    LIST ANSWER: the templates on offer (codeably with its version, the installation's with file name and date).
+    DASHBOARD: settings section "Template" in the PoCs form — upload, versions with delete, and the switch, shown only
+    once a version exists, its help naming the consequence (Chat a PoC and the live preview work only for PoCs built
+    from codeably's template). PoCs page: one offer is a button as today; two are a menu, codeably's entry noting that
+    Chat a PoC works with it. i18n en+de.
+  out: "Several named installation templates side by side; a live preview for foreign templates; the uploader's name on a version (the byte store has no column for it)."
+
+steps:
+  - id: config
+    action: "PocsConfig.Template (PocTemplateConfig { OfferCodeably = true }), yml key pocs.template.offer_codeably, settings API mapping."
+  - id: store
+    action: "PocInstallationTemplateStore over ReferenceSetRepository under 'poc-template:installation': add, list, read newest, delete one."
+  - id: routes
+    action: "Upload, versions, delete (config.*) and download (pocs.read); template-app honours the switch; PocListAnswer carries the offers."
+  - id: dashboard
+    action: "PocTemplateFields in PocsSettingsForm; PocTemplateDownload becomes a menu when two templates are offered; i18n en+de."
+  - id: docs
+    action: "docs/host-it/pocs-platform.md section on templates; docs/configure-it/settings.md key; upgrading.md Unreleased line."
+
+tests:
+  - "Upload without a root Dockerfile is refused with the reader's sentence; an admitted one becomes the newest version"
+  - "Upload and delete need config.write; versions need config.read; download needs pocs.read"
+  - "Download carries the uploaded files under one top folder, DESIGN.md = theme.design_md when set, added when missing"
+  - "offer_codeably false + an upload: template-app 404 and the list offers only the installation's; without an upload template-app still answers"
+  - "Dashboard: switch hidden without a version; one offer = button, two = menu with codeably's chat note"
+
+done_when:
+  - "Backend and dashboard tests above green; full gate green at the spec commit"

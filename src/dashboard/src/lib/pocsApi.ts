@@ -82,8 +82,11 @@ export interface PocList {
   pocs: PocRow[];
   mayImport: boolean;
   targets: PocTarget[];
-  /** 2026-12-07-77d3a: the version of the template app the download serves. */
+  /** 2026-12-07-77d3a: the version of the template app the download serves. 2026-12-09-06d8: null when codeably's
+   *  template is not offered (the installation uploaded its own and turned codeably's off). */
   templateVersion?: string | null;
+  /** 2026-12-09-06d8: the installation's own template, when an admin uploaded one. */
+  installationTemplate?: PocTemplateVersion | null;
 }
 
 /** What the read said: the list, the feature off, or no permission to see it. */
@@ -101,6 +104,48 @@ export async function fetchPocs(signal?: AbortSignal): Promise<PocsRead> {
 // fetched with the caller's token and saved through a link, so a signed-in installation downloads it too.
 
 export const POC_TEMPLATE_APP_PATH = "/api/pocs/template-app";
+
+// 2026-12-09-06d8: the installation's own PoC template — ZIPs an admin uploads in the PoCs settings, each a new version;
+// the newest downloads, its DESIGN.md the installation's look. Listing needs config.read, upload and delete config.write.
+
+export const POC_INSTALLATION_TEMPLATE_PATH = "/api/pocs/installation-template";
+export const POC_INSTALLATION_TEMPLATE_SETTINGS_PATH = "/api/config/pocs/installation-template";
+
+/** One uploaded version: the uploaded file's name, its size in bytes and when it was uploaded. */
+export interface PocTemplateVersion {
+  id: string;
+  fileName: string;
+  bytes: number;
+  at: string;
+}
+
+export async function downloadInstallationTemplate(fileName: string, signal?: AbortSignal): Promise<void> {
+  const res = await apiFetch(POC_INSTALLATION_TEMPLATE_PATH, { signal });
+  if (!res.ok) throw await refusedAsSaid(res, POC_INSTALLATION_TEMPLATE_PATH);
+  saveThroughALink(await res.blob(), fileName);
+}
+
+/** Every uploaded version, newest first. */
+export async function fetchInstallationTemplates(signal?: AbortSignal): Promise<PocTemplateVersion[]> {
+  const res = await apiFetch(POC_INSTALLATION_TEMPLATE_SETTINGS_PATH, { signal });
+  if (!res.ok) throw await refusedAsSaid(res, POC_INSTALLATION_TEMPLATE_SETTINGS_PATH);
+  return readJson<PocTemplateVersion[]>(res, POC_INSTALLATION_TEMPLATE_SETTINGS_PATH);
+}
+
+/** Uploads one ZIP as the newest version; a refusal throws with the server's sentence. */
+export async function uploadInstallationTemplate(file: File, signal?: AbortSignal): Promise<PocTemplateVersion> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  const res = await apiFetch(POC_INSTALLATION_TEMPLATE_SETTINGS_PATH, { method: "POST", body: form, signal });
+  if (!res.ok) throw await refusedAsSaid(res, POC_INSTALLATION_TEMPLATE_SETTINGS_PATH);
+  return readJson<PocTemplateVersion>(res, POC_INSTALLATION_TEMPLATE_SETTINGS_PATH);
+}
+
+export async function deleteInstallationTemplate(id: string, signal?: AbortSignal): Promise<void> {
+  const path = `${POC_INSTALLATION_TEMPLATE_SETTINGS_PATH}/${encodeURIComponent(id)}`;
+  const res = await apiFetch(path, { method: "DELETE", signal });
+  if (!res.ok) throw await refusedAsSaid(res, path);
+}
 
 export async function downloadTemplateApp(version: string | null | undefined, signal?: AbortSignal): Promise<void> {
   const res = await apiFetch(POC_TEMPLATE_APP_PATH, { signal });

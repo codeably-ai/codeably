@@ -6,5 +6,6 @@ namespace AgentSmith.Application.Services.Pocs.TemplateApp;
 public static class PocTemplateAppExtensions
 {
     public static IServiceCollection AddPocTemplateApp(this IServiceCollection services) =>
-        services.AddSingleton<PocTemplateAppFiles>().AddSingleton<PocTemplateAppZip>().AddSingleton<PocTemplateDevImages>();
+        services.AddSingleton<PocTemplateAppFiles>().AddSingleton<PocTemplateAppZip>().AddSingleton<PocTemplateDevImages>()
+            .AddSingleton<PocInstallationTemplateFiles>(); // 2026-12-09-06d8
 }

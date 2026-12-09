@@ -1293,6 +1293,11 @@ export interface PocChatSetting {
   claimIdleSeconds: number;
 }
 
+/** 2026-12-09-06d8: codeably.yml pocs.template — whether codeably's PoC template is offered beside the uploaded one. */
+export interface PocTemplateSetting {
+  offerCodeably: boolean;
+}
+
 /** 2026-12-07-77d3e: codeably.yml pocs.preview — a chat-built PoC's live preview app; maxAwake null bounds nothing. */
 export interface PocPreviewSetting {
   idleSeconds: number;
@@ -1371,6 +1376,8 @@ export interface PocsSetting {
   preview?: PocPreviewSetting;
   /** 2026-12-07-77d3f: a PoC conversation — how long a writer's claim lasts after their last message. */
   chat?: PocChatSetting;
+  /** 2026-12-09-06d8: whether codeably's template is offered beside the installation's uploaded one. */
+  template?: PocTemplateSetting;
   /** 2026-11-25-0873: the identity every PoC act runs under, for a poc- project with no machine block of its own. */
   machine?: ProjectMachine | null;
 }

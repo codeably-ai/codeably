@@ -11,6 +11,8 @@ How you upgrade depends on where the server runs: see Updating on [Docker Compos
 
 ## Unreleased
 
+**The front desk runs on the primary model.** A front-desk turn (a chat mention or direct message outside a conversation) now uses the primary model of `dialogue.admin_agent` instead of its scout model, so each such message costs a primary call (2026-12-09-44e4b). No migration, permission or configuration key. The admin assistant gains the read tool `read_connection_repos` (2026-12-09-44e4a).
+
 **Slack requires the signing secret.** With `SLACK_BOT_TOKEN` set and no `SLACK_SIGNING_SECRET`, `/slack/events` and `/slack/interact` now refuse every request with 401 and log the missing variable, and the server warns at startup (2026-12-08-20ee). Before, such requests were accepted unsigned. Set `SLACK_SIGNING_SECRET` from the Slack app's Basic Information page before entering the request URLs. No migration, permission or configuration key.
 
 **The admin conversation from chat, in plain words.** In Slack and Teams the front desk opens the codeably admin conversation when an admin asks about or for a change to the configuration in a direct message; there is no command for it, `/spec` names projects only, and chat never shows the internal label `@agent-smith` (2026-12-08-1ff0).

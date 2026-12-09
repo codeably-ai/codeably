@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-09-44e4b
+
+decisions:
+  - category: Architecture
+    chose: "The front desk turn runs on the admin agent's primary model (TaskType.Primary)"
+    over: "Keeping the scout model with a check of the reply text for an announced action, or a forced re-prompt when no tool was called"
+    reason: "On gpt-4.1-mini the desk answered 'I'll open the admin conversation now' without calling the tool (run 2026-12-09T07-37-11-f931); every admin turn on the primary model called its tools. Choosing between answering and opening a conversation is a routing decision, and weak models walk past prompt rules on structural decisions. A text check would read words in every language people write in."
+  - category: TradeOff
+    chose: "Accept a primary call per chat message outside a conversation"
+    over: "A config key for the desk's model role"
+    reason: "The prompt is cached and the answer short; the agent's roles stay the one place a model is chosen. Choosing a model per activity in the agent and the UI is a separate gap the operator raised, to be specced on its own."

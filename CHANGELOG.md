@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.263.0](https://github.com/codeably-ai/codeably/compare/v0.262.0...v0.263.0) (2026-12-09)
+
+
+### Features
+
+* admin assistant reads connection repos; front desk on the primary model (2026-12-09-44e4a, 44e4b) ([1b8430b](https://github.com/codeably-ai/codeably/commit/1b8430bc072b3ee364036f99af4002ff7220b744))
+* **admin:** the admin assistant reads every connection's discovered repositories by name (2026-12-09-44e4a) ([5ab7cc4](https://github.com/codeably-ai/codeably/commit/5ab7cc430114717a2022af4dce5dfb9b6bdac222))
+* **chat:** the front desk runs on the admin agent's primary model (2026-12-09-44e4b) ([42ccf0f](https://github.com/codeably-ai/codeably/commit/42ccf0f6778d8450f9328ff8c8fd97ef420ff767))
+* **pocs:** the installation's own PoC template, uploaded as a ZIP, offered beside codeably's (2026-12-09-06d8) ([14e3dd7](https://github.com/codeably-ai/codeably/commit/14e3dd7369db73c6141cc39ca585a149d304abb3))
+* **pocs:** the installation's own PoC template, uploaded as a ZIP, offered beside codeably's (2026-12-09-06d8) ([cd9ebde](https://github.com/codeably-ai/codeably/commit/cd9ebdeae2dd3e0727ecd910a635214fc76c6aed))
+
 ## [0.262.0](https://github.com/codeably-ai/codeably/compare/v0.261.0...v0.262.0) (2026-12-09)
 
 

@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.262.0](https://github.com/codeably-ai/codeably/compare/v0.261.0...v0.262.0) (2026-12-09)
+
+
+### Features
+
+* **chat:** 'end', 'beenden' or '/spec end' frees a linked thread or direct message; the conversation stays on the dashboard (2026-12-08-8126b) ([db044b3](https://github.com/codeably-ai/codeably/commit/db044b3a77e0064c2b3a35c1c17066ef7c46f25e))
+* **chat:** /spec admin opens the codeably admin conversation, chat never shows the stored label, the front desk says an opened conversation runs here (2026-12-08-1ff0) ([2a47dda](https://github.com/codeably-ai/codeably/commit/2a47dda6a9e850b77a92f20787214e0592c764e8))
+* **chat:** a ticket the project's tracker does not return opens no conversation; /spec and the front desk say so before linking, the dashboard path refuses when nothing is open (2026-12-08-db59) ([89984e9](https://github.com/codeably-ai/codeably/commit/89984e99275e3caf98b29e7a8a296e4977d9fef9))
+* **chat:** admin conversation, chat follow-ups, Teams single tenant, chat docs ([5d93dff](https://github.com/codeably-ai/codeably/commit/5d93dffc587f8ecbf2c0957fb8a73e08e2e599d4))
+* **chat:** configuration proposals are approved on the dashboard only; chat shows a line and the link, a chat-act approval is refused (2026-12-08-8126a) ([160594f](https://github.com/codeably-ai/codeably/commit/160594f289be473873dd530bbfe2b996955acfd7))
+* **chat:** hourglass in Slack and typing in Teams while a message is being answered (2026-12-08-c513a) ([4e9ab28](https://github.com/codeably-ai/codeably/commit/4e9ab2876caf5e964797c09cdbceda7c91fd0cdd))
+* **chat:** the model's replies reach Slack as mrkdwn (2026-12-08-c513b) ([514c182](https://github.com/codeably-ai/codeably/commit/514c182b718c2ccc7bea160c1b67d3392f5e8b3b))
+* **dashboard:** a browser can switch from the installation's theme back to codeably; light and dark without System (2026-12-08-456f) ([0797d40](https://github.com/codeably-ai/codeably/commit/0797d40da92ac8a2699c27a1963fc09104f0b00c))
+* **dashboard:** a browser can switch from the installation's theme back to codeably; light and dark without System (2026-12-08-456f) ([e7ddf95](https://github.com/codeably-ai/codeably/commit/e7ddf95dc092cfb21fe7a1d460bf6ae9c30f29e8))
+* **dashboard:** chat link page cards, copyable code, accessible step 2 (2026-12-08-f845) ([4a8e664](https://github.com/codeably-ai/codeably/commit/4a8e664bb88878e5bd3fcb466a8f459615f49358))
+* **dashboard:** the chat link page as two step cards in the identity frame, the code large with a copy button (2026-12-08-f845) ([c1c85e6](https://github.com/codeably-ai/codeably/commit/c1c85e6d4b3df3d89de2cd5da69b0a233774992c))
+* **slack:** refuse unsigned Slack requests without SLACK_SIGNING_SECRET; chat docs match the shipped behaviour (2026-12-08-20ee) ([c98adab](https://github.com/codeably-ai/codeably/commit/c98adabc4bfa4e7f9e56180802acb4a200d61871))
+* **startup:** a missing config file stops the server and database migrate with exit 78 and one line naming the path; set AGENTSMITH_* variables are a warning and an advisory finding (2026-12-08-6bf4) ([72e44ac](https://github.com/codeably-ai/codeably/commit/72e44aca3b685687a6a6193998af71fedca17d88))
+* **teams:** single-tenant bots take the Bot Framework token from TEAMS_TENANT_ID's directory via TEAMS_APP_TYPE=SingleTenant; multi-tenant unchanged (2026-12-08-48ab) ([924f813](https://github.com/codeably-ai/codeably/commit/924f813dcc1ba1d0a9562d46b3a6e2d32af5d457))
+
+
+### Bug Fixes
+
+* chat admin conversation review findings (2026-12-07-a771a) ([fcb0dd6](https://github.com/codeably-ai/codeably/commit/fcb0dd6fe32fde9fbd786781e47822d2ed8b2274))
+* **chat:** end retries a link bound meanwhile, needs dialog.write like writing, and leaves a waiting question its answer; chat-act approval proven through the route (2026-12-08-8126b) ([111df24](https://github.com/codeably-ai/codeably/commit/111df240e046afe6f49d6fc6107ef65008c940d6))
+* **chat:** front desk routes installation-level config questions only; reply lines fit a question (2026-12-08-335a) ([a86aded](https://github.com/codeably-ai/codeably/commit/a86aded31eb9c8a7372751c9638b29a890b987cd))
+* **chat:** Slack mrkdwn conversion is spoof-safe, defused and total (2026-12-08-c513b) ([0baf0f9](https://github.com/codeably-ai/codeably/commit/0baf0f9ddca3870daf7b7e7bd581bc1149ab9630))
+* **chat:** the admin conversation is reached by plain text only, through the front desk's open_admin_conversation; /spec names projects only (2026-12-08-1ff0) ([6e0b46a](https://github.com/codeably-ai/codeably/commit/6e0b46a3d7e02072d6abedcbbc80e3f29687250b))
+* **chat:** the busy sign always comes off and never holds up a turn (2026-12-08-c513a) ([c6a17c9](https://github.com/codeably-ai/codeably/commit/c6a17c96f6c7a95eaaa577e1e24c0a609ce84359))
+* **chat:** the front desk opens the admin conversation for questions about codeably's configuration, not only changes (2026-12-08-335a) ([0989c7a](https://github.com/codeably-ai/codeably/commit/0989c7a879a1bf1e2b426ed0d8ffca7e01599b0d))
+* **chat:** the ticket check asks the person's dialog.write in the project before the tracker, so a chat open cannot probe tickets of a project the person may not open; front-desk unknown-ticket test (2026-12-08-db59) ([c18815e](https://github.com/codeably-ai/codeably/commit/c18815ec3d5ae85caf1a1f78f77d7383cab3885e))
+* **startup:** env-only setups start without a config file; directory and unreadable paths named; scoped secret rename (2026-12-08-6bf4) ([62ae499](https://github.com/codeably-ai/codeably/commit/62ae499c51a7a1ec451043794990281c38af89fd))
+* **teams:** card button clicks reach codeably; a message carrying a card's Action.Submit data goes to the invoke's handler (2026-12-08-9ac8) ([7f045b2](https://github.com/codeably-ai/codeably/commit/7f045b2ae840b2fe77682890776f887236632db8))
+* **teams:** token refusals name the AADSTS error and the TEAMS_APP_TYPE hint; a bad app type is logged at startup (2026-12-08-48ab) ([b5c5502](https://github.com/codeably-ai/codeably/commit/b5c55022e9cee388f3b53c3f513bb661ef9fad7b))
+
 ## [0.261.0](https://github.com/codeably-ai/codeably/compare/v0.260.0...v0.261.0) (2026-12-08)
 
 

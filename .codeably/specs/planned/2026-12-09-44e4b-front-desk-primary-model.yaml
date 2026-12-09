@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-09-44e4b
+goal: "The chat front desk runs on the admin agent's primary model, so it calls the tool it decides on instead of announcing a conversation it never opens."
+
+applies_to: "default (front desk turn handler, chat docs)"
+
+requires: [2026-12-08-1ff0]
+
+upgrade_impact: >
+  A front-desk turn now runs on dialogue.admin_agent's primary model instead of its scout model: each chat message
+  outside a conversation costs what a primary call costs (cached prompt, short answer).
+
+facts:
+  - claim: "A front-desk turn runs the agentic loop on TaskType.Scout of the admin agent."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/FrontDeskTurnHandler.cs:12-30"
+  - claim: "The admin assistant's turn runs on TaskType.Primary of the same agent."
+    evidence: "src/backend/AgentSmith.Application/Services/Admin/AdminTurnRequest.cs:25"
+  - claim: "The front desk master tells it to call open_admin_conversation for a question about the installation's setup."
+    evidence: "src/backend/AgentSmith.Application/Prompts/Resources/front-desk-master.md:28-38"
+  - claim: "Asked 'Welche Agenten gibt es?', the front desk on gpt-4.1-mini answered that it would open the admin conversation now, with one LLM call of 35 output tokens and no tool call; the conversation opened only on the next message. Every admin turn on the primary model called its tools."
+    evidence: "observed: local server log 2026-12-09, runs 2026-12-09T07-37-11-f931 (front-desk-turn, Scout gpt-4.1-mini) and 2026-12-09T07-37-42-213a, read 2026-12-09"
+
+scope:
+  in: >
+    FrontDeskTurnHandler: TaskType.Primary instead of TaskType.Scout; its summary says why. DOCS chat.md and
+    chat-gateway.md: the front desk runs on the admin agent's primary model; upgrading.md Unreleased: the cost line.
+  out: >
+    A check of the reply text for an announced action (a language heuristic); a forced re-prompt when no tool was
+    called; a config key for the front desk's model role (the agent's own roles stay the one place a model is chosen).
+
+decisions:
+  - "The model, not a guard: deciding between answering, opening a conversation and opening the admin conversation is a routing decision, and the scout model announced the tool call instead of making it; the admin turns on the primary model called theirs."
+  - "No reply-text check: telling an announcement from an answer means reading words in every language people write in."
+
+steps:
+  - id: role
+    action: "FrontDeskTurnHandler requests TaskType.Primary; summary updated."
+  - id: docs
+    action: "chat.md and chat-gateway.md name the primary model; upgrading.md Unreleased line."
+  - id: tests
+    action: "The test below."
+
+tests:
+  - "Given a front-desk turn: the loop request it hands the runner names TaskType.Primary."
+done:
+  - "A front-desk turn runs on the admin agent's primary model."
+  - "Test above passes; spec gate green."

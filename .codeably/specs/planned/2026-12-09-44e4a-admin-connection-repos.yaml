@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-09-44e4a
+goal: "The admin assistant reads the repositories every configured connection discovered, filtered by name, so it can draft a project from repos it finds itself."
+
+applies_to: "default (admin assistant read tools, admin master prompt, admin assistant docs)"
+
+requires: [2026-12-08-1ff0]
+
+upgrade_impact: >
+  None to configure. The admin assistant gains a read tool, read_connection_repos; it reads what the config studio's
+  repo picker shows and changes nothing.
+
+facts:
+  - claim: "The admin assistant's read tools are runs, calls, events, prompts, config, secrets, health and tickets; none reads a connection's discovered repositories."
+    evidence: "src/backend/AgentSmith.Server/Services/Admin/AdminToolSurface.cs:31-51"
+  - claim: "The config studio reads a connection's discovered repos through ConnectionDiscoveryReader: the shared store's last discovery, or a first discovery at once when nothing was recorded, waiting up to 30 seconds; an unknown connection id answers null."
+    evidence: "src/backend/AgentSmith.Server/Services/Config/ConnectionDiscoveryReader.cs:13-28,34-60"
+  - claim: "ConnectionDiscoveryReader is registered with the dashboard readers, not with the admin assistant's tools."
+    evidence: "src/backend/AgentSmith.Server/Extensions/DashboardReadersExtensions.cs:52, src/backend/AgentSmith.Server/Services/Admin/AdminAssistantExtensions.cs:19-21"
+  - claim: "Asked to create a project from the repos named notificationcenter, the admin assistant answered that the configuration holds no repository list and asked for exact repo paths, while the server had discovered 115 repos on the Azure DevOps connection."
+    evidence: "observed: local server log 2026-12-09 (RepoDiscovery: connection discovered 115 repo(s); admin-turn 2026-12-09T07-41-50-aece) and the Slack reply, read 2026-12-09"
+  - claim: "The admin master lists what the assistant can see; repositories of a connection are not among them."
+    evidence: "src/backend/AgentSmith.Application/Prompts/Resources/admin-assistant-master.md:9-14"
+
+scope:
+  in: >
+    TOOL read_connection_repos(nameContains?, limit?) on a new class AdminConnectionTools under
+    Server/Services/Admin/Read: every connection in the config store (0..n), read concurrently through
+    ConnectionDiscoveryReader — the studio's one path, a never-discovered connection discovered at once, so a turn
+    waits one first-discovery wait at most, not one per connection — answering per connection its id, when it was
+    discovered, the last error, whether a first discovery is still running, the repo count, the number of repos whose
+    name contains nameContains case-insensitively (all when none is given), and those repos with their default branch
+    up to dialogue.admin_read_limit (settings.Rows(limit)), saying when the list was cut. No connection configured:
+    says so in one line. A connection whose discovery failed: says so with its error, and the others are still read.
+    A stored connection the loaded configuration dropped: says it is not loadable (see the configuration findings)
+    instead of reporting zero repos. Built with ActivatorUtilities like the ticket tools and offered only when
+    ConnectionDiscoveryReader resolves (it is composed with the dashboard API). PROMPT admin-assistant-master: what it can see
+    names the repositories each connection discovered. DOCS admin-assistant.md: the list names it.
+  out: >
+    Refreshing a discovery from the tool (the studio's Refresh button stays the way); repos of a tracker; the front
+    desk, which reads a project's repos with read_project.
+
+decisions:
+  - "Read through ConnectionDiscoveryReader, not the snapshot store directly: it is the studio's path, and a connection nothing was recorded for gets discovered instead of reported empty."
+  - "Bounded by dialogue.admin_read_limit like every admin list read, with the match count kept, so an organisation with thousands of repos is cut by count, never mid-result."
+  - "One tool over all connections with a name filter, not one per connection: the question is 'which repos match', and the assistant does not know which connection holds them."
+  - "Zero connections answers in one line that none is configured: then the assistant's 'no repository list' is true and it says why."
+
+steps:
+  - id: tool
+    action: "AdminConnectionTools.ReadConnectionRepos; AdminToolSurface creates it with ActivatorUtilities and offers it when ConnectionDiscoveryReader resolves."
+  - id: prompt-docs
+    action: "admin-assistant-master what-you-can-see line; admin-assistant.md list line."
+  - id: tests
+    action: "The tests below."
+
+tests:
+  - "Given no connection in the config store: ReadConnectionRepos says no connection is configured."
+  - "Given two connections with discovered repos and nameContains 'notif': the answer lists both connections and only the matching repos of each, case-insensitively."
+  - "Given one connection whose discovery recorded an error and one that succeeded: the answer carries the error for the first and the repos of the second."
+  - "Given more matching repos than the read limit: the answer carries the limit's worth, the full match count and that it was cut."
+  - "Given a stored connection the loader dropped: the answer says it is not loadable rather than zero repos."
+  - "Given the admin tool surface over a composition with AddDashboardApi: read_connection_repos is among its tools; without the dashboard API it is not."
+done:
+  - "The admin assistant reads every connection's discovered repos by name; zero connections is answered as such."
+  - "Tests above pass; spec gate green."

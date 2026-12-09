@@ -52,6 +52,74 @@ public sealed class ChatThreadWindowTests : IDisposable
         (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().NotBeNull();
     }
 
+    /// <summary>2026-12-08-db59: a ticket the tracker does not return links nothing and calls no tool.</summary>
+    [Fact]
+    public async Task ChatThreadWindow_SpecWithUnknownTicket_RefusesAndLinksNothing()
+    {
+        _rig.Link("U1", "ada");
+
+        await MessageAsync("U1", "/spec shop 999");
+
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should()
+            .Contain("can't find ticket 999").And.Contain("didn't start a conversation").And.Contain("/spec shop without a ticket");
+        _rig.Tools.Calls.Should().BeEmpty();
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ChatThreadWindow_SpecWithUnknownTicketAndText_CallsNoTool()
+    {
+        _rig.Link("U1", "ada");
+
+        await MessageAsync("U1", "/spec shop #999 the login fails");
+
+        _rig.Tools.Calls.Should().BeEmpty();
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Contain("can't find ticket #999");
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().BeNull();
+    }
+
+    /// <summary>2026-12-08-db59: without dialog.write in the project the tracker is never asked, and the reply is the
+    /// same whether the ticket exists or not.</summary>
+    [Theory]
+    [InlineData("12")]
+    [InlineData("999")]
+    public async Task ChatThreadWindow_SpecWithTicketWithoutAccess_SameReplyAndNoTrackerCall(string ticket)
+    {
+        _rig.Enforcing = true;
+        _rig.LinkReader("U1", "bob");
+
+        await MessageAsync("U1", $"/spec shop {ticket}");
+
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should()
+            .Be("You can't start a Work it out conversation in *shop*: your sign-in has no access to write there.");
+        _rig.TicketReads.Should().Be(0);
+        _rig.Tools.Calls.Should().BeEmpty();
+        (await _rig.Links().ForThreadAsync("slack", "T1", default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ChatThreadWindow_SpecWithTicketWithAccess_AsksTheTracker()
+    {
+        _rig.Enforcing = true;
+        _rig.Link("U1", "ada");
+
+        await MessageAsync("U1", "/spec shop 999");
+
+        _rig.TicketReads.Should().Be(1);
+        _rig.Slack.Posts.Should().ContainSingle().Which.Text.Should().Contain("can't find ticket 999");
+    }
+
+    [Fact]
+    public async Task ChatThreadWindow_SpecWithKnownTicket_OpensAsBefore()
+    {
+        _rig.Link("U1", "ada");
+
+        await MessageAsync("U1", "/spec shop 12");
+
+        _rig.Slack.Posts.Should().ContainSingle(p => p.Text.Contains("next message here opens"));
+        (await _rig.Links().ForThreadAsync("slack", "T1", default))!.TicketId.Should().Be("12");
+    }
+
     [Fact]
     public async Task ChatThreadWindow_SpecWithUnknownProjectAndText_SaysTheProjectIsUnknown()
     {
@@ -100,6 +168,33 @@ public sealed class ChatThreadWindowTests : IDisposable
         await MessageAsync("U2", "let me in");
 
         _rig.Slack.Posts.Should().Contain(p => p.Text == "This conversation belongs to someone else.");
+    }
+
+    // 2026-12-08-c513a: a message sent on waits under a busy sign; one answered here with a line takes it off again.
+    [Fact]
+    public async Task LinkedThreadMessage_SentOn_KeepsTheBusySignForTheConversationsAnswer()
+    {
+        _rig.Link("U1", "ada");
+        await _rig.OpenDashboardAsync(await _rig.LinkThreadAsync());
+
+        await _rig.Window().TryMessageAsync(new ChatThreadMessage("slack", "C1", "T1", "U1", "make it weekly", MessageId: "1700.05"), default);
+
+        _rig.Slack.Busy.Should().Equal(("show", "1700.05"));
+        _rig.BusyMarks.Marks.Should().ContainSingle("the mirror takes it off once the conversation answers");
+    }
+
+    [Fact]
+    public async Task LinkedThreadMessage_Refused_TakesTheBusySignOff()
+    {
+        _rig.Link("U1", "ada");
+        _rig.Link("U2", "bob");
+        await _rig.OpenDashboardAsync(await _rig.LinkThreadAsync());
+        _rig.Tools.Answer = new ChatToolAnswer(ChatToolOutcome.NotOwner);
+
+        await _rig.Window().TryMessageAsync(new ChatThreadMessage("slack", "C1", "T1", "U2", "let me in", MessageId: "1700.06"), default);
+
+        _rig.Slack.Busy.Should().Equal(("show", "1700.06"), ("clear", "1700.06"));
+        _rig.BusyMarks.Marks.Should().BeEmpty();
     }
 
     [Fact]

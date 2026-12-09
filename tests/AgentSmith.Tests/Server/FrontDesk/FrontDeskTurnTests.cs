@@ -104,6 +104,56 @@ public sealed class FrontDeskTurnTests : IDisposable
             p => p.Thread.ThreadId == "D1" && p.Text == "Two tickets are open in shop.");
     }
 
+    // 2026-12-08-c513b: the desk's reply is the model's CommonMark; Slack is given mrkdwn, defused after.
+    [Fact]
+    public async Task FrontDesk_Reply_SlackConverted()
+    {
+        _turns.Replies.Enqueue("**Two tickets** are open, <!here>.");
+
+        await _rig.FrontDesk(_turns).TakeAsync(
+            new ChatThreadMessage("slack", "D1", null, "U1", "what's open?", IsDirectMessage: true), CancellationToken.None);
+
+        _rig.Slack.Posts.Should().Contain(p => p.Text == "*Two tickets* are open, &lt;!here>.");
+    }
+
+    // 2026-12-08-c513a: the message waits under a busy sign while the turn runs, and the answer takes it off.
+    [Fact]
+    public async Task FrontDesk_Turn_ShowsTheBusySignUntilItAnswers()
+    {
+        _turns.Replies.Enqueue("Two tickets are open in shop.");
+
+        await _rig.FrontDesk(_turns).TakeAsync(
+            new ChatThreadMessage("slack", "D1", null, "U1", "what's open?", IsDirectMessage: true, MessageId: "1700.08"), CancellationToken.None);
+
+        _rig.Slack.Busy.Should().Equal(("show", "1700.08"), ("clear", "1700.08"));
+        _rig.BusyMarks.Marks.Should().BeEmpty();
+    }
+
+    // 2026-12-08-c513a: a turn that opened a conversation leaves the sign for the conversation's first answer.
+    [Fact]
+    public async Task FrontDesk_TurnThatOpensAConversation_LeavesTheBusySign()
+    {
+        _turns.During = () => _rig.Window().TryMessageAsync(
+            new ChatThreadMessage("slack", "D1", "D1", "U1", "/spec shop", IsDirectMessage: true), CancellationToken.None);
+
+        await _rig.FrontDesk(_turns).TakeAsync(
+            new ChatThreadMessage("slack", "D1", null, "U1", "let's talk about shop", IsDirectMessage: true, MessageId: "1700.09"), CancellationToken.None);
+
+        _rig.Slack.Busy.Should().Equal(("show", "1700.09"));
+        _rig.BusyMarks.Marks.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task FrontDesk_Caller_CarriesWhetherTheMessageWasDirect()
+    {
+        await _rig.FrontDesk(_turns).TakeAsync(
+            new ChatThreadMessage("slack", "D1", null, "U1", "add project shop2", IsDirectMessage: true), CancellationToken.None);
+        await TakeAsync("add project shop3");
+
+        _turns.Exchanges.Select(e => e.Caller.IsDirectMessage).Should().Equal([true, false],
+            "2026-12-07-a771a: the admin conversation opens only from a direct message");
+    }
+
     [Fact]
     public async Task FrontDesk_PrivateReplyFails_PostsTheFallbackLineAndStoresIt()
     {
@@ -171,6 +221,9 @@ public sealed class FrontDeskTurnTests : IDisposable
         public List<(FrontDeskCaller Caller, FrontDeskExchange Exchange)> Exchanges { get; } = [];
         public TaskCompletionSource? Gate { get; set; }
 
+        /// <summary>2026-12-08-c513a: what the turn does besides answering — opening a conversation, as the desk's tool does.</summary>
+        public Func<Task<bool>>? During { get; set; }
+
         public async Task<CommandResult> RunAsync(
             string project, string pipeline, IReadOnlyDictionary<string, object> seeds, TicketId? shownOnTicket = null,
             string? runId = null)
@@ -181,6 +234,7 @@ public sealed class FrontDeskTurnTests : IDisposable
                 Exchanges.Add(((FrontDeskCaller)seeds[ContextKeys.FrontDeskCaller], (FrontDeskExchange)seeds[ContextKeys.FrontDeskExchange]));
             var reply = Replies.Count > 0 ? Replies.Dequeue() : "ok";
             if (Gate is { } gate) await gate.Task;
+            if (During is { } during) await during();
             ((FrontDeskReplySlot)seeds[ContextKeys.FrontDeskReplySlot]).Reply = reply;
             return CommandResult.Ok("answered");
         }

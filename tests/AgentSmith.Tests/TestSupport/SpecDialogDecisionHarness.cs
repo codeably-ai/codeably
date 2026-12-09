@@ -46,8 +46,10 @@ internal sealed class SpecDialogDecisionHarness(
     public SpecDialogOutcomeFlow Flow() => new(Proposals, new SpecDialogReplyComposer(),
         Notices, Channel, Cards, NullLogger<SpecDialogOutcomeFlow>.Instance, threadCards);
 
-    public SpecDialogDecisionPath Decisions() => new(Proposals, Outcomes, Sink, RatifiedMockStamps.Over(Repository),
-        new SpecDialogOutcomeComposer(), Notices, Cards, threadCards);
+    /// <param name="decider">2026-12-08-8126a: what the deciding message's poster holds, chat act included.</param>
+    public SpecDialogDecisionPath Decisions(DialogDeciderGrants? decider = null) => new(Proposals, Outcomes, Sink,
+        RatifiedMockStamps.Over(Repository), new SpecDialogOutcomeComposer(), Notices, Cards, decider ?? new DialogDeciderGrants(),
+        threadCards);
 
     /// <summary>2026-11-12-a1fa: the inbox the router queues into shares the gate it is handed, unless a test hands one.</summary>
     public SpecDialogRouter Router(

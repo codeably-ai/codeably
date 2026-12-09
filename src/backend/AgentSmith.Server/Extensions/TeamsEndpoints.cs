@@ -12,7 +12,7 @@ internal static class TeamsEndpoints
         return app;
     }
 
-    private static async Task<IResult> HandleTeamsActivityAsync(HttpContext ctx)
+    internal static async Task<IResult> HandleTeamsActivityAsync(HttpContext ctx) // internal: 9ac8 tests post to it
     {
         var logger = ctx.RequestServices.GetRequiredService<ILoggerFactory>()
             .CreateLogger("AgentSmith.Server.TeamsActivity");
@@ -43,11 +43,18 @@ internal static class TeamsEndpoints
 
         switch (activityType)
         {
+            case "message" when TeamsCardSubmit.Of(json) is { } submit: // 2026-12-08-9ac8: an Action.Submit click
+                await EmitChatAsync(ctx, channel: conversationId, messageType: "card-submit", actioned: true, skipReason: null);
+                DispatchSubmit(submit, ctx, logger, fromId, conversationId);
+                return Results.Ok();
+
             case "message":
                 return await HandleMessageAsync(json, ctx, logger, fromId, conversationId);
 
-            case "invoke":
-                return await HandleInvokeAsync(json, ctx, logger, fromId, conversationId);
+            case "invoke" when json["value"] is { } value:
+                DispatchSubmit(value, ctx, logger, fromId, conversationId);
+                return Results.Json(new { status = 200 });
+            case "invoke": return Results.Ok(); // an invoke without data answers nothing
 
             default:
                 logger.LogDebug("Ignoring Teams activity type={Type}", activityType);
@@ -107,8 +114,8 @@ internal static class TeamsEndpoints
                 await scope.ServiceProvider
                     .GetRequiredService<SlackMessageDispatcher>()
                     .DispatchAsync(text, fromId, conversationId, CancellationToken.None, conversationId,
-                        AgentSmith.Server.Services.DispatcherDefaults.PlatformTeams, TeamsActivitySender.KindOf(json),
-                        TeamsActivitySender.Name(json), TeamsActivitySender.Tenant(json)); // d153a, d153d, 2026-12-07-dce3b
+                        Services.DispatcherDefaults.PlatformTeams, TeamsActivitySender.KindOf(json), TeamsActivitySender.Name(json),
+                        TeamsActivitySender.Tenant(json), json["id"]?.GetValue<string>()); // d153a, d153d, dce3b; c513a: the busy mark
             }
             catch (Exception ex)
             {
@@ -119,15 +126,10 @@ internal static class TeamsEndpoints
         return Results.Ok();
     }
 
-    private static async Task<IResult> HandleInvokeAsync(
-        JsonNode json, HttpContext ctx, ILogger logger,
-        string fromId, string conversationId)
+    // The one path for a card's data, whether Teams sent it as an invoke or as a message (2026-12-08-9ac8).
+    private static void DispatchSubmit(JsonNode value, HttpContext ctx, ILogger logger, string fromId, string conversationId)
     {
-        var value = json["value"];
-        if (value is null) return Results.Ok();
-
-        logger.LogInformation("Teams invoke from {FromId} in {ConversationId}", fromId, conversationId);
-
+        logger.LogInformation("Teams card submit from {FromId} in {ConversationId}", fromId, conversationId);
         var scopeFactory = ctx.RequestServices.GetRequiredService<IServiceScopeFactory>();
         _ = Task.Run(async () =>
         {
@@ -143,8 +145,6 @@ internal static class TeamsEndpoints
                 logger.LogError(ex, "Teams interaction handling failed");
             }
         });
-
-        return Results.Json(new { status = 200 });
     }
 
     private static string StripTeamsMention(string text, JsonNode activity)

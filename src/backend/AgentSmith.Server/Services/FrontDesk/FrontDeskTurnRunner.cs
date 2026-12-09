@@ -15,10 +15,13 @@ namespace AgentSmith.Server.Services.FrontDesk;
 /// and a message that waited for the turn that opened one goes to that conversation instead. 2026-12-07-dce3b: outside a
 /// direct message the reply goes to the asker privately, the thread gets a pointer — or, when that fails, a line asking
 /// for a direct message, which is then the desk's line of the exchange; the answer is never posted to the channel.
+/// 2026-12-08-c513a: the message shows a busy sign while the turn runs; a turn that opened a conversation leaves it for
+/// the conversation's first reply to take.
 /// </summary>
 internal sealed class FrontDeskTurnRunner(
     FrontDeskAdmission admission, FrontDeskThreads store, FrontDeskTurn turn, ChatThreadLinks links,
-    IChatThreadWindow window, ChatThreadAdapters threads, TimeProvider clock, ILogger<FrontDeskTurnRunner> logger) : IChatFrontDesk
+    IChatThreadWindow window, ChatThreadAdapters threads, TimeProvider clock, ILogger<FrontDeskTurnRunner> logger,
+    ChatBusy? busy = null) : IChatFrontDesk
 {
     public async Task TakeAsync(ChatThreadMessage message, CancellationToken ct)
     {
@@ -33,13 +36,18 @@ internal sealed class FrontDeskTurnRunner(
             await window.TryMessageAsync(message with { ThreadId = thread.ThreadId }, ct);
             return;
         }
+        if (busy is not null) await busy.MarkAsync(thread, message.MessageId, ct);
         var stored = await store.EarlierAsync(thread, ct);
         var earlier = stored.Where(l => l.With == message.UserId).ToList();
-        var reply = await turn.AnswerAsync(new FrontDeskCaller(person, thread, Words(earlier, message.Text)),
+        var reply = await turn.AnswerAsync(new FrontDeskCaller(person, thread, Words(earlier, message.Text), message.IsDirectMessage),
             new FrontDeskExchange(earlier, message.Text));
         var said = await AnswerAsync(thread, message, reply, ct);
         if (await IsLinkedAsync(thread, ct)) await hold.DropAsync(ct);
-        else await hold.ReleaseAsync([.. stored, new(true, message.Text, message.UserId), new(false, said, message.UserId)], admission.HistoryChars, ct);
+        else
+        {
+            if (busy is not null) await busy.ClearAsync(thread, ct);
+            await hold.ReleaseAsync([.. stored, new(true, message.Text, message.UserId), new(false, said, message.UserId)], admission.HistoryChars, ct);
+        }
     }
 
     internal const string NotPrivately = "I could not answer you privately here. Send me a direct message and ask there.";
@@ -47,7 +55,8 @@ internal sealed class FrontDeskTurnRunner(
     // What the desk said to the person: the reply, or the line saying it could not be delivered privately.
     private async Task<string> AnswerAsync(ChatThread thread, ChatThreadMessage message, string reply, CancellationToken ct)
     {
-        var defused = reply.Defused(thread.Platform); // 2026-12-07-8c7f: no broadcast or mention
+        // 2026-12-07-8c7f: no broadcast or mention; 2026-12-08-c513b: converted for Slack first, so that holds for the result
+        var defused = reply.Rendered(thread.Platform).Defused(thread.Platform);
         if (message.IsDirectMessage) await threads.PostAsync(thread, defused, ct);
         else if (!await threads.PostPrivatelyAsync(thread, message.Writer, defused,
                      message.Writer.Pointer("I replied to you in our direct chat."), ct))

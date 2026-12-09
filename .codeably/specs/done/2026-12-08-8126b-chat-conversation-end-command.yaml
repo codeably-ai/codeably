@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-08-8126b
+goal: "In a chat thread or direct message that shows a conversation, '/spec end', 'end' or 'beenden' frees it for a new one; the conversation itself stays on the dashboard."
+
+applies_to: "default (chat thread window, thread links)"
+
+requires: [2026-12-07-a771a, 2026-12-08-8126a]
+
+upgrade_impact: >
+  Behaviour: in a Slack or Teams thread or direct message linked to a conversation, a message that is only "end" or
+  "beenden" (or "/spec end") is no longer sent to the conversation; it detaches the thread. No migration, permission or
+  config key.
+
+facts:
+  - claim: "A thread message is the opener's when it parses as /spec, else the inbound's when the thread is linked; otherwise it is left to the caller."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadWindow.cs:15-26"
+  - claim: "The shared parser reads '/spec end' as project 'end', and the dashboard router uses the same parser and throws on an unknown command type."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecCommandParser.cs:29-42, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogCommandHandler.cs:25-32"
+  - claim: "A link frees only when its conversation is closed, and a direct message is one thread for good; the DM line tells the person to delete the conversation on the dashboard."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadLinks.cs:49-56, src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadReplies.cs:42-45, src/backend/AgentSmith.Server/Services/ChatThreads/ChatConversationOpener.cs:65-67"
+  - claim: "The repository removes a bound link by id and session, and an unbound one by id."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/ChatThreadLinkRepository.cs:51-56"
+  - claim: "The only API ending a conversation is the delete route, which removes it with its transcript; there is no close route."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogDeletionEndpoints.cs:27-73, src/backend/AgentSmith.Server/Mcp/Tools/WorkItOutTool.cs:9-33"
+  - claim: "Who may speak into a dialog is SpecDialogOwnership.MayWatchAsync; an unbound link's opener is its LinkedBy."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOwnership.cs:34-47, src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadInbound.cs:28-33"
+
+scope:
+  in: >
+    WORDS ChatEndWords (chat only, not the shared parser): the trimmed message, case-insensitive, without trailing
+    punctuation, is "end", "beenden" or "/spec end". WINDOW ChatThreadWindow checks it first: in a linked thread a new
+    ChatConversationEnding resolves the person, allows the link's opener or a writer of the conversation's current
+    dialog — MayWatchAsync AND DialogMessageScope.MayEnterAsync (dialog.write in its project) — (a closed one: anyone
+    resolved), clears a standing card ("Ended in chat"), removes the
+    link (ChatThreadLinks.RemoveAsync, bound or unbound; a removal that misses re-reads the link once and retries,
+    else says what the thread shows now) and answers ChatThreadReplies.Ended(project). While the conversation waits on
+    an ask_human question this process holds, a bare word goes on as the answer; only "/spec end" ends it then. "/spec end" in an
+    unlinked thread answers NothingToEnd; a bare word there is left to the caller (the front desk). REPLY the a771a DM
+    line names "end". DOCS chat-gateway.md, upgrading.md.
+  out: >
+    Deleting or closing the conversation (it stays open on the dashboard and can be continued or deleted there).
+    "/spec end" typed on the dashboard (unchanged).
+
+decisions:
+  - "End detaches the thread and keeps the conversation — alternatives: delete it through work_it_out delete (destroys the transcript from one chat word, with no undo), a new close route (a second way to close a conversation)."
+  - "Recognised in the chat window, not in SpecCommandParser — alternative: a new SpecCommand case (the dashboard router would throw on it; '/spec end' there keeps its meaning)."
+  - "A waiting question takes a bare end word as its answer — alternative: end anyway (the person's answer would be lost and the turn left blocked)."
+  - "A project named 'end' can no longer be opened by '/spec end' from chat — alternative: none worth the ambiguity; it is opened from the dashboard."
+
+steps:
+  - id: words
+    action: "ChatEndWords.Is; ChatThreadLinks.RemoveAsync."
+  - id: ending
+    action: "ChatConversationEnding; ChatThreadWindow routes the end words; ChatThreadReplies.Ended, NothingToEnd, NotYoursToEnd; DM line names end."
+  - id: tests
+    action: "ChatEndWords and ChatThreadWindow end cases."
+  - id: docs
+    action: "docs/reference/host-it/chat-gateway.md; docs/host-it/upgrading.md under ## Unreleased."
+
+tests:
+  - "ChatEndWords_Matches_EndBeendenAndSpecEnd (case, punctuation) and not longer text"
+  - "ChatThreadWindow_EndInLinkedThread_UnlinksAndSaysSo"
+  - "ChatThreadWindow_EndInDirectMessage_FreesItForANewSpec"
+  - "ChatThreadWindow_EndByAnotherPersonOnUnboundLink_Refused"
+  - "ChatThreadWindow_SpecEndUnlinked_SaysNothingToEnd; bare end unlinked returns false"
+  - "ChatThreadWindow_EndWithStandingCard_ClearsIt"
+  - "ChatConversationEnding_LinkBoundSinceItWasRead_RetriesAndEnds; ChatConversationEnding_LinkGoneMeanwhile_SaysNothingToEnd"
+  - "ChatThreadWindow_EndOnBoundTicketConversation: by a writer ends, by a reader refused; closed conversation frees"
+  - "ChatThreadWindow_EndWhileAQuestionWaits_IsTheAnswer; ChatThreadWindow_SpecEndWhileAQuestionWaits_Ends"
+
+done:
+  - "'beenden' in a linked DM answers the ended line and a following /spec opens a new conversation"
+  - "The conversation is still open on the dashboard"
+  - "Backend tests green"

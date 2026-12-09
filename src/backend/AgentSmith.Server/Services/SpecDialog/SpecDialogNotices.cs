@@ -26,6 +26,10 @@ public sealed class SpecDialogNotices(SpecDialogMessenger messenger, SpecDialogS
         await messenger.SendAsync(state.Platform, state.ChannelId, state.ThreadId!, text, ct);
     }
 
+    /// <summary>2026-12-08-c513a: a turn that ends without a sent line still ends the wait a chat thread shows.</summary>
+    public Task SettledAsync(ConversationState state) =>
+        messenger.SettledAsync(state.ChannelId, state.ThreadId!, CancellationToken.None);
+
     /// <summary>2026-11-10-d854c: keeps the Notice turn without sending it — a cancelled turn's page re-reads it.</summary>
     public Task KeepAsync(ConversationState state, string text, CancellationToken ct, string? runId = null) =>
         sessions.AppendTurnAsync(

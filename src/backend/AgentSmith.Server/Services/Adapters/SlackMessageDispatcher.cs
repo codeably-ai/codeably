@@ -17,16 +17,18 @@ public sealed class SlackMessageDispatcher(
     ChatThreadAdapters threads,
     ILogger<SlackMessageDispatcher> logger,
     IChatLinkOffer linkOffer, // 2026-12-06-d153a: a direct message from an unlinked account carries the link
-    IChatThreadWindow? window = null) // 2026-12-06-d153b: /spec and a linked thread reach Work it out as the person
+    IChatThreadWindow? window = null, // 2026-12-06-d153b: /spec and a linked thread reach Work it out as the person
+    ChatThreads.ChatBusy? busy = null) // 2026-12-08-c513a: a message that failed shows no busy sign
 {
     public async Task DispatchAsync(
         string text, string userId, string channelId, CancellationToken cancellationToken, string? threadId = null,
         string platform = DispatcherDefaults.PlatformSlack,
         ChatEventKind kind = ChatEventKind.ChannelMessage, // 2026-12-06-d153d: Slack's event, Teams' conversation type
-        string? userName = null, string? tenant = null) // 2026-12-07-dce3b: Teams' channelData.tenant.id
+        string? userName = null, string? tenant = null, // 2026-12-07-dce3b: Teams' channelData.tenant.id
+        string? messageId = null) // 2026-12-08-c513a: Slack's event ts, Teams' activity id
     {
         var message = new ChatThreadMessage(
-            platform, channelId, threadId, userId, text, kind == ChatEventKind.DirectMessage, userName, tenant);
+            platform, channelId, threadId, userId, text, kind == ChatEventKind.DirectMessage, userName, tenant, messageId);
         try
         {
             if (message.IsDirectMessage && await linkOffer.InDirectMessageAsync(message.Account, channelId, text, cancellationToken))
@@ -37,16 +39,19 @@ public sealed class SlackMessageDispatcher(
         catch (Exception ex)
         {
             logger.LogError(ex, "Error dispatching message from {UserId} in {ChannelId}", userId, channelId);
+            if (busy is not null) await busy.ClearAsync(ThreadOf(message), CancellationToken.None);
             await SendErrorSafeAsync(message, ex.Message, cancellationToken);
         }
     }
+
+    private ChatThread ThreadOf(ChatThreadMessage message) => new(message.Platform, message.ChannelId,
+        message.ThreadId ?? message.ChannelId, message.UserId, threads.ReplyEndpointFor(message.Platform, message.ChannelId));
 
     private async Task SendErrorSafeAsync(ChatThreadMessage message, string error, CancellationToken ct)
     {
         try
         {
-            var thread = new ChatThread(message.Platform, message.ChannelId, message.ThreadId ?? message.ChannelId,
-                message.UserId, threads.ReplyEndpointFor(message.Platform, message.ChannelId));
+            var thread = ThreadOf(message);
             if (message.IsDirectMessage) await threads.PostAsync(thread, $":x: {error}", ct);
             else if (!await threads.PostPrivatelyAsync(thread, message.Writer, $":x: {error}", message.Writer.Pointer(
                          "something went wrong with your message; I wrote the details to you in our direct chat."), ct))

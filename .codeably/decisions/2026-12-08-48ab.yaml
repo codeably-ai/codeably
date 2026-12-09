@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-08-48ab
+
+decisions:
+  - category: Scope
+    chose: "Support Single Tenant bots (token from login.microsoftonline.com/{TEAMS_TENANT_ID}); keep Multi Tenant as the default"
+    over: "Also User-Assigned Managed Identity"
+    reason: "Azure creates no new multi-tenant bots after 2025-07-31 (Azure Bot quickstart), so Single Tenant is what a new installation gets and can authenticate as from any host. A managed-identity bot's token comes from the App Service / Functions MSI endpoint, which a Docker or Kubernetes host does not have; AKS uses workload identity, a different flow. The operator asked for single-tenant support on 2026-12-08."
+    decider: operator
+  - category: Implementation
+    chose: "An explicit TEAMS_APP_TYPE (MultiTenant default, SingleTenant)"
+    over: "Inferring single tenant from TEAMS_TENANT_ID being set"
+    reason: "The setup guide has always asked for TEAMS_TENANT_ID, so every existing multi-tenant setup sets it; inferring would send them all to a tenant authority that refuses an app registered elsewhere."
+  - category: Implementation
+    chose: "Reuse TEAMS_TENANT_ID as the single-tenant authority"
+    over: "A second key such as TEAMS_BOT_TENANT_ID"
+    reason: "It already names the bot's directory; two keys for one value could disagree."
+  - category: Security
+    chose: "Inbound validation stays as it is for every app type: issuer https://api.botframework.com, Connector OpenID metadata, audience the app id"
+    over: "Accepting the tenant's issuers (sts.windows.net/{tenant}/, login.microsoftonline.com/{tenant}/v2.0) for a single-tenant bot"
+    reason: "Microsoft's Bot Connector authentication article describes one Connector-to-Bot check for every app type (issuer https://api.botframework.com, login.botframework.com keys, audience the app id); tenant issuers appear only on its emulator path. Widening the accepted issuers would admit tokens the Bot Connector never sends. A test pins the refusal. The validator does not cover that article's whole list: it skips the serviceUrl claim check against the activity's serviceUrl and channel endorsements, before and after this spec. A successor spec, Teams inbound serviceUrl and endorsement checks, adds them."
+  - category: Implementation
+    chose: "An unknown TEAMS_APP_TYPE, or SingleTenant without TEAMS_TENANT_ID, fails the token request with one line; the server starts"
+    over: "Refusing to start"
+    reason: "Slack and the dashboard keep working, and the connection check shows Teams unreachable with the line naming the variable."
+  - category: Implementation
+    chose: "A refused token request names the status, the AADSTS error and the first line of its description; a multi-tenant request refused as AADSTS700016 adds the TEAMS_APP_TYPE hint; a bad setting is logged once at startup through AddWorker"
+    over: "EnsureSuccessStatusCode's bare '400 (Bad Request)', and the connection check as the only place a bad setting shows"
+    reason: "A bot that receives and never answers is otherwise silent. The token endpoint's answer never carries the client secret; the trace and correlation lines are dropped. Review finding on 2026-12-08."

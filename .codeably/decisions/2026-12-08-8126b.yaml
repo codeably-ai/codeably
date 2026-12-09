@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-08-8126b
+
+decisions:
+  - category: Scope
+    chose: "A chat end command — 'end', 'beenden' or '/spec end' — frees the thread or direct message"
+    over: "Ending only by deleting the conversation on the dashboard (a771a's line)"
+    reason: "Decider: operator, 2026-12-08 (followed the recommendation). A direct message shows one conversation for good, and the admin conversation opens only there, so without a chat word it is unreachable until someone deletes on the dashboard."
+  - category: Architecture
+    chose: "End detaches the thread; the conversation stays open on the dashboard"
+    over: "Deleting it through work_it_out delete, or a new close route"
+    reason: "Delete removes the transcript on one chat word with no undo; a close route would be a second way to close a conversation. Detaching frees the thread and keeps everything the dashboard can continue or delete."
+  - category: Implementation
+    chose: "The words are read in the chat window (ChatEndWords), not in the shared SpecCommandParser"
+    over: "A new SpecCommand case"
+    reason: "The dashboard router shares the parser and throws on an unknown command; '/spec end' on the dashboard keeps its meaning."
+  - category: Security
+    chose: "The person who linked the thread, or a writer of the conversation — MayWatchAsync and DialogMessageScope.MayEnterAsync (dialog.write in its project) — may end it; a closed conversation's thread anyone linked may free"
+    over: "The linker only, or MayWatchAsync alone"
+    reason: "MayWatchAsync alone admits anyone on a ticket-bound conversation (SpecDialogOwnership.MayReach), which is wider than writing; the messages route also requires dialog.write in the project, so ending asks both. Review finding, 2026-12-08."
+  - category: Implementation
+    chose: "A bare 'end' where the thread shows nothing is left to the caller; '/spec end' is answered"
+    over: "Answering both"
+    reason: "In a direct message the front desk reads a lone word; the command spelling is unambiguous, so it gets its line. A project named 'end' is opened from the dashboard."
+  - category: Implementation
+    chose: "While the conversation waits on an ask_human question this process holds, a bare end word is sent as the answer; only '/spec end' ends"
+    over: "Ending on the bare word anyway"
+    reason: "Review finding, 2026-12-08: the person's answer would be lost and the turn left blocked. The pending question is held per process, so on another replica the bare word ends; '/spec end' is the unambiguous form."
+  - category: Implementation
+    chose: "A removal that misses re-reads the link once and retries; if the link is gone it says there is nothing to end, if it changed again it says nothing was ended"
+    over: "Saying Ended whatever the removal returned"
+    reason: "Review finding, 2026-12-08: RemoveUnboundAsync matches only a row still unbound, so a link bound meanwhile stayed while the thread was told it had ended."

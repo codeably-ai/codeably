@@ -1,6 +1,10 @@
 using System.Net;
 using AgentSmith.Contracts.Models.Access;
+using AgentSmith.Contracts.Models;
+using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Services;
+using AgentSmith.Infrastructure.Persistence.Repositories;
+using AgentSmith.Server.Services.SpecDialog;
 using AgentSmith.Infrastructure.Persistence;
 using AgentSmith.Infrastructure.Persistence.Entities;
 using AgentSmith.Server.Security;
@@ -94,6 +98,42 @@ public sealed class ChatActAssertionTests(PersonalTokenAuthorityFixture fixture)
         listed.StatusCode.Should().Be(HttpStatusCode.OK);
         (await listed.Content.ReadAsStringAsync()).Should().Contain("s-act-owner",
             "a conversation chat opens as the person is theirs on the dashboard");
+    }
+
+    /// <summary>
+    /// 2026-12-08-8126a: through the real route and its DI scope — a chat act bearer approving a configuration proposal,
+    /// as a click on a card posted before this release would, is refused and the proposal keeps waiting for the dashboard.
+    /// </summary>
+    [Fact]
+    public async Task ChatActApproval_OfAWaitingConfigProposal_RefusedAndStillWaits()
+    {
+        var id = await TokenAsync("act-cfg", BuiltInRoles.Admin, PersonalTokenScopes.Assist);
+        var proposal = await ConfigProposalAsync("s-act-cfg", "d-act-cfg", owner: "act-cfg");
+
+        var sent = await fixture.SendAsync(HttpMethod.Post, "/api/spec-dialog/messages",
+            Issuer().AuthorizationFor(id)!["Bearer ".Length..],
+            new { dialogId = "d-act-cfg", text = "approve", proposalId = proposal, source = "slack:T1" });
+        await fixture.Dispatched.SettleAsync();
+
+        sent.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        await using var scope = fixture.Server.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgentSmithDbContext>();
+        (await StoredProposals.ByIdAsync(db, proposal))!.State.Should().Be(SpecDialogProposalClaim.Awaiting,
+            "the chat act reached the decision path through the route's scope, so nothing was claimed");
+        var open = await new SpecDialogDecisionHarness(db).Sessions.GetOpenByThreadAsync("dashboard", "d-act-cfg", default);
+        open!.Transcript.Should().Contain(t => t.Text == SpecDialogApprovalRefusal.ConfigFromChat);
+    }
+
+    private async Task<string> ConfigProposalAsync(string sessionId, string dialogId, string owner)
+    {
+        await using var scope = fixture.Server.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgentSmithDbContext>();
+        await ProjectScopeRows.SessionAsync(db, sessionId, dialogId, InstallationScope.Name, owner: owner);
+        var harness = new SpecDialogDecisionHarness(db);
+        var state = await harness.Sessions.GetOpenByThreadAsync("dashboard", dialogId, default);
+        await harness.Flow().HandleAsync(state!,
+            new ConfigChangeOutcome([new ConfigChangeItem(ConfigChangeItem.Upsert, "connections", "github", "{}", null)]), default);
+        return (await harness.Outcomes.ReadAsync("dashboard", dialogId, default)).ProposalId!;
     }
 
     // 2026-12-07-8c7f: an assertion stands only for a chat link's token, so the token is linked unless a case says not.

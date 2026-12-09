@@ -1,289 +1,244 @@
-# Teams Setup Guide
+# Teams setup
 
-This guide walks through connecting codeably to Microsoft Teams. It covers
-Azure Bot registration, local development with ngrok, and sideloading the app.
+This guide connects codeably to Microsoft Teams: the app registration, the Azure Bot, the app package and the first
+answer. What people can do once the bot is there is on [Working from Slack and Teams](../../how-it-works/chat.md).
 
 !!! info "Beta"
-    The Teams adapter is functional but has not been tested with the Bot
-    Framework Emulator yet. Report issues if you encounter them.
+    The Teams adapter works, but has seen less use than Slack. Report what you run into.
 
 ---
 
-## Prerequisites
+## Before you start
 
-- An Azure account with permission to create App Registrations
-- A Microsoft Teams tenant where you can sideload custom apps
-- codeably running and reachable via a public HTTPS URL
-  - Local development: [ngrok](https://ngrok.com) to expose your local port
-  - Production: reverse proxy (nginx, Traefik, etc.)
+### Which Microsoft 365 works
 
----
+The bot is a custom Teams app, so you need a **work or school tenant** (Microsoft Entra ID) with Teams in which custom
+apps may be uploaded:
 
-## Step 1: Create an Azure AD App Registration
+| Tenant | Works? |
+|---|---|
+| Microsoft 365 Business Basic, Standard or Premium; Office 365 / Microsoft 365 E3 or E5 | Yes, when uploading custom apps is allowed (below) |
+| A Microsoft 365 developer sandbox tenant | Yes, and the easiest place to try it |
+| Microsoft 365 Personal or Family, the free Teams for personal use | No: these consumer accounts can't add custom bots |
 
-1. Go to the [Azure Portal](https://portal.azure.com) > **Azure Active Directory** > **App registrations**
-2. Click **New registration**
-3. Enter:
-   - **Name:** `codeably Bot`
-   - **Supported account types:** Accounts in any organizational directory (Multitenant)
-   - **Redirect URI:** leave empty
-4. Click **Register**
-5. Copy the **Application (client) ID** — this is your `TEAMS_APP_ID`
-6. Copy the **Directory (tenant) ID** — this is your `TEAMS_TENANT_ID`
+Uploading custom apps is a tenant setting. In the Teams admin center, check **Teams apps > Manage apps > Org-wide app
+settings** (custom apps allowed) and **Teams apps > Setup policies** (upload custom apps on for the people who test).
 
-### Create a Client Secret
+### What the installation needs
 
-1. In the app registration, go to **Certificates & secrets**
-2. Click **New client secret**
-3. Enter a description (e.g. `codeably-bot`) and choose an expiry
-4. Click **Add**
-5. Copy the **Value** immediately — this is your `TEAMS_APP_PASSWORD`
+Chat acts as each person's dashboard sign-in, so codeably needs:
 
-!!! warning "Secret visibility"
-    The secret value is only shown once. If you lose it, you must create a new one.
+- a server behind a public HTTPS URL (locally: ngrok, Step 4);
+- dashboard sign-in (a token authority, see [Access control](../security/access-control.md));
+- a master key, `CODEABLY_SECRET_MASTER_KEY`;
+- a database;
+- `dialogue.dashboard_url`, the dashboard's address, under Settings > Workflow > Dialogue > Dashboard address;
+- `dialogue.admin_agent`, the agent the front desk runs on, under Settings > Workflow > Dialogue.
+
+The [Slack guide](slack.md#before-you-start) explains each one. You also need an Azure subscription in which you may
+create app registrations and an Azure Bot.
 
 ---
 
-## Step 2: Create an Azure Bot Resource
+## Step 1: App registration
+
+1. In the [Azure Portal](https://portal.azure.com), open **Microsoft Entra ID** > **App registrations** > **New
+   registration**
+2. Enter **Name** `codeably Bot`; **Supported account types**: *Accounts in this organizational directory only
+   (Single tenant)*; leave the redirect URI empty
+3. Click **Register**
+4. Copy the **Application (client) ID**: this is `TEAMS_APP_ID`
+5. Copy the **Directory (tenant) ID**: this is `TEAMS_TENANT_ID`
+
+Then create a secret:
+
+1. Open **Certificates & secrets** > **New client secret**
+2. Give it a description and an expiry, click **Add**
+3. Copy the **Value** at once: this is `TEAMS_APP_PASSWORD`. It is shown only once.
+
+<!-- screenshot: azure-app-registration.png — Azure Portal: the app registration's Overview with client and tenant id (manual capture) -->
+
+!!! note "Single tenant or multi-tenant"
+    Azure has created no new multi-tenant bots since 31 July 2025, so a new bot is *Single Tenant* and codeably takes
+    its Bot Framework token from your own directory (`TEAMS_APP_TYPE=SingleTenant`, Step 3). A bot created as
+    multi-tenant before that date keeps working: leave `TEAMS_APP_TYPE` unset. A *User-Assigned Managed Identity* bot
+    isn't supported: its token comes from Azure App Service's identity endpoint, which a Docker or Kubernetes host
+    doesn't have.
+
+---
+
+## Step 2: Azure Bot
 
 1. In the Azure Portal, search for **Azure Bot** and click **Create**
-2. Enter:
-   - **Bot handle:** `codeably`
-   - **Pricing tier:** F0 (free) for development
-   - **Microsoft App ID:** Select "Use existing app registration"
-   - **App ID:** paste your `TEAMS_APP_ID` from Step 1
-3. Click **Create**
+2. Enter a **Bot handle** (`codeably`) and choose a pricing tier (F0, free, is enough to try it)
+3. Under **Microsoft App ID**, set **Type of App** to **Single Tenant**, choose **Use existing app registration**, and
+   paste `TEAMS_APP_ID` as the App ID and `TEAMS_TENANT_ID` as the App tenant ID
+4. Click **Create**
 
-### Enable the Teams Channel
+Then, on the bot resource:
 
-1. Open your Azure Bot resource
-2. Go to **Channels**
-3. Click **Microsoft Teams**
-4. Accept the terms and click **Apply**
+1. **Channels** > **Microsoft Teams**: accept the terms and click **Apply**
+2. **Configuration** > **Messaging endpoint**: `https://<your-host>/api/teams/messages`
 
-### Set the Messaging Endpoint
-
-1. Go to **Configuration**
-2. Set the **Messaging endpoint** to:
-   ```
-   https://<your-host>/api/teams/messages
-   ```
-   For local development, this is your ngrok URL (see Step 4).
+<!-- screenshot: azure-bot-endpoint.png — Azure Bot > Configuration: the messaging endpoint (manual capture) -->
+<!-- screenshot: azure-bot-teams-channel.png — Azure Bot > Channels: Microsoft Teams enabled (manual capture) -->
 
 ---
 
-## Step 3: Configure Environment
+## Step 3: Give codeably the credentials
 
-Add the credentials to your `.env` file:
+Set four variables on the server, in `.env` next to the compose file or in the server's Kubernetes Secret:
 
 ```bash
-TEAMS_APP_ID=<Application (client) ID from Step 1>
-TEAMS_APP_PASSWORD=<Client secret value from Step 1>
-TEAMS_TENANT_ID=<Directory (tenant) ID from Step 1>
+TEAMS_APP_ID=<Application (client) ID>
+TEAMS_APP_PASSWORD=<client secret value>
+TEAMS_TENANT_ID=<Directory (tenant) ID>
+TEAMS_APP_TYPE=SingleTenant
 ```
+
+Restart the server so it reads them. `TEAMS_APP_TYPE` matches the **Type of App** on the Azure Bot's Configuration page:
+`SingleTenant` makes codeably ask your directory (`TEAMS_TENANT_ID`) for its Bot Framework token; unset or
+`MultiTenant` keeps the multi-tenant authority for a bot created before 31 July 2025. `TEAMS_TENANT_ID` is also the
+tenant the bot opens one-to-one chats in when a message doesn't say its own. A wrong `TEAMS_APP_TYPE`, or `SingleTenant`
+without `TEAMS_TENANT_ID`, leaves the server running; the connection check (`/config/connection-check`) shows Teams as unreachable with a
+line naming the variable to fix.
 
 ---
 
-## Step 4: Start the Server
+## Step 4: Local development with ngrok
 
-### Docker Compose (local development)
-
-```bash
-docker compose -f deploy/docker-compose.yml up -d server redis
-```
-
-The `server` service already includes the Teams adapter. Verify it's running:
+The server listens on 8081 inside the container and is published on `SERVER_PORT` (8081 unless you changed it):
 
 ```bash
-curl http://localhost:6000/health
+curl http://localhost:8081/health     # must answer 200 first
+ngrok http 8081
 ```
 
-### Expose via ngrok
-
-```bash
-ngrok http 6000
-```
-
-Copy the HTTPS URL (e.g. `https://abc123.ngrok.io`) and set it as the
-messaging endpoint in the Azure Bot Configuration (Step 2):
-
-```
-https://abc123.ngrok.io/api/teams/messages
-```
-
-!!! warning "ngrok URL changes on restart"
-    Every time you restart ngrok, update the messaging endpoint in the
-    Azure Bot Configuration. Use a paid ngrok plan with a fixed subdomain
-    to avoid this.
+Set the messaging endpoint (Step 2) to the ngrok address plus `/api/teams/messages`, for example
+`https://abc123.ngrok-free.app/api/teams/messages`. A free ngrok address changes on every restart; update the endpoint
+each time.
 
 ---
 
-## Step 5: Create the Teams App Manifest
+## Step 5: The app package
 
-Teams requires an app package (ZIP file) containing a manifest and two icons
-to sideload the bot.
+Teams installs the bot from a ZIP with a manifest and two icons.
 
-### Icon Requirements
+1. Copy the template [`manifest.json`](teams/manifest.json) (in this repository at
+   `docs/reference/setup/teams/manifest.json`) and replace both `<TEAMS_APP_ID>` with your Application ID. Fill in
+   `developer` with your organization's name and URLs.
+2. Make two icons:
 
-| Icon | Size | Format | Description |
-|------|------|--------|-------------|
-| `color.png` | 192 x 192 px | PNG | Full-color app icon, shown in the Teams app catalog |
-| `outline.png` | 32 x 32 px | PNG, transparent background | Monochrome outline, shown in the Teams activity bar |
+| Icon | Size | Format |
+|------|------|--------|
+| `color.png` | 192 × 192 px | full colour |
+| `outline.png` | 32 × 32 px | white outline on a transparent background |
 
-Create both icons with your own branding.
-
-### manifest.json
-
-A template is provided at [`docs/setup/teams/manifest.json`](teams/manifest.json).
-Replace `<TEAMS_APP_ID>` with your actual Application ID from Step 1.
-
-### Build the App Package
-
-Create a ZIP file containing exactly three files at the root level:
+3. Zip the three files at the top level of the archive, not in a folder:
 
 ```bash
-cd docs/setup/teams
 zip codeably-teams.zip manifest.json color.png outline.png
 ```
 
----
-
-## Step 6: Sideload into Teams
-
-1. Open Microsoft Teams
-2. Go to **Apps** (left sidebar)
-3. Click **Manage your apps** (bottom left)
-4. Click **Upload an app** > **Upload a custom app**
-5. Select `codeably-teams.zip`
-6. Click **Add**
-
-The bot is now available. You can message it directly or add it to a channel.
-
-### Link your Teams account
-
-Send the bot a direct message (the manifest's `personal` scope). If your Teams account is not linked yet, the bot
-answers with a link to `/link-chat` on the dashboard. It works once, for `dialogue.chat_link_minutes` (30). Sign in,
-check that the page names your Teams name, and confirm; then type the six-digit code the page shows in the same
-one-to-one chat to finish. The link is a personal access token in your name, scope `act`,
-labelled Teams, shown on Your identity; revoking it ends the link. The link is only offered in a one-to-one chat, never in
-a channel, and needs a token authority, a master key, a database and `dialogue.dashboard_url`. Without them the person is
-told what is missing: without the dashboard address, that an administrator enters it in Settings > Workflow > Dialogue >
-Dashboard address.
-
-### Add to a Channel
-
-1. Open a channel
-2. Click **+** to add a tab, or go to channel settings > **Connectors/Apps**
-3. Search for "codeably" and add it
-4. `@codeably what's open in my-project?` in the channel
+The manifest gives the bot three scopes: `personal` (a one-to-one chat with the bot), `team` (channels) and
+`groupChat`.
 
 ---
 
-## Step 7: Test the Integration
+## Step 6: Upload to Teams
 
-Send a message to the bot in a direct chat, or mention it in a channel:
+1. In Teams, open **Apps** > **Manage your apps** > **Upload an app**
+2. Choose **Upload a custom app** (or **Upload an app to your org's app catalog**, if you're an admin and want everyone
+   to find it) and pick `codeably-teams.zip`
+3. Click **Add**
 
-```
-@codeably what's open in my-project?
-```
+To use it in a channel, add the app to the team (**Apps** > the app > **Add to a team**).
 
-Expected: in a direct chat the front desk answers there. In a channel or group chat it answers you, and only you, in
-your one-to-one chat with the bot, and the thread gets one line pointing there. It reads codeably as you, through the
-tools your dashboard sign-in may use, and asks which project you mean when the message does not settle it; mention the
-bot again in the thread with your answer, and it reaches the desk with its question (a reply in the one-to-one chat
-starts afresh). A Teams chat with the bot (the `personal` scope) is a direct message; in a channel,
-mention the bot. The bot opens the one-to-one chat itself, in the tenant the message came from (else
-`TEAMS_TENANT_ID`). The Bot Framework allows that only when the app is installed for you personally or in a team you
-belong to, so where the app is installed only in a group chat, the thread gets a line asking you to message the bot
-directly instead, never the answer. An error handling your message reaches you the same way.
-
-```
-@codeably let's talk about #42 in my-project
-```
-
-Expected: a Work it out conversation opens as you, with what you wrote as its first message, and the conversation shows
-it: its replies arrive there and your next messages go to it. Runs are started inside that conversation or on the
-dashboard. The front desk runs on the agent `dialogue.admin_agent` names; without one it says so and names the Settings field where
-an administrator picks it (Settings > Workflow > Dialogue > Admin assistant and chat front desk agent).
-
-```
-@codeably /spec my-project
-```
-
-Opens a [spec dialogue](../../how-it-works/spec-dialogue.md) in this conversation; every later message in it continues the design conversation. Proposals come back as Adaptive Cards with approve, reject and the other shapes the proposal could take. Approving from Teams files the ticket but never moves it into a trigger status, so the run starts only when the status the ticket is created in already triggers.
+<!-- screenshot: teams-upload-app.png — Teams: Manage your apps > Upload an app (manual capture) -->
 
 ---
 
-## Environment Variables
+## Step 7: Link your account and test
 
-| Variable | Description | Required |
+1. Open a chat with the bot (the app's **Chat** tab) and write anything. It answers with a link to connect your Teams
+   account to your dashboard sign-in. Open it, confirm, and type the six-digit code the page shows into the same chat
+   ([how linking works](../../how-it-works/chat.md#link-your-chat-account-once)).
+2. In a channel of a team that has the app, ask:
+
+   ```
+   @codeably what's open in my-project?
+   ```
+
+   The answer goes to your one-to-one chat with the bot, and the channel thread gets a line pointing there.
+
+<!-- screenshot: teams-link-dm.png — Teams one-to-one chat: the link message and the "Linked" answer (manual capture) -->
+
+The bot can only open your one-to-one chat when the app is installed for you personally or in a team you belong to.
+Where the app is installed only in a group chat, the thread asks you to write to the bot directly instead.
+
+In a channel or a group chat, Teams passes the bot only the messages that @mention it. Mention it in every message you
+want to reach a conversation, replies in its thread included.
+
+Card buttons (Approve, Reject, a run question's choices) need no mention. Teams sends a click to the bot as a message
+that carries the card's data, and codeably handles it like a click in Slack, as the person who clicked.
+
+---
+
+## Environment variables
+
+| Variable | What it is | Required |
 |----------|-------------|----------|
-| `TEAMS_APP_ID` | Azure AD App Registration client ID | Yes |
-| `TEAMS_APP_PASSWORD` | Azure AD App Registration client secret | Yes |
-| `TEAMS_TENANT_ID` | Azure AD tenant ID | Yes |
-| `REDIS_URL` | Redis connection string | Yes |
+| `TEAMS_APP_ID` | App registration's Application (client) ID | Yes |
+| `TEAMS_APP_PASSWORD` | App registration's client secret | Yes |
+| `TEAMS_TENANT_ID` | Directory (tenant) ID | Yes |
+| `TEAMS_APP_TYPE` | `SingleTenant` for a bot created since 31 July 2025; unset or `MultiTenant` for an older multi-tenant bot | For a single-tenant bot |
 
 ---
 
 ## Troubleshooting
 
-### Bot doesn't respond at all
+### The bot doesn't answer at all
 
-1. Check the server logs:
-   ```bash
-   docker compose -f deploy/docker-compose.yml logs server -f
+1. Watch the server log while you write to the bot: `docker compose -f deploy/docker-compose.yml logs server -f`
+2. Check that the messaging endpoint is your public address plus `/api/teams/messages`
+3. Check that the Teams channel is enabled on the Azure Bot
+4. Check the connection check (`/config/connection-check`) and the server log for the bot's token. A single-tenant bot
+   without `TEAMS_APP_TYPE=SingleTenant` asks the multi-tenant authority, which refuses an app registered in one
+   directory. Messages then arrive and get no answer, and codeably prints:
+
+   ```text
+   The Bot Framework token request to https://login.microsoftonline.com/botframework.com/oauth2/v2.0/token was refused (400, unauthorized_client): AADSTS700016: Application with identifier '<app id>' was not found in the directory 'Bot Framework'. If the bot is Single Tenant, set TEAMS_APP_TYPE=SingleTenant and TEAMS_TENANT_ID to its directory, then restart.
    ```
-2. Verify the messaging endpoint URL in Azure Bot Configuration matches your
-   ngrok URL + `/api/teams/messages`
-3. Verify the Teams channel is enabled in the Azure Bot resource
 
-### "Teams JWT validation failed" in logs
+   A wrong `TEAMS_APP_TYPE`, or `SingleTenant` without `TEAMS_TENANT_ID`, is logged once at startup as
+   `Teams will not answer: …` with the variable to fix.
 
-- The `TEAMS_APP_ID` must match the App Registration's Application ID exactly
-- The `TEAMS_APP_PASSWORD` may have expired — create a new client secret
+### "Teams JWT validation failed" in the log
 
-### Bot responds but the run does not start
+`TEAMS_APP_ID` must match the app registration's Application ID exactly. The client secret may have expired: create a
+new one and update `TEAMS_APP_PASSWORD`.
 
-- The reply says why: an unknown project, a ticket that already has a run in flight, or a
-  run that does not fit the capacity budget right now (a ticket run then waits in the
-  capacity queue under the run id the reply names)
-- Otherwise find the run id on the dashboard's runs board and read its trail
+### The upload fails, or "Upload a custom app" is missing
 
-### Sideload fails
+The ZIP must hold `manifest.json`, `color.png` and `outline.png` at its top level, with icons of the right size.
+Validate the manifest against the
+[Teams manifest schema](https://learn.microsoft.com/en-us/microsoftteams/platform/resources/schema/manifest-schema).
+A missing upload option is the tenant's policy ([Which Microsoft 365 works](#which-microsoft-365-works)).
 
-- Ensure the ZIP contains exactly `manifest.json`, `color.png`, `outline.png`
-  at the root (not nested in a folder)
-- Validate `manifest.json` against the
-  [Teams manifest schema](https://learn.microsoft.com/en-us/microsoftteams/platform/resources/schema/manifest-schema)
-- Verify `color.png` is 192x192 and `outline.png` is 32x32
+### The one-to-one chat gets no link
 
-### ngrok URL changed after restart
-
-Update the messaging endpoint in Azure Portal > Azure Bot > Configuration.
+The bot says that linking needs sign-in, a master key and a database, and names a missing dashboard address on its own
+([What the installation needs](#what-the-installation-needs)).
 
 ---
 
-## Checklists
+## Checklist
 
-### Local Development
-
-- [ ] Azure AD App Registration created
-- [ ] Client secret created and copied
-- [ ] Azure Bot resource created with Teams channel enabled
-- [ ] `.env` contains `TEAMS_APP_ID`, `TEAMS_APP_PASSWORD`, `TEAMS_TENANT_ID`
-- [ ] `docker compose -f deploy/docker-compose.yml up -d server redis` running
-- [ ] `curl http://localhost:6000/health` returns 200
-- [ ] ngrok running and URL set as messaging endpoint in Azure Bot
-- [ ] App manifest created with correct `botId`
-- [ ] Icons created (192x192 color.png, 32x32 outline.png)
-- [ ] App sideloaded into Teams
-- [ ] Bot responds to a test message
-
-### Production
-
-- [ ] Server deployed with stable public HTTPS URL
-- [ ] `TEAMS_APP_ID` set in K8s Secret / environment
-- [ ] `TEAMS_APP_PASSWORD` set in K8s Secret / environment
-- [ ] `TEAMS_TENANT_ID` set in K8s Secret / environment
-- [ ] Messaging endpoint set to production URL
-- [ ] Redis running
+- [ ] Work or school tenant; custom app upload allowed
+- [ ] Sign-in, a master key, a database, `dialogue.dashboard_url` and `dialogue.admin_agent` set
+- [ ] App registration with a client secret
+- [ ] Azure Bot with the Teams channel and the messaging endpoint
+- [ ] `TEAMS_APP_ID`, `TEAMS_APP_PASSWORD`, `TEAMS_TENANT_ID` and, for a single-tenant bot, `TEAMS_APP_TYPE=SingleTenant`
+  set on the server, server restarted
+- [ ] App package uploaded; app added to the teams it should serve
+- [ ] A one-to-one chat offers the link; after linking, a mention gets an answer

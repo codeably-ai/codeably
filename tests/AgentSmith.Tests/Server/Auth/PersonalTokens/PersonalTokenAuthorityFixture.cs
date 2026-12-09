@@ -21,6 +21,9 @@ public sealed class PersonalTokenAuthorityFixture : AuthorityFixture
 
     internal RecordingLoggerProvider Logs { get; } = new();
 
+    /// <summary>2026-12-08-8126a: the spec-dialog work the messages route starts and does not await.</summary>
+    internal TestHelpers.RecordingDispatchedWork Dispatched { get; } = new();
+
     protected override bool MigratesStore => true;
 
     protected override Action<IServiceCollection>? Services => services =>
@@ -28,6 +31,7 @@ public sealed class PersonalTokenAuthorityFixture : AuthorityFixture
         services.RemoveAll<MasterKeyRing>();
         services.AddSingleton(new MasterKeyRing(name => name == MasterKeyRing.Variable ? Key : null));
         services.AddSingleton<ILoggerProvider>(Logs);
+        services.AddSingleton<AgentSmith.Server.Services.SpecDialog.IDispatchedWork>(Dispatched);
     };
 
     protected override string AuthYaml(string authority) => $"""

@@ -9,8 +9,10 @@ namespace AgentSmith.Server.Services.Adapters;
 /// Verifies Slack request signatures using HMAC-SHA256.
 /// Prevents replay attacks by rejecting requests older than 5 minutes.
 /// See: https://api.slack.com/authentication/verifying-requests-from-slack
-/// 2026-11-18-78efb: no signing secret configured skips verification, as it always did; a stored one that exists but
-/// cannot be opened refuses every request, and the log names the secret and why — never the value.
+/// 2026-11-18-78efb: a stored signing secret that exists but cannot be opened refuses every request, and the log names
+/// the secret and why — never the value. 2026-12-08-20ee: no signing secret refuses too. Skipping verification let anyone
+/// post an event as a linked person's Slack id; the URL-verification challenge is signed as well, so setting the secret
+/// before the request URL is all an installer has to do.
 /// </summary>
 public sealed class SlackSignatureVerifier(CredentialLookup signingSecret, ILogger<SlackSignatureVerifier> logger)
 {
@@ -28,7 +30,12 @@ public sealed class SlackSignatureVerifier(CredentialLookup signingSecret, ILogg
             return false;
         }
         if (signingSecret.Value is not { } secret || string.IsNullOrWhiteSpace(secret))
-            return true; // skip verification in development if not configured
+        {
+            logger.LogError("Refusing a Slack request: {Variable} is not set, and codeably accepts only requests Slack " +
+                "signed with it. Copy the Signing Secret from the Slack app's Basic Information page into {Variable}.",
+                SlackAdapterOptions.SigningSecretVariable, SlackAdapterOptions.SigningSecretVariable);
+            return false;
+        }
 
         if (!TryExtractHeaders(request, out var timestamp, out var signature))
             return false;

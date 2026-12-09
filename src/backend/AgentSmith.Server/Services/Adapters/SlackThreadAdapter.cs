@@ -13,6 +13,7 @@ namespace AgentSmith.Server.Services.Adapters;
 /// 2026-12-06-d153b: a direct message is one thread keyed by its channel, so it is answered at the top level.
 /// 2026-12-07-dce3b: a private reply opens the person's direct message (conversations.open, scope im:write), is sent
 /// there, and only then points to it from the thread.
+/// 2026-12-08-c513a: a running turn is an hourglass reaction on the person's message (scope reactions:write).
 /// </summary>
 public sealed class SlackThreadAdapter(
     SlackApiClient api,
@@ -64,6 +65,28 @@ public sealed class SlackThreadAdapter(
         }
         await PointAsync(thread, pointer, cancellationToken);
         return true;
+    }
+
+    internal const string BusyReaction = "hourglass_flowing_sand";
+
+    public Task ShowBusyAsync(ChatThread thread, string? messageId, CancellationToken cancellationToken) =>
+        ReactAsync("reactions.add", thread, messageId, cancellationToken);
+
+    public Task ClearBusyAsync(ChatThread thread, string? messageId, CancellationToken cancellationToken) =>
+        ReactAsync("reactions.remove", thread, messageId, cancellationToken);
+
+    internal const string MissingScope = "Slack shows no hourglass on a message being answered: the app lacks the "
+        + "reactions:write scope. Add it under OAuth & Permissions and reinstall the app.";
+    private int _scopeTold; // the adapter is a singleton: once per process
+
+    // An already-set or already-gone reaction is no news; a missing scope is told once per process, not per message.
+    private async Task ReactAsync(string method, ChatThread thread, string? messageId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(messageId)) return;
+        var answer = await api.PostAsync(method, new { channel = thread.ChannelId, timestamp = messageId, name = BusyReaction },
+            cancellationToken, logRefusal: false);
+        if (answer?["error"]?.GetValue<string>() == "missing_scope" && Interlocked.Exchange(ref _scopeTold, 1) == 0)
+            logger.LogWarning(MissingScope);
     }
 
     private async Task PointAsync(ChatThread thread, string pointer, CancellationToken cancellationToken)

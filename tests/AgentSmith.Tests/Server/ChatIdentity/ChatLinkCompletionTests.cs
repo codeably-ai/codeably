@@ -38,7 +38,7 @@ public sealed class ChatLinkCompletionTests : IDisposable
         done!.Outcome.Should().Be(ChatLinkCompletionOutcome.Linked);
         done.Detail.Should().Be("alice", "the chat account is told whose sign-in it now acts as");
         var token = (await _rig.Store().AllAsync(CancellationToken.None)).Should().ContainSingle().Subject;
-        token.Scope.Should().Be("act");
+        token.Scope.Should().Be("assist", "2026-12-07-a771a: act plus the admin assistant");
         token.Label.Should().Be("Slack");
         (await _rig.Principals().OfAsync("slack", Attacker.ChatUserId, CancellationToken.None)).Principal!
             .FindFirst("sub")!.Value.Should().Be("alice");

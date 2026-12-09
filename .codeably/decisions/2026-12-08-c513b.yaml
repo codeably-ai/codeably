@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-08-c513b
+
+decisions:
+  - category: Architecture
+    chose: "Convert where the text is known to be the model's: SpecDialogMessenger.SendReplyAsync for a design turn's reply, IChatThreadMirror.ReplyAsync for its mirror, and the front desk's reply"
+    over: "Converting at the Slack adapter boundary, as the directive first put it"
+    reason: "The framework's composed lines reach the adapter already in chat mrkdwn (SpecDialogMarkup's rule); a converter there cannot tell them from the model's text and would turn their *bold* into italics."
+  - category: Scope
+    chose: "Slack only; Teams gets the text as written"
+    over: "Converting for Teams too"
+    reason: "Teams renders CommonMark bold and links itself."
+  - category: Security
+    chose: "Convert first, defuse last; links only for http(s) or mailto urls without spaces, <, > or |, and a label without < or >"
+    over: "Defusing before converting, or converting every [text](url)"
+    reason: "Defused last, nothing the conversion builds can mention or broadcast; a crafted url or label could otherwise close the <url|label> early and smuggle a control sequence."
+  - category: Implementation
+    chose: "A regex converter over lines, with fences and code spans set aside"
+    over: "A markdown parser package"
+    reason: "Five shapes cover what the live test showed; a parser adds a dependency for constructs Slack cannot show anyway (tables)."
+  - category: Security
+    chose: "A link label that reads as an address (a scheme, www. or a domain) is replaced by the bare target <url>; the messenger defuses the Slack delivery after converting"
+    over: "Trusting the label, or converting without defusing on the direct Slack path"
+    reason: "Independent review: [https://good.example](https://evil.example) showed one address and opened another; the direct path converted without defusing."
+  - category: Implementation
+    chose: "The converter drops its own sentinels (U+0002, U+0003) from the input, leaves bare urls alone, and reads a one-line ```fence``` as inline code"
+    over: "Trusting the model's text not to contain them"
+    reason: "Independent review: U+0003 in the input crashed the restore and U+0002 turned into bold marks; underscores inside a url became italics."

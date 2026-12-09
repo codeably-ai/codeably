@@ -1,6 +1,10 @@
 # Server resilience
 
-The server (`AgentSmith.Server.dll`, the one long-running deployment) always starts. A missing database, an unreachable Redis, a broken configuration or no reachable container backend don't crash the container. Each one becomes a **finding**: the server comes up, serves what still works, and tells you what doesn't and why. A server that crash-loops can't explain itself, and the explanation is the thing you need.
+The server (`AgentSmith.Server.dll`, the one long-running deployment) always starts, with one exception: without its config file it does not start at all (see below). A missing database, an unreachable Redis, a broken configuration or no reachable container backend don't crash the container. Each one becomes a **finding**: the server comes up, serves what still works, and tells you what doesn't and why. A server that crash-loops can't explain itself, and the explanation is the thing you need.
+
+## No config file, no server
+
+When the file `CONFIG_PATH` names, or `/app/config/codeably.yml` when it is unset, does not exist and the environment configures neither the database (`CODEABLY_PERSISTENCE_PROVIDER` with `CODEABLY_PERSISTENCE_CONNECTION`) nor sign-in (a `CODEABLY_AUTH_*` variable), the server and `database migrate` stop at once with exit code 78 and one line on stderr that names the path, says what stood there (nothing, a directory, or a directory the process can't read) and how to mount it. Without the file and those variables the server would run on an empty built-in SQLite database with sign-in off and look healthy, which is worse than not running. A setup configured only through those variables starts without a file. To run on the built-in defaults on purpose, point `CONFIG_PATH` at an empty file. On Kubernetes and Docker Compose the line is in the migrate container's log (`kubectl logs <pod> -c migrate`), since migrate runs before the server. A file that exists but can't be parsed is not refused; it's a blocking `config-file` finding.
 
 ## Startup findings
 
@@ -8,7 +12,7 @@ Before the listener binds, the server asks each startup dependency whether it's 
 
 | Subsystem | Asks |
 |---|---|
-| `config-file` | Is the bootstrap file there? Without it the server falls back to built-in defaults, which is fine for a local run and serious in a container. |
+| `config-file` | Is an old `AGENTSMITH_*` environment variable set? It is ignored, so the finding names each one with its `CODEABLY_*` name. An unreadable bootstrap file is a blocking finding here too. |
 | `configuration` | Does the configuration load and validate? |
 | `database` | Is the database reachable? |
 | `redis` | Is Redis reachable? Without it the job queue, leader election and the live run feed are down, so no run can be queued or picked up. |

@@ -1,0 +1,103 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-07-a771a
+goal: "An admin who asks the chat front desk, in a direct message, for a configuration change gets the codeably admin conversation there; nothing changes before their click on its card."
+
+applies_to: "default (chat link token scope, chat conversation opener, front desk tool and prompt, chat thread replies)"
+
+requires: [2026-12-06-d153d, 2026-12-07-8c7f]
+
+upgrade_impact: >
+  New personal-token scope assist: the operator bundle plus admin.assistant. A chat link is issued at scope assist
+  instead of act (a scope only narrows: nobody gains a permission). Links made before keep act until the person links
+  again (revoke the chat token under Your identity, then send the bot a direct message). The chat front desk opens the
+  installation's own conversation (the admin assistant, "codeably" on the dashboard) when a person holding
+  admin.assistant asks it to change configuration, in a direct message only (a channel gets a one-line pointer); its
+  proposal reaches the thread as a card and is applied only when that person approves it. A chat Apply never holds
+  secrets.write, so a draft deleting a stored secret value is refused from chat; it does read configuration and secret
+  names through the admin assistant. A direct message that already shows a conversation names it and says that deleting
+  it under Work it out frees the chat. On an installation that does not
+  enforce permissions every linked person may, as on the dashboard. No migration or config key.
+
+facts:
+  - claim: "A chat link is a personal token issued at scope act; act is the operator bundle, which holds neither admin.assistant nor secrets.write; a scope only narrows what the owner holds; the issuer accepts any key of PersonalTokenScopes.All."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkConfirmation.cs:29-37, src/backend/AgentSmith.Server/Security/PersonalTokenScopes.cs:5-23,33-38, src/backend/AgentSmith.Server/Security/BuiltInRoles.cs:31-44,51, src/backend/AgentSmith.Server/Services/Access/PersonalTokenIssuer.cs:62-63"
+  - claim: "Every principal built from a personal token is narrowed to its scope, and chat's principal is built from the link's token."
+    evidence: "src/backend/AgentSmith.Server/Security/CallerIdentityResolver.cs:42-45, src/backend/AgentSmith.Server/Services/ChatIdentity/ChatPrincipals.cs:18-28, src/backend/AgentSmith.Server/Security/ChatActAssertionHandler.cs:34-38"
+  - claim: "The installation's conversation is admitted only with admin.assistant held globally; then dialog.write everywhere; a chat Apply's secrets.write is computed from the caller."
+    evidence: "src/backend/AgentSmith.Server/Security/ProjectAccess.cs:68-73, src/backend/AgentSmith.Server/Security/DialogMessageScope.cs:20-30,47-48, src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:54-57,86"
+  - claim: "The front desk's one act is open_conversation, which calls ChatConversationOpener.OpenNowAsync with the person's words; the caller carries no direct-message flag."
+    evidence: "src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskToolSurface.cs:31-38, src/backend/AgentSmith.Server/Services/ChatThreads/ChatConversationOpener.cs:40-52, src/backend/AgentSmith.Server/Models/FrontDeskCaller.cs:9, src/backend/AgentSmith.Server/Services/FrontDesk/FrontDeskTurnRunner.cs:23-39"
+  - claim: "The opener resolves the project without the installation, so the installation's name answers as an unknown project; the resolver opens it only with installation: true."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatConversationOpener.cs:54-70, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogScopeResolver.cs:14-19"
+  - claim: "The installation's conversation is the project @agent-smith."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/InstallationScope.cs:10"
+  - claim: "A refused open reaches chat as the raw refusal behind 'codeably refused that:'."
+    evidence: "src/backend/AgentSmith.Server/Security/DialogAdmission.cs:8-11, src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadReplies.cs:34"
+  - claim: "Every proposal of a conversation shown in a thread is posted as a card; a click answers it as the person; an approved configuration proposal is a config run, a secret deletion refused without secrets.write."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadCards.cs:22-47, src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadInbound.cs:38-46, src/backend/AgentSmith.Server/Services/Admin/Config/ConfigOutcomeSink.cs:21-37"
+  - claim: "Tests and docs pin the chat link at scope act and the scope set at read, act, admin."
+    evidence: "tests/AgentSmith.Tests/Server/ChatIdentity/ChatLinkCompletionTests.cs:41, tests/AgentSmith.Tests/Server/Auth/PersonalTokens/PersonalTokenScopeTests.cs:23-29, docs/reference/setup/slack.md:190, docs/reference/setup/teams.md:167, docs/how-it-works/spec-dialogue.md:14"
+  - claim: "The front desk prompt opens Work it out conversations and changes nothing itself."
+    evidence: "src/backend/AgentSmith.Application/Prompts/Resources/front-desk-master.md:21-28"
+
+scope:
+  in: >
+    SCOPE PersonalTokenScopes gains Assist = "assist": the operator bundle plus admin.assistant. The dashboard's create
+    picker is unchanged; the token list shows the scope as it shows any. LINK ChatLinkConfirmation issues the chat
+    token at scope assist; existing links keep act. OPENER ChatConversationOpener takes ProjectAccess and resolves with
+    installation: true; for the installation it answers replies.AdminOnly() when access.SeesInstallation(person) is
+    false, replies.AdminInDirectMessage() outside a direct message, writing no link and making no call in either case;
+    otherwise it links without a ticket. OpenNowAsync takes the direct-message flag: FrontDeskCaller gains
+    IsDirectMessage, set by FrontDeskTurnRunner from the message; OpenAsync passes message.IsDirectMessage. The messages
+    route stays the authority. REPLIES AdminOnly: "Changing codeably's configuration from chat needs the admin role on
+    the sign-in this chat account is linked to. If you hold it, revoke this chat account's token under Your identity
+    and link again; otherwise ask an administrator." AdminInDirectMessage: "The codeably admin conversation opens only
+    in a direct message with me, because it reads the whole installation. Send me your request there." Opened and
+    NextMessageOpens name the admin conversation for the installation. DESK open_conversation's description adds: for
+    a change to codeably's own configuration pass project @agent-smith (InstallationScope.Name) and no ticket.
+    front-desk-master.md gains "Changing configuration" after "Opening a conversation".
+  out: >
+    A tool of its own for the admin conversation. Re-issuing existing act links. The assist scope in the dashboard's
+    create picker. Any change to the admin assistant, its proposal, ConfigOutcomeSink or the config run.
+
+decisions:
+  - "Operator ruling 1b: chat links are issued at a new scope assist (operator bundle plus admin.assistant), not admin. Through the admin assistant, assist reaches read_config, read_config_entity, read_secrets (names and metadata, never values) and the configuration an approved proposal applies; ConfigOutcomeSink checks only secrets.write, and only for deleting a secret value. Out of reach: the role mapping (access.write), repairs and archives, secret values, and deleting a secret value (DialogDeciderGrants.MayWriteSecrets is false)."
+  - "Operator ruling 2: the admin conversation opens only in a direct message; a channel gets a one-line pointer."
+  - "The existing open_conversation and ChatConversationOpener open the admin conversation with the installation's name as the project, not a second opener."
+  - "The opener checks SeesInstallation before linking, beside the route's check, so the refusal is one plain line and no link is written."
+
+steps:
+  - id: scope
+    action: "PersonalTokenScopes.Assist; ChatLinkConfirmation issues at it; comments at ChatPrincipals.cs:12 and ChatLinkConfirmation.cs:12."
+  - id: opener
+    action: "ChatConversationOpener: ProjectAccess, installation: true, the two refusals; ChatThreadReplies AdminOnly, AdminInDirectMessage and the installation wording of Opened and NextMessageOpens; FrontDeskCaller.IsDirectMessage."
+  - id: desk
+    action: "open_conversation description; front-desk-master.md section 'Changing configuration'."
+  - id: tests
+    action: "The tests below, on an enforcing installation."
+  - id: docs
+    action: "chat-gateway.md and spec-dialogue.md: configuration from chat in direct messages; slack.md and teams.md: scope assist; upgrading.md under ## Unreleased."
+
+tests:
+  - "PersonalTokenScopes_Assist_IsTheOperatorBundleWithTheAdminAssistant"
+  - "ChatLinkComplete_RightCodeFromSameAccount_LinksAndIssuesToken (scope assist)"
+  - "ChatConversationOpener_InstallationByAssistAdminInDirectMessage_LinksAndOpens"
+  - "ChatConversationOpener_InstallationByActScopedLink_RefusesAndWritesNoLink"
+  - "ChatConversationOpener_InstallationWithoutTheGrant_RefusesAndWritesNoLink"
+  - "ChatConversationOpener_InstallationInAChannel_PointsToADirectMessageAndWritesNoLink"
+  - "ChatConversationOpener_InstallationWithATicket_LinksWithoutIt"
+  - "ChatConversationOpener_ProjectInAChannel_StillOpens"
+  - "ChatConversationOpener_DirectMessageAlreadyShowingAConversation_NamesItAndHowToFreeIt"
+  - "ChatConversationOpener_SpecInstallationInDirectMessage_LinksForTheNextMessage"
+  - "ChatConversationOpener_SpecInstallationInAChannel_PointsToADirectMessage"
+  - "ChatConversationOpener_InstallationNotEnforcing_OpensForAnyLinkedPerson"
+  - "FrontDesk_Caller_CarriesWhetherTheMessageWasDirect"
+  - "SlackPayloadExtractor_ChannelType_IsDirectOnlyForIm (mpim is not a direct message)"
+  - "TeamsActivitySender_ConversationType_IsDirectOnlyForPersonal (groupChat is not a direct message)"
+  - "FrontDeskTools_OpenConversation_NamesTheInstallationForConfiguration"
+
+done:
+  - "In a Slack direct message, a newly linked admin's configuration request opens the codeably admin conversation, its proposal arrives as a card, and the configuration changes only after their approve"
+  - "In a channel the same request gets one line pointing to a direct message; a person without the grant or on an act link gets one line"
+  - "Both operator rulings recorded in decisions/2026-12-07-a771a.yaml"
+  - "Backend tests green"

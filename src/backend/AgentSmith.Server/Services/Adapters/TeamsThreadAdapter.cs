@@ -13,6 +13,7 @@ namespace AgentSmith.Server.Services.Adapters;
 /// posting, so a replica that never heard from the conversation still replies to its region.
 /// 2026-12-07-dce3b: a private reply goes to the bot's one-to-one chat with the person, created through the Bot
 /// Framework with the message's tenant (else TEAMS_TENANT_ID), and only once it arrived the thread gets a pointer.
+/// 2026-12-08-c513a: a running turn is a typing activity, sent again every few seconds because Teams lets it fade.
 /// </summary>
 public sealed class TeamsThreadAdapter(
     TeamsApiClient api,
@@ -72,6 +73,13 @@ public sealed class TeamsThreadAdapter(
             logger.LogWarning(ex, "Pointer to a private Teams reply in {Conversation} failed", thread.ChannelId);
         }
     }
+
+    public TimeSpan? BusyRepeat => TypingRepeat;
+
+    private static readonly TimeSpan TypingRepeat = TimeSpan.FromSeconds(3); // not a limit: Teams shows a typing activity about this long
+
+    public async Task ShowBusyAsync(ChatThread thread, string? messageId, CancellationToken cancellationToken) =>
+        await SendAsync(thread, new JsonObject { ["type"] = "typing" }, cancellationToken);
 
     private static JsonObject Message(string text) => new() { ["type"] = "message", ["text"] = text };
 

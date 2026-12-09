@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-08-c513a
+
+decisions:
+  - category: Scope
+    chose: "Progress sign and Slack markdown only, as a two-member series"
+    over: "A three-member series with a language item"
+    reason: "Decider: operator, 2026-12-08, through the coordinator: the language request was meant for the coordinator, not the bot, so it was dropped before anything was written."
+  - category: Architecture
+    chose: "The busy mark lives in Redis as a set per thread (agentsmith:chat:busy:{platform}:{channel}:{thread}) holding the waiting message ids"
+    over: "An in-memory mark on the replica that showed the sign"
+    reason: "Several replicas side by side are a requirement; the conversation's answer is posted by the mirror on whichever replica runs the turn, so the replica that clears must read what another one marked."
+  - category: Architecture
+    chose: "The waiting ids are kept a day (set with the add in one Lua script); Teams typing repeats for at most ten minutes, one loop per thread, ended on shutdown; all marked as not a limit"
+    over: "One ten-minute lapse for both (the first cut), or refreshing the TTL while the turn runs"
+    reason: "Independent review: a turn longer than ten minutes lost its ids and left the hourglass for good. Keeping the ids needs no heartbeat across replicas; the typing window bounds what a dead replica's loop shows."
+  - category: Architecture
+    chose: "Mark where the turn is taken (front desk, inbound to a linked thread, /spec with text) and clear where its answer is posted (front desk reply, any conversation line through the mirror) or where it is refused or fails"
+    over: "Clearing at the adapter on every post"
+    reason: "Not every post answers the waiting message (link offers, pointers into direct messages); the mirror's line is the conversation's answer, whichever replica writes it."
+  - category: Implementation
+    chose: "A front-desk turn that opened a conversation leaves the mark for the conversation's first line"
+    over: "Clearing after the desk's reply in every case"
+    reason: "The desk's reply then only says a conversation is open; the person still waits for the conversation's answer."
+  - category: Implementation
+    chose: "When the mark store fails no sign is shown"
+    over: "Showing the sign anyway"
+    reason: "A sign that was never recorded can never be taken off; no sign is better than an hourglass that stays."
+  - category: Implementation
+    chose: "A clear takes every message waiting in the thread"
+    over: "Clearing per message"
+    reason: "The conversation answers the thread, not one message; a message queued behind a running turn loses its hourglass when the first answer is posted, which is accepted as the simpler and still truthful sign."
+  - category: Implementation
+    chose: "Teams shows typing, repeated every three seconds while the mark stands"
+    over: "One typing activity"
+    reason: "A Teams typing indicator fades after a few seconds; Teams has no reaction a bot can set for this."
+  - category: Implementation
+    chose: "The mirror clears in a finally whenever a dialog line is due in the thread, posted or not; a cancelled turn and an empty reply settle the thread through IChatThreadMirror.SettledAsync"
+    over: "Clearing after a successful post only"
+    reason: "Independent review: a failed post, a cancelled turn and an empty reply each left the hourglass on the message for good."
+  - category: Implementation
+    chose: "Mark and clear swallow every failure except the caller's own cancellation, and showing the sign is bounded at five seconds"
+    over: "Letting an HttpClient timeout (a TaskCanceledException) end the turn, or firing the reaction without awaiting it"
+    reason: "A cosmetic sign must not delay or fail a turn; a fire-and-forget add could land after the clear and stick."
+  - category: Implementation
+    chose: "A missing reactions:write scope is logged once per process by the Slack adapter, and the API client stays quiet about reaction refusals"
+    over: "The client's warning on every add and remove"
+    reason: "Independent review: two warnings per message for one configuration fact."
+  - category: Testing
+    chose: "RedisChatBusyMarks is tested against a mocked IDatabase: the scripts' commands and arguments, and the parsing of the take"
+    over: "A Redis container in AgentSmith.Tests"
+    reason: "Only the sandbox agent's tests run a Redis container; the Lua itself is two commands each."

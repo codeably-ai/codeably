@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-08-db59
+
+decisions:
+  - category: Scope
+    chose: "A ticket the project's tracker does not return refuses the open, in chat and on the dashboard path, instead of opening an unbound conversation"
+    over: "Leaving the unbound open (a771d's open question)"
+    reason: "Decider: operator, 2026-12-08, answering the question a771d left open (recommended yes)."
+  - category: Architecture
+    chose: "Chat asks ChatTicketCheck (the one TicketConversationBinder) before ChatConversationOpener writes the thread link"
+    over: "Refusing only in the messages route"
+    reason: "The route answers 202 before the dispatch binds, and a /spec without text links first and opens on the next message; refused there, the thread would stay linked and every message would be refused."
+  - category: Architecture
+    chose: "DashboardDialogOpening also refuses, on a dialog with no open conversation, and the dispatcher tells the dialog; a dialog whose conversation is open routes on"
+    over: "Chat only, or refusing every message whose ticket does not bind"
+    reason: "An MCP client's work_it_out open, or a tracker that fails between chat's check and the dispatch, would otherwise still open unbound. The page sends its ticket with every message, so refusing without the open-check would drop messages in a running conversation whenever the tracker hiccups."
+  - category: Implementation
+    chose: "One line for 'not in the tracker' and 'tracker unreachable'"
+    over: "Two messages"
+    reason: "The binder returns null for both; telling them apart is a wider change to the binder and its four callers."
+  - category: Implementation
+    chose: "DashboardDialogOpening returns DialogOpeningOutcome (route on, answered, or stop and say this)"
+    over: "Giving DashboardDialogOpening the messenger"
+    reason: "The dispatcher already owns telling the dialog (TellAsync, with its warning); the opening only decides."
+  - category: Security
+    chose: "ChatTicketCheck asks the person's dialog.write in the project (ProjectAccess.HoldsIn, the messages route's rule) before the tracker; without it one fixed line, no tracker call"
+    over: "Asking the tracker first (independent review, SHIP WITH FIXES)"
+    reason: "Otherwise 'can't find' versus 'opens' told a linked chat user without access whether a ticket exists in that project, through /spec or the front desk's open_conversation, which takes any project string."

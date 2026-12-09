@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-08-8126a
+
+decisions:
+  - category: Security
+    chose: "A configuration proposal of the admin conversation is approved only on the dashboard; chat shows what it would change and a link, and a chat-act approval is refused server-side"
+    over: "Showing the drafted change before and after on the chat card"
+    reason: "Decider: operator, 2026-12-08 (chose b, dashboard only). Text the admin assistant reads can steer it to draft a harmful change, such as a connection's base URL, behind a harmless summary; a Slack card fits only a short diff, and the dashboard already shows each change before and after."
+  - category: Security
+    chose: "The refusal keys on the chat act assertion (DialogDeciderGrants.ByChatAct)"
+    over: "The message's source field"
+    reason: "source is a body field any caller sets or leaves out; the chat act assertion is minted only by chat's own call and verified by its handler."
+  - category: Implementation
+    chose: "Refused in the decision path before the claim, and again in ConfigOutcomeSink"
+    over: "Only in the sink"
+    reason: "Before the claim the proposal never leaves awaiting, so the dashboard can still approve it; the sink check covers a caller that reaches it without the decision path."
+  - category: Scope
+    chose: "Reject from chat stays allowed, and Work it out proposals keep chat approval"
+    over: "Refusing every chat decision on a configuration proposal"
+    reason: "Dropping a draft changes nothing; ticket and spec filing writes to a tracker, not to the installation's credentials."

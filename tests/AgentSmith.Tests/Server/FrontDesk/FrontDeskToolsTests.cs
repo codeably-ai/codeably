@@ -5,6 +5,7 @@ using AgentSmith.Contracts.Runs;
 using AgentSmith.Contracts.Services;
 using AgentSmith.Server.Mcp;
 using AgentSmith.Server.Models;
+using AgentSmith.Server.Security;
 using AgentSmith.Server.Services.Admin.Read;
 using AgentSmith.Server.Services.ChatThreads;
 using AgentSmith.Server.Services.FrontDesk;
@@ -71,6 +72,47 @@ public sealed class FrontDeskToolsTests : IDisposable
         var call = _rig.Tools.Calls.Should().ContainSingle().Subject;
         call.Person.Should().BeSameAs(_rig.Linked["U1"], "the conversation is opened as the person who wrote at the desk");
         call.Arguments["text"].Should().Be("let's talk about #12", "the person's own words open it, nothing the model wrote");
+    }
+
+    // 2026-12-08-1ff0: the admin conversation has its own tool; no project name stands for it.
+    [Fact]
+    public void FrontDeskTools_OpenAdminConversation_IsItsOwnToolAndNamesNoProject()
+    {
+        Tool("open_admin_conversation").Description.Should().Contain("configuration");
+        Tool("open_conversation").Description.Should().NotContain(InstallationScope.Name).And.NotContain("configuration");
+    }
+
+    [Fact]
+    public async Task FrontDeskTools_OpenAdminConversationOutsideADirectMessage_PointsThere()
+    {
+        _rig.LinkToken("U1", "alice", BuiltInRoles.Admin, PersonalTokenScopes.Assist);
+
+        var result = await Tool("open_admin_conversation").InvokeAsync(new AIFunctionArguments(), CancellationToken.None);
+
+        Text(result).Should().Be(new ChatThreadReplies().AdminInDirectMessage(), "the tool reaches the installation's own path");
+        _rig.Tools.Calls.Should().BeEmpty();
+    }
+
+    /// <summary>2026-12-08-335a: a question about the configuration goes to the admin conversation too, since the desk
+    /// holds no configuration read of its own.</summary>
+    [Fact]
+    public void FrontDeskTools_OpenAdminConversation_RoutesConfigurationQuestionsToTheInstallation()
+    {
+        Tool("open_admin_conversation").Description.Should().Contain("ask about the installation's own configuration")
+            .And.Contain("want any configuration changed").And.Contain("read_project");
+        Tool("open_conversation").Description.Should().NotContain(InstallationScope.Name, "2026-12-08-1ff0: no project name stands for it");
+    }
+
+    /// <summary>2026-12-08-db59: a ticket the tracker does not return opens nothing; the model gets the plain line.</summary>
+    [Fact]
+    public async Task FrontDeskTools_OpenConversationUnknownTicket_ReturnsTheLineAndLinksNothing()
+    {
+        var result = await Tool("open_conversation").InvokeAsync(
+            new AIFunctionArguments { ["project"] = "shop", ["ticket_id"] = "999" }, CancellationToken.None);
+
+        Text(result).Should().Contain("can't find ticket 999").And.Contain("didn't start a conversation");
+        (await _rig.Links().ForThreadAsync("slack", "T1", CancellationToken.None)).Should().BeNull();
+        _rig.Tools.Calls.Should().BeEmpty();
     }
 
     private AIFunction Tool(string name)

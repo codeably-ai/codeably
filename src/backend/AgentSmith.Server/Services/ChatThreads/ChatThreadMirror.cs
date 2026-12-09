@@ -14,16 +14,32 @@ namespace AgentSmith.Server.Services.ChatThreads;
 /// 2026-12-07-8c7f: what a person wrote is posted as text the platform shows literally, so it cannot ping a channel or
 /// a person; the conversation's own lines keep their links but not their mentions. Only a source chat's own call
 /// vouched for keeps a message out of its thread, and an unvouched one naming a chat platform is shown as the dashboard.
+/// 2026-12-08-c513b: the model's reply is converted for Slack; the framework's lines are already in chat mrkdwn.
+/// 2026-12-08-c513a: a line the conversation says takes the thread's busy sign off — its reply, a notice or a question.
 /// </summary>
 internal sealed class ChatThreadMirror(
     ChatThreadLinks links, ChatThreadAdapters threads, ChatThreadReplies replies, ChatConversationAddress address,
-    ChatLinkReplies names, ILogger<ChatThreadMirror> logger) : IChatThreadMirror
+    ChatLinkReplies names, ILogger<ChatThreadMirror> logger, ChatBusy? busy = null) : IChatThreadMirror
 {
     private const string Dashboard = "the dashboard";
     private const string Someone = "Someone";
 
     public Task TextAsync(string dialogId, string text, CancellationToken ct) =>
-        GuardAsync(dialogId, target => PostAsync(target.Link, text.Defused(target.Link.Platform), ct), ct);
+        AnswerAsync(dialogId, target => SayAsync(target.Link, text.Defused(target.Link.Platform), ct), ct);
+
+    // 2026-12-08-c513b: converted before defusing, so nothing the conversion makes can mention or broadcast.
+    public Task ReplyAsync(string dialogId, string text, CancellationToken ct) =>
+        AnswerAsync(dialogId, target => SayAsync(target.Link,
+            text.Rendered(target.Link.Platform).Defused(target.Link.Platform), ct), ct);
+
+    public Task SettledAsync(string dialogId, CancellationToken ct) => AnswerAsync(dialogId, _ => Task.CompletedTask, ct);
+
+    private Task SayAsync(ChatThreadLink link, string text, CancellationToken ct) =>
+        text.Length > 0 ? PostAsync(link, text, ct) : Task.CompletedTask;
+
+    // What the conversation says answers whoever waited in the thread: the sign comes off even when nothing could be said.
+    private Task AnswerAsync(string dialogId, Func<ChatThreadTarget, Task> post, CancellationToken ct) =>
+        GuardAsync(dialogId, post, ct, answers: true);
 
     public Task UserTurnAsync(
         string dialogId, string? author, string? source, bool sourceVouched, string text, CancellationToken ct) =>
@@ -39,17 +55,23 @@ internal sealed class ChatThreadMirror(
         await PostAsync(target.Link, replies.OnTheDashboard(url), ct);
     }
 
-    private async Task GuardAsync(string dialogId, Func<ChatThreadTarget, Task> post, CancellationToken ct)
+    private async Task GuardAsync(string dialogId, Func<ChatThreadTarget, Task> post, CancellationToken ct, bool answers = false)
     {
+        ChatThreadTarget? found = null;
         try
         {
             if (await links.ForDialogAsync(dialogId, ct) is not { } target) return;
+            found = target;
             await AnnounceAsync(target, dialogId, ct);
             await post(target);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "Dialog {DialogId} could not be mirrored into its chat thread", dialogId);
+        }
+        finally
+        {
+            if (answers && found is not null && busy is not null) await busy.ClearAsync(ThreadOf(found.Link), CancellationToken.None);
         }
     }
 

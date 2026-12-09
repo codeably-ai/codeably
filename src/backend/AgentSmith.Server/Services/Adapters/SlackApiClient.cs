@@ -21,8 +21,9 @@ public sealed class SlackApiClient(
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
+    /// <param name="logRefusal">2026-12-08-c513a: false when the caller reads Slack's ok=false itself.</param>
     internal async Task<JsonNode?> PostAsync(string method, object payload,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool logRefusal = true)
     {
         var json = JsonSerializer.Serialize(payload, JsonOptions);
         using var request = new HttpRequestMessage(HttpMethod.Post,
@@ -58,7 +59,7 @@ public sealed class SlackApiClient(
         }
 
         var ok = node?["ok"]?.GetValue<bool>() ?? false;
-        if (!ok)
+        if (!ok && logRefusal)
         {
             var error = node?["error"]?.GetValue<string>() ?? "unknown";
             logger.LogWarning("Slack API {Method} returned ok=false: {Error}", method, error);

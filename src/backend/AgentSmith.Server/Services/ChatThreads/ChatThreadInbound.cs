@@ -10,10 +10,12 @@ namespace AgentSmith.Server.Services.ChatThreads;
 /// 2026-12-06-d153b: what is written or clicked in a linked thread reaches its conversation as the person who did it,
 /// through the operator MCP tools. The conversation's dialog id is read from its session each time, so a resume keeps
 /// the thread; before it is found, the first message opens it under the dialog id minted by /spec.
+/// 2026-12-08-c513a: a message sent on shows the busy sign until the conversation's answer is mirrored; one answered
+/// here with a line instead takes it off again.
 /// </summary>
 internal sealed class ChatThreadInbound(
     ChatConversationCalls calls, ChatThreadPerson persons, ChatThreadLinks links, ChatThreadMirror mirror,
-    ChatThreadAdapters threads, ChatThreadReplies replies)
+    ChatThreadAdapters threads, ChatThreadReplies replies, ChatBusy? busy = null)
 {
     public async Task MessageAsync(ChatThreadLink link, ChatThreadMessage message, CancellationToken ct)
     {
@@ -24,6 +26,7 @@ internal sealed class ChatThreadInbound(
             return;
         }
         if (await persons.ResolveAsync(thread, message.Account, message.IsDirectMessage, ct) is not { } person) return;
+        if (busy is not null) await busy.MarkAsync(thread, message.MessageId, ct);
         var source = new ChatThreadSource(link.Platform, link.ThreadId);
         var answer = await DialogAsync(link, ct) switch
         {
@@ -32,6 +35,7 @@ internal sealed class ChatThreadInbound(
             _ when SpecDialogOwnership.PrincipalOf(person) != link.LinkedBy => new ChatToolAnswer(ChatToolOutcome.NotOwner),
             _ => await calls.OpenAsync(person, link, message.Text, ct),
         };
+        if (answer?.Outcome != ChatToolOutcome.Done && busy is not null) await busy.ClearAsync(thread, ct);
         await TellAsync(thread, answer, ct);
     }
 

@@ -43,6 +43,20 @@ public sealed class ChatThreadAdapters(
         ChatThread thread, ChatPrivateAddress to, string text, string pointer, CancellationToken cancellationToken) =>
         Resolve(thread) is { } adapter && await adapter.PostPrivatelyAsync(thread, to, text, pointer, cancellationToken);
 
+    /// <summary>2026-12-08-c513a: the busy sign on the thread's platform; how often it must be shown again, or null.</summary>
+    public async Task<TimeSpan?> ShowBusyAsync(ChatThread thread, string? messageId, CancellationToken cancellationToken)
+    {
+        if (Find(thread.Platform) is not { } adapter) return null;
+        await adapter.ShowBusyAsync(thread, messageId, cancellationToken);
+        return adapter.BusyRepeat;
+    }
+
+    /// <summary>2026-12-08-c513a: takes the busy sign off <paramref name="messageId"/>.</summary>
+    public async Task ClearBusyAsync(ChatThread thread, string? messageId, CancellationToken cancellationToken)
+    {
+        if (Find(thread.Platform) is { } adapter) await adapter.ClearBusyAsync(thread, messageId, cancellationToken);
+    }
+
     private IChatThreadAdapter? Resolve(ChatThread thread)
     {
         var adapter = Find(thread.Platform);

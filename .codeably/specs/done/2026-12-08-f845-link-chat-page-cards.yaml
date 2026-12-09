@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-08-f845
+goal: "The chat link page is two clear steps in the dashboard's frame: a confirm card with the account facts and one button, then the code, large, with a copy button."
+
+applies_to: "default (dashboard identity, /link-chat)"
+
+requires: [2026-12-07-8c7f, 2026-12-07-a771a]
+
+upgrade_impact: >
+  None: the dashboard page only. No migration, permission or config key.
+
+facts:
+  - claim: "LinkChat renders its cards with idn-* classes, but the page does not sit in the mock-identity frame those classes are scoped to, so it renders unstyled."
+    evidence: "src/dashboard/src/components/identity/LinkChat.tsx:43-50, src/dashboard/src/app/link-chat/page.tsx:9-18, src/dashboard/src/styles/identity.css:4-9"
+  - claim: "The identity page's frame is mock-shell mock-runs mock-identity with a main element and PageHead."
+    evidence: "src/dashboard/src/components/identity/IdentityView.tsx:42-48"
+  - claim: "The code step prints the six-digit code in an idn-head label at heading size, with no copy affordance."
+    evidence: "src/dashboard/src/components/identity/LinkChat.tsx:69-84"
+  - claim: "The copy pattern on the identity page is navigator.clipboard.writeText with a copied state and a logged refusal."
+    evidence: "src/dashboard/src/components/identity/PersonalTokens.tsx:110-126"
+  - claim: "The caller's identity is read with useCallerIdentity, whose subject carries the name claim."
+    evidence: "src/dashboard/src/hooks/useCallerIdentity.ts:13-20, src/dashboard/src/lib/identityApi.ts:12-28"
+  - claim: "The explain text names the act scope, while a confirmation now grants assist."
+    evidence: "src/dashboard/src/lib/i18n/areas/access.ts:277-280, src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkConfirmation.cs:16,35"
+  - claim: "A ChatLink carries platform, account id and name, expiry and the code; nothing names a workspace, team or bot app id."
+    evidence: "src/dashboard/src/lib/chatLinksApi.ts:9-18"
+
+scope:
+  in: >
+    LinkChat in the identity frame (mock-shell mock-identity, main, PageHead with the existing title). STEP 1 card:
+    step label "Step 1 of 2", heading, one explain paragraph (scope corrected: act, or assist for an administrator,
+    shown under Your identity), a facts box (the chat account in a code box; "Signed in as" with the caller's subject
+    when it is readable), the primary button, the note that nothing links without the code. STEP 2 card: step label
+    "Step 2 of 2", heading, the instruction naming the platform account, the code large in a mono box (aria-hidden, spaced digits for
+    screen readers), a Copy button (navigator.clipboard; "Copied" in a live region, or "Copy failed"), focus to the step heading, expiry time and account id, the
+    warning never to hand the code over, the pointer to Your identity. Styles in identity.css on the existing custom
+    properties; en and de strings.
+  out: >
+    An "Open Slack/Teams" link: a ChatLink names no workspace, team or app id, so no deep link to the direct message
+    is derivable; a bare app-launch link (slack://open) would open no conversation. Backend changes.
+
+decisions:
+  - "The page takes the identity frame — alternative: scope new classes to the page alone (two frames for one area)."
+  - "No deep link — alternative: slack://open / msteams:// (opens the app, not the direct message; fails without the desktop app)."
+  - "Signed in as shows the subject only when nameIsReadable — alternative: always (an opaque oid reads as noise)."
+
+steps:
+  - id: page
+    action: "LinkChat.tsx: frame, two step cards, copy button, caller subject; identity.css additions."
+  - id: strings
+    action: "access.ts: step labels, headings, signed-in-as, copy/copied, note; explain names act/assist."
+  - id: tests
+    action: "LinkChat.test.tsx updated: steps, copy writes the code and says Copied, signed-in-as, German."
+
+tests:
+  - "LinkChat: names the chat account and confirms (steps 1 and 2)"
+  - "LinkChat: copy writes the code to the clipboard and says Copied"
+  - "LinkChat: shows the signed-in subject when it is readable"
+  - "LinkChat: German"
+
+done:
+  - "/link-chat renders inside the identity frame; both steps as cards; the code copyable."
+  - "Dashboard tests and build green through the spec gate."

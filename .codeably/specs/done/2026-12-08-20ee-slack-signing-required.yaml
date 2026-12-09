@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-08-20ee
+goal: "Slack requests without SLACK_SIGNING_SECRET are refused with 401 and a log line naming it; the chat docs match the shipped behaviour."
+
+applies_to: "default (Slack adapter, chat docs)"
+
+requires: [2026-12-06-d153a, 2026-12-08-f088]
+
+upgrade_impact: >
+  Breaking default: an installation with SLACK_BOT_TOKEN and no SLACK_SIGNING_SECRET answered unsigned Slack requests;
+  it now refuses them with 401. Set the signing secret before entering the request URLs. No migration or permission.
+
+facts:
+  - claim: "The verifier skipped verification when no signing secret was configured, so anyone could post as a linked person's Slack id."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/SlackSignatureVerifier.cs:24-47"
+  - claim: "Both Slack routes return 401 when the verifier refuses; the events route verifies before the url_verification branch."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SlackEventEndpointHandler.cs:18,33, src/backend/AgentSmith.Server/Extensions/SlackEndpoints.cs:23"
+  - claim: "Startup checks are registered with AddWorker, never AddHostedService."
+    evidence: "src/backend/AgentSmith.Server/Services/Adapters/ChatAdaptersExtensions.cs"
+  - claim: "The f845 link page names the chat account, the signed-in name only when readable, and a large code with a copy button; it has no Open Slack button."
+    evidence: "src/dashboard/src/components/identity/LinkChat.tsx:63-160"
+  - claim: "'end', 'beenden' and '/spec end' end what a thread shows; a bare /end is not recognised."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatThreads/ChatEndWords.cs:28"
+
+scope:
+  in: >
+    SlackSignatureVerifier refuses when the secret is missing (one error log naming SLACK_SIGNING_SECRET);
+    SlackSigningSecretStartupCheck warns at startup when the bot token is set without the secret; tests sign their
+    requests. Docs step: Slack scopes and event list, credentials before request URLs, dashboard port 3000,
+    CannotLink wording, the link page, Teams @mentions, the end command, the config approval message, the refusal
+    table, projects.init wording, the open Teams card-button gap; every TODO( marker under docs/ resolved.
+  out: >
+    Teams Action.Submit handling: card clicks arrive as message activities with value and no text and are dropped
+    today; a successor spec fixes it. Recorded in teams.md as a known gap.
+
+decisions:
+  - "Fail closed without the secret — alternative: keep skipping with a warning (anyone could act as a linked person)."
+  - "One spec with a docs step — alternative: a separate docs spec (the setup order is a consequence of fail-closed)."
+
+steps:
+  - id: verifier
+    action: "SlackSignatureVerifier: refuse and log when no secret is set."
+  - id: startup
+    action: "SlackSigningSecretStartupCheck, registered with AddWorker in AddSlackAdapter."
+  - id: tests
+    action: "SlackSignedRequests helper; dedup tests sign; verifier and startup-check tests."
+  - id: docs
+    action: "slack.md, teams.md, chat.md, chat-gateway.md corrections; mkdocs build --strict green."
+
+tests:
+  - "Verify_NoSigningSecretConfigured_Refuses_AndLogsTheVariable"
+  - "Verify_ARequestSlackSigned_Passes_AndAWrongSecretOrAStaleOneIsRefused"
+  - "SlackSigningSecretStartupCheckTests: token without secret warns; unconfigured, complete or unreadable does not"

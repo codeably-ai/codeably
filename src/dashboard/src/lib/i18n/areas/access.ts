@@ -273,21 +273,44 @@ export const accessMessages = {
     en: "This address carries no link. Open the link from your direct message with the bot.",
     de: "Diese Adresse enthält keinen Link. Öffne den Link aus deiner Direktnachricht mit dem Bot.",
   },
-  "identity.linkChat.ask": { en: "Link this {platform} account to your sign-in:", de: "Dieses {platform}-Konto mit deiner Anmeldung verknüpfen:" },
+  // 2026-12-08-f845: two step cards — the account facts and one button, then the code with a copy button.
+  "identity.linkChat.sub": {
+    en: "Two steps: confirm here, then type the code in your direct message with the bot.",
+    de: "Zwei Schritte: hier bestätigen, dann den Code in deiner Direktnachricht an den Bot eingeben.",
+  },
+  "identity.linkChat.step": { en: "Step {n} of 2", de: "Schritt {n} von 2" },
+  "identity.linkChat.confirmTitle": { en: "Link {platform} to codeably", de: "{platform} mit codeably verknüpfen" },
+  "identity.linkChat.account": { en: "{platform} account", de: "{platform}-Konto" },
   "identity.linkChat.explain": {
-    en: "codeably then knows who you are in {platform}. After you confirm, this page shows a code; the link takes effect once that {platform} account types it in its direct message with the bot. A personal token with the act scope is then issued in your name; it shows under Your identity, and revoking it ends the link.",
-    de: "codeably weiß dann, wer du in {platform} bist. Nach dem Bestätigen zeigt diese Seite einen Code; die Verknüpfung gilt erst, wenn dieses {platform}-Konto ihn in seiner Direktnachricht an den Bot eingibt. Dann wird ein persönliches Token mit dem Umfang act auf deinen Namen ausgestellt; es steht unter Deine Identität, und wenn du es widerrufst, endet die Verknüpfung.",
+    en: "You link this {platform} account to your sign-in. codeably then issues a personal token in your name with the scope assist, and the bot in {platform} acts with it: it opens conversations, answers questions and starts runs, and for an administrator it also reaches the admin assistant. The token shows under Your identity; revoking it ends the link.",
+    de: "Du verknüpfst dieses {platform}-Konto mit deiner Anmeldung. codeably stellt dann ein persönliches Token mit dem Umfang assist auf deinen Namen aus, und der Bot in {platform} handelt damit: Er öffnet Gespräche, beantwortet Fragen und startet Läufe, und für Administratoren erreicht er auch den Admin-Assistenten. Das Token steht unter Deine Identität; wenn du es widerrufst, endet die Verknüpfung.",
   },
   "identity.linkChat.confirm": { en: "Link {platform} account", de: "{platform}-Konto verknüpfen" },
   "identity.linkChat.confirming": { en: "Linking…", de: "Wird verknüpft…" },
+  "identity.linkChat.notYours": {
+    en: "Not your {platform} account? Close this page. Nothing is linked without the code from step 2.",
+    de: "Nicht dein {platform}-Konto? Schließ diese Seite einfach. Ohne den Code aus Schritt 2 wird nichts verknüpft.",
+  },
   // 2026-12-07-8c7f: the chat account finishes the link by typing the code.
+  "identity.linkChat.codeTitle": { en: "Send this code to the bot", de: "Schick diesen Code an den Bot" },
   "identity.linkChat.code": {
-    en: "One step left. Type this code in your direct message with the bot, from the {platform} account",
-    de: "Noch ein Schritt. Gib diesen Code in deiner Direktnachricht an den Bot ein, vom {platform}-Konto",
+    en: "Type the code in your direct message with the bot, from the {platform} account",
+    de: "Gib den Code in deiner Direktnachricht an den Bot ein, vom {platform}-Konto",
+  },
+  "identity.linkChat.codeLabel": { en: "Code {digits}", de: "Code {digits}" },
+  "identity.linkChat.copy": { en: "Copy", de: "Kopieren" },
+  "identity.linkChat.copied": { en: "Copied", de: "Kopiert" },
+  "identity.linkChat.copyFailed": {
+    en: "Copy failed: select the code and copy it.",
+    de: "Kopieren fehlgeschlagen: Markiere den Code und kopiere ihn.",
+  },
+  "identity.linkChat.validUntil": {
+    en: "Only then does the link take effect. The code is valid until {time}.",
+    de: "Erst dann gilt die Verknüpfung. Der Code ist gültig bis {time}.",
   },
   "identity.linkChat.codeNote": {
-    en: "Only that account can use it, until {time}; a few wrong tries void it. Never give it to anyone: someone who asks for it wants their chat account to act as you.",
-    de: "Nur dieses Konto kann ihn verwenden, bis {time}; ein paar falsche Versuche machen ihn ungültig. Gib ihn niemandem: Wer danach fragt, will, dass sein Chat-Konto als du handelt.",
+    en: "Only that account can use it; a few wrong tries void it. Never give it to anyone: someone who asks for it wants their chat account to act as you.",
+    de: "Nur dieses Konto kann ihn verwenden; ein paar falsche Versuche machen ihn ungültig. Gib ihn niemandem: Wer danach fragt, will, dass sein Chat-Konto als du handelt.",
   },
   "identity.linkChat.tokens": { en: "Your identity shows the token once the link takes effect.", de: "Deine Identität zeigt das Token, sobald die Verknüpfung gilt." },
   "identity.tokens.title": { en: "Personal access tokens", de: "Persönliche Zugriffstokens" },
@@ -306,6 +329,10 @@ export const accessMessages = {
   "identity.tokens.scope.admin": {
     en: "admin: everything, never more than you hold",
     de: "admin: alles, nie mehr als du selbst hast",
+  },
+  "identity.tokens.scope.assist": {
+    en: "assist: what an operator does, plus the admin assistant (chat links)",
+    de: "assist: was ein Operator tut, dazu der Admin-Assistent (Chat-Verknüpfungen)",
   },
   "identity.tokens.days": { en: "Days until it expires", de: "Tage bis zum Ablauf" },
   "identity.tokens.create": { en: "Create token", de: "Token erstellen" },

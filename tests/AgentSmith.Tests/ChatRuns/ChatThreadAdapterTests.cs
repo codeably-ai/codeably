@@ -48,6 +48,65 @@ public sealed class ChatThreadAdapterTests
         adapter.ReplyEndpointFor("19:conv").Should().Be("https://smba.example/emea");
     }
 
+    // 2026-12-08-c513a: a running turn is an hourglass on the person's message, taken off again; no message, no call.
+    [Fact]
+    public async Task SlackThreadAdapter_Busy_AddsAndRemovesTheHourglassOnTheMessage()
+    {
+        var adapter = new SlackThreadAdapter(Slack(), new SlackTypedQuestionBlockBuilder(), new SlackMessageBlockBuilder(),
+            NullLogger<SlackThreadAdapter>.Instance);
+        var thread = new ChatThread("slack", "D1", "D1", "U1");
+
+        await adapter.ShowBusyAsync(thread, "1700.02", default);
+        await adapter.ClearBusyAsync(thread, "1700.02", default);
+        await adapter.ShowBusyAsync(thread, null, default);
+
+        _http.Requests.Select(r => r.Url).Should().Equal(
+            "https://slack.com/api/reactions.add", "https://slack.com/api/reactions.remove");
+        _http.Requests.Should().OnlyContain(r => r.Body.Contains("\"timestamp\":\"1700.02\"")
+            && r.Body.Contains("\"name\":\"hourglass_flowing_sand\"") && r.Body.Contains("\"channel\":\"D1\""));
+        ((AgentSmith.Server.Contracts.IChatThreadAdapter)adapter).BusyRepeat.Should().BeNull("a reaction stays until it is removed");
+    }
+
+    // 2026-12-08-c513a: an app without reactions:write is told once, not twice for every message.
+    [Fact]
+    public async Task SlackThreadAdapter_BusyWithoutTheScope_IsReportedOncePerProcess()
+    {
+        var logger = new AgentSmith.Tests.TestHelpers.CapturingLogger<SlackThreadAdapter>();
+        var client = new AgentSmith.Tests.TestHelpers.CapturingLogger<SlackApiClient>();
+        var adapter = new SlackThreadAdapter(new SlackApiClient(new HttpClient(_http), new SlackAdapterOptions { BotToken = "t" }, client),
+            new SlackTypedQuestionBlockBuilder(), new SlackMessageBlockBuilder(), logger);
+        _http.Answer = _ => new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+        {
+            Content = new StringContent("{\"ok\":false,\"error\":\"missing_scope\"}"),
+        };
+        var thread = new ChatThread("slack", "D1", "D1", "U1");
+
+        foreach (var ts in new[] { "1700.11", "1700.12" })
+        {
+            await adapter.ShowBusyAsync(thread, ts, default);
+            await adapter.ClearBusyAsync(thread, ts, default);
+        }
+
+        logger.Warnings.Should().ContainSingle().Which.Should().Contain("reactions:write");
+        client.Warnings.Should().BeEmpty("the adapter reads Slack's refusal itself");
+    }
+
+    // 2026-12-08-c513a: Teams shows a running turn as typing, which fades, so it is shown again.
+    [Fact]
+    public async Task TeamsThreadAdapter_Busy_SendsATypingActivityAndRepeats()
+    {
+        var urls = new TeamsServiceUrls();
+        var adapter = new TeamsThreadAdapter(Teams(urls), urls,
+            new TeamsCardBuilder(new TeamsQuestionCardBuilder(), new TeamsStatusCardBuilder()), new TeamsAdapterOptions(),
+            NullLogger<TeamsThreadAdapter>.Instance);
+
+        await adapter.ShowBusyAsync(new ChatThread("teams", "19:conv", "19:conv", "A1", "https://smba.example/emea/"), "act1", default);
+
+        _http.Requests.Should().Contain(r => r.Url == "https://smba.example/emea/v3/conversations/19:conv/activities"
+            && r.Body.Contains("\"type\":\"typing\""));
+        adapter.BusyRepeat.Should().NotBeNull();
+    }
+
     [Fact]
     public async Task ChatThreadAdapters_RouteByThePlatformRecorded_AndSkipAnUnknownOne()
     {

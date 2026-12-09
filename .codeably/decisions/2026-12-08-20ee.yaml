@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-08-20ee
+
+decisions:
+  - category: Security
+    chose: "Refuse every Slack request with 401 when SLACK_SIGNING_SECRET is not set, with one error log naming the variable"
+    over: "Skipping verification when no secret is configured"
+    reason: "Chat acts as the linked person's token; an unsigned request with a linked Slack user id acted as that person."
+  - category: Implementation
+    chose: "A startup warning only when the bot token is set without the secret; an unreadable stored secret is left to the verifier"
+    over: "Failing startup"
+    reason: "The rest of the server keeps working; the verifier already logs the unreadable case."
+  - category: Scope
+    chose: "The docs corrections are a step of this spec"
+    over: "A separate docs spec"
+    reason: "The Slack setup order (secret before request URLs) follows from fail-closed signing; one gate run instead of two."
+  - category: Scope
+    chose: "Record the Teams card-button gap in teams.md and leave the code"
+    over: "Fixing Action.Submit handling here"
+    reason: "Out of this spec's scope; TeamsEndpoints drops message activities without text, so card clicks are lost. A successor spec handles it."

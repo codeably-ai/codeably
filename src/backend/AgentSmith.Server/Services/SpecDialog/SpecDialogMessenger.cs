@@ -1,5 +1,6 @@
 using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Server.Contracts;
+using AgentSmith.Server.Extensions;
 using Microsoft.Extensions.Logging;
 
 namespace AgentSmith.Server.Services.SpecDialog;
@@ -42,11 +43,29 @@ public sealed class SpecDialogMessenger(
         await MirrorAsync(channelId, threadId, text, cancellationToken);
     }
 
+    /// <summary>
+    /// 2026-12-08-c513b: the design master's own reply, written in CommonMark. Marked as the model's here, where that is
+    /// known, so Slack can be given mrkdwn without rewriting the lines the framework composed.
+    /// </summary>
+    public async Task SendReplyAsync(
+        string platform, string channelId, string threadId, string text, CancellationToken cancellationToken)
+    {
+        await DeliverAsync(platform, channelId, threadId, text.Rendered(platform).Defused(platform), cancellationToken);
+        if (mirror is null) return;
+        if (text.Length > 0) await mirror.ReplyAsync(DialogOf(channelId, threadId), text, cancellationToken);
+        else await mirror.SettledAsync(DialogOf(channelId, threadId), cancellationToken);
+    }
+
+    /// <summary>2026-12-08-c513a: a turn ended with nothing sent (cancelled); a chat thread showing the dialog stops
+    /// showing that it waits.</summary>
+    public Task SettledAsync(string channelId, string threadId, CancellationToken cancellationToken) =>
+        mirror?.SettledAsync(DialogOf(channelId, threadId), cancellationToken) ?? Task.CompletedTask;
+
     // The dialog id is the thread; a session with none is addressed by its channel (DialogTarget's rule).
     private Task MirrorAsync(string channelId, string threadId, string text, CancellationToken ct) =>
-        mirror is not null && text.Length > 0
-            ? mirror.TextAsync(string.IsNullOrEmpty(threadId) ? channelId : threadId, text, ct)
-            : Task.CompletedTask;
+        mirror is not null && text.Length > 0 ? mirror.TextAsync(DialogOf(channelId, threadId), text, ct) : Task.CompletedTask;
+
+    private static string DialogOf(string channelId, string threadId) => string.IsNullOrEmpty(threadId) ? channelId : threadId;
 
     private async Task DeliverAsync(
         string platform, string channelId, string threadId, string text, CancellationToken cancellationToken)

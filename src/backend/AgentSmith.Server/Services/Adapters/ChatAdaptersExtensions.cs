@@ -33,9 +33,11 @@ internal static class ChatAdaptersExtensions
         services.AddSingleton(sp => new TeamsAdapterOptions(sp.GetRequiredService<ICredentialResolver>().Named)
         {
             AppId = appId,
-            TenantId = Environment.GetEnvironmentVariable("TEAMS_TENANT_ID") ?? string.Empty,
+            TenantId = Environment.GetEnvironmentVariable(TeamsAdapterOptions.TenantIdVariable) ?? string.Empty,
+            AppTypeSetting = Environment.GetEnvironmentVariable(TeamsAdapterOptions.AppTypeVariable) ?? string.Empty,
         });
         services.AddSingleton(new TeamsJwtValidator(appId));
+        services.AddWorker<TeamsAppTypeStartupCheck>();
         services.AddTransient<TeamsQuestionCardBuilder>();
         services.AddTransient<TeamsStatusCardBuilder>();
         services.AddTransient<TeamsCardBuilder>();
@@ -54,6 +56,7 @@ internal static class ChatAdaptersExtensions
     {
         // 2026-11-18-9ae8: the credentials are read per use, environment first, then the secret store.
         services.AddSingleton(sp => new SlackAdapterOptions(sp.GetRequiredService<ICredentialResolver>().Lookup));
+        services.AddWorker<SlackSigningSecretStartupCheck>();
         services.AddHttpClient<SlackApiClient>(c =>
         {
             c.BaseAddress = new Uri("https://slack.com/api/");

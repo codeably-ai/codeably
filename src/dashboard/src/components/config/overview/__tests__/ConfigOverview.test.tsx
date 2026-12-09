@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ConfigOverview } from "../ConfigOverview";
 import { OVERVIEW_COLLAPSE_KEY } from "../useOverviewCollapse";
 import { catalog, poc, pocs, project, view } from "./overviewFixtures";
@@ -174,7 +174,8 @@ describe("ConfigOverview — map", () => {
     try {
       await showMap();
       const fit = screen.getByTestId("co-map").querySelector(".co-map-fit")!;
-      expect(fit).toHaveAttribute("data-scale", "0.500");
+      // The scale is measured after the map lays out, so it is read once it has settled, not on the first frame.
+      await waitFor(() => expect(fit).toHaveAttribute("data-scale", "0.500"));
       expect((fit.firstElementChild as HTMLElement).style.width).toBe("590px");
       expect((fit.querySelector(".co-canvas") as HTMLElement).style.transform).toBe("scale(0.5)");
     } finally {

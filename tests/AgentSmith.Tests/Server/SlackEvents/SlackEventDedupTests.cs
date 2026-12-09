@@ -38,7 +38,7 @@ public sealed class SlackEventDedupTests : IDisposable
             .Callback<SystemEvent, CancellationToken>((e, _) => _events.Enqueue((ChatMessageReceivedEvent)e)).Returns(Task.CompletedTask);
         _services = new ServiceCollection()
             .AddLogging(l => l.AddProvider(_logs))
-            .AddSingleton(new SlackAdapterOptions())
+            .AddSingleton(new SlackAdapterOptions { SigningSecret = SlackSignedRequests.Secret })
             .AddSingleton(publisher.Object)
             .AddSingleton<IRedisClaimLock>(new ClosedTicketFollowUps.InMemoryLock())
             .AddSingleton<SlackEventReceipts>()
@@ -104,7 +104,7 @@ public sealed class SlackEventDedupTests : IDisposable
              "event":{"type":"app_mention","user":"U1","text":"<@UBOT> what's open?","channel":"C1","channel_type":"channel","ts":"1.1"}}
             """;
         var ctx = new DefaultHttpContext { RequestServices = _services };
-        ctx.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(body));
+        SlackSignedRequests.Sign(ctx.Request, body);
         if (retryNum is not null) ctx.Request.Headers["X-Slack-Retry-Num"] = retryNum;
         ctx.Response.Body = new MemoryStream();
         var result = await SlackEventEndpointHandler.HandleAsync(ctx);

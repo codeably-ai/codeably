@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-09-cfec
+
+decisions:
+  - category: Architecture
+    chose: "The tree listing carries the repo's credential like the fetch and the checkout"
+    over: "Fetching the folder's blobs first, or a full clone"
+    reason: "Smallest fix that keeps the bounds checked before a file's bytes are read; the bounds exist so a huge blob is refused before it is pulled into the work tree."

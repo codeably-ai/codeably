@@ -9,14 +9,18 @@ namespace AgentSmith.Application.Services.Pocs.Branch;
 /// 2026-12-07-77d3c: the PoC folder's tree at a commit, listed with sizes and NUL-separated (so no name is quoted), and
 /// held to the bounds an upload meets before a byte is read: pocs.archive.max_entries files, max_file_mb each and
 /// max_unpacked_mb together; a link or a submodule is refused as a ZIP's symlink is.
+/// 2026-12-09-cfec: the listing carries the repo's credential — its sizes are the blobs' sizes, and in the blob-less clone
+/// git fetches each blob from the host to read one, so without it a hosted repo answers 'could not read Username'.
 /// </summary>
 public sealed class PocBranchTree(PocGit git)
 {
     private const long Megabyte = 1024L * 1024; // not a limit: the unit the pocs.archive keys are given in
 
-    public async Task<IReadOnlyList<PocBranchEntry>> ListAsync(ISandbox sandbox, string sha, string folder, CancellationToken ct)
+    public async Task<IReadOnlyList<PocBranchEntry>> ListAsync(ISandbox sandbox, PocBranchPlace place, string sha, CancellationToken ct)
     {
-        var listed = await git.RunAsync(sandbox, $"Listing '{folder}' at {sha}", ["ls-tree", "-r", "-l", "-z", sha, "--", folder.TrimEnd('/') + "/"], ct);
+        ArgumentNullException.ThrowIfNull(place);
+        var listed = await git.RunAsync(sandbox, $"Listing '{place.Folder}' at {sha}",
+            ["ls-tree", "-r", "-l", "-z", sha, "--", place.Folder.TrimEnd('/') + "/"], ct, place.Repo);
         return [.. listed.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(Parse)];
     }
 

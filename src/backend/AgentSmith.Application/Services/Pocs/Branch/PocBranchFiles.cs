@@ -56,7 +56,7 @@ public sealed class PocBranchFiles(
             var (defaultHead, sha, notOurs) = await checkout.OpenAsync(sandbox, place, commit, ct);
             if (sha is null) return PocBranchRead.Refused(new(PocArchiveChecks.Paths, notOurs!));
             if (await rule(sandbox, sha, defaultHead) is { } outside) return PocBranchRead.Refused(new(PocArchiveChecks.Paths, outside));
-            var entries = await tree.ListAsync(sandbox, sha, place.Folder, ct);
+            var entries = await tree.ListAsync(sandbox, place, sha, ct);
             if (tree.RefusalOf(entries, limits) is { } bounds) return PocBranchRead.Refused(bounds) with { CommitSha = sha };
             await checkout.CheckOutAsync(sandbox, place, sha, ct);
             return new PocBranchRead(await bytes.ReadAsync(sandbox, place.Folder, entries, ct), sha, null, null);

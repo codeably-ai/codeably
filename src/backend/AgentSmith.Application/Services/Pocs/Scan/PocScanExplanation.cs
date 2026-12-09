@@ -29,12 +29,12 @@ public sealed class PocScanExplanation(
         if (!verdict.IsBlocked) return (null, null);
         try
         {
-            var chat = chats.Create(agent, TaskType.Summarization);
+            var chat = chats.Create(agent, ModelRoleUses.PocScanExplanation.Role);
             using var _ = costs.BeginCall(RoleName, RoleName, SkillExecutionPhase.Verify, RoleName);
             using var _scope = runContext.BeginCallScope(RoleName, SkillExecutionPhase.Verify.ToString(), RoleName);
             var response = await chat.GetResponseAsync(
                 [new ChatMessage(ChatRole.User, masker.Apply(prompts.For(pocName, verdict), SecretMasker.ProviderPlaceholder))],
-                new ChatOptions { MaxOutputTokens = chats.GetMaxOutputTokens(agent, TaskType.Summarization) }, ct);
+                new ChatOptions { MaxOutputTokens = chats.GetMaxOutputTokens(agent, ModelRoleUses.PocScanExplanation.Role) }, ct);
             costs.Track(response);
             return (response.Text, null);
         }

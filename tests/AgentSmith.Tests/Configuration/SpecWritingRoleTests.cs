@@ -40,13 +40,20 @@ public sealed class SpecWritingRoleTests
         chain.For(TaskType.Primary).Model.Should().Be("gpt-5.6");
     }
 
+    // 2026-12-09-d143b: the master loop's role comes from its use in ModelRoleUses.
     [Theory]
-    [InlineData(PipelinePresets.SpecDialogName, TaskType.SpecWriting)]
-    [InlineData(PipelinePresets.PocBuildName, TaskType.Primary)]
-    [InlineData("code", TaskType.Primary)]
-    [InlineData(null, TaskType.Primary)]
-    public void MasterRoleOf_OnlyTheDesignTurn_WritesSpecsOnItsRole(string? pipeline, TaskType expected) =>
-        PipelinePresets.MasterRoleOf(pipeline).Should().Be(expected);
+    [InlineData(PipelinePresets.SpecDialogName, false, "design-turn", TaskType.SpecWriting)]
+    [InlineData(PipelinePresets.PocBuildName, false, "poc-build-turn", TaskType.Primary)]
+    [InlineData("pr-review", true, "scan-master", TaskType.Primary)]
+    [InlineData("code", false, "coding-master", TaskType.Primary)]
+    [InlineData(null, false, "coding-master", TaskType.Primary)]
+    public void MasterOf_OnlyTheDesignTurn_WritesSpecsOnItsRole(string? pipeline, bool observation, string use, TaskType role)
+    {
+        var master = ModelRoleUses.MasterOf(pipeline, observation);
+
+        master.Id.Should().Be(use);
+        master.Role.Should().Be(role);
+    }
 
     [Fact]
     public void Yaml_SpecWritingRole_LoadsIntoTheRegistry()

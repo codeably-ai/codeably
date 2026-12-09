@@ -25,13 +25,6 @@ public static partial class PipelinePresets
         CommandNames.CollectSpecDialogReply,
     ];
 
-    /// <summary>2026-12-09-d143a: the role a master loop asks for — the design partner's turn writes specs on its own
-    /// role; every other master, a PoC conversation's turn included (it writes app code), on primary.</summary>
-    public static Providers.TaskType MasterRoleOf(string? pipelineName) =>
-        string.Equals(pipelineName, SpecDialogName, StringComparison.OrdinalIgnoreCase)
-            ? Providers.TaskType.SpecWriting
-            : Providers.TaskType.Primary;
-
     /// <summary>2026-11-10-e706: the kind a run of this preset registers as. A spec-dialog run is one
     /// design turn, which the wall-time watchdog leaves to its cost cap and to a person; 2026-11-23-c81ec: a PoC
     /// preset's run is a PoC run, held to pocs.run_wall_time_seconds.</summary>

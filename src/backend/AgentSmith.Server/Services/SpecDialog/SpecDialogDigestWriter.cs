@@ -61,7 +61,7 @@ public sealed class SpecDialogDigestWriter(
     private async Task<string> SummarizeAsync(ConversationState state, TranscriptFold fold, CancellationToken ct)
     {
         var agent = AgentOf(state.Project);
-        var response = await chatClients.Create(agent, TaskType.Summarization).GetResponseAsync(
+        var response = await chatClients.Create(agent, ModelRoleUses.DialogDigest.Role).GetResponseAsync(
             [
                 new ChatMessage(ChatRole.System, SpecDialogDigestInstruction.Text),
                 new ChatMessage(ChatRole.User, SpecDialogDigestInstruction.Exchange(fold.PreviousDigest, fold.Turns)),

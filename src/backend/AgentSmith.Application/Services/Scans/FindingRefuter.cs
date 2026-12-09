@@ -41,7 +41,7 @@ public sealed class FindingRefuter(
         if (candidates.Count == 0) return [];
         try
         {
-            var chat = chatClientFactory.Create(agent, TaskType.Reasoning);
+            var chat = chatClientFactory.Create(agent, ModelRoleUses.FindingRefutation.Role);
             using var _ = costTracker.BeginCall(
                 RoleName, RoleName, SkillExecutionPhase.Verify, RoleName);
             using var _scope = runContext.BeginCallScope(
@@ -52,7 +52,7 @@ public sealed class FindingRefuter(
                 {
                     // One call answers every candidate, so the ANSWER is what runs out of
                     // room first. Without its own budget it truncated and the step no-opped.
-                    MaxOutputTokens = chatClientFactory.GetMaxOutputTokens(agent, TaskType.Reasoning),
+                    MaxOutputTokens = chatClientFactory.GetMaxOutputTokens(agent, ModelRoleUses.FindingRefutation.Role),
                 },
                 cancellationToken);
             costTracker.Track(response);

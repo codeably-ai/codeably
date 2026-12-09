@@ -52,7 +52,7 @@ public sealed class BaseMergeMaster(IAgenticLoopRunner loop, IPromptCatalog prom
     }
 
     private AgenticLoopRequest Request(BaseMergeSituation situation, string prompt, IList<AITool> tools, IReadOnlyList<ChatMessage>? prior) =>
-        new(situation.Project.Agent, TaskType.Primary, prompts.Get(MasterName), prompt, tools, Name: MasterName,
+        new(situation.Project.Agent, ModelRoleUses.BaseMerge.Role, prompts.Get(MasterName), prompt, tools, Name: MasterName,
             Compaction: situation.Project.Agent.Compaction, PriorMessages: prior);
 
     // A conflict pass checks the tree before whole is recorded; a repair pass is checked by the stages.

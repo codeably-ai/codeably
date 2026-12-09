@@ -54,12 +54,12 @@ public sealed class AdminTurnRunner(
         var config = configLoader.LoadConfig(serverContext.ConfigPath);
         var agent = InstallationProject.AdminAgent(config);
         state = await continuity.ContinuingAsync(state, cancellationToken); // 2026-11-17-f3a8c: the awaiting draft
-        var seeds = AdminTurnSeeds.Build(state, slot, agent, await threads.LoadAsync(state, agent, TaskType.Primary, cancellationToken),
+        var seeds = AdminTurnSeeds.Build(state, slot, agent, await threads.LoadAsync(state, agent, ModelRoleUses.AdminAssistant.Role, cancellationToken),
             poster, inbox.For(state.JobId, poster, slot.Thread));
         var request = new PipelineRequest(
             ProjectName: InstallationScope.Name, PipelineName: PipelinePresets.AdminTurnName, Headless: true, Context: seeds);
         using var linking = runLink.Observe(state);
-        var writing = threadWrites.Observe(state, agent, TaskType.Primary, slot.Thread);
+        var writing = threadWrites.Observe(state, agent, ModelRoleUses.AdminAssistant.Role, slot.Thread);
         var computing = gate.Begin(state.JobId);
         try
         {

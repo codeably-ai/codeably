@@ -38,11 +38,11 @@ public sealed class RegistryAuthStager(
 
         var fs = new FilesystemToolHost(sandbox, repoRoot);
         var chat = chatClientFactory.Create(
-            agent, TaskType.Scout, maxIterations: limits.MaxToolCallsPerSkill);
+            agent, ModelRoleUses.RegistryAuth.Role, maxIterations: limits.MaxToolCallsPerSkill);
         var options = new ChatOptions
         {
             Tools = toolSurface.Scout(fs),
-            MaxOutputTokens = chatClientFactory.GetMaxOutputTokens(agent, TaskType.Scout),
+            MaxOutputTokens = chatClientFactory.GetMaxOutputTokens(agent, ModelRoleUses.RegistryAuth.Role),
         };
         var messages = new List<ChatMessage>
         {

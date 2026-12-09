@@ -133,8 +133,8 @@ public sealed class BootstrapDiscoverHandler(
         BootstrapDiscoverContext context, RoleSkillDefinition skill,
         string system, string user, IList<AITool> tools, string repoName, CancellationToken ct)
     {
-        var chat = chatClientFactory.Create(context.AgentConfig, TaskType.ContextGeneration);
-        var maxTokens = chatClientFactory.GetMaxOutputTokens(context.AgentConfig, TaskType.ContextGeneration);
+        var chat = chatClientFactory.Create(context.AgentConfig, ModelRoleUses.ComponentDiscovery.Role);
+        var maxTokens = chatClientFactory.GetMaxOutputTokens(context.AgentConfig, ModelRoleUses.ComponentDiscovery.Role);
         var options = new ChatOptions { Tools = tools, MaxOutputTokens = maxTokens };
         var costTracker = PipelineCostTracker.GetOrCreate(context.Pipeline);
         var roleName = skill.Role ?? "producer";

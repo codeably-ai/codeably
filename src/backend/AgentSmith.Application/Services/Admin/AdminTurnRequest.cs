@@ -22,7 +22,7 @@ public static class AdminTurnRequest
         ArgumentNullException.ThrowIfNull(agent);
         ArgumentNullException.ThrowIfNull(slot);
         slot.Thread.Lead(stewarded: false);
-        return new AgenticLoopRequest(agent, TaskType.Primary, systemPrompt, userPrompt, tools, Name: "admin-assistant")
+        return new AgenticLoopRequest(agent, ModelRoleUses.AdminAssistant.Role, systemPrompt, userPrompt, tools, Name: "admin-assistant")
         {
             MaxIterations = agent.DialogMasterLoopIterations,
             Compaction = agent.Compaction,

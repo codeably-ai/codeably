@@ -24,7 +24,7 @@ public sealed class FrontDeskTurnHandler(IAgenticLoopRunner loopRunner, IPromptC
         if (!pipeline.TryGet<FrontDeskExchange>(ContextKeys.FrontDeskExchange, out var exchange) || exchange is null)
             return CommandResult.Fail("A front-desk turn has no message — the front-desk turn runner must seed it.");
         var agent = context.Project.Agent;
-        var request = new AgenticLoopRequest(agent, TaskType.Primary, prompts.Get(PipelinePresets.FrontDeskMaster),
+        var request = new AgenticLoopRequest(agent, ModelRoleUses.FrontDesk.Role, prompts.Get(PipelinePresets.FrontDeskMaster),
             FrontDeskTurnPrompt.Build(exchange), surface.Tools(pipeline), Name: "front-desk")
         {
             MaxIterations = agent.DialogMasterLoopIterations,

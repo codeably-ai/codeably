@@ -84,8 +84,8 @@ public sealed class CompileKnowledgeHandler(
             RunIdGenerator.FormatForDisplay(newRuns[0].RunId),
             RunIdGenerator.FormatForDisplay(newRuns[^1].RunId));
 
-        var chat = chatClientFactory.Create(context.AgentConfig, TaskType.Summarization);
-        var maxTokens = chatClientFactory.GetMaxOutputTokens(context.AgentConfig, TaskType.Summarization);
+        var chat = chatClientFactory.Create(context.AgentConfig, ModelRoleUses.KnowledgeCompile.Role);
+        var maxTokens = chatClientFactory.GetMaxOutputTokens(context.AgentConfig, ModelRoleUses.KnowledgeCompile.Role);
         var messages = new List<ChatMessage>
         {
             new(ChatRole.System, systemPrompt),

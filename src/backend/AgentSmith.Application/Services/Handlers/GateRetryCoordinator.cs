@@ -66,8 +66,8 @@ public sealed class GateRetryCoordinator(
         Action<ChatResponse>? onResponse)
     {
         var agent = pipeline.Get<AgentConfig>(ContextKeys.AgentConfig);
-        var chat = chatClientFactory.Create(agent, TaskType.Primary);
-        var maxTokens = chatClientFactory.GetMaxOutputTokens(agent, TaskType.Primary);
+        var chat = chatClientFactory.Create(agent, ModelRoleUses.GateRetry.Role);
+        var maxTokens = chatClientFactory.GetMaxOutputTokens(agent, ModelRoleUses.GateRetry.Role);
         var combinedUser = string.IsNullOrEmpty(userPromptSuffix)
             ? userPromptPrefix
             : $"{userPromptPrefix}\n\n{userPromptSuffix}";

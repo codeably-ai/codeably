@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-09-d143b
+
+decisions:
+  - category: Architecture
+    chose: "One table, ModelRoleUses, that every model call site reads its role from; the Activities tab lists its rows per role"
+    over: "Hand-written covers texts in the dashboard, or a role column in CommandModelUse"
+    reason: "The list shown is the code's own choice and cannot drift (planning's text still named spec derivation, which asks no model). Several model calls are no pipeline step, so CommandModelUse cannot carry them all."
+  - category: Testing
+    chose: "A token ban on TaskType.<Member>, comments included, outside a named allowlist; every role has a use and every use is referenced in code with comments stripped"
+    over: "A call-shape regex (TaskRoleReachTests)"
+    reason: "A target-typed new or a private helper slips past a call-shape regex; a token does not. Stripping comments keeps a <see cref> from satisfying the reference check."
+  - category: Implementation
+    chose: "The intent parser is allowlisted, not a use"
+    over: "Listing it under reasoning"
+    reason: "It runs on a made-up agent; no operator's reasoning choice reaches it, so listing it would claim a choice that does not exist."
+  - category: Implementation
+    chose: "Uses travel as id plus English label; the dashboard translates known ids and shows the label otherwise"
+    over: "Ids only, or server-side translation"
+    reason: "A use added on the server shows the day it lands, and the dashboard keeps owning the operator's language."
+  - category: Implementation
+    chose: "The master loop picks one of four uses (coding/analysis/discussion masters, scan/review masters, design turn, PoC conversation)"
+    over: "One master use, or one use per master skill"
+    reason: "The four differ in what the operator would choose a model for; per skill would list catalog entries the operator pins, which the code does not know."

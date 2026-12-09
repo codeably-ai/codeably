@@ -384,7 +384,7 @@ public sealed class AgenticMasterHandler(
 
         var request = new AgenticLoopRequest(
             AgentConfig: context.AgentConfig,
-            TaskType: PipelinePresets.MasterRoleOf(pipelineName), // 2026-12-09-d143a
+            TaskType: ModelRoleUses.MasterOf(pipelineName, isScanMaster).Role, // 2026-12-09-d143a/b
             SystemPrompt: masterBody,
             UserPrompt: userPrompt,
             Tools: masterTools,

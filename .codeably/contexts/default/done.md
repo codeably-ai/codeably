@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-09-d143b: ModelRoleUses table — every model call site takes its role from a named use; config capabilities carry each role's uses and the agent Activities tab lists them instead of hand-kept texts; token-ban architecture rule replaces TaskRoleReachTests -> .codeably/specs/done/2026-12-09-d143b-model-role-uses-table.yaml
 - 2026-12-09-d143a: model role spec_writing (Spec writing) for the design partner's spec-dialog turn, following primary while unset; thread-store fold check takes the turn's role; schema, docs, Activities tab -> .codeably/specs/done/2026-12-09-d143a-model-role-spec-writing.yaml
 - 2026-12-09-44e4b: chat front desk runs on the admin agent's primary model instead of scout, so it calls the tool it decides on rather than announcing a conversation it never opens; chat docs and upgrading note -> .codeably/specs/done/2026-12-09-44e4b-front-desk-primary-model.yaml
 - 2026-12-09-44e4a: admin assistant read tool read_connection_repos — every configured connection's discovered repos (0..n, read concurrently through the studio's reader), filtered by name, bounded by admin_read_limit, failed or dropped connections reported -> .codeably/specs/done/2026-12-09-44e4a-admin-connection-repos.yaml

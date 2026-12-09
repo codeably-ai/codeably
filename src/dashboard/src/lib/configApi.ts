@@ -274,6 +274,14 @@ export interface ModelRoleCapability {
   key: string;
   optional: boolean;
   needsStrong: boolean;
+  /** 2026-12-09-d143b: what the code runs on this role, from the server's ModelRoleUses table. */
+  uses?: ModelRoleUseCapability[];
+}
+
+/** 2026-12-09-d143b: one use of a role — a stable id (translated when known) and its English label. */
+export interface ModelRoleUseCapability {
+  id: string;
+  label: string;
 }
 
 export interface ConfigCapabilities {

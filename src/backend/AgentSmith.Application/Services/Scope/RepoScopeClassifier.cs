@@ -37,8 +37,8 @@ public sealed class RepoScopeClassifier(
         string? text;
         try
         {
-            var chat = chatClientFactory.Create(agentConfig, TaskType.Planning);
-            var maxTokens = chatClientFactory.GetMaxOutputTokens(agentConfig, TaskType.Planning);
+            var chat = chatClientFactory.Create(agentConfig, ModelRoleUses.RepoScope.Role);
+            var maxTokens = chatClientFactory.GetMaxOutputTokens(agentConfig, ModelRoleUses.RepoScope.Role);
             using var _scope = runContext.BeginCallScope("repo-scope", SkillExecutionPhase.Plan.ToString());
             var response = await chat.GetResponseAsync(
                 [

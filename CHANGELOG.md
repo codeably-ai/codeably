@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.264.1](https://github.com/codeably-ai/codeably/compare/v0.264.0...v0.264.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **pocs:** listing a PoC branch folder carries the repo's credential, so a chat-built PoC's preview wakes (2026-12-09-cfec) ([9f10dd7](https://github.com/codeably-ai/codeably/commit/9f10dd754a4e17eeb77110d8e3452195c906286d))
+* **pocs:** PoC branch listing carries the repo credential (2026-12-09-cfec) ([5beb03a](https://github.com/codeably-ai/codeably/commit/5beb03a85b7086e1668b612ab2bf6616ab19c7f4))
+
 ## [0.264.0](https://github.com/codeably-ai/codeably/compare/v0.263.0...v0.264.0) (2026-12-09)
 
 

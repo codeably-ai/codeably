@@ -18,10 +18,17 @@ public sealed class PocTemplateAppFiles
     private static readonly Lazy<IReadOnlyList<PocTemplateAppFile>> Embedded = new(Read);
 
     /// <summary>Every file of the template, in path order, DESIGN.md taken from <paramref name="theme"/> when it is set.</summary>
-    public IReadOnlyList<PocTemplateAppFile> Files(ThemeConfig? theme) =>
-        theme is not null && theme.IsActive()
-            ? [.. Embedded.Value.Select(f => f.Path == DesignFile ? f with { Bytes = Encoding.UTF8.GetBytes(theme.DesignMd) } : f)]
-            : Embedded.Value;
+    public IReadOnlyList<PocTemplateAppFile> Files(ThemeConfig? theme) => WithDesign(Embedded.Value, theme);
+
+    /// <summary>2026-12-09-06d8: <paramref name="files"/> with DESIGN.md at the root replaced by the installation's
+    /// theme.design_md when a theme is active, added when the files carry none; unchanged without a theme.</summary>
+    public static IReadOnlyList<PocTemplateAppFile> WithDesign(IReadOnlyList<PocTemplateAppFile> files, ThemeConfig? theme)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        if (theme is null || !theme.IsActive()) return files;
+        var design = new PocTemplateAppFile(DesignFile, Encoding.UTF8.GetBytes(theme.DesignMd));
+        return [.. files.Where(f => f.Path != DesignFile).Append(design).OrderBy(f => f.Path, StringComparer.Ordinal)];
+    }
 
     /// <summary>The template's version, from its TEMPLATE_VERSION file.</summary>
     public string Version() =>

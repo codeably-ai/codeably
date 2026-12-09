@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-09-06d8: an admin uploads the installation's own PoC template as a ZIP (root Dockerfile, PoC import checks, versioned per upload, ReferenceFile store); the PoCs page offers it beside codeably's template unless pocs.template.offer_codeably is off; Chat a PoC unchanged -> .codeably/specs/done/2026-12-09-06d8-poc-installation-template.yaml
 - 2026-12-08-9ac8: Teams card buttons answer: a message activity carrying a card's Action.Submit data goes to the handler the invoke reaches, so Approve, Reject and run-question choices work; docs no longer claim a typed approve decides. -> .codeably/specs/done/2026-12-08-9ac8-teams-card-clicks.yaml
 - 2026-12-08-20ee: SLACK SIGNING REQUIRED (Slack adapter, chat docs). Without SLACK_SIGNING_SECRET both Slack routes refuse with 401 and log the variable; a startup warning; chat docs corrected (scopes, setup order, link page, end command, Teams mentions). -> .codeably/specs/done/2026-12-08-20ee-slack-signing-required.yaml
 - 2026-12-08-8126b: CHAT END COMMAND (chat thread window, thread links). 'end', 'beenden' or '/spec end' detaches a linked thread or DM so a new /spec can link it; the conversation stays on the dashboard; linker or a writer may end it. -> .codeably/specs/done/2026-12-08-8126b-chat-conversation-end-command.yaml

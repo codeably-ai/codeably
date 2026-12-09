@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-09-06d8
+
+decisions:
+  - category: Architecture
+    chose: "The installation's PoC template is an uploaded ZIP, versioned per upload"
+    over: "A template bound like project templates (project, repo, context, revision) with a poc.yaml declaring its dev image"
+    reason: "decider: operator (2026-12-09: too heavy; codeably does not know the customer's templates and needs no preference)."
+  - category: Architecture
+    chose: "Chat a PoC always uses codeably's template; an uploaded template is download-only"
+    over: "Letting the installation's template drive Chat a PoC with a declared dev image"
+    reason: "decider: operator (2026-12-09: the chat toolchain is codeably's infrastructure, no customer has a say, as with Lovable's toolchain)."
+  - category: UX
+    chose: "A switch pocs.template.offer_codeably (default on) says whether codeably's template is offered beside the uploaded one"
+    over: "The admin picking either codeably's template or their own"
+    reason: "decider: operator (2026-12-09: both are useful to a customer; turning codeably's off is allowed and has its consequences, which the switch names)."
+  - category: Architecture
+    chose: "The ZIPs are stored in the ReferenceFile byte store under the session key 'poc-template:installation', as PoC uploads are under 'poc-upload:'"
+    over: "A new PocTemplates table"
+    reason: "No second storage location: the byte store already holds PoC ZIPs whole, and no conversation deletion reaches a non-conversation key. No migration."
+  - category: Scope
+    chose: "One installation template with versions; the newest is offered"
+    over: "Several named templates side by side"
+    reason: "decider: operator (2026-12-09, agreed to start with one). The store keys sets, so several templates are a later naming change, not a rebuild."
+  - category: Architecture
+    chose: "The switch is a config key in pocs:, edited in the PoCs settings form"
+    over: "A flag stored with the uploads"
+    reason: "Every setting gets a dashboard field in the config it belongs to; the uploads are data, the offer is configuration."

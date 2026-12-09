@@ -38,7 +38,7 @@ export function PocList({ list, showSettings, deleted }: { list: PocListAnswer; 
           <h1>{t("pocs.title")}</h1>
           <div className="msub">{t("pocs.sub")}</div>
         </div>
-        <PocTemplateDownload version={list.templateVersion} />
+        <PocTemplateDownload version={list.templateVersion} installation={list.installationTemplate} />
         {list.mayImport && (
           <Link className="btn poc-import" href={POCS_IMPORT_PATH} data-testid="pocs-import">
             {t("pocs.import")}

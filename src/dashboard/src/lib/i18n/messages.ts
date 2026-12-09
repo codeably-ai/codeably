@@ -1334,6 +1334,10 @@ export const coreMessages = {
   "pocs.template.downloading": { en: "Downloading…", de: "Wird heruntergeladen…" },
   "pocs.template.version": { en: "Template app {version}", de: "Vorlage-App {version}" },
   "pocs.template.failed": { en: "The download failed: {reason}", de: "Der Download ist fehlgeschlagen: {reason}" },
+  // 2026-12-09-06d8: two templates on offer, codeably's and the installation's.
+  "pocs.template.codeably": { en: "codeably template {version}", de: "codeably-Vorlage {version}" },
+  "pocs.template.codeablyNote": { en: "Chat a PoC works with this one", de: "Damit funktioniert PoC im Chat bauen" },
+  "pocs.template.installationNote": { en: "Your installation's template, uploaded {date}", de: "Vorlage dieser Installation, hochgeladen am {date}" },
   // --- Chat a PoC (2026-12-07-77d3g) ---
   "pocs.chat.start": { en: "Chat a PoC", de: "PoC im Chat bauen" },
   "pocs.card.chatAbout": { en: "Chat about it", de: "Darüber chatten" },
@@ -1777,6 +1781,25 @@ export const coreMessages = {
   "config.pocs.target.signInProxy.info": {
     en: "Company sign-in trusts the user headers a request carries. That is safe only when a proxy removes them from what the browser sends and sets them itself.",
     de: "Die Firmenanmeldung vertraut den Benutzer-Headern einer Anfrage. Das ist nur sicher, wenn ein Proxy sie aus dem entfernt, was der Browser schickt, und sie selbst setzt.",
+  },
+  // --- The installation's own PoC template (2026-12-09-06d8) ---
+  "config.pocs.appTemplate.title": { en: "PoC template", de: "PoC-Vorlage" },
+  "config.pocs.appTemplate.help": {
+    en: "Upload your own template as a ZIP. It needs a Dockerfile at its root and must pass the same checks as a PoC import. Each upload is a new version, and people download the newest one from the PoCs page. Uploads and deletes apply right away.",
+    de: "Lade eine eigene Vorlage als ZIP hoch. Sie braucht ein Dockerfile im obersten Ordner und muss dieselben Prüfungen bestehen wie ein PoC-Import. Jeder Upload ist eine neue Version, auf der PoC-Seite gibt es die neueste zum Herunterladen. Hochladen und Löschen gelten sofort.",
+  },
+  "config.pocs.appTemplate.upload": { en: "Upload ZIP", de: "ZIP hochladen" },
+  "config.pocs.appTemplate.uploading": { en: "Uploading…", de: "Wird hochgeladen…" },
+  "config.pocs.appTemplate.none": {
+    en: "No template uploaded. The PoCs page offers codeably's template.",
+    de: "Keine Vorlage hochgeladen. Die PoC-Seite bietet die Vorlage von codeably an.",
+  },
+  "config.pocs.appTemplate.offered": { en: "offered", de: "wird angeboten" },
+  "config.pocs.appTemplate.delete": { en: "Delete", de: "Löschen" },
+  "config.pocs.appTemplate.offerCodeably": { en: "Also offer codeably's template", de: "Vorlage von codeably zusätzlich anbieten" },
+  "config.pocs.appTemplate.offerCodeably.help": {
+    en: "Off: people only get your template. Chat a PoC and its live preview only work for PoCs built from codeably's template, so PoCs made from yours go without them.",
+    de: "Aus: Es gibt nur eure Vorlage. PoC im Chat bauen und die Live-Vorschau gehen nur mit PoCs aus der codeably-Vorlage, PoCs aus eurer Vorlage haben beides nicht.",
   },
   "config.pocs.chat.title": { en: "PoC conversations", de: "PoC-Gespräche" },
   "config.pocs.chat.help": {

@@ -11,6 +11,8 @@ How you upgrade depends on where the server runs: see Updating on [Docker Compos
 
 ## Unreleased
 
+**The installation's own PoC template.** An admin can upload a PoC template as a ZIP in Settings > PoCs (2026-12-09-06d8); the PoCs page offers it for download. New key `pocs.template.offer_codeably` (true): with a template uploaded and the key off, only the uploaded template is offered and `GET /api/pocs/template-app` answers 404. New routes `GET /api/pocs/installation-template` (`pocs.read`), `GET /api/config/pocs/installation-template` (`config.read`), `POST /api/config/pocs/installation-template` and `DELETE /api/config/pocs/installation-template/{id}` (`config.write`). No migration: the ZIPs are stored in the existing reference-file table.
+
 **Slack requires the signing secret.** With `SLACK_BOT_TOKEN` set and no `SLACK_SIGNING_SECRET`, `/slack/events` and `/slack/interact` now refuse every request with 401 and log the missing variable, and the server warns at startup (2026-12-08-20ee). Before, such requests were accepted unsigned. Set `SLACK_SIGNING_SECRET` from the Slack app's Basic Information page before entering the request URLs. No migration, permission or configuration key.
 
 **The admin conversation from chat, in plain words.** In Slack and Teams the front desk opens the codeably admin conversation when an admin asks about or for a change to the configuration in a direct message; there is no command for it, `/spec` names projects only, and chat never shows the internal label `@agent-smith` (2026-12-08-1ff0).

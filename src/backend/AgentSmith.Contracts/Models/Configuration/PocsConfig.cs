@@ -47,6 +47,9 @@ public sealed class PocsConfig
     /// <summary>2026-12-07-77d3f: a PoC conversation — how long a writer's claim holds.</summary>
     public PocChatConfig Chat { get; set; } = new();
 
+    /// <summary>2026-12-09-06d8: whether codeably's PoC template is offered beside the installation's uploaded one.</summary>
+    public PocTemplateConfig Template { get; set; } = new();
+
     /// <summary>
     /// 2026-11-25-0873: the identity every PoC act runs under — the target install's pipeline and app template
     /// writes, each PoC's source commit, GitOps commit and build — for a poc- project that names no <c>machine:</c> block of its

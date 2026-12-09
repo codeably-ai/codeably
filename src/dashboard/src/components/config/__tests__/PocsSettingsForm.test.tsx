@@ -118,6 +118,7 @@ describe("PocsSettingsForm", () => {
       display: { imageMaxKb: 512, titleMaxChars: 80 }, // 2026-12-01-b518c, b518d
       preview: { idleSeconds: 300, wakeDeadlineSeconds: 120, maxAwake: null, syncMaxBytes: 26214400, memoryLimit: "1Gi", storageLimit: "2Gi" }, // 77d3e
       chat: { claimIdleSeconds: 300 }, // 77d3f
+      template: { offerCodeably: true }, // 06d8
     });
   });
 

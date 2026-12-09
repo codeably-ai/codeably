@@ -6,5 +6,8 @@ public sealed record PocArchiveIntake(string? Refusal, string? Check, PocManifes
 {
     public bool IsRefused => Refusal is not null;
 
+    /// <summary>2026-12-09-06d8: what was inflated, top folder stripped, for an admitted archive; empty for a refused one.</summary>
+    internal IReadOnlyList<PocInflatedFile> Files { get; init; } = [];
+
     internal static PocArchiveIntake Refused(PocRuleRefusal refusal) => new(refusal.Reason, refusal.Check, null, null);
 }

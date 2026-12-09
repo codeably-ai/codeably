@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.264.0](https://github.com/codeably-ai/codeably/compare/v0.263.0...v0.264.0) (2026-12-09)
+
+
+### Features
+
+* **models:** every model call names its use; Activities tab lists them (2026-12-09-d143b) ([220557c](https://github.com/codeably-ai/codeably/commit/220557c4894d505bb74c585814a7bd1172ed330d))
+* **models:** spec_writing role and model-role uses in the Activities tab (2026-12-09-d143a, d143b) ([0bcedd1](https://github.com/codeably-ai/codeably/commit/0bcedd193226179d49cd92d74fd49286ef9ec7ef))
+* **models:** spec_writing role for the design partner's turn (2026-12-09-d143a) ([66f3b3f](https://github.com/codeably-ai/codeably/commit/66f3b3f1aebd6a8972d0cdc0ded8d95b0f0c36a2))
+
 ## [0.263.0](https://github.com/codeably-ai/codeably/compare/v0.262.0...v0.263.0) (2026-12-09)
 
 

@@ -8,10 +8,14 @@ import { runPath } from "@/lib/runPath";
 
 // 2026-12-07-77d3a: the template download goes through the API module, which the tests replace.
 const downloadTemplateApp = vi.fn<(version: string | null | undefined) => Promise<void>>();
+const downloadInstallationTemplate = vi.fn<(fileName: string) => Promise<void>>(); // 2026-12-09-06d8
 vi.mock("@/lib/pocsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/pocsApi")>()),
   downloadTemplateApp: (version: string | null | undefined) => downloadTemplateApp(version),
+  downloadInstallationTemplate: (fileName: string) => downloadInstallationTemplate(fileName),
 }));
+
+const OURS = { id: "v2", fileName: "acme-template.zip", bytes: 2048, at: "2026-12-09T10:00:00Z" };
 
 // 2026-11-23-933da: the PoCs list — the empty state, the target strip with its settings link for config readers, the
 // cards and the state pills that narrow them.
@@ -49,6 +53,36 @@ describe("PocList", () => {
     fireEvent.click(screen.getByTestId("pocs-template-download"));
 
     expect(await screen.findByTestId("pocs-template-failed")).toHaveTextContent("The download failed: GET /api/pocs/template-app answered 503");
+  });
+
+  // 2026-12-09-06d8: codeably's template and the installation's on offer together are a menu; codeably's entry says
+  // Chat a PoC works with it.
+  it("PocList_TwoTemplatesOnOffer_AreAMenu_CodeablysNotesChatAPoc", async () => {
+    downloadTemplateApp.mockReset().mockResolvedValue(undefined);
+    downloadInstallationTemplate.mockReset().mockResolvedValue(undefined);
+    render(<PocList list={{ ...list([]), templateVersion: "1.0.0", installationTemplate: OURS }} showSettings />);
+
+    expect(screen.queryByTestId("pocs-template-menu")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("pocs-template-download"));
+    expect(screen.getByTestId("pocs-template-codeably")).toHaveTextContent("codeably template 1.0.0");
+    expect(screen.getByTestId("pocs-template-codeably")).toHaveTextContent("Chat a PoC works with this one");
+    expect(screen.getByTestId("pocs-template-installation")).toHaveTextContent("acme-template.zip");
+
+    fireEvent.click(screen.getByTestId("pocs-template-installation"));
+    await waitFor(() => expect(downloadInstallationTemplate).toHaveBeenCalledWith("acme-template.zip"));
+    expect(downloadTemplateApp).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("pocs-template-menu")).not.toBeInTheDocument();
+  });
+
+  // 2026-12-09-06d8: with codeably's template turned off only the installation's is offered, as a plain button.
+  it("PocList_OnlyTheInstallationsTemplate_IsAButtonThatDownloadsIt", async () => {
+    downloadInstallationTemplate.mockReset().mockResolvedValue(undefined);
+    render(<PocList list={{ ...list([]), templateVersion: null, installationTemplate: OURS }} showSettings />);
+
+    fireEvent.click(screen.getByTestId("pocs-template-download"));
+
+    await waitFor(() => expect(downloadInstallationTemplate).toHaveBeenCalledWith("acme-template.zip"));
+    expect(screen.queryByTestId("pocs-template-menu")).not.toBeInTheDocument();
   });
 
   // 2026-12-02-7754: the PoC page sends the list here once Delete PoC's run deleted the PoC.

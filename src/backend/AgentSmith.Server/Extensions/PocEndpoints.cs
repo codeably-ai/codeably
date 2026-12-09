@@ -3,6 +3,7 @@ using AgentSmith.Application.Services.Pocs.TemplateApp;
 using AgentSmith.Server.Security;
 using AgentSmith.Server.Services.Pocs;
 using AgentSmith.Server.Services.Pocs.Import;
+using AgentSmith.Server.Services.Pocs.Templates;
 using AgentSmith.Server.Services.Theme;
 using AgentSmith.Server.Services.Tickets;
 
@@ -18,15 +19,19 @@ namespace AgentSmith.Server.Extensions;
 /// with no project source: the upload belongs to the caller, read back with their own key.
 /// 2026-12-07-77d3a: the template app downloads as a ZIP for every pocs.read holder, its DESIGN.md the installation's
 /// theme.design_md when one is set; a theme store that cannot be read answers 503 rather than the wrong look.
+/// 2026-12-09-06d8: the installation's uploaded template downloads the same way; codeably's answers 404 once an upload exists
+/// and pocs.template.offer_codeably is off.
 /// </summary>
 internal static class PocEndpoints
 {
     internal static WebApplication MapPocEndpoints(this WebApplication app)
     {
+        app.MapPocInstallationTemplateEndpoints(); // 2026-12-09-06d8: the settings side, outside the switch
         var pocs = app.MapGroup("/api").AddEndpointFilter<PocsGate>();
         pocs.MapGet("/pocs", ListAsync).Needs(Permissions.PocsRead);
         pocs.MapPost("/pocs/uploads", UploadAsync).Needs(Permissions.PocsWrite);
-        pocs.MapGet("/pocs/template-app", TemplateApp).Needs(Permissions.PocsRead); // 2026-12-07-77d3a
+        pocs.MapGet("/pocs/template-app", TemplateAppAsync).Needs(Permissions.PocsRead); // 2026-12-07-77d3a
+        pocs.MapGet("/pocs/installation-template", InstallationTemplateAsync).Needs(Permissions.PocsRead); // 2026-12-09-06d8
         pocs.MapPost("/pocs/uploads/{uploadId}/import", ImportAsync).Needs(Permissions.PocsWrite);
         pocs.MapPocRevisionEndpoints(); // 2026-11-23-933dc
         pocs.MapPocTargetEndpoints(); // 2026-11-23-933dd
@@ -46,13 +51,33 @@ internal static class PocEndpoints
     internal static async Task<IResult> ListAsync(ClaimsPrincipal user, PocListReader reader, CancellationToken cancellationToken) =>
         Results.Ok(await reader.ReadAsync(user, cancellationToken));
 
-    internal static IResult TemplateApp(InstallationThemeReader theme, PocTemplateAppFiles template, PocTemplateAppZip zip)
+    internal static async Task<IResult> TemplateAppAsync(
+        InstallationThemeReader theme, PocTemplateAppFiles template, PocTemplateAppZip zip, PocInstallationTemplates offers,
+        CancellationToken cancellationToken)
     {
-        if (!theme.TryRead(out var installation))
-            return Results.Problem("The installation theme could not be read, so the template app's DESIGN.md is unknown.",
-                statusCode: StatusCodes.Status503ServiceUnavailable);
+        if (!await offers.OffersCodeablyAsync(cancellationToken)) return Results.NotFound(); // 2026-12-09-06d8
+        if (!theme.TryRead(out var installation)) return ThemeUnreadable();
         return Results.File(zip.Zip(template.Files(installation)), "application/zip", zip.FileName(template.Version()));
     }
+
+    // 2026-12-09-06d8: the newest upload, read through the intake again (pocs.archive may have tightened since), DESIGN.md
+    // the installation's when a theme is set, under the same top folder as codeably's template.
+    internal static async Task<IResult> InstallationTemplateAsync(
+        InstallationThemeReader theme, PocInstallationTemplates offers, PocInstallationTemplateFiles template, PocTemplateAppZip zip,
+        TicketProjects projects, CancellationToken cancellationToken)
+    {
+        if (await offers.NewestArchiveAsync(cancellationToken) is not { } newest) return Results.NotFound();
+        if (!theme.TryRead(out var installation)) return ThemeUnreadable();
+        var (files, refusal) = template.Read(newest.Zip, projects.Config().Pocs.Archive, installation);
+        if (files is null)
+            return Results.Text($"The installation's PoC template no longer passes the import checks: {refusal}. Upload it again "
+                + "in the PoCs settings.", "text/plain", statusCode: StatusCodes.Status409Conflict);
+        return Results.File(zip.Zip(files), "application/zip", newest.FileName);
+    }
+
+    private static IResult ThemeUnreadable() =>
+        Results.Problem("The installation theme could not be read, so the template's DESIGN.md is unknown.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
 
     internal static async Task<IResult> UploadAsync(
         HttpContext context, PocUploadBody body, PocUploadAdmission admission, TicketProjects projects, CancellationToken cancellationToken)

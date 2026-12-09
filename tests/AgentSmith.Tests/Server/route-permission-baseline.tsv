@@ -6,6 +6,7 @@ DELETE	/api/config/agents/{id}	config.write	-
 DELETE	/api/config/connections/{id}	config.write	-
 DELETE	/api/config/design-sources/{id}	config.write	-
 DELETE	/api/config/mcp-servers/{id}	config.write	-
+DELETE	/api/config/pocs/installation-template/{id}	config.write	-
 DELETE	/api/config/projects/{id}	config.write	-
 DELETE	/api/config/repos/{id}	config.write	-
 DELETE	/api/config/secret-values/{name}	secrets.write	-
@@ -53,6 +54,7 @@ GET	/api/config/installation	anonymous	-
 GET	/api/config/mcp-servers	config.read	-
 GET	/api/config/model-prices	config.read	-
 GET	/api/config/overview	config.read	-
+GET	/api/config/pocs/installation-template	config.read	-
 GET	/api/config/projects	config.read	-
 GET	/api/config/projects/{project}/contexts	diagnostics.probe	-
 GET	/api/config/repos	config.read	-
@@ -78,6 +80,7 @@ GET	/api/openapi.json	anonymous	-
 GET	/api/pocs	pocs.read	-
 GET	/api/pocs/address-check	pocs.write	-
 GET	/api/pocs/chat/{dialogId}	pocs.write	-
+GET	/api/pocs/installation-template	pocs.read	-
 GET	/api/pocs/template-app	pocs.read	-
 GET	/api/pocs/{pocId:long}	pocs.read	poc
 GET	/api/pocs/{pocId:long}/image	pocs.read	poc
@@ -170,6 +173,7 @@ POST	/api/config/mcp-servers	config.write	-
 POST	/api/config/pocs/argo/check	config.write,diagnostics.probe	-
 POST	/api/config/pocs/build/check	config.write,diagnostics.probe	-
 POST	/api/config/pocs/database/check	config.write,diagnostics.probe	-
+POST	/api/config/pocs/installation-template	config.write	-
 POST	/api/config/pocs/sealed-secrets-cert/fetch	config.write	-
 POST	/api/config/pocs/template/check	config.write,diagnostics.probe	-
 POST	/api/config/projects	config.write	-

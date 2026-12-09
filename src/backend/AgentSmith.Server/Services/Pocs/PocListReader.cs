@@ -20,7 +20,8 @@ namespace AgentSmith.Server.Services.Pocs;
 /// </summary>
 internal sealed class PocListReader(
     CallerProjectScope scopes, ProjectAccess access, PocRepository pocs, TicketProjects projects,
-    Lifetime.PocLifetimeViews lifetimes, PocLifetimeRunRepository runs, PocActAccess acts, PocTemplateAppFiles template)
+    Lifetime.PocLifetimeViews lifetimes, PocLifetimeRunRepository runs, PocActAccess acts, PocTemplateAppFiles template,
+    Templates.PocInstallationTemplates installationTemplates)
 {
     private static readonly string[] Write = [Permissions.PocsWrite];
     private static readonly string[] Read = [Permissions.RunsRead];
@@ -35,6 +36,8 @@ internal sealed class PocListReader(
         var running = await pocs.RunningRolloutsAsync([.. rows.Select(p => p.Id)], ct); // 2026-12-02-d5ff
         var fromZip = await pocs.FromZipAsync([.. rows.Select(p => p.Id)], ct); // 2026-12-07-77d3g
         var mayImport = !access.Enforcing || access.HoldsEverywhere(user, Write);
+        var uploaded = await installationTemplates.NewestAsync(ct); // 2026-12-09-06d8
+        var offersCodeably = Templates.PocInstallationTemplates.OffersCodeably(config.Pocs, uploaded);
         return new PocListAnswer(
             [.. rows.Select(poc => Item(poc, config.Pocs, LastOf(poc, last), running.GetValueOrDefault(poc.Id)) with
             {
@@ -45,7 +48,8 @@ internal sealed class PocListReader(
             })], mayImport,
             [.. config.Pocs.Targets.Select(t => new PocTargetView(t.Name, t.SourceRepo, t.Root))])
         {
-            TemplateVersion = template.Version(), // 2026-12-07-77d3a
+            TemplateVersion = offersCodeably ? template.Version() : null, // 2026-12-07-77d3a, 2026-12-09-06d8
+            InstallationTemplate = uploaded,
         };
     }
 

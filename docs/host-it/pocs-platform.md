@@ -251,6 +251,19 @@ A PoC built in the chat from the template app gets a live preview: the template'
 
 New PoC in the chat (`POST /api/pocs/chat`) opens a conversation that builds a PoC from the template app. The model asks the name, whether it keeps data, sign-in and the look as one batch of option lists, then `shape_poc` creates the PoC as a **draft** on its own branch, seeded from the template, and wakes its preview. The model works in a build sandbox of its own, from the template's dev image of this release, held while the preview is active; it edits files only. Each change is synced into the preview and written to the PoC's branch by codeably's own GitOps write, never by the model's clone. A draft counts toward the per-person limit and is removed by `poc-draft-remove` when its lifetime ends; a preview run under way makes that removal wait for the next lifetime pass. Sign-in is offered only on a target with `sign_in_proxy` set. One person writes at a time (`pocs.chat.claim_idle_seconds`); a second writer gets 409 naming the holder. Only the PoC's makers with `pocs.write` and `pocs.admin` reach its conversation, for reading, writing, uploads and deleting uploads alike.
 
+## Templates people download
+
+The PoCs page has a **Download template** button, so someone building a PoC on their own machine doesn't start from nothing. By default it offers codeably's template app: React and Vite, a NestJS API and one Dockerfile. Chat a PoC builds from the same template.
+
+You can also upload your own template under Settings > **PoCs** > **PoC template**:
+
+- It is a ZIP, held to the same checks as a PoC import (`pocs.archive`). It must have a Dockerfile at its root.
+- Each upload is a new version. People get the newest one, and you can delete old ones. Uploads and deletes take effect right away; you don't need to save the form.
+- When the installation has a theme, the `DESIGN.md` at the template's root is replaced by the theme's, or added if the template has none. codeably's template gets the same treatment.
+- Once a template is uploaded, the switch **Also offer codeably's template** (`pocs.template.offer_codeably`, on by default) decides whether the button offers both templates or only yours.
+
+Chat a PoC always builds from codeably's template, because it relies on that template's dev image for the live preview. Your template can be downloaded and imported as a ZIP like any other PoC, but PoCs built from it have no chat build and no live preview.
+
 ## Install, check, upload
 
 1. **Fill the target** in Settings > **PoCs**: source repo, GitOps repo and push token, registry, host pattern, Sealed Secrets certificate, Argo CD URL, token and project, and the agent pool if you need one. Switch PoCs on.

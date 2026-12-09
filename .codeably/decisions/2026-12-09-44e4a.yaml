@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-09-44e4a
+
+decisions:
+  - category: Architecture
+    chose: "read_connection_repos reads through ConnectionDiscoveryReader, the Config studio's repo-picker path"
+    over: "Reading IConnectionRepoSnapshotStore directly, or a second discovery call from the tool"
+    reason: "No second path: the studio already decides what a connection's discovery shows, including discovering a never-recorded connection at once. Reading the store alone would report a connection after a flush as empty."
+  - category: Implementation
+    chose: "One tool over every configured connection (0..n), read concurrently, with a case-insensitive name filter and the read limit shared between them"
+    over: "One call per connection, or an unbounded list"
+    reason: "The operator asked for repos by name without knowing which connection holds them, and noted there may be none or several. Concurrent reads keep a turn to one first-discovery wait. dialogue.admin_read_limit bounds every admin list read, so a large organisation is cut by count with the match count kept, never mid-result."
+  - category: Implementation
+    chose: "Zero connections answers in one line; a connection the loader dropped is reported as not loadable"
+    over: "An empty JSON list, or zero repos"
+    reason: "With no connection the assistant's 'no repository list' is true and should say why; a dropped connection reads as zero repos otherwise, which hides a configuration finding."
+  - category: Architecture
+    chose: "Offered only when ConnectionDiscoveryReader resolves, built with ActivatorUtilities"
+    over: "Registering the tool class in AdminAssistantExtensions"
+    reason: "The reader is composed with the dashboard API, like the ticket readers; the same GetService check keeps a composition without it from failing."

@@ -41,8 +41,15 @@ public sealed class AdminToolSurface(IServiceScopeFactory scopes, AdminReadMask 
             AIFunctionFactory.Create(config.ReadConfig, "read_config"), AIFunctionFactory.Create(config.ReadSecrets, "read_secrets"),
             AIFunctionFactory.Create(services.GetRequiredService<AdminHealthTools>().ReadHealth, "read_health"),
             .. Tickets(services),
+            .. Connections(services),
         ];
     }
+
+    // 2026-12-09-44e4a: the discovery reader comes with the dashboard API too; without it no connection's repos are read.
+    private static IEnumerable<AIFunction> Connections(IServiceProvider services) =>
+        services.GetService<Services.Config.ConnectionDiscoveryReader>() is null
+            ? []
+            : [AIFunctionFactory.Create(ActivatorUtilities.CreateInstance<AdminConnectionTools>(services).ReadConnectionRepos, "read_connection_repos")];
 
     // The ticket readers come with the dashboard API; a composition without it reads no ticket record.
     private static IEnumerable<AIFunction> Tickets(IServiceProvider services) =>

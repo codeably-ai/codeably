@@ -30,10 +30,12 @@ scope:
     waits one first-discovery wait at most, not one per connection — answering per connection its id, when it was
     discovered, the last error, whether a first discovery is still running, the repo count, the number of repos whose
     name contains nameContains case-insensitively (all when none is given), and those repos with their default branch
-    up to dialogue.admin_read_limit (settings.Rows(limit)), saying when the list was cut. No connection configured:
+    up to dialogue.admin_read_limit shared between the connections (settings.Rows(limit)), saying when a list was cut;
+    the count stays unknown, not zero, until a discovery succeeded. No connection configured:
     says so in one line. A connection whose discovery failed: says so with its error, and the others are still read.
-    A stored connection the loaded configuration dropped: says it is not loadable (see the configuration findings)
-    instead of reporting zero repos. Built with ActivatorUtilities like the ticket tools and offered only when
+    A stored connection the loaded configuration dropped: says it is not in the loaded configuration (see the
+    configuration findings) instead of reporting zero or stale repos; a read that throws for one connection is
+    reported on that connection. Built with ActivatorUtilities like the ticket tools and offered only when
     ConnectionDiscoveryReader resolves (it is composed with the dashboard API). PROMPT admin-assistant-master: what it can see
     names the repositories each connection discovered. DOCS admin-assistant.md: the list names it.
   out: >
@@ -42,7 +44,7 @@ scope:
 
 decisions:
   - "Read through ConnectionDiscoveryReader, not the snapshot store directly: it is the studio's path, and a connection nothing was recorded for gets discovered instead of reported empty."
-  - "Bounded by dialogue.admin_read_limit like every admin list read, with the match count kept, so an organisation with thousands of repos is cut by count, never mid-result."
+  - "Bounded by dialogue.admin_read_limit like every admin list read, shared between the connections, with the match count kept, so many connections or thousands of repos are cut by count, never mid-result."
   - "One tool over all connections with a name filter, not one per connection: the question is 'which repos match', and the assistant does not know which connection holds them."
   - "Zero connections answers in one line that none is configured: then the assistant's 'no repository list' is true and it says why."
 
@@ -59,7 +61,8 @@ tests:
   - "Given two connections with discovered repos and nameContains 'notif': the answer lists both connections and only the matching repos of each, case-insensitively."
   - "Given one connection whose discovery recorded an error and one that succeeded: the answer carries the error for the first and the repos of the second."
   - "Given more matching repos than the read limit: the answer carries the limit's worth, the full match count and that it was cut."
-  - "Given a stored connection the loader dropped: the answer says it is not loadable rather than zero repos."
+  - "Given a stored connection the loader dropped, with repos recorded before: the answer says it is not in the loaded configuration and lists none."
+  - "Given two never-discovered connections: both discoveries start before either finishes."
   - "Given the admin tool surface over a composition with AddDashboardApi: read_connection_repos is among its tools; without the dashboard API it is not."
 done:
   - "The admin assistant reads every connection's discovered repos by name; zero connections is answered as such."

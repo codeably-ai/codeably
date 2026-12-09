@@ -34,14 +34,14 @@ public sealed partial class MasterReportReader(
         ArgumentNullException.ThrowIfNull(report);
         try
         {
-            var chat = chatClientFactory.Create(agent, TaskType.Summarization);
+            var chat = chatClientFactory.Create(agent, ModelRoleUses.MasterReport.Role);
             using var _ = costTracker.BeginCall(RoleName, RoleName, SkillExecutionPhase.Verify, RoleName);
             using var _scope = runContext.BeginCallScope(RoleName, SkillExecutionPhase.Verify.ToString(), RoleName);
             var response = await chat.GetResponseAsync(
                 [new ChatMessage(ChatRole.System, SystemPrompt), new ChatMessage(ChatRole.User, UserPrompt(report, decisionLines, memoryIndex))],
                 new ChatOptions
                 {
-                    MaxOutputTokens = chatClientFactory.GetMaxOutputTokens(agent, TaskType.Summarization),
+                    MaxOutputTokens = chatClientFactory.GetMaxOutputTokens(agent, ModelRoleUses.MasterReport.Role),
                     ResponseFormat = Format,
                 },
                 cancellationToken);

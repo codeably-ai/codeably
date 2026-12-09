@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-09-d143a
+goal: "An agent can give the design partner's turn (spec-dialog), the turn that writes specs, its own model through a new role spec_writing, which follows primary when unset."
+
+applies_to: "default (model roles, design-turn master loop, config schema, model-role docs) and dashboard (agent Activities tab)"
+
+requires: []
+
+upgrade_impact: >
+  None to configure. A new optional model role, models.spec_writing; left unset it follows primary, so every existing
+  agent answers its design turns on the model it used before.
+
+facts:
+  - claim: "TaskType declares seven roles: Scout, Primary, Planning, Reasoning, Summarization, ContextGeneration, CodeMapGeneration."
+    evidence: "src/backend/AgentSmith.Contracts/Providers/TaskType.cs:7-16"
+  - claim: "Every role is one row of ModelRoleSlots (task, key, needs-strong, getter, setter); the studio, findings and chain read that table."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/ModelRoleSlots.cs:10-23"
+  - claim: "A role other than primary and code-map generation that is unset inherits primary."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/ModelRoleChain.cs:60-70"
+  - claim: "ModelRegistryConfig holds one nullable ModelAssignment per role."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/ModelRegistryConfig.cs:17-40"
+  - claim: "The master loop asks for TaskType.Primary on every master, the conversation turn (spec-dialog or poc-build) included."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/AgenticMasterHandler.cs:92,385-387"
+  - claim: "A conversation turn is the spec-dialog or the poc-build pipeline."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.PocBuild.cs:29-33"
+  - claim: "Whether a turn can fold its replayed thread reads primary's context window; the one store serves the design, the admin and the PoC turn, on load and on write."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogThreadStore.cs:26-30,66-68, src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogThreadWriteLink.cs:16-19, src/backend/AgentSmith.Server/Services/Admin/AdminTurnRunner.cs:56, src/backend/AgentSmith.Server/Services/Pocs/Chat/PocChatTurnRunner.cs:61"
+  - claim: "The poc-build master writes the app in a build sandbox: its turn is coding."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.PocBuild.cs:5-7"
+  - claim: "A test pins the needs-strong role list; the studio docs and a dashboard fixture name the activities."
+    evidence: "tests/AgentSmith.Tests/ConfigStudio/ConfigCapabilitiesTests.cs:216-219, docs/configure-it/config-studio.md:128, src/dashboard/src/components/config/__tests__/AgentForm.test.tsx:36-44"
+  - claim: "Tool-bearing tasks are listed once in ChatClientFactory.ToolBearingTasks."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Factories/ChatClientFactory.cs:57-65"
+  - claim: "The Activities tab labels each role from a hand-kept ACTIVITY map; a role it does not know shows its key."
+    evidence: "src/dashboard/src/components/config/agent/modelCatalog.ts:15-35"
+  - claim: "The config schema lists the roles under models; the docs table names each role and what it follows."
+    evidence: "config/agentsmith.schema.json:836-845, docs/reference/configuration/agentsmith-yml.md:133-141, docs/connect-your-stuff/ai-providers.md:15-29"
+  - claim: "Spec review already has a role of its own: the spec cut reviewer asks for reasoning."
+    evidence: "src/backend/AgentSmith.Application/Services/Specs/SpecCutReviewer.cs:65"
+
+scope:
+  in: >
+    ROLE TaskType.SpecWriting with ModelRegistryConfig.SpecWriting and a ModelRoleSlots row (key specWriting,
+    needs a strong model); it is unset by default and inherits primary through the chain's general rule. It joins
+    ToolBearingTasks. MASTER LOOP: a spec-dialog turn (pipeline SpecDialogName) asks for SpecWriting; every other
+    master, the poc-build turn included, stays on Primary. THREAD STORE: LoadAsync and CanFold take the turn's role
+    from the caller and SpecDialogThreadWriteLink.Observe passes it on — the design turn SpecWriting, the admin and
+    the PoC turn Primary — so no turn's fold reads another role's window. SCHEMA models.spec_writing; example
+    config, agentsmith-yml.md, ai-providers.md, ai-clients.md (ToolBearingTasks list) and config-studio.md name it.
+    TESTS ConfigCapabilitiesTests' needs-strong list gains specWriting; TaskRoleReachTests also counts a role handed
+    to the thread store's LoadAsync or the write link's Observe, which pass it to GetContextWindowTokens (the master
+    loop's role travels in AgenticLoopRequest, which the rule's call shapes do not see). DASHBOARD the Activities tab labels it
+    ("Specs schreiben" / "Spec writing") and says what it covers.
+  out: >
+    The poc-build turn (it writes app code: coding); sub-agents a design turn spawns (they stay on primary, like
+    every sub-agent); the spec a coding run writes inside its coding master (the same loop as the coding); the admin
+    assistant and the front desk (they run on the admin agent, chosen under dialogue.admin_agent); the run-slot key,
+    the compaction summarizer and the run label, which stay on primary and summarization; listing a role's steps
+    from the code (2026-12-09-d143b).
+
+decisions:
+  - "A new role in the existing role table, not a per-activity override beside it: one mechanism picks a model, and the studio, findings, preflight and chain gain the role from its row."
+  - "Only the spec-dialog turn, not every conversation turn: the poc-build master writes app code, and a spec-writing model choice must not change the model that codes a PoC."
+  - "The fold check takes the role from its caller: the one thread store serves three turns on two roles, and a hard-coded role would decide the admin turn's fold by the spec-writing window."
+  - "Unset follows primary, so no existing agent changes model on upgrade."
+  - "The run-slot key stays on primary's deployment: a design turn moved to another deployment still counts against primary's max_concurrent_runs. Accepted — the slot key names one deployment per agent, and splitting it per role is a change of the concurrency model, not of model choice."
+
+steps:
+  - id: role
+    action: "TaskType.SpecWriting, ModelRegistryConfig.SpecWriting, ModelRoleSlots row, ToolBearingTasks."
+  - id: callers
+    action: "AgenticMasterHandler asks for SpecWriting on a spec-dialog turn; the thread store's LoadAsync/CanFold and the write link's Observe take the role from their callers."
+  - id: schema-docs-ui
+    action: "Schema, example config, docs tables, ai-clients doc list; dashboard ACTIVITY entry and i18n; upgrading.md Unreleased line."
+  - id: tests
+    action: "The tests below."
+
+tests:
+  - "Given an agent with no spec_writing and primary on entry A: the chain answers A for SpecWriting."
+  - "Given spec_writing on entry B: the chain answers B for SpecWriting and primary is unchanged."
+  - "Given a spec-dialog turn: the master loop's request carries SpecWriting; given a poc-build turn or a coding run: Primary."
+  - "Given an agent with dialog_context_window_tokens 0, a factory window for primary and none for spec writing: CanFold answers true for Primary and false for SpecWriting."
+  - "Given a YAML models block with spec_writing: it loads into ModelRegistryConfig.SpecWriting and validates against the schema."
+  - "The config capabilities list specWriting as an optional role needing a strong model."
+  - "Dashboard: the Activities tab renders the Spec writing row with its label and follows Coding when unset."
+done:
+  - "An agent can choose a model for design turns; unset, nothing changes."
+  - "Tests above pass; spec gate green."

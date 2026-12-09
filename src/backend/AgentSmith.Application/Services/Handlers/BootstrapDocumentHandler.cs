@@ -117,8 +117,8 @@ public sealed class BootstrapDocumentHandler(
 
         try
         {
-            var chat = chatClientFactory.Create(agentConfig, TaskType.Scout);
-            var maxTokens = chatClientFactory.GetMaxOutputTokens(agentConfig, TaskType.Scout);
+            var chat = chatClientFactory.Create(agentConfig, ModelRoleUses.BootstrapDocument.Role);
+            var maxTokens = chatClientFactory.GetMaxOutputTokens(agentConfig, ModelRoleUses.BootstrapDocument.Role);
             var messages = new List<ChatMessage>
             {
                 new(ChatRole.System, prompts.Get("contract-classifier-system")),

@@ -61,7 +61,7 @@ public sealed class ChatClientFactory(
             // 2026-09-25-2fa7: the code-map sweep explores a repository WITH tools, so binding it
             // to this task without admitting the task here would return above UseFunctionInvocation
             // and hand the model a tool list it can never call. 2026-09-23-03b8: one change.
-            TaskType.ContextGeneration, TaskType.CodeMapGeneration
+            TaskType.ContextGeneration, TaskType.CodeMapGeneration, TaskType.SpecWriting, // d143a: the spec-dialog turn
         };
 
     private readonly Dictionary<string, IChatClientBuilder> _builderByType = BuildIndex(builders);
@@ -74,14 +74,14 @@ public sealed class ChatClientFactory(
         {
             // Cheapest task assignment + bare client (no rate-limit/events/tools, no run
             // context) — a 1-token request is enough to prove key + endpoint + deployment.
-            var assignment = GetAssignment(agent, TaskType.Summarization);
+            var assignment = GetAssignment(agent, ModelRoleUses.ConnectionProbe.Role);
             var effectiveType = assignment.ProviderType ?? agent.Type;
             if (!_builderByType.TryGetValue(effectiveType.ToLowerInvariant(), out var builder))
                 return ConnectionProbeResult.Unreachable(
                     stopwatch.ElapsedMilliseconds, $"No client builder for type '{effectiveType}'");
 
             var probe = ModelIdRejectionChatClient.Wrap(
-                builder.Build(agent, assignment), agent, TaskType.Summarization, assignment, effectiveType);
+                builder.Build(agent, assignment), agent, ModelRoleUses.ConnectionProbe.Role, assignment, effectiveType);
             await probe.GetResponseAsync( // 2026-11-25-9992k: the Responses API refuses max_output_tokens below 16
                 [new ChatMessage(ChatRole.User, "ping")],
                 new ChatOptions { MaxOutputTokens = ModelApi.IsResponses(assignment.Api) ? 16 : 1 },
@@ -217,7 +217,7 @@ public sealed class ChatClientFactory(
     private Func<IReadOnlyList<ChatMessage>, CancellationToken, Task<string>> BuildCompactionSummarizer(
         AgentConfig agent)
     {
-        var summarizer = Create(agent, TaskType.Summarization); // non-tool path — no recursion
+        var summarizer = Create(agent, ModelRoleUses.Compaction.Role); // non-tool path — no recursion
         return async (middle, ct) =>
         {
             var response = await summarizer.GetResponseAsync(

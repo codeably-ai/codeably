@@ -20,7 +20,7 @@ public class ModelRegistryTests
         var config = new ModelRegistryConfig();
 
         new[] { config.Scout, config.Primary, config.Planning, config.Reasoning, config.Summarization,
-                config.ContextGeneration, config.CodeMapGeneration }
+                config.ContextGeneration, config.CodeMapGeneration, config.SpecWriting }
             .Should().AllSatisfy(role => role.Should().BeNull());
     }
 

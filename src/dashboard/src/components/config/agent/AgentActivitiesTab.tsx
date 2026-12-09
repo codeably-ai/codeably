@@ -2,12 +2,12 @@
 
 import type { ConfigCapabilities, ModelPriceList, StudioAgent } from "@/lib/configApi";
 import {
-  ACTIVITY,
   activityLabel,
   effectiveEntry,
   followsRole,
   resolvePrice,
   roleList,
+  roleUseLabel,
   shortPrice,
 } from "./modelCatalog";
 import { useT } from "@/hooks/useT";
@@ -81,7 +81,11 @@ export function AgentActivitiesTab({
                 </span>
               )}
             </label>
-            {ACTIVITY[r.key] && <span className="help">{t(ACTIVITY[r.key].covers)}</span>}
+            {(r.uses?.length ?? 0) > 0 && (
+              <span className="help" data-testid={`agent-activity-uses-${r.key}`}>
+                {r.uses!.map((u) => roleUseLabel(t, u)).join(" · ")}
+              </span>
+            )}
             <select
               id={selectId}
               data-testid={selectId}

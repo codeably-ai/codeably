@@ -62,7 +62,7 @@ public sealed class SpecCutReviewer(
         {
             // Without a look the call is exactly the one it was: no cap, no tools.
             var chat = chatClientFactory.Create(
-                agent, TaskType.Reasoning, look is null ? null : MaxIterations);
+                agent, ModelRoleUses.SpecReview.Role, look is null ? null : MaxIterations);
             using var _ = costTracker.BeginCall(RoleName, RoleName, SkillExecutionPhase.Plan, key);
             using var _scope = runContext.BeginCallScope(
                 RoleName, SkillExecutionPhase.Plan.ToString(), key);

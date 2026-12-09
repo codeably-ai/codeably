@@ -21,6 +21,7 @@ codeably uses different models at different points in a run. Each agent block ha
 | `summarization` | Folds the older part of a long conversation into a summary (see [Context compaction](../reference/concepts/context-compaction.md)). | Cheap. `*-mini` / `*-haiku`. |
 | `code_map_generation` | Drives the repository analyzer, which explores the repo with tools and writes the code map. Optional. | Cheap. |
 | `context_generation` | Drives the two `init-project` rounds that read the repository through tools: discover its components, then write each `.codeably/contexts/<name>/context.yaml`. Optional. | The good one. Same as `primary`. |
+| `spec_writing` | The design partner's turn: talks the work through and writes the specs. Spec review runs on `reasoning`. Optional. | The good one. Same as `primary`, or a model you trust more with specs. |
 
 No role has a built-in model. A role you leave out inherits:
 

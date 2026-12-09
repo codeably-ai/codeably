@@ -19,8 +19,8 @@ public sealed class ThemeDraftCall(IChatClientFactory chatClientFactory, IRunCon
     public async Task<string> AskAsync(
         IReadOnlyList<ChatMessage> conversation, AgentConfig agent, PipelineContext pipeline, CancellationToken ct)
     {
-        var chat = chatClientFactory.Create(agent, TaskType.Planning);
-        var maxTokens = chatClientFactory.GetMaxOutputTokens(agent, TaskType.Planning);
+        var chat = chatClientFactory.Create(agent, ModelRoleUses.ThemeDraft.Role);
+        var maxTokens = chatClientFactory.GetMaxOutputTokens(agent, ModelRoleUses.ThemeDraft.Role);
         using var _scope = runContext.BeginCallScope(Role, SkillExecutionPhase.Plan.ToString());
         var response = await chat.GetResponseAsync(conversation, new ChatOptions { MaxOutputTokens = maxTokens }, ct);
         PipelineCostTracker.GetOrCreate(pipeline).Track(response);

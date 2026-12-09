@@ -5,7 +5,7 @@ namespace AgentSmith.Contracts.Models.Configuration;
 /// <summary>
 /// Every model role, primary first — one table, so the chain, the studio, the findings and
 /// the preflight cannot name the roles differently. Roles that decide structure (primary,
-/// planning, reasoning, context generation, code-map generation) need a strong model.
+/// planning, reasoning, context generation, code-map generation, spec writing) need a strong model.
 /// </summary>
 public static class ModelRoleSlots
 {
@@ -20,6 +20,7 @@ public static class ModelRoleSlots
             r => r.ContextGeneration, (r, v) => r.ContextGeneration = v),
         new(TaskType.CodeMapGeneration, "codeMapGeneration", true,
             r => r.CodeMapGeneration, (r, v) => r.CodeMapGeneration = v),
+        new(TaskType.SpecWriting, "specWriting", true, r => r.SpecWriting, (r, v) => r.SpecWriting = v), // 2026-12-09-d143a
     ];
 
     public static IReadOnlyList<string> Keys { get; } = [.. All.Select(s => s.Key)];

@@ -63,11 +63,11 @@ public sealed class ClientSurfaceReader(
         PipelineCostTracker costTracker, CancellationToken cancellationToken)
     {
         var chat = chatClientFactory.Create(
-            request.Agent, TaskType.Scout, maxIterations: limits.MaxToolCallsPerSkill);
+            request.Agent, ModelRoleUses.ClientSurface.Role, maxIterations: limits.MaxToolCallsPerSkill);
         var options = new ChatOptions
         {
             Tools = toolSurface.Scout(fs),
-            MaxOutputTokens = chatClientFactory.GetMaxOutputTokens(request.Agent, TaskType.Scout),
+            MaxOutputTokens = chatClientFactory.GetMaxOutputTokens(request.Agent, ModelRoleUses.ClientSurface.Role),
         };
         var messages = new List<ChatMessage>
         {

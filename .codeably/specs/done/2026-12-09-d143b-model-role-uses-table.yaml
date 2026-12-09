@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-09-d143b
+goal: "Every model call names its use from one table that fixes its role, and the Activities tab lists each role's uses from that table instead of hand-kept texts."
+
+applies_to: "default (model call sites, config capabilities, architecture tests) and dashboard (agent Activities tab)"
+
+requires: [2026-12-09-d143a]
+
+upgrade_impact: >
+  None to configure. The agent's Activities tab lists, under each role, what runs on it as the server states it.
+
+facts:
+  - claim: "Model call sites pass a TaskType literal to the chat-client factory or the loop request, about thirty of them across Application, Server and Infrastructure."
+    evidence: "src/backend/AgentSmith.Application/Services/Admin/Theme/ThemeDraftCall.cs:22-23, src/backend/AgentSmith.Application/Services/LlmIntentParser.cs:60-61, src/backend/AgentSmith.Application/Services/Admin/AdminTurnRequest.cs:25, src/backend/AgentSmith.Application/Services/Handlers/FrontDeskTurnHandler.cs:27"
+  - claim: "What each role covers is a hand-written text in the dashboard's i18n, and planning's text names spec derivation."
+    evidence: "src/dashboard/src/lib/i18n/areas/config.ts:846-867"
+  - claim: "Spec derivation asks no model: DeriveSpec is listed among the deterministic steps."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/CommandModelUse.Map.cs:70-72"
+  - claim: "The config capabilities carry per role its key, whether it is optional and whether it needs a strong model, nothing about its uses."
+    evidence: "src/backend/AgentSmith.Contracts/Models/ConfigStudio/ConfigCapabilities.cs:109, src/backend/AgentSmith.Contracts/Services/ConfigStudioCapabilities.cs:52-58"
+  - claim: "The intent parser runs on a made-up agent, not an operator's agent; the base-merge master builds its loop request with a target-typed new."
+    evidence: "src/backend/AgentSmith.Application/Services/Pipeline/PipelineExecutionExtensions.cs:32-35, src/backend/AgentSmith.Application/Services/BaseRefresh/BaseMergeMaster.cs:55"
+  - claim: "Scan and review masters go through the same master-loop request as the coding master."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/AgenticMasterHandler.cs:108-109,387"
+  - claim: "TaskRoleReachTests proves each role is requested from the factory by scanning for TaskType literals passed to it."
+    evidence: "tests/AgentSmith.Tests/Architecture/TaskRoleReachTests.cs:19-40"
+
+scope:
+  in: >
+    TABLE ModelRoleUses in AgentSmith.Contracts/Providers: one record per use (id, role, English label), one static
+    property per use, and All. Every call site in Application and Server that hands a role to the chat-client
+    factory or to a loop request names its use (ModelRoleUses.SpecReview.Role). The master loop picks one of four
+    uses: coding and other masters (coding, legal analysis, discussion), scan/review master (observation schema),
+    design turn (spec-dialog), PoC build turn; sub-agents are a use of their own. The admin assistant and
+    the front desk uses say in their label that they run on the admin agent. The compaction summarizer and the
+    connection probe inside ChatClientFactory are uses too. CAPABILITIES ModelRoleCapability gains Uses (id,
+    label), the table's rows for that role. DASHBOARD the Activities tab lists each role's uses (i18n key
+    config.roleUse.<id> looked up with an own-property check, the server's label when the key is missing), drops
+    the hand-kept covers texts, and the configApi type carries uses as optional; config-studio.md says the list
+    comes from the server. TESTS an architecture rule that no .cs file under src/backend matches \bTaskType\.(<enum member
+    names>) — comments included — except a named allowlist — ModelRoleUses, TaskType, ModelRoleSlots, ModelRoleChain, ChatClientFactory
+    (ToolBearingTasks), ModelRunSlotKey, ModelRoleFindings, AgentCatalogProjection, ConfigStudioCapabilities and
+    LlmIntentParser (a made-up agent no operator's choice reaches, so it is no use of an agent role) — replacing
+    TaskRoleReachTests; and that every role has a use and every use is referenced in code as ModelRoleUses.<Name>
+    outside the table, comments stripped.
+  out: >
+    A model choice per use (a use picks its role; the role picks the model — d143a's mechanism); steps that ask no
+    model; CommandModelUse's step table, which describes prompts and answers per pipeline step and is not every call
+    site.
+
+decisions:
+  - "One table that call sites read their role from, not a description beside the code: the list in the UI is the code's own choice and cannot drift."
+  - "A table of its own, not a role column in CommandModelUse: several model calls are no pipeline step (intent parsing, theme draft, dialog digest, thread store)."
+  - "Labels travel as ids plus an English fallback: the dashboard translates what it knows and still shows a new use the day it lands."
+  - "A token ban with a named allowlist, not a call-shape regex: target-typed news and private helpers slip past a regex, while a token is a token."
+  - "The intent parser is allowlisted, not listed as a use: it runs on a made-up agent, so naming it under an agent's reasoning role would claim a choice that does not reach it."
+
+steps:
+  - id: table
+    action: "ModelRoleUses with every current use; call sites switched to it."
+  - id: capabilities
+    action: "ModelRoleCapability.Uses; configApi type."
+  - id: ui
+    action: "Activities tab lists uses; covers texts removed; i18n per use id (de/en)."
+  - id: tests
+    action: "Architecture rule replacing TaskRoleReachTests; capability and tab tests."
+
+tests:
+  - "Every TaskType role has at least one use in ModelRoleUses; every use is referenced from src outside the table."
+  - "No .cs file under src/backend outside the named allowlist contains a TaskType.<Member> token; a file that does fails the rule with its name."
+  - "A use referenced only in a comment counts as unreferenced."
+  - "The config capabilities list spec review under reasoning and the design turn under specWriting."
+  - "Dashboard: the Activities tab shows each role's uses from capabilities, a known id translated and an unknown id by its server label."
+done:
+  - "Each role in the Activities tab lists what runs on it, read from the code."
+  - "Tests above pass; spec gate green."

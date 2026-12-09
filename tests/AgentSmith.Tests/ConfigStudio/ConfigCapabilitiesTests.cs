@@ -216,7 +216,19 @@ public sealed class ConfigCapabilitiesTests
     [Fact]
     public void Capabilities_Roles_NeedStrongWhereTheyDecideStructure() =>
         BuildFromRegisteredBuilders().Roles.Where(r => r.NeedsStrong).Select(r => r.Key)
-            .Should().BeEquivalentTo("primary", "planning", "reasoning", "contextGeneration", "codeMapGeneration");
+            .Should().BeEquivalentTo(
+                "primary", "planning", "reasoning", "contextGeneration", "codeMapGeneration", "specWriting");
+
+    // 2026-12-09-d143b: each role carries what the code runs on it.
+    [Fact]
+    public void Capabilities_Roles_CarryTheirUses()
+    {
+        var roles = BuildFromRegisteredBuilders().Roles.ToDictionary(r => r.Key);
+
+        roles["reasoning"].Uses.Select(u => u.Id).Should().Contain("spec-review");
+        roles["specWriting"].Uses.Select(u => u.Id).Should().Equal("design-turn");
+        roles.Values.Should().AllSatisfy(r => r.Uses.Should().NotBeEmpty());
+    }
 
     [Fact]
     public void ValidateAgent_UnknownRoleKey_Throws()

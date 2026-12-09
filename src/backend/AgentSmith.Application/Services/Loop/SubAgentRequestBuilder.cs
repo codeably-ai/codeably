@@ -33,7 +33,7 @@ public sealed class SubAgentRequestBuilder(IEventPublisher events)
         var agentConfig = context.AgentConfig;
         return new AgenticLoopRequest(
             AgentConfig: agentConfig,
-            TaskType: TaskType.Primary,
+            TaskType: ModelRoleUses.SubAgents.Role,
             SystemPrompt: systemPrompt,
             UserPrompt: UserPrompt(spec),
             Tools: tools,

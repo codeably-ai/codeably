@@ -69,7 +69,7 @@ public sealed class CompactSeriesThreadHandler(
         var agent = context.Project.Agent;
         try
         {
-            var result = await loop.RunAsync(new AgenticLoopRequest(agent, TaskType.Primary, SystemPrompt, Instruction, [],
+            var result = await loop.RunAsync(new AgenticLoopRequest(agent, ModelRoleUses.SeriesNotes.Role, SystemPrompt, Instruction, [],
                 Name: NotesName, PriorMessages: SeriesThread.Older(beat.Record.ThreadJson, older), Compaction: agent.Compaction), ct);
             tracker.Track(result.Response);
             return string.IsNullOrWhiteSpace(result.Response.Text) ? null : result.Response.Text.Trim();

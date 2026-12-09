@@ -3,23 +3,27 @@ import type {
   ConfigCapabilities,
   ListedModelPrice,
   ModelRoleCapability,
+  ModelRoleUseCapability,
   StudioAgent,
 } from "@/lib/configApi";
+import { messages } from "@/lib/i18n/messages";
 import type { T, TextKey } from "@/lib/i18n/translate";
 
 // 2026-09-30-62bab: what the agent drawer derives from a draft — pure, so the tabs render
 // and the tests assert one reading of it. The server stays the authority: it prices,
 // resolves and refuses on save; these helpers only show the operator what it will do.
 
-/** The operator's name for each role and what it covers. The raw key is shown beside it. */
-export const ACTIVITY: Record<string, { label: TextKey; covers: TextKey }> = {
-  primary: { label: "config.activity.primary", covers: "config.activity.primary.covers" },
-  planning: { label: "config.activity.planning", covers: "config.activity.planning.covers" },
-  reasoning: { label: "config.activity.reasoning", covers: "config.activity.reasoning.covers" },
-  contextGeneration: { label: "config.activity.contextGeneration", covers: "config.activity.contextGeneration.covers" },
-  codeMapGeneration: { label: "config.activity.codeMapGeneration", covers: "config.activity.codeMapGeneration.covers" },
-  scout: { label: "config.activity.scout", covers: "config.activity.scout.covers" },
-  summarization: { label: "config.activity.summarization", covers: "config.activity.summarization.covers" },
+/** The operator's name for each role. The raw key is shown beside it; what runs on it comes from the server
+ *  (2026-12-09-d143b). */
+export const ACTIVITY: Record<string, { label: TextKey }> = {
+  primary: { label: "config.activity.primary" },
+  planning: { label: "config.activity.planning" },
+  reasoning: { label: "config.activity.reasoning" },
+  contextGeneration: { label: "config.activity.contextGeneration" },
+  codeMapGeneration: { label: "config.activity.codeMapGeneration" },
+  scout: { label: "config.activity.scout" },
+  summarization: { label: "config.activity.summarization" },
+  specWriting: { label: "config.activity.specWriting" }, // 2026-12-09-d143a
 };
 
 /** The display order when capabilities are unavailable — never guessed needs. */
@@ -32,6 +36,13 @@ const FALLBACK_ROLES: ModelRoleCapability[] = Object.keys(ACTIVITY).map((key) =>
 export function activityLabel(t: T, role: string): string {
   const activity = ACTIVITY[role];
   return activity ? t(activity.label) : role;
+}
+
+/** 2026-12-09-d143b: a use of a role in the operator's language — the dictionary's word for its id, else the
+ *  server's English label, so a use added on the server shows the day it lands. */
+export function roleUseLabel(t: T, use: ModelRoleUseCapability): string {
+  const key = `config.roleUse.${use.id}`;
+  return Object.prototype.hasOwnProperty.call(messages, key) ? t(key as TextKey) : use.label;
 }
 
 export function roleList(capabilities: ConfigCapabilities | null): ModelRoleCapability[] {

@@ -48,7 +48,7 @@ public sealed class ProjectAnalyzer(
         var options = new ChatOptions
         {
             Tools = tools,
-            MaxOutputTokens = chatClientFactory.GetMaxOutputTokens(agent, TaskType.CodeMapGeneration),
+            MaxOutputTokens = chatClientFactory.GetMaxOutputTokens(agent, ModelRoleUses.CodeMap.Role),
         };
 
         var lastError = string.Empty;
@@ -68,7 +68,7 @@ public sealed class ProjectAnalyzer(
             // absolute index, so a client reused across attempts would meet attempt 2's
             // two-message list holding attempt 1's watermark and summary.
             var chat = chatClientFactory.Create(
-                agent, TaskType.CodeMapGeneration, ExplorationBudget, masterLoopHooks: null, agent.Compaction);
+                agent, ModelRoleUses.CodeMap.Role, ExplorationBudget, masterLoopHooks: null, agent.Compaction);
             var messages = new List<ChatMessage>
             {
                 new(ChatRole.System, systemPrompt),

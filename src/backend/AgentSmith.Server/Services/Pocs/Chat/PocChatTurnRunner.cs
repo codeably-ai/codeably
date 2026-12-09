@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Providers;
 using AgentSmith.Application.Services;
 using AgentSmith.Application.Services.Pocs.Chat;
 using AgentSmith.Contracts.Commands;
@@ -34,7 +35,7 @@ public sealed class PocChatTurnRunner(
         var pump = await questionPump.StartAsync(state, pumpCts.Token);
         using var observing = reading.Observe(state);
         using var linking = runLink.Observe(state);
-        var writing = threadWrites.Observe(state, project.Agent, slot.Thread);
+        var writing = threadWrites.Observe(state, project.Agent, ModelRoleUses.PocBuildTurn.Role, slot.Thread);
         var computing = gate.Begin(state.JobId);
         try
         {
@@ -58,7 +59,7 @@ public sealed class PocChatTurnRunner(
         var place = new RepoConnection { Name = PocBuildTurnSandbox.Name, DefaultBranch = "main" };
         var sandboxes = new Dictionary<string, ISandbox>(StringComparer.Ordinal) { [place.Name] = new PocBuildTurnSandbox(turn) };
         var seeds = SpecDialogTurnSeeds.Build(state, [place], sandboxes, slot, await images.OfAsync(state.JobId, ct),
-            await material.OfAsync(state.JobId, ct), project: project, thread: await threads.LoadAsync(state, project.Agent, ct),
+            await material.OfAsync(state.JobId, ct), project: project, thread: await threads.LoadAsync(state, project.Agent, ModelRoleUses.PocBuildTurn.Role, ct),
             poster: poster, messages: inbox.For(state.JobId, poster, slot.Thread));
         seeds[ContextKeys.PocBuildTurn] = turn;
         return seeds;

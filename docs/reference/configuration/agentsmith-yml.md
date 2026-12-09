@@ -124,7 +124,7 @@ agents:
 
 A second agent with the other assignment, named by a second project, runs the same work on the other model. `GET /api/runs/{runId}/measurement` and `GET /api/series-runs/{id}/measurement` return the comparison: questions asked, delivered specs or tickets, cost, cost per delivered ticket, and per model the calls, input (cached), output (reasoning) tokens and cost. A model the bundled price list doesn't know needs a price under `pricing.models`.
 
-`tier` is advice, never enforced. The roles that decide structure (`primary`, `planning`, `reasoning`, `context_generation`, `code_map_generation`) need a strong model; one that resolves to an entry marked `fast` is reported as an advisory startup finding. An entry with no tier is never reported, because codeably doesn't rate models.
+`tier` is advice, never enforced. The roles that decide structure (`primary`, `planning`, `reasoning`, `context_generation`, `code_map_generation`, `spec_writing`) need a strong model; one that resolves to an entry marked `fast` is reported as an advisory startup finding. An entry with no tier is never reported, because codeably doesn't rate models.
 
 ### agents.models
 
@@ -139,6 +139,7 @@ A role names its catalog entry with `use:`. No role has a built-in model. An uns
 | `reasoning` | extended thinking | `primary` |
 | `context_generation` | discovering components and writing each `context.yaml` | `primary` |
 | `code_map_generation` | the repo analyzer | `scout`, then `primary` |
+| `spec_writing` | the design partner's turn, which writes the specs (a PoC conversation codes, on `primary`) | `primary` |
 
 ```yaml
 models:

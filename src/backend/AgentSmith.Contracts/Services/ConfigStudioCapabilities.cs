@@ -55,7 +55,8 @@ public static class ConfigStudioCapabilities
     /// </summary>
     public static IReadOnlyList<ModelRoleCapability> RoleCapabilities { get; } =
         [.. ModelRoleSlots.All.Select(s => new ModelRoleCapability(
-            s.Key, Optional: s.Task != TaskType.Primary, NeedsStrong: s.NeedsStrong))];
+            s.Key, Optional: s.Task != TaskType.Primary, NeedsStrong: s.NeedsStrong,
+            Uses: [.. ModelRoleUses.Of(s.Task).Select(u => new ModelRoleUseCapability(u.Id, u.Label))]))]; // d143b
 
     /// <summary>The valid model-role keys (the TaskType roles).</summary>
     public static IReadOnlyList<string> RoleKeys { get; } = ModelRoleSlots.Keys;

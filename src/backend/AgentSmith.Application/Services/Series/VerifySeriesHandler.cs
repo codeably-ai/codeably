@@ -50,7 +50,7 @@ public sealed class VerifySeriesHandler(ISeriesRunStore store, ISeriesCriteria c
         var prompt = new StringBuilder($"The series' tickets all landed on {branch}, checked out here. Check each criterion:\n");
         for (var i = 0; i < list.Count; i++) prompt.Append($"{i + 1}. {list[i].Cited}\n");
         prompt.Append(SpecExecutionPromptBlocks.StagedRegistries(context.Pipeline)); // 2026-11-28-d1ffa: what was staged for it, as a code run is told
-        var request = new AgenticLoopRequest(context.Project.Agent, TaskType.Primary, prompts.Get(MasterName), prompt.ToString(),
+        var request = new AgenticLoopRequest(context.Project.Agent, ModelRoleUses.SeriesVerify.Role, prompts.Get(MasterName), prompt.ToString(),
             SeriesVerifySurface.Tools(context.Pipeline, verdict), Name: MasterName, Compaction: context.Project.Agent.Compaction);
         var result = await loop.RunAsync(request, ct);
         PipelineCostTracker.GetOrCreate(context.Pipeline).Track(result.Response);

@@ -92,7 +92,7 @@ public sealed class SeriesMasterHandler(
         var tools = new SeriesMasterSurface(acts, store, config, dialogue ?? config.Dialogue, conversation, progress, pause, pullRequests, finals, finalCi,
             edits, logger, records, clock, reports, retirement).Tools(beat, context, readable); // 2026-11-27-3532c
         var agent = context.Project.Agent;
-        return new AgenticLoopRequest(agent, TaskType.Primary, prompts.Get(MasterName), prompt, tools,
+        return new AgenticLoopRequest(agent, ModelRoleUses.SeriesMaster.Role, prompts.Get(MasterName), prompt, tools,
             Name: MasterName, PriorMessages: SeriesThread.Read(beat.Record.ThreadJson), Compaction: agent.Compaction);
     }
 

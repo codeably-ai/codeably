@@ -216,7 +216,8 @@ public sealed class ConfigCapabilitiesTests
     [Fact]
     public void Capabilities_Roles_NeedStrongWhereTheyDecideStructure() =>
         BuildFromRegisteredBuilders().Roles.Where(r => r.NeedsStrong).Select(r => r.Key)
-            .Should().BeEquivalentTo("primary", "planning", "reasoning", "contextGeneration", "codeMapGeneration");
+            .Should().BeEquivalentTo(
+                "primary", "planning", "reasoning", "contextGeneration", "codeMapGeneration", "specWriting");
 
     [Fact]
     public void ValidateAgent_UnknownRoleKey_Throws()

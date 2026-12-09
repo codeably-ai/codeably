@@ -12,5 +12,8 @@ public enum TaskType
     Reasoning,
     Summarization,
     ContextGeneration,
-    CodeMapGeneration
+    CodeMapGeneration,
+
+    /// <summary>2026-12-09-d143a: the design partner's spec-dialog turn, which writes specs; unset it follows primary.</summary>
+    SpecWriting
 }

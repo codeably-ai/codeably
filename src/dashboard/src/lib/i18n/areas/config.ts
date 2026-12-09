@@ -866,6 +866,11 @@ export const configMessages = {
     en: "knowledge compile, dialogue subjects",
     de: "Wissen zusammenstellen, Dialog-Betreffzeilen",
   },
+  "config.activity.specWriting": { en: "Spec writing", de: "Specs schreiben" },
+  "config.activity.specWriting.covers": {
+    en: "the design partner's turn, which writes the specs",
+    de: "das Gespräch mit dem Design-Partner, das die Specs schreibt",
+  },
   "config.activities.noTier": { en: "no tier", de: "keine Stufe" },
   "config.activities.intro": {
     en: "Each activity picks a model from the catalog. Unset, it follows Coding.",

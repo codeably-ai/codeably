@@ -15,11 +15,15 @@ namespace AgentSmith.Tests.Architecture;
 /// A text scan would go green the moment a role joins ToolBearingTasks — present in a file that
 /// requests nothing — which is the shape of a rule that retires itself the day it lands.
 /// </para>
+/// <para>
+/// 2026-12-09-d143a: the thread store's LoadAsync and the write link's Observe take a turn's role and hand it to
+/// GetContextWindowTokens, so a role named there is requested too.
+/// </para>
 /// </summary>
 public sealed class TaskRoleReachTests
 {
     private static readonly Regex PassedToTheFactory = new(
-        @"(?:Create|GetMaxOutputTokens|GetModel|GetContextWindowTokens)\s*\([^;]{0,200}?TaskType\.(\w+)",
+        @"(?:Create|GetMaxOutputTokens|GetModel|GetContextWindowTokens|LoadAsync|Observe)\s*\([^;]{0,200}?TaskType\.(\w+)",
         RegexOptions.Compiled);
 
     [Fact]

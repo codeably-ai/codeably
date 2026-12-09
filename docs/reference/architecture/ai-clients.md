@@ -16,7 +16,7 @@ IChatClientFactory
 
 `IChatClientFactory.Create(AgentConfig agent, TaskType task)` resolves the builder by `AgentConfig.Type`, applies the per-task `ModelAssignment` from `ConfigBasedModelRegistry`, and builds the chain. The provider types the dashboard offers come from the registered builders' `SupportedTypes`, so anything you can pick is something the runtime can construct.
 
-Which tasks get a tool loop is stated once, in `ChatClientFactory.ToolBearingTasks`: Primary, Scout, Planning, Reasoning, ContextGeneration and CodeMapGeneration. Summarization is the only task that gets a plain client. The loop's `MaximumIterationsPerRequest` defaults to 25; callers that run longer loops (the coding master, sub-agents) pass their own limit.
+Which tasks get a tool loop is stated once, in `ChatClientFactory.ToolBearingTasks`: Primary, Scout, Planning, Reasoning, ContextGeneration, CodeMapGeneration and SpecWriting. Summarization is the only task that gets a plain client. The loop's `MaximumIterationsPerRequest` defaults to 25; callers that run longer loops (the coding master, sub-agents) pass their own limit.
 
 `AgentConfig` is per-pipeline runtime data, not a DI singleton; it is passed to each `Create` call. The builders and the factory are DI singletons.
 

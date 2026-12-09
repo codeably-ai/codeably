@@ -20,6 +20,7 @@ export const ACTIVITY: Record<string, { label: TextKey; covers: TextKey }> = {
   codeMapGeneration: { label: "config.activity.codeMapGeneration", covers: "config.activity.codeMapGeneration.covers" },
   scout: { label: "config.activity.scout", covers: "config.activity.scout.covers" },
   summarization: { label: "config.activity.summarization", covers: "config.activity.summarization.covers" },
+  specWriting: { label: "config.activity.specWriting", covers: "config.activity.specWriting.covers" }, // 2026-12-09-d143a
 };
 
 /** The display order when capabilities are unavailable — never guessed needs. */

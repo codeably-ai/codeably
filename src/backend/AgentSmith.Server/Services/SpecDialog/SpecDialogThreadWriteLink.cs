@@ -13,10 +13,10 @@ namespace AgentSmith.Server.Services.SpecDialog;
 public sealed class SpecDialogThreadWriteLink(
     IServiceScopeFactory scopes, SpecDialogThreadStore threads, ILoggerFactory loggers)
 {
-    public SpecDialogThreadWriter Observe(ConversationState started, AgentConfig agent, ForwardedThreadCapture capture)
+    public SpecDialogThreadWriter Observe(ConversationState started, AgentConfig agent, TaskType role, ForwardedThreadCapture capture)
     {
         ArgumentNullException.ThrowIfNull(capture);
-        var writer = new SpecDialogThreadWriter(threads.CanFold(agent),
+        var writer = new SpecDialogThreadWriter(threads.CanFold(agent, role),
             snapshot => WriteAsync(started, snapshot), loggers.CreateLogger<SpecDialogThreadWriter>());
         capture.Observe(writer);
         return writer;

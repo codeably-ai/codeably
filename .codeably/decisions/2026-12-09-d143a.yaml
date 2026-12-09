@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-09-d143a
+
+decisions:
+  - category: Architecture
+    chose: "A new model role spec_writing in the existing role table (ModelRoleSlots), following primary while unset"
+    over: "A per-activity model override beside the roles"
+    reason: "No second path: one mechanism picks a model, and the studio, findings, preflight and chain gain the role from its table row. The operator approved the mock showing the role as a new Activities row."
+  - category: Implementation
+    chose: "Only the spec-dialog turn asks for spec_writing; the poc-build turn stays on primary"
+    over: "Every conversation turn (IsConversationTurn) on the new role"
+    reason: "The poc-build master writes app code in a build sandbox, so a spec-writing model choice must not change the model that codes a PoC."
+  - category: Implementation
+    chose: "The thread store's LoadAsync/CanFold and the write link's Observe take the turn's role from the caller"
+    over: "Hard-coding SpecWriting (or keeping Primary) in CanFold"
+    reason: "The one store serves the design, admin and PoC turns on two roles; each must fold by the window it runs on."
+  - category: Implementation
+    chose: "The run-slot key stays on primary's deployment"
+    over: "A slot key per role"
+    reason: "The key names one deployment per agent; splitting it per role changes the concurrency model, not model choice. A design turn on another deployment still counts against primary's max_concurrent_runs."
+  - category: Testing
+    chose: "TaskRoleReachTests also counts a role handed to LoadAsync or Observe"
+    over: "Leaving the rule to 2026-12-09-d143b, which replaces it"
+    reason: "Each spec commit passes the gate on its own; the master loop's role travels in AgenticLoopRequest, which the rule's call shapes do not see, while the thread store hands the role to GetContextWindowTokens."

@@ -41,6 +41,7 @@ const capabilities: ConfigCapabilities = {
     { key: "planning", optional: true, needsStrong: true },
     { key: "contextGeneration", optional: true, needsStrong: true },
     { key: "codeMapGeneration", optional: true, needsStrong: true },
+    { key: "specWriting", optional: true, needsStrong: true },
   ],
 };
 
@@ -210,6 +211,17 @@ describe("AgentForm (2026-09-30-62bab)", () => {
     // Code map follows scout once scout is set.
     fireEvent.change(screen.getByTestId("agent-activity-select-scout"), { target: { value: "mini" } });
     expect(screen.getByTestId("agent-activity-follows-codeMapGeneration")).toHaveTextContent("follows Quick lookups → mini");
+  });
+
+  it("ActivityTab_SpecWriting_IsLabelled_AndFollowsCodingWhenUnset", async () => {
+    // 2026-12-09-d143a: the design partner's turn has a role of its own.
+    render(<Harness />);
+    openTab("activities");
+
+    expect(screen.getByTestId("agent-activity-specWriting")).toHaveTextContent("Spec writing");
+    expect(screen.getByTestId("agent-activity-specWriting")).toHaveTextContent("the design partner's turn, which writes the specs");
+    expect(screen.getByTestId("agent-activity-follows-specWriting")).toHaveTextContent("follows Coding → gpt-4.1");
+    expect(screen.getByTestId("agent-activity-needs-strong-specWriting")).toBeInTheDocument();
   });
 
   it("ActivityTab_FastEntryOnANeedsStrongRole_IsMarked", async () => {

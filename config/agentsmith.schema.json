@@ -842,7 +842,8 @@
             "reasoning": { "$ref": "#/$defs/modelAssignment" },
             "summarization": { "$ref": "#/$defs/modelAssignment" },
             "context_generation": { "$ref": "#/$defs/modelAssignment" },
-            "code_map_generation": { "$ref": "#/$defs/modelAssignment" }
+            "code_map_generation": { "$ref": "#/$defs/modelAssignment" },
+            "spec_writing": { "$ref": "#/$defs/modelAssignment" }
           }
         },
         "pricing": {
@@ -1316,7 +1317,7 @@
         "tier": {
           "type": "string",
           "enum": ["strong", "fast"],
-          "description": "The operator's word for the model. A role that decides structure (primary, planning, reasoning, context_generation, code_map_generation) on an entry marked fast is reported; an untiered entry never is."
+          "description": "The operator's word for the model. A role that decides structure (primary, planning, reasoning, context_generation, code_map_generation, spec_writing) on an entry marked fast is reported; an untiered entry never is."
         }
       }
     },

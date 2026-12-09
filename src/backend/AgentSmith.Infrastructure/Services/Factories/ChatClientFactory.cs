@@ -61,7 +61,7 @@ public sealed class ChatClientFactory(
             // 2026-09-25-2fa7: the code-map sweep explores a repository WITH tools, so binding it
             // to this task without admitting the task here would return above UseFunctionInvocation
             // and hand the model a tool list it can never call. 2026-09-23-03b8: one change.
-            TaskType.ContextGeneration, TaskType.CodeMapGeneration
+            TaskType.ContextGeneration, TaskType.CodeMapGeneration, TaskType.SpecWriting, // d143a: the spec-dialog turn
         };
 
     private readonly Dictionary<string, IChatClientBuilder> _builderByType = BuildIndex(builders);

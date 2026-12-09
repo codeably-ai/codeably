@@ -37,4 +37,8 @@ public sealed class ModelRegistryConfig
     /// model — and primary when scout is unset too.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ModelAssignment? CodeMapGeneration { get; set; }
+
+    /// <summary>2026-12-09-d143a: the spec-dialog turn; unset, it follows primary.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ModelAssignment? SpecWriting { get; set; }
 }

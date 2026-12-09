@@ -1,5 +1,8 @@
+using Moq;
+using AgentSmith.Contracts.Services;
 using AgentSmith.Contracts.Models;
 using AgentSmith.Contracts.Models.Configuration;
+using AgentSmith.Contracts.Providers;
 using AgentSmith.Infrastructure.Persistence.Entities;
 using AgentSmith.Infrastructure.Persistence.Repositories;
 using AgentSmith.Server.Models;
@@ -24,7 +27,7 @@ public sealed class SpecDialogThreadStoreTests : IDisposable
         var later = State([.. kept.Transcript, User("q2"), Assistant("digest", SpecDialogTurnKind.Digest)]);
 
         await using var fresh = _store.Context();
-        var thread = await DialogThreadStores.Over(fresh).LoadAsync(later, new AgentConfig(), CancellationToken.None);
+        var thread = await DialogThreadStores.Over(fresh).LoadAsync(later, new AgentConfig(), TaskType.Primary, CancellationToken.None);
 
         thread!.Unseen.Select(t => t.Text).Should().Equal("an upload arrived", "q2");
         thread.Messages.Select(m => m.Text).Should().Equal("the prompt", "a1");
@@ -40,7 +43,7 @@ public sealed class SpecDialogThreadStoreTests : IDisposable
 
         await using var fresh = _store.Context();
         var thread = await DialogThreadStores.Over(fresh).LoadAsync(
-            State([.. kept.Transcript, User("q2")]), new AgentConfig(), CancellationToken.None);
+            State([.. kept.Transcript, User("q2")]), new AgentConfig(), TaskType.Primary, CancellationToken.None);
 
         thread!.Unseen.Select(t => t.Text).Should().Equal("a notice instead", "q2");
     }
@@ -54,11 +57,11 @@ public sealed class SpecDialogThreadStoreTests : IDisposable
         await using var fresh = _store.Context();
         var store = DialogThreadStores.Over(fresh);
 
-        (await store.LoadAsync(later, new AgentConfig { Compaction = new CompactionConfig { IsEnabled = false } }, default))
+        (await store.LoadAsync(later, new AgentConfig { Compaction = new CompactionConfig { IsEnabled = false } }, TaskType.Primary, default))
             .Should().BeNull("a thread that cannot fold is not replayed");
-        (await store.LoadAsync(later, new AgentConfig { DialogContextWindowTokens = 0 }, default))
+        (await store.LoadAsync(later, new AgentConfig { DialogContextWindowTokens = 0 }, TaskType.Primary, default))
             .Should().BeNull("nor one with no window to fold against");
-        (await store.LoadAsync(kept, new AgentConfig(), default))
+        (await store.LoadAsync(kept, new AgentConfig(), TaskType.Primary, default))
             .Should().BeNull("nothing new from the operator");
     }
 
@@ -76,7 +79,7 @@ public sealed class SpecDialogThreadStoreTests : IDisposable
         var later = State([.. kept.Transcript, User("q2")]);
 
         await using var fresh = _store.Context();
-        var thread = await DialogThreadStores.Over(fresh).LoadAsync(later, new AgentConfig(), CancellationToken.None);
+        var thread = await DialogThreadStores.Over(fresh).LoadAsync(later, new AgentConfig(), TaskType.Primary, CancellationToken.None);
 
         thread!.Unseen.Select(t => t.Text).Should().Equal("q2");
     }
@@ -94,7 +97,7 @@ public sealed class SpecDialogThreadStoreTests : IDisposable
         var later = State(User("q1"), User("also this"), Assistant("the turn failed", SpecDialogTurnKind.Failure));
 
         await using var fresh = _store.Context();
-        var thread = await DialogThreadStores.Over(fresh).LoadAsync(later, new AgentConfig(), CancellationToken.None);
+        var thread = await DialogThreadStores.Over(fresh).LoadAsync(later, new AgentConfig(), TaskType.Primary, CancellationToken.None);
 
         thread!.Unseen.Select(t => t.Text).Should().Equal("also this", "the turn failed");
     }
@@ -109,7 +112,7 @@ public sealed class SpecDialogThreadStoreTests : IDisposable
         var later = State([.. started.Transcript, Assistant("the turn failed", SpecDialogTurnKind.Failure), User("q3")]);
 
         await using var fresh = _store.Context();
-        var thread = await DialogThreadStores.Over(fresh).LoadAsync(later, new AgentConfig(), CancellationToken.None);
+        var thread = await DialogThreadStores.Over(fresh).LoadAsync(later, new AgentConfig(), TaskType.Primary, CancellationToken.None);
 
         thread!.Messages.Select(m => m.Text).Should().Equal("the prompt", "half way");
         thread.Unseen.Select(t => t.Text).Should().Equal("the turn failed", "q3");
@@ -122,8 +125,24 @@ public sealed class SpecDialogThreadStoreTests : IDisposable
         using var context = _store.Context();
         var store = DialogThreadStores.Over(context);
 
-        store.CanFold(new AgentConfig()).Should().BeTrue();
-        store.CanFold(new AgentConfig { Compaction = new CompactionConfig { IsEnabled = false } }).Should().BeFalse();
+        store.CanFold(new AgentConfig(), TaskType.Primary).Should().BeTrue();
+        store.CanFold(new AgentConfig { Compaction = new CompactionConfig { IsEnabled = false } }, TaskType.Primary).Should().BeFalse();
+    }
+
+    // 2026-12-09-d143a: a turn folds by the window of the role it runs on, not by primary's.
+    [Fact]
+    public void SpecDialogThreadStore_CanFold_ReadsTheTurnsOwnRole()
+    {
+        using var context = _store.Context();
+        var agent = new AgentConfig { DialogContextWindowTokens = 0 };
+        var chats = new Mock<IChatClientFactory>();
+        chats.Setup(c => c.GetContextWindowTokens(agent, TaskType.Primary)).Returns(400000);
+        chats.Setup(c => c.GetContextWindowTokens(agent, TaskType.SpecWriting)).Returns((int?)null);
+        var store = new SpecDialogThreadStore(
+            new SpecDialogThreadRepository(context), DialogThreadStores.Codec(), chats.Object, TimeProvider.System);
+
+        store.CanFold(agent, TaskType.Primary).Should().BeTrue();
+        store.CanFold(agent, TaskType.SpecWriting).Should().BeFalse();
     }
 
     [Fact]

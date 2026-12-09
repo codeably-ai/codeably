@@ -227,9 +227,9 @@ persistence:
 # `catalog:` declares the models an agent may call, once each, by an entry name you choose:
 # model id, deployment, max_tokens, context_window_tokens, provider_type, endpoint, and an
 # optional `tier: strong | fast`. `models:` routes each role (primary, scout, planning,
-# reasoning, summarization, context_generation, code_map_generation) to an entry with
-# `use:`. Roles that decide structure — primary, planning, reasoning, context_generation,
-# code_map_generation — need a strong model; one on an entry you marked `fast` is reported
+# reasoning, summarization, context_generation, code_map_generation, spec_writing) to an
+# entry with `use:`. Roles that decide structure — primary, planning, reasoning,
+# context_generation, code_map_generation, spec_writing — need a strong model; one on an entry you marked `fast` is reported
 # at startup (an untiered entry never is). No role has a built-in model: an unset role
 # inherits primary (code_map_generation is scout, then primary).
 #

@@ -79,7 +79,7 @@ public sealed class SpecDialogThreadWriterTests : IDisposable
         capture.Lead(true);
         var writer = new SpecDialogThreadWriteLink(services.GetRequiredService<IServiceScopeFactory>(),
             turn.ServiceProvider.GetRequiredService<SpecDialogThreadStore>(), NullLoggerFactory.Instance)
-            .Observe(State(User("q1")), new AgentConfig(), capture);
+            .Observe(State(User("q1")), new AgentConfig(), TaskType.SpecWriting, capture);
 
         capture.Record([new ChatMessage(ChatRole.User, "the prompt")], new ChatResponse(new ChatMessage(ChatRole.Assistant, "a tool call")));
         await writer.CloseAsync();

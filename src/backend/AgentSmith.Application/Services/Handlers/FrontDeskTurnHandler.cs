@@ -11,8 +11,9 @@ namespace AgentSmith.Application.Services.Handlers;
 
 /// <summary>
 /// 2026-12-06-d153d: one turn of the chat front desk. Its master is embedded in the server, its tools are the server's
-/// (<see cref="IFrontDeskToolSurface"/>), and it runs on the admin agent's scout model — a desk reads and points, the
-/// conversation it opens does the work. The reply goes to CollectFrontDeskReply.
+/// (<see cref="IFrontDeskToolSurface"/>), and it runs on the admin agent's primary model: choosing between answering and
+/// opening a conversation is a routing decision, and on the scout model the desk announced the tool call instead of
+/// making it (2026-12-09-44e4b). The reply goes to CollectFrontDeskReply.
 /// </summary>
 public sealed class FrontDeskTurnHandler(IAgenticLoopRunner loopRunner, IPromptCatalog prompts, IFrontDeskToolSurface surface)
     : ICommandHandler<FrontDeskTurnContext>
@@ -23,7 +24,7 @@ public sealed class FrontDeskTurnHandler(IAgenticLoopRunner loopRunner, IPromptC
         if (!pipeline.TryGet<FrontDeskExchange>(ContextKeys.FrontDeskExchange, out var exchange) || exchange is null)
             return CommandResult.Fail("A front-desk turn has no message — the front-desk turn runner must seed it.");
         var agent = context.Project.Agent;
-        var request = new AgenticLoopRequest(agent, TaskType.Scout, prompts.Get(PipelinePresets.FrontDeskMaster),
+        var request = new AgenticLoopRequest(agent, TaskType.Primary, prompts.Get(PipelinePresets.FrontDeskMaster),
             FrontDeskTurnPrompt.Build(exchange), surface.Tools(pipeline), Name: "front-desk")
         {
             MaxIterations = agent.DialogMasterLoopIterations,

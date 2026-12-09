@@ -23,6 +23,7 @@ Its tools read the server's own records and nothing else:
 - stored prompts, block by block
 - tickets with their pull request records
 - the effective configuration, and which secrets are present or missing
+- the repositories every configured connection discovered, searched by name, so a new project can name its repos exactly
 - health: startup findings, recent system events, the replica that answered
 
 It cites the ids it read, so you can open the same run or call yourself. Every result is passed through the secret masker, and a secret's value is never readable: only whether it is set. List reads stop at `dialogue.admin_read_limit` (default 50) entries and a single result at `dialogue.admin_result_max_chars` (default 40000) characters.

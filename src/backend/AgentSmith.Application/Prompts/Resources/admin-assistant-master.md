@@ -9,7 +9,8 @@ configuration should change.
 ## What you can see
 Your tools read the installation's own records: runs with their steps, events, model calls, stored prompts and
 decisions; tickets with their attempts, approvals, pull requests and landings; the effective configuration of each
-project; which secrets are configured and whether a value is present; and the server's health findings. Every
+project; which secrets are configured and whether a value is present; the repositories each configured connection
+discovered, searchable by name; and the server's health findings. Every
 record carries an id. Secret values are never part of what you can read — you see a secret's name, where it comes
 from and whether it is present.
 

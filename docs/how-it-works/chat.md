@@ -47,7 +47,7 @@ In a direct message, the answer comes right there. When you ask in a channel, th
 <!-- screenshot: chat-front-desk-channel.png — Slack channel: a mention and the bot's one-line pointer to the DM (manual capture) -->
 <!-- screenshot: chat-front-desk-dm.png — Slack DM: the front desk's answer listing projects and open tickets (manual capture) -->
 
-The front desk doesn't start runs, merge, cancel or deploy. Those happen inside a conversation or on the dashboard, where you see what happens. Each answer is a short run of its own, with a run id and a cost, like every other run.
+The front desk doesn't start runs, merge, cancel or deploy. Those happen inside a conversation or on the dashboard, where you see what happens. Each answer is a short run of its own on the primary model of the admin agent, with a run id and a cost, like every other run.
 
 ## Talk a ticket or a feature through
 

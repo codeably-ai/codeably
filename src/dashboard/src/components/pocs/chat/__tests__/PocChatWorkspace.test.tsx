@@ -4,7 +4,9 @@ import { ApiResponseError } from "@/lib/apiResponse";
 import type { PocDetail } from "@/lib/pocsApi";
 import type { SpecDialogView } from "@/types/spec-dialog";
 import { PocChatWorkspace } from "../PocChatWorkspace";
-import { HEARTBEAT_MS, WAKING_POLL_MS, statusOf, shownAddress } from "../PreviewFrame";
+import { HEARTBEAT_MS, SYNC_STEP, WAKING_POLL_MS, statusOf, shownAddress, waitWord } from "../PreviewFrame";
+import { SPLIT_KEY } from "../PocChatWorkspace";
+import type { RunStepRow } from "@/lib/runStepsApi";
 
 // 2026-12-07-77d3g: the Chat a PoC workspace — the iframe from preview/url, an asleep preview woken on open and followed
 // until it is up, the heartbeat only while the page is visible, a ZIP PoC's line, a new conversation before its PoC, the
@@ -20,13 +22,20 @@ const api = vi.hoisted(() => ({
   publishPoc: vi.fn(),
   getPocDetail: vi.fn(),
   replace: vi.fn(),
+  uploadPocChatImage: vi.fn(),
+  uploadPocChatReferences: vi.fn(),
+  fetchRunSteps: vi.fn(),
 }));
 
 vi.mock("@/lib/pocChatApi", async (original) => ({
   ...(await original<typeof import("@/lib/pocChatApi")>()),
   openPocChat: api.openPocChat, readPocChat: api.readPocChat, sendPocChat: api.sendPocChat,
   wakePocPreview: api.wakePocPreview, touchPocPreview: api.touchPocPreview, getPocPreviewUrl: api.getPocPreviewUrl,
-  publishPoc: api.publishPoc,
+  publishPoc: api.publishPoc, uploadPocChatImage: api.uploadPocChatImage, uploadPocChatReferences: api.uploadPocChatReferences,
+}));
+vi.mock("@/lib/runStepsApi", async (original) => ({
+  ...(await original<typeof import("@/lib/runStepsApi")>()),
+  fetchRunSteps: api.fetchRunSteps,
 }));
 vi.mock("@/lib/pocsApi", async (original) => ({
   ...(await original<typeof import("@/lib/pocsApi")>()),
@@ -63,6 +72,8 @@ function view(over: Partial<SpecDialogView> = {}): SpecDialogView {
 }
 
 let visibility: DocumentVisibilityState = "visible";
+// This jsdom build ships no localStorage; a Map stands in for it, as in DialogDecisionWords.test.
+const stored = new Map<string, string>();
 
 beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset();
@@ -70,6 +81,16 @@ beforeEach(() => {
   api.readPocChat.mockResolvedValue(view());
   api.touchPocPreview.mockResolvedValue(undefined);
   api.getPocPreviewUrl.mockResolvedValue({ url: PREVIEW_URL, expiresAt: "2026-12-07T10:05:00Z" });
+  api.fetchRunSteps.mockResolvedValue([]);
+  stored.clear();
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (k: string) => stored.get(k) ?? null,
+      setItem: (k: string, v: string) => void stored.set(k, v),
+      removeItem: (k: string) => void stored.delete(k),
+    },
+  });
   visibility = "visible";
   Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
 });
@@ -100,7 +121,8 @@ describe("PocChatWorkspace", () => {
 
     render(<PocChatWorkspace pocId={7} />);
 
-    expect(await screen.findByTestId("poc-preview-waking")).toHaveTextContent("Waking the preview");
+    expect(await screen.findByTestId("poc-preview-waking")).toHaveTextContent("Starting the preview");
+    await waitFor(() => expect(screen.getByTestId("poc-chat-address")).toHaveTextContent("Starting the preview"));
     await waitFor(() => expect(api.wakePocPreview).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getByTestId("poc-chat-sandbox")).toHaveTextContent("Sandbox waking"));
     await act(async () => { await vi.advanceTimersByTimeAsync(WAKING_POLL_MS); });
@@ -138,14 +160,74 @@ describe("PocChatWorkspace", () => {
     expect(api.wakePocPreview).not.toHaveBeenCalled();
   });
 
-  it("PocChatWorkspace_ARefusedWake_ShowsTheServersSentence", async () => {
+  it("PocChatWorkspace_ARefusedWake_SaysOnePlainSentence_NeverTheServersReason", async () => {
     const sentence = "4 previews are awake on this installation, which is pocs.preview.max_awake (4).";
     api.getPocDetail.mockResolvedValue(detail({ previewState: "asleep" }));
     api.wakePocPreview.mockRejectedValue(new ApiResponseError("/api/pocs/7/preview/wake", 409, "HTTP 409", sentence));
 
     render(<PocChatWorkspace pocId={7} />);
 
-    expect(await screen.findByTestId("poc-preview-refused")).toHaveTextContent(`The preview did not wake: ${sentence}`);
+    const refused = await screen.findByTestId("poc-preview-refused");
+    expect(refused).toHaveTextContent("The preview cannot start right now.");
+    expect(refused).not.toHaveTextContent("max_awake");
+    expect(screen.getByTestId("poc-preview-wake")).toHaveTextContent("Try again");
+  });
+
+  it("PocChatWorkspace_AFailedWake_SaysOnePlainSentence_WithTryAgain", async () => {
+    api.getPocDetail.mockResolvedValue(detail({ previewState: "failed" }));
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "failed", runId: null });
+
+    render(<PocChatWorkspace pocId={7} />);
+
+    expect(await screen.findByTestId("poc-preview-failed")).toHaveTextContent("The preview did not start this time.");
+  });
+
+  it("PocChatWorkspace_WhileWaking_ShowsASpinnerAndTheWakesStep_FromItsRunSteps", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.getPocDetail.mockResolvedValue(detail({ previewState: "syncing" }));
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "waking", runId: "r-wake" });
+    api.fetchRunSteps.mockResolvedValue([step(SYNC_STEP, "running")]);
+
+    render(<PocChatWorkspace pocId={7} />);
+    expect(await screen.findByTestId("poc-preview-stage")).toHaveTextContent("Starting the preview");
+    await act(async () => { await vi.advanceTimersByTimeAsync(WAKING_POLL_MS); });
+
+    await waitFor(() => expect(screen.getByTestId("poc-preview-stage")).toHaveTextContent("Transferring your files"));
+    expect(api.fetchRunSteps).toHaveBeenCalledWith("r-wake", undefined, 7);
+    expect(screen.getByTestId("poc-preview-waking").querySelector(".pcw-spinner")).not.toBeNull();
+  });
+
+  it("PocChatWorkspace_TheDivider_StoresItsWidthUnderItsOwnKey_AndStartsAtHalf", async () => {
+    api.getPocDetail.mockResolvedValue(detail());
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "awake", runId: null });
+    render(<PocChatWorkspace pocId={7} />);
+    const handle = await screen.findByTestId("dialog-pane-handle");
+    const body = handle.parentElement!;
+    expect(body.style.getPropertyValue("--dl-pane-w")).toBe("");
+
+    fireEvent.keyDown(handle, { key: "ArrowLeft" });
+
+    expect(Number(window.localStorage.getItem(SPLIT_KEY))).toBeGreaterThan(0);
+    expect(window.localStorage.getItem("codeably.dialog-pane-width")).toBeNull();
+    expect(body.style.getPropertyValue("--dl-pane-w")).toMatch(/px$/);
+  });
+
+  it("PocChatWorkspace_TheComposer_OffersAttachments_AndPostsAScreenshotToThePocRoute", async () => {
+    api.getPocDetail.mockResolvedValue(detail());
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "awake", runId: null });
+    api.uploadPocChatImage.mockResolvedValue({ id: 31, mediaType: "image/png", at: "2026-12-10T08:00:00Z", length: 4 });
+    render(<PocChatWorkspace pocId={7} />);
+    await waitFor(() => expect(api.readPocChat).toHaveBeenCalled());
+
+    const input = await waitFor(() => {
+      const found = document.querySelector<HTMLInputElement>("input[type=file][accept^='image']");
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    const shot = new File([new Uint8Array([1, 2, 3, 4])], "shot.png", { type: "image/png" });
+    fireEvent.change(input, { target: { files: [shot] } });
+
+    await waitFor(() => expect(api.uploadPocChatImage).toHaveBeenCalledWith("poc-chat-1", shot));
   });
 
   it("PocChatWorkspace_ANewConversation_HasNoPocYet_AndItsFirstMessageOpensIt", async () => {
@@ -212,6 +294,13 @@ describe("PocChatWorkspace", () => {
   });
 });
 
+function step(commandName: string, status: string): RunStepRow {
+  return {
+    stepIndex: 5, stepName: commandName, displayName: null, commandName, status, durationSeconds: null, resultMessage: null,
+    llmCalls: null, costUsd: null, sandboxCommands: null, subAgents: null,
+  };
+}
+
 describe("PreviewFrame helpers", () => {
   it("statusOf_ReadsUpWakingFailedAndAsleep", () => {
     expect(statusOf("awake")).toBe("up");
@@ -220,6 +309,14 @@ describe("PreviewFrame helpers", () => {
     expect(statusOf("syncing")).toBe("waking");
     expect(statusOf("failed")).toBe("failed");
     expect(statusOf(null)).toBe("asleep");
+  });
+
+  it("waitWord_NamesTheStepTheWakeIsAt", () => {
+    expect(waitWord("waking", null)).toBe("pocs.preview.stage.starting");
+    expect(waitWord("syncing", [])).toBe("pocs.preview.stage.building");
+    expect(waitWord("syncing", [step(SYNC_STEP, "running")])).toBe("pocs.preview.stage.transferring");
+    expect(waitWord("syncing", [step(SYNC_STEP, "success")])).toBe("pocs.preview.stage.building");
+    expect(waitWord("unknown-state", [step(SYNC_STEP, "running")])).toBe("pocs.preview.stage.starting");
   });
 
   it("shownAddress_DropsTheViewToken", () => {

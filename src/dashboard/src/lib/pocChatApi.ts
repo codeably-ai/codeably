@@ -5,7 +5,7 @@
 
 import { apiFetch, readJson, refused } from "@/lib/apiResponse";
 import { POCS_PATH, pocDetailPath } from "@/lib/pocsApi";
-import type { SpecDialogView } from "@/types/spec-dialog";
+import type { SpecDialogImage, SpecDialogReferenceUpload, SpecDialogView } from "@/types/spec-dialog";
 
 /** What opening a PoC conversation answers: the dialog id the page reads and writes it by, and the PoC it shaped. */
 export interface PocChatOpened {
@@ -47,6 +47,29 @@ export async function sendPocChat(dialogId: string, message: string, signal?: Ab
   const path = pocChatDialogPath(dialogId);
   const res = await apiFetch(path, { ...json("POST", { message }), signal });
   if (!res.ok) throw await refused(res, path);
+}
+
+/** 2026-12-10-0bcec: a screenshot into the PoC conversation; the body is the image. Work it out's store and cap. */
+export async function uploadPocChatImage(dialogId: string, file: File, signal?: AbortSignal): Promise<SpecDialogImage> {
+  const path = `${pocChatDialogPath(dialogId)}/images`;
+  const res = await apiFetch(path, { method: "POST", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file, signal });
+  if (!res.ok) throw await refused(res, path);
+  return readJson<SpecDialogImage>(res, path);
+}
+
+/** 2026-12-10-0bcec: files into the PoC conversation (sample data, a folder, one .zip), stored as one set. */
+export async function uploadPocChatReferences(dialogId: string, files: File[], signal?: AbortSignal): Promise<SpecDialogReferenceUpload> {
+  const path = `${pocChatDialogPath(dialogId)}/references`;
+  const form = new FormData();
+  for (const file of files) form.append("file", file, file.webkitRelativePath || file.name);
+  const res = await apiFetch(path, { method: "POST", body: form, signal });
+  if (!res.ok) throw await refused(res, path);
+  return readJson<SpecDialogReferenceUpload>(res, path);
+}
+
+/** 2026-12-10-0bcec: where the transcript reads an image of this PoC conversation from. */
+export function pocChatImagePath(dialogId: string, imageId: number): string {
+  return `${pocChatDialogPath(dialogId)}/images/${imageId}`;
 }
 
 /** POST preview/wake: the preview's state, and the wake run while one is under way. */

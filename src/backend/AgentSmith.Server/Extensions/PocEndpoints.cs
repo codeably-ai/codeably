@@ -40,6 +40,7 @@ internal static class PocEndpoints
         pocs.MapPocLifetimeEndpoints(); // 2026-11-23-c81ee
         pocs.MapPocPreviewEndpoints(); // 2026-12-07-77d3e
         pocs.MapPocChatEndpoints(); // 2026-12-07-77d3f
+        pocs.MapPocChatUploadEndpoints(); // 2026-12-10-0bcec
         pocs.MapPocImageEndpoints(); // 2026-12-01-b518c
         pocs.MapPocNamingEndpoints(); // 2026-12-01-b518d
         pocs.MapPocTransferEndpoints(); // 2026-12-01-bfd2a

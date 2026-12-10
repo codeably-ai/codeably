@@ -23,4 +23,13 @@ public sealed class PocBuildPathsTests
 
     [Fact]
     public void Absolute_PrefixesThePocFolder() => PocBuildPaths.Absolute("a/b.ts").Should().Be("/work/poc/a/b.ts");
+
+    [Theory]
+    [InlineData("web/a.ts", "/work/poc/web/a.ts")]
+    [InlineData("/work/uploads/set-1/x.csv", "/work/uploads/set-1/x.csv")]
+    [InlineData("/work/uploads/set-1/./x.csv", null)]
+    [InlineData("/work/uploads/../poc/a.ts", null)]
+    [InlineData("/etc/passwd", null)]
+    public void Readable_APocFileOrAnUpload_IsTheAbsolutePath_ElseNothing(string path, string? expected) =>
+        PocBuildPaths.Readable(path).Should().Be(expected);
 }

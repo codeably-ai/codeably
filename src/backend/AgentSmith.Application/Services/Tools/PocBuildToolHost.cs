@@ -8,7 +8,8 @@ namespace AgentSmith.Application.Services.Tools;
 /// <summary>
 /// 2026-12-07-77d3f: a PoC conversation's file and shell tools — read_file, write_file, edit_file, delete_file and
 /// run_command, every one inside /work/poc of the conversation's build sandbox, which holds the PoC's files and no
-/// credential. Replaces DesignWorkToolHost and the draft-file tools for poc-build.
+/// credential. Replaces DesignWorkToolHost and the draft-file tools for poc-build. 2026-12-10-0bcec: read_file also reads the
+/// person's uploads under /work/uploads; run_command is a shell and can write anywhere in the sandbox, as before.
 /// </summary>
 internal sealed class PocBuildToolHost(PocBuildTurn turn, int? runCommandTimeoutSeconds) : IToolHost
 {
@@ -24,13 +25,19 @@ internal sealed class PocBuildToolHost(PocBuildTurn turn, int? runCommandTimeout
         ];
     }
 
-    [Description("Reads a file of the PoC, by its path relative to /work/poc. Returns its text, with line numbers when asked.")]
+    [Description("Reads a file of the PoC, by its path relative to /work/poc, or a file the person uploaded, by its absolute "
+        + "path under /work/uploads. Returns its text, with line numbers when asked.")]
     public Task<string> ReadFile(
-        [Description("The path, relative to /work/poc.")] string path,
+        [Description("The path, relative to /work/poc, or absolute under /work/uploads.")] string path,
         [Description("Optional first line, 1-based.")] int? start_line = null,
         [Description("Optional number of lines.")] int? line_count = null,
-        CancellationToken ct = default) =>
-        OnFile(path, (runner, at) => runner.ReadAsync(at, start_line, line_count, withLineNumbers: true, ct));
+        CancellationToken ct = default)
+    {
+        // 2026-12-10-0bcec: the uploads are read, never written: write, edit and delete stay on /work/poc.
+        if (PocBuildPaths.Readable(path) is not { } at) return Task.FromResult(PocBuildPaths.Unreadable(path));
+        if (at.Contains('\'', StringComparison.Ordinal)) return Task.FromResult($"Error: '{path}' holds a quote; name the file without one.");
+        return Runner() is { } runner ? runner.ReadAsync(at, start_line, line_count, withLineNumbers: true, ct) : Task.FromResult(NoSandbox());
+    }
 
     [Description("Writes a whole file of the PoC, creating it and its folders when new. The preview shows it once the turn pushes, or show_changes does.")]
     public Task<string> WriteFile(

@@ -13,7 +13,9 @@ import { DialogWorking } from "@/components/dialog/DialogWorking";
 import { QuestionBatchCard } from "@/components/dialog/QuestionBatchCard";
 import { hasExpired } from "@/components/dialog/approvalDecision";
 import { batchOf } from "@/components/dialog/questionBatch";
+import { DialogPaneHandle, paneWidthStyle, usePaneWidth } from "@/components/dialog/DialogPaneHandle";
 import { POCS_HOME } from "@/lib/pocAccess";
+import { pocChatImagePath } from "@/lib/pocChatApi";
 import "@/styles/spec-dialog.css";
 import { PreviewFrame, shownAddress, usePocPreview, type PreviewStatus } from "./PreviewFrame";
 import { PublishPopover } from "./PublishPopover";
@@ -24,9 +26,15 @@ import { usePocChat } from "./usePocChat";
 // conversation — Work it out's transcript, its option-list question card and its composer; right the live preview. A new
 // conversation has no PoC until the agent shapes one; the page then moves to the PoC's own address. Someone else writing
 // (the writer claim's 409) leaves the page reading along, naming them.
+// 2026-12-10-0bcec: the conversation and the preview split the page at a handle the person drags — half and half at
+// first, the width remembered in this browser under a key of its own — and the composer takes screenshots and files.
 
 export const DETAIL_POLL_MS = 10_000;
 export const DIALOG_PARAM = "dialog";
+/** 2026-12-10-0bcec: where this browser keeps the preview's width. */
+export const SPLIT_KEY = "codeably.poc-chat-split";
+/** The handle's track: the shell has no conversations' bar beside the preview. */
+const HANDLE_PX = 9;
 
 const SANDBOX_WORDS: Partial<Record<PreviewStatus, TextKey>> = {
   waking: "pocs.chat.sandbox.waking", up: "pocs.chat.sandbox.up", asleep: "pocs.chat.sandbox.asleep",
@@ -52,6 +60,8 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
   const question = chat.view?.question ?? null;
   const asked = question && batchOf(question).length > 0 && !hasExpired(question) ? question : null;
   const address = shownAddress(preview.url);
+  const [split, setSplit] = usePaneWidth(SPLIT_KEY);
+  const dialog = chat.dialogId;
   const sandbox = pocId !== null && !fromZip ? SANDBOX_WORDS[preview.status] : undefined;
 
   return (
@@ -76,7 +86,9 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
           <div className="pcw-bar" aria-label={t("pocs.chat.address.label")} role="group">
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
               strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8" /></svg>
-            <span className="pcw-bar-text mono" data-testid="poc-chat-address">{address ?? t("pocs.chat.address.none")}</span>
+            <span className="pcw-bar-text mono" data-testid="poc-chat-address">
+              {address ?? t(preview.status === "waking" ? preview.stage : "pocs.chat.address.none")}
+            </span>
             <button type="button" className="pcw-icon" aria-label={t("pocs.chat.reload")} title={t("pocs.chat.reload")}
               disabled={!preview.url} onClick={preview.reload} data-testid="poc-chat-reload">
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -94,7 +106,7 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
         </div>
         <PublishPopover poc={poc} onPublished={detail.refresh} />
       </header>
-      <div className="pcw-body">
+      <div className="pcw-body" style={paneWidthStyle(split)}>
         <section className="pcw-chat" aria-label={t("pocs.chat.conversation")}>
           <div className="pcw-transcript">
             {chat.gone ? <p className="pcw-muted" data-testid="poc-chat-gone">{t("pocs.chat.gone")}</p> : (
@@ -104,7 +116,8 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
                     {pocId !== null && !chat.dialogId && !chat.failure ? t("pocs.chat.loading") : t("pocs.chat.greeting")}
                   </p>
                 )}
-                <DialogTranscript entries={chat.entries} />
+                <DialogTranscript entries={chat.entries}
+                  imagePath={dialog ? (imageId) => pocChatImagePath(dialog, imageId) : undefined} />
                 {asked && !chat.readAlong && (
                   <QuestionBatchCard key={asked.questionId} question={asked} onSend={(answer) => void chat.send(answer)} />
                 )}
@@ -127,10 +140,14 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
             <DialogComposer
               disabled={pocId !== null && !chat.dialogId}
               onSend={(text) => void chat.send(text)}
+              onAttach={dialog ? chat.attach : undefined}
+              onAttachSite={dialog ? chat.attachSite : undefined}
+              note={chat.uploadNote}
               placeholder={t(chat.entries.length === 0 ? "pocs.chat.placeholderFirst" : "pocs.chat.placeholder")}
             />
           )}
         </section>
+        <DialogPaneHandle onResize={setSplit} beside={HANDLE_PX} />
         <section className="pcw-app" aria-label={t("pocs.chat.app")}>
           <PreviewFrame preview={preview} title={title} hasPoc={pocId !== null} fromZip={fromZip} />
         </section>

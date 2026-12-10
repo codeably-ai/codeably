@@ -10,12 +10,13 @@ namespace AgentSmith.Application.Services.Pocs.Chat;
 /// 2026-12-07-77d3f: opens a PoC conversation's turn — the build sandbox on the dev image of the PoC's TEMPLATE_VERSION
 /// (the plain template's before a PoC exists, and for a ZIP PoC without one), the folder at the branch head written into
 /// /work/poc when the sandbox holds none (files only: no .git, no credential), the snapshot a publish diffs against, and
-/// the preview woken. What cannot be opened is said, never thrown: the tools answer it.
+/// the preview woken. What cannot be opened is said, never thrown: the tools answer it. 2026-12-10-0bcec: and the
+/// conversation's uploads copied under /work/uploads (<see cref="PocBuildUploads"/>).
 /// </summary>
 public sealed class PocBuildCheckout(
     IPocBuildSandboxes sandboxes, IPocPreviewStore previews, IPocBranchFiles branches, PocTemplateAppFiles template,
     ReferenceSetMaterialiser materialiser, ISandboxFileReaderFactory readers, PocBuildManifest manifest, IPocPreviewWakes wakes,
-    PocsConfigSource config)
+    PocsConfigSource config, PocBuildUploads uploads)
 {
     public async Task<string> OpenAsync(PocBuildTurn turn, CancellationToken ct)
     {
@@ -32,6 +33,7 @@ public sealed class PocBuildCheckout(
         if (read is not null && !await readers.Create(sandbox.Sandbox).ExistsAsync(Marker, ct))
             await materialiser.WriteUnderAsync(sandbox.Sandbox, read.Files, PocBuildPaths.Root, ct);
         turn.Snapshot = await manifest.ReadAsync(sandbox.Sandbox, ct);
+        turn.Uploads = await uploads.CopyAsync(sandbox.Sandbox, turn.ConversationId, ct); // 2026-12-10-0bcec
         if (poc is null) return "No PoC yet: the build sandbox is open on the plain template's dev image.";
         if (version is null) return $"'{poc.Name}' carries no {PocTemplateAppFiles.VersionFile}, so it has no preview; changes go to its branch.";
         return $"'{poc.Name}' is open in {PocBuildPaths.Root}. {await wakes.WakeAsync(poc.PocId, turn.Actor, ct)}";

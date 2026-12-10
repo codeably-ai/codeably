@@ -24,6 +24,30 @@ public sealed class PocBuildToolHostTests
     }
 
     [Fact]
+    public async Task ReadFile_AnUpload_IsReadUnderWorkUploads()
+    {
+        await Host().ReadFile("/work/uploads/set-1/data/cities.csv");
+
+        _sandbox.Steps.Should().ContainSingle(s => s.Kind == StepKind.ReadFile && s.Path == "/work/uploads/set-1/data/cities.csv");
+    }
+
+    [Theory]
+    [InlineData("/work/uploads/../poc/x")]
+    [InlineData("/work/uploads/")]
+    public async Task ReadFile_AnUploadPathThatLeavesTheUploads_IsRefused(string path)
+    {
+        (await Host().ReadFile(path)).Should().StartWith("Error:");
+        _sandbox.Steps.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task WriteFile_UnderWorkUploads_IsRefused_TheUploadsAreReadOnlyToTheFileTools()
+    {
+        (await Host().WriteFile("/work/uploads/set-1/x.csv", "x")).Should().StartWith("Error:");
+        _sandbox.Steps.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task WriteFile_ARelativePath_WritesUnderThePocFolder()
     {
         await Host().WriteFile("web/src/App.tsx", "export {}");

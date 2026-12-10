@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-10-0e50a
+goal: "An api-security-scan touches only the --target origin, and Nuclei also runs its exposure and misconfiguration templates against that origin and hands every finding's tags to the master."
+
+applies_to: "default (api-security-scan: ZAP, Nuclei)"
+
+requires: []
+
+upgrade_impact: >
+  Nuclei runs a second pass against the target's origin with the exposure, misconfig and config templates (nuclei.yaml
+  origin_tags, new): an api-scan takes longer and may report exposed files and misconfigurations it did not before. A
+  description whose servers (OpenAPI 3) or host (Swagger 2.0) names another host is now scanned at --target. Nuclei follows
+  redirects on the same host only.
+
+facts:
+  - claim: "ZAP api-scan adds servers:[{url: target}] only when the description has no absolute http server URL; a description with one is scanned at that URL instead of --target, and a Swagger 2.0 description gets a servers key ZAP does not read."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Zap/ZapArgumentBuilder.cs:51-102"
+  - claim: "ZapSpawner rewrites a localhost target to the Docker host name before the argument builder sees it."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Zap/ZapSpawner.cs:28-36"
+  - claim: "Nuclei's target list is built from the target itself (base URL plus one URL per description path), so nothing in it is off the target; its only way off the target is -follow-redirects."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Nuclei/NucleiSpawner.cs:75-107; src/backend/AgentSmith.Infrastructure/Services/Nuclei/NucleiArgumentBuilder.cs:20"
+  - claim: "The Nuclei defaults are tags api,auth,token,cors,ssl, exclude dos,fuzz; config/nuclei.yaml repeats them."
+    evidence: "src/backend/AgentSmith.Contracts/Models/NucleiConfig.cs:8-10; config/nuclei.yaml:2-4"
+  - claim: "The current Nuclei template library holds 132 templates for the default tags and 1153 exposure, 884 misconfig and 223 config templates; most exposure templates request a path under {{BaseURL}}, so run against every endpoint URL they would multiply by the endpoint count and probe paths like /api/role/.env."
+    evidence: "observed: docker run projectdiscovery/nuclei:latest -tl -tags <tag> -exclude-tags dos,fuzz -severity critical,high,medium,low, 2026-12-10"
+  - claim: "NucleiFindingReader drops info.tags; NucleiFinding has no field for them."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Nuclei/NucleiFindingReader.cs:18-48; src/backend/AgentSmith.Contracts/Models/NucleiResult.cs:15-24"
+  - claim: "The scan master's prompt carries only a count per severity for Nuclei ('Nuclei (10 findings) - LOW: 10'): no template, name, URL or tag. The per-finding formatter is reached only from BuildCategorySlices, which nothing calls."
+    evidence: "src/backend/AgentSmith.Application/Services/ScanFindingsSection.cs:38-46; src/backend/AgentSmith.Application/Services/ApiScanFindingsFormatter.cs:97-106; observed: PromptBlocks of a local api-scan run 2026-12-10, the master quoted no scanner finding"
+  - claim: "The api-scan target comes only from the --target CLI flag, into ContextKeys.ApiTarget."
+    evidence: "src/backend/AgentSmith.Cli/Commands/ApiScanCommand.cs:18,69"
+
+scope:
+  in: >
+    ScanScope (Contracts, pure): ScanScope.Of(target) gives the target's origin (scheme, host, port) and its base path, and
+    says whether a URL is on that origin. ZapArgumentBuilder.InjectServerUrl puts every server on the target: OpenAPI 3 —
+    each absolute server URL keeps its path on the target origin, a relative one is joined to the target, none at all means
+    the target; Swagger 2.0 — host and schemes become the target's, basePath is the target's path joined with the
+    description's. Nuclei: -follow-host-redirects instead of -follow-redirects; a second pass when nuclei.yaml origin_tags
+    is not empty (default exposure,misconfig,config) against the target alone, its findings and degradation merged into the
+    one NucleiResult. NucleiFinding carries Tags (optional, last); the reader fills it from info.tags. The master's Nuclei
+    summary lists one line per matched template (severity, id, name, match count and first URL, tags) instead of a count
+    per severity. DOCS: api-scan pipeline page, security-scan and tools configuration pages; upgrading.md Unreleased.
+  out: >
+    A configured host allowlist (the operator names the target; the scope is what was named — a second place to say it
+    would be a second path). The scope inside the ScanContract record (it holds criteria, and security-scan has no target).
+    TLS scanning (testssl); the fuzz and dos tags; YAML descriptions for ZAP (InjectServerUrl reads JSON; a YAML
+    description is passed through unchanged as before).
+
+decisions:
+  - "The scope is the named target, not a config list: the operator already states the one origin a scan may touch."
+  - "Rewrite the description's servers always: scanning a host the operator did not name is the defect, whatever the description's author wrote."
+  - "The exposure templates run against the origin only, in a pass of their own: against every endpoint URL they multiply ~2000 templates by the endpoint count, far past the container's time limit, and probe paths under endpoints that mean nothing."
+  - "Same-host redirects only: a redirect to another host is a host the operator did not name."
+
+steps:
+  - id: scope
+    action: "ScanScope model with Of, Origin, BasePath, Contains, and tests."
+  - id: zap
+    action: "InjectServerUrl puts OpenAPI 3 servers and Swagger 2.0 host/basePath on the target."
+  - id: nuclei
+    action: "-follow-host-redirects; origin pass with origin_tags; NucleiFinding.Tags read; the master's summary lists templates; NucleiConfig and nuclei.yaml."
+  - id: docs
+    action: "api-scan, security-scan, tools pages + upgrading.md Unreleased."
+  - id: tests
+    action: "Tests below."
+
+tests:
+  - "Given servers [{url:'https://prod.example.com/api'}] and target https://localhost:49190: the written description names https://localhost:49190/api only."
+  - "Given a relative server '/api' and target https://h/v1: the server is https://h/v1/api; given no servers: the target."
+  - "Given a Swagger 2.0 description with host prod.example.com, basePath /api and target http://h:8080: host is h:8080, schemes [http], basePath /api."
+  - "ScanScope.Of('https://a.example:8443/v1') has origin https://a.example:8443 and base path /v1; https://b.example/x is not on it, https://a.example:8443/y is."
+  - "Given a Nuclei jsonl line with info.tags ['exposure','config']: the finding carries both tags."
+  - "Given three findings of two templates: the master's summary has one line per template, higher severity first, with tags and '2 matches, first <url>'."
+  - "Nuclei arguments carry -follow-host-redirects and not -follow-redirects; with origin tags the second pass lists the target alone and those tags."
+  - "NucleiConfig defaults carry origin_tags exposure,misconfig,config."
+done:
+  - "A live api-scan (claude -p, a local OAuth2-secured sample API) ends green; ZAP's description and both Nuclei target lists name only the target origin; the master's prompt lists Nuclei templates with their tags."
+  - "Tests above pass; spec gate green."

@@ -51,7 +51,7 @@ All three run as containers through the tool runner. Docker must be available wh
 
 ### Nuclei
 
-[Nuclei](https://github.com/projectdiscovery/nuclei) (`projectdiscovery/nuclei:latest`) probes the live target with its template library. Tags, severities, rate limit and the container's time limit come from `nuclei.yaml`; see [Tool configuration](#tool-configuration).
+[Nuclei](https://github.com/projectdiscovery/nuclei) (`projectdiscovery/nuclei:latest`) probes the live target with its template library in two passes. The first runs the `tags` templates against the target and every path of the description. The second runs the `origin_tags` templates (exposed files such as `.git/config` or `.env`, misconfiguration, configuration) once against the target alone: they request paths under the URL they are given, so per endpoint they would multiply and probe paths that mean nothing. Both passes are one step and one result; a cut-off second pass reads `origin pass cut off at …`. The master reads one line per template that matched: severity, template, name, how often and where it matched first, and the template's tags. Nuclei follows redirects on the same host only. Tags, severities, rate limit and the container's time limit come from `nuclei.yaml`; see [Tool configuration](#tool-configuration).
 
 ### Spectral
 
@@ -59,7 +59,11 @@ All three run as containers through the tool runner. Docker must be available wh
 
 ### ZAP
 
-[OWASP ZAP](https://www.zaproxy.org/) (`ghcr.io/zaproxy/zaproxy:stable`) exercises the running target. It runs its `api-scan` mode when a description was loaded and `baseline` otherwise. ZAP's own exit codes 0 to 3 are all valid results; a higher code means ZAP crashed, and the step says so.
+[OWASP ZAP](https://www.zaproxy.org/) (`ghcr.io/zaproxy/zaproxy:stable`) exercises the running target. It runs its `api-scan` mode when a description was loaded and `baseline` otherwise. In `api-scan` mode ZAP scans the servers the description names, so every one is put on `--target` first: an absolute server keeps its path on the target's host (`https://prod.example.com/api` becomes `https://localhost:8443/api` for that target), a relative one is joined to the target, and a description without servers gets the target. A Swagger 2.0 description gets the target's `host` and `schemes`, and the target's path before its `basePath`. ZAP's own exit codes 0 to 3 are all valid results; a higher code means ZAP crashed, and the step says so.
+
+### The scan stays on its target
+
+The scope of a scan is the target you name with `--target`: its scheme, host and port. Nothing else is configured, so nothing can disagree with it. ZAP scans the description's servers only after they are put on the target, Nuclei's target lists are built from the target, and Nuclei follows a redirect only on the same host.
 
 ### A cut-off scanner says so
 
@@ -155,14 +159,15 @@ The scanners read their settings from YAML files looked up in `$CODEABLY_CONFIG_
 `nuclei.yaml`:
 
 ```yaml
-tags: "api,auth,token,cors,ssl"
+tags: "api,auth,token,cors,ssl"       # the pass over the target and every description path
+origin_tags: "exposure,misconfig,config" # the pass against the target alone; "" = no such pass
 exclude_tags: "dos,fuzz"
 severity: "critical,high,medium,low"
 timeout: 10
 retries: 1
 concurrency: 10
 rate_limit: 50
-container_timeout: 180       # seconds before the container is cut off
+container_timeout: 180       # seconds before a pass's container is cut off
 ```
 
 `spectral.yaml` is a Spectral ruleset:

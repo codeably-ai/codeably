@@ -1,5 +1,7 @@
 # Nuclei scan configuration
 tags: "api,auth,token,cors,ssl"
+# A second pass against the target's origin alone (exposed files, misconfiguration). Empty = none.
+origin_tags: "exposure,misconfig,config"
 exclude_tags: "dos,fuzz"
 severity: "critical,high,medium,low"
 timeout: 10

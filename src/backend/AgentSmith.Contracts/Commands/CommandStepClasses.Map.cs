@@ -105,7 +105,7 @@ public static partial class CommandStepClasses
         [CommandNames.PrCrossLink] = Internal,
         [CommandNames.CompletePullRequests] = Internal, [CommandNames.InitComplete] = Internal, [CommandNames.CleanupWorkBranches] = Internal, // 713ec, 023fa
         ["SwitchSkillCommand"] = Internal, // retired 2026-11-28-34d9c; old records still read
-        [CommandNames.SessionSetup] = Internal,
+        [CommandNames.SessionSetup] = Internal, [CommandNames.AuthEnforcementProbe] = Milestone, // 0e50c
         [CommandNames.PersistWorkBranch] = Internal,
         [CommandNames.PipelineNameInitializer] = Internal,
         [CommandNames.PublishProjectLanguage] = Internal,

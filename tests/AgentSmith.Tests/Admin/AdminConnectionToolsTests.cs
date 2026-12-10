@@ -142,7 +142,7 @@ public sealed class AdminConnectionToolsTests
         var refresher = new Mock<IRepoDiscoveryRefresher>();
         refresher.Setup(r => r.RefreshAsync(It.IsAny<ResolvedConnection>(), It.IsAny<CancellationToken>()))
             .Returns((ResolvedConnection c, CancellationToken ct) => _refresh(c, ct));
-        var reader = new ConnectionDiscoveryReader(configStore.Object, loader, store.Object, refresher.Object);
+        var reader = new ConnectionDiscoveryReader(configStore.Object, loader, store.Object, refresher.Object, TestWaits.Hang);
         var context = new ServerContext("x");
         return new AdminConnectionTools(configStore.Object, loader, context, reader, new AdminReadSettings(loader, context));
     }

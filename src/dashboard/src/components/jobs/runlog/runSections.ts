@@ -27,6 +27,7 @@ const SECTION_OF: Record<string, StepSectionId> = {
   VerifySpec: "verify", RunVerifyPhase: "verify", ConvergenceCheck: "verify",
   PocIntake: "verify", // 2026-11-23-933db: the imported archive checked again
   PocCodeScan: "verify", // 2026-11-23-933dc: the scan gate before the commit
+  AuthEnforcementProbe: "verify", // 2026-12-10-0e50c: secured operations probed without credentials
   ReviewSpecDiff: "review", RunReviewPhase: "review",
   WriteSpecRecord: "deliver", WriteRunResult: "deliver", CommitAndPR: "deliver", PrCrossLink: "deliver",
   PersistWorkBranch: "deliver", DeliverOutput: "deliver", InitCommit: "deliver", InitComplete: "deliver", CompletePullRequests: "deliver", RefreshBranchBase: "deliver", DeployToEnvironment: "deliver",

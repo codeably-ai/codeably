@@ -35,6 +35,7 @@ const DEFAULTS: Record<string, unknown> = {
   branch_cleanup: { enabled: false, intervalSeconds: 3600 },
   pipeline_data_flow: { enforce: false },
   trace: { enabled: false },
+  api_scan: { maxProbeRequests: 200, probeBodyChars: 4000, probeTimeoutSeconds: 30 },
 };
 
 // What is saved: two values of limits and the deployment pin differ; everything else is its default.

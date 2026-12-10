@@ -21,15 +21,16 @@ The **api-security-scan** pipeline scans a running API against its OpenAPI descr
 | 11 | LoadSwagger | Loads and parses the OpenAPI description (file path or URL) |
 | 12 | AccountSurfaceDifference | Compares what the API offers with what its declared clients exercise |
 | 13 | SessionSetup | Signs in the configured personas; passive mode without them |
-| 14 | SpawnNuclei | Runs Nuclei against the target |
-| 15 | SpawnSpectral | Lints the description with the OWASP ruleset |
-| 16 | SpawnZap | Runs an OWASP ZAP scan against the target |
-| 17 | AgenticMaster | Runs the api-security-master over the scanner reports and the description |
-| 18 | CollectMasterFindings | Takes the master's triage as the delivered findings |
-| 19 | SubstantiateFindings | Checks each finding against the description and puts it to a refuter |
-| 20 | DeliverFindings | Writes output in the requested format(s) |
-| 21 | AccountScanCoverage | Checks each stated criterion against the steps that really ran |
-| 22 | WriteRunResult | Writes `result.md`, including the scan's account |
+| 14 | AuthEnforcementProbe | Calls every read operation the description secures once without credentials |
+| 15 | SpawnNuclei | Runs Nuclei against the target |
+| 16 | SpawnSpectral | Lints the description with the OWASP ruleset |
+| 17 | SpawnZap | Runs an OWASP ZAP scan against the target |
+| 18 | AgenticMaster | Runs the api-security-master over the scanner reports and the description |
+| 19 | CollectMasterFindings | Takes the master's triage as the delivered findings |
+| 20 | SubstantiateFindings | Checks each finding against the description and puts it to a refuter |
+| 21 | DeliverFindings | Writes output in the requested format(s) |
+| 22 | AccountScanCoverage | Checks each stated criterion against the steps that really ran |
+| 23 | WriteRunResult | Writes `result.md`, including the scan's account |
 
 ## What the scan states before it looks
 
@@ -37,6 +38,7 @@ The **api-security-scan** pipeline scans a running API against its OpenAPI descr
 
 - The API surface under test is enumerated from its specification (`LoadSwagger`)
 - Known vulnerability templates are executed against the live API (`SpawnNuclei`)
+- Every read operation the specification secures is called without credentials (`AuthEnforcementProbe`)
 - The API specification is linted for contract defects (`SpawnSpectral`)
 - The live API is exercised dynamically (`SpawnZap`)
 - Every candidate finding is triaged by the scan master (`AgenticMaster`)
@@ -79,11 +81,28 @@ The scanner summary the master reads ends with a **Dynamic step coverage** secti
 
 A step that ran to its end and found nothing says that instead, so an empty result from a finished scan reads differently from an empty result from an interrupted one.
 
+## Secured operations called without credentials
+
+`AuthEnforcementProbe` takes every GET and HEAD operation the description secures and calls it once on `--target`, without credentials, with each path parameter filled with `1`. An operation counts as secured when it carries a security requirement of its own or inherits the document's; `security: []`, or an empty requirement `{}` among the alternatives, makes it public, and it is not called. Write methods are never called by this step.
+
+Each operation that answers 2xx reaches the master as a HIGH line, "answered without credentials". The other answers are counted per status. The master decides what becomes a finding. The step skips with a reason when there is no `--target` or no description, and it stops when the request cap below is reached, saying how many it called.
+
 ## How the master analyzes
 
 The `AgenticMaster` step loads the **api-security-master** skill. Its prompt carries the scanner reports, the OpenAPI description, the surface difference when one was computed, and the ticket conversation when there is one. Unlike a repository scan, there is no first look without the scanners: an API scan's inputs are those reports.
 
 The master works on the same read-only surface as the security-master (file reads and searches, `http_request` and `web_fetch`, `log_decision`, `recall` / `remember`, no `run_command` and no write tool), under the same scan budget: `scan_master_loop_iterations`, `scan_master_max_output_tokens` and `scan_context_window_tokens`. See [Security Scan](security-scan.md#how-the-master-analyzes).
+
+### The master's requests to the target
+
+When the run has a `--target`, the api-security-master also has `api_request`. With it, the master can check a suspicion from the code or the scanner reports against the running API. It sends one request as a persona or anonymously:
+
+- **A path, never a URL.** The tool takes a path (`/api/orders/1`) and an optional query. codeably puts the path on the target's origin. A full URL or a `//host` path is refused, and redirects are not followed, so a request cannot leave the target. `Host` and `Authorization` headers are refused too.
+- **Read methods by default.** GET, HEAD and OPTIONS are always allowed. Every other method is refused unless the run was started with `--allow-writes`; give that only for a test system whose data may change.
+- **A cap per run.** `api_scan.max_probe_requests` (200) bounds the requests one run sends, the anonymous probe's included, to keep the scan's load on your system in check. The request past it is refused and the refusal names the value and the key. `0` sends none.
+- **Every exchange is recorded.** Method, URL, persona, status, headers and body are kept with the run. The body is cut at `api_scan.probe_body_chars` (4000). Persona tokens and passwords are masked before anything is recorded or shown to the master. The exchanges are the evidence `SubstantiateFindings` puts a finding to.
+
+Each request waits at most `api_scan.probe_timeout_seconds` (30). The security-scan master and child agents do not get the tool.
 
 `CollectMasterFindings` delivers the master's triage only. Raw Nuclei, Spectral and ZAP results are not promoted on their own. When the master's findings array was cut off mid-write, its complete findings are recovered and the run records the recovery. When its answer could not be read as findings at all, the run records the triage as degraded: the triage criterion is not answered, and every output format carries the "TRIAGE DEGRADED" mark.
 
@@ -125,6 +144,18 @@ codeably api-scan \
 ```
 
 The flags are `--admin-user/--admin-pass`, `--user1-user/--user1-pass` and `--user2-user/--user2-pass`. Without any, the scan runs in passive mode.
+
+An API that signs in through an identity provider (an OAuth2 or OpenID Connect flow in a browser) gives no username and password to sign in with. Get a token yourself and hand it to the scan with `--persona-token name=env:VARIABLE`, repeatable. The env form keeps the token out of the process list and your shell history; `name=token` works too. The persona needs no sign-in, and the master's `api_request` sends it as a bearer token:
+
+```bash
+export SCAN_ADMIN_TOKEN=...   # a token you got from the identity provider
+codeably api-scan --agent claude-scan \
+  --swagger https://localhost:8443/swagger/v1/swagger.json \
+  --target https://localhost:8443 \
+  --persona-token admin=env:SCAN_ADMIN_TOKEN
+```
+
+An unset variable stops the run before it starts, and the error never shows a token.
 
 ## Output formats
 

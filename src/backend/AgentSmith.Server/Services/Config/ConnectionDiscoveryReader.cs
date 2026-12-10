@@ -14,16 +14,21 @@ public sealed class ConnectionDiscoveryReader(
     IConfigStore configStore,
     IConfigurationLoader loader,
     IConnectionRepoSnapshotStore store,
-    IRepoDiscoveryRefresher refresher)
+    IRepoDiscoveryRefresher refresher,
+    TimeSpan? firstDiscoveryWait = null)
 {
     public static readonly TimeSpan FirstDiscoveryWait = TimeSpan.FromSeconds(30);
+
+    // 2026-12-10-0e50c: a test that holds two discoveries open passes TestWaits.Hang, so it waits for WHAT happens,
+    // not for how long; under the spec gate's load the 30 s window expired before the test released them.
+    private readonly TimeSpan _firstDiscoveryWait = firstDiscoveryWait ?? FirstDiscoveryWait;
 
     /// <summary>The view, or null when no connection has this id.</summary>
     public async Task<ConnectionReposView?> ReadAsync(string id, CancellationToken cancellationToken)
     {
         if (configStore.GetConnections().All(c => !ConfigNames.AreSame(c.Id, id))) return null;
         if (await store.TryGetDiscoveryAsync(id, cancellationToken) is { } status) return View(status);
-        return await RefreshAsync(id, FirstDiscoveryWait, cancellationToken);
+        return await RefreshAsync(id, _firstDiscoveryWait, cancellationToken);
     }
 
     /// <summary>Refreshes now and answers the view, or null when no connection has this id.</summary>

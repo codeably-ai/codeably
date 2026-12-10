@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-10-0e50c: api-scan probes its target — AuthEnforcementProbe calls each secured GET without credentials; the master's api_request (path on the target, read-only unless --allow-writes, api_scan.max_probe_requests, exchanges recorded masked); --persona-token; RequiresAuth honours global security -> .codeably/specs/done/2026-12-10-0e50c-api-scan-live-probe.yaml
 - 2026-12-10-0e50b: poc-deploy and poc-publish end with a live check: the server GETs the PoC's address after the rollout without signing in and notes anonymous reach and served .env/.git/config/backup paths (headers, never bodies), as the revision's Live check stage beside code and image scan; notes only, never blocks (PoCs) -> .codeably/specs/done/2026-12-10-0e50b-poc-live-exposure-check.yaml
 - 2026-12-10-0e50d: security-scan secrets carry their age (oldest commit date, days in history, "at least" past the 500-commit walk) and a found JWT its own lifetime (issued, expires or never), in the finding text reports and the master show -> .codeably/specs/done/2026-12-10-0e50d-credential-age-facts.yaml
 - 2026-12-10-0e50a: api-scan stays on --target — ZAP's servers (OpenAPI 3, Swagger 2.0 host) put on the target; Nuclei same-host redirects plus an origin pass (nuclei.yaml origin_tags); the master reads one line per matched template with tags, not a severity count -> .codeably/specs/done/2026-12-10-0e50a-api-scan-scope-exposure.yaml

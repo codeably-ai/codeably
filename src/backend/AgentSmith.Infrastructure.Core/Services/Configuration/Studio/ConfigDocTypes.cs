@@ -39,6 +39,7 @@ public static class ConfigDocTypes
     public const string Holds = "holds"; // 2026-11-23-31dci
     public const string Pocs = "pocs"; // 2026-11-23-933da
     public const string Theme = "theme"; // 2026-12-03-2ab4b
+    public const string ApiScan = "api_scan"; // 2026-12-10-0e50c
 
     // 2026-08-25-1806: role names, their permission bundles and the two claims they are
     // read from — application configuration, not bootstrap.

@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-10-0e50c
+goal: "The api-security master proves what it suspects from the code with real requests to the target, as a persona or anonymous, and a fixed check finds secured operations that answer without credentials."
+
+applies_to: "default (api-security-scan: tools, SessionSetup, CLI api-scan)"
+
+requires: [2026-12-10-0e50a]
+
+upgrade_impact: >
+  api-security-scan sends requests of its own to --target: one anonymous GET per secured read operation, and the master's
+  api_request calls (read methods only unless --allow-writes). New config key api_scan.max_probe_requests (default 200).
+  New CLI option --persona-token name=env:VAR (or name=token). ApiEndpoint.RequiresAuth now honours global security and
+  security: [] (explicitly public).
+
+facts:
+  - claim: "HttpProbeRunner sends a request with a persona bearer token and re-authenticates once on 401; nothing calls it, and ContextKeys.HttpProbeResults is never written."
+    evidence: "src/backend/AgentSmith.Application/Services/HttpProbeRunner.cs:12-60 (at 089d8d696); src/backend/AgentSmith.Contracts/Commands/ContextKeys.Api.cs:26 (at 089d8d696)"
+  - claim: "SessionSetup writes the persona tokens back under ContextKeys.Personas as Dictionary<string,string>; nothing else reads them as tokens."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/SessionSetupHandler.cs:71-72 (at 089d8d696)"
+  - claim: "Personas come only from --admin/--user1/--user2 user+pass flags; an API signed in through an identity provider (OAuth2 implicit/authorization code) cannot be given a persona."
+    evidence: "src/backend/AgentSmith.Cli/Commands/ApiScanCommand.cs:26-31,129 (at 089d8d696)"
+  - claim: "The only HTTP tool a master has is web_fetch, a GET of a public URL without persona."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/AgenticMasterHandler.cs:325-327 (at 089d8d696)"
+  - claim: "A master's tool set is composed in MasterToolComposition.Compose; the PoC-builder surface is an optional injected surface added only for its pipeline."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:57-88 (at 089d8d696)"
+  - claim: "RunMaskFrame/SecretMasker already mask secrets in traces and model calls for a run."
+    evidence: "src/backend/AgentSmith.Contracts/Runs/RunMaskFrame.cs:11-33; src/backend/AgentSmith.Contracts/Runs/SecretMasker.cs:30"
+  - claim: "ApiEndpoint.RequiresAuth looks only at the operation's own security, ignores global security and treats security: [] as secured."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Providers/SwaggerProvider.cs:60 (at 089d8d696)"
+
+scope:
+  in: >
+    ApiProbeToolHost, added in MasterToolComposition only when ContextKeys.ApiTarget is set (not via isScanMaster, which also covers security-scan); mind the per-master tool cap and MasterToolSurfaceTests: tool api_request(persona?, method, path, query?, body?, headers?).
+    The URL is the 0e50a scope origin + path (a full URL is refused), so it cannot leave the target. Read methods
+    (GET, HEAD, OPTIONS) always; others only when the run says allow_writes (CLI --allow-writes), refused with that reason
+    otherwise. Every exchange (method, url, status, headers, body capped) appended to ContextKeys.HttpProbeResults and listed for
+    DeliverFindings as evidence; tokens and passwords masked by a nested RunMaskFrame begun around each exchange before it is recorded or returned, so neither the master nor the record ever holds them; no second masker. Body cap and request timeout come from config (api_scan.probe_body_chars, api_scan.probe_timeout_seconds); the path-parameter stand-in "1" is a constant marked "not a limit". api_scan.max_probe_requests caps the run's requests
+    (refusal names value, reason = load on the target, key). CLI --persona-token name=env:VAR or name=token (repeatable; env form so tokens stay out of process lists and history) adds a persona that needs no sign-in, under its own context key (ContextKeys.Personas keeps credentials). AuthEnforcementProbe step before the master: SwaggerProvider's RequiresAuth fixed (global security; security: [] public); for each operation that requires auth with GET/HEAD, one anonymous request (path parameters filled with 1); a 2xx is a High finding 'answers without
+    credentials', the list goes to the master. Maps: CommandNames.Api, CommandStepClasses.Map, CommandBeats.Map, CommandModelUse.Map, CommandProgressLabels, CommandDisplayNames.Labels, ContextBuildersExtensions, ScanContractCatalogue.ByStep, dashboard runSections.ts. New keys in agentsmith.schema.json and a Config Studio field each (ConfigCapabilitiesTests). DOCS api-scan page; upgrading.md.
+    agent-smith-skills: api-security-master SKILL.md describes api_request (separate PR in that repo).
+  out: >
+    Attack chains beyond the target (lateral movement, persistence, evasion); a browser sign-in flow to get tokens; fuzzing;
+    write probes without --allow-writes; cross-persona BOLA as a fixed check (the master can do it with the tool).
+
+decisions:
+  - "Path, never URL: the tool takes a path and joins it to the scope origin, so scope holds by construction rather than by a check that could be bypassed."
+  - "Read-only by default: a scan of a live system must not change its data unless the operator said it is a test system."
+  - "A token persona instead of a login flow: an identity-provider sign-in is the operator's to perform; handing over a token is the one shape every provider can serve."
+  - "max_probe_requests is a new limit: its reason is load on the operator's system, it lives in config and its refusal names it."
+
+steps:
+  - id: persona-token
+    action: "CLI --persona-token; SessionSetup keeps token personas; tokens under their own context key."
+  - id: tool
+    action: "ApiProbeToolHost over HttpProbeRunner; scope join; method rule; cap; recording; wired for the api-security master."
+  - id: authprobe
+    action: "AuthEnforcementProbe command, handler, preset slot after SessionSetup, label/beat, contract criterion."
+  - id: deliver
+    action: "Probe exchanges reach the findings as evidence."
+  - id: docs
+    action: "api-scan docs + upgrading.md; skills PR."
+  - id: tests
+    action: "Tests below."
+
+tests:
+  - "RequiresAuth: global security + no own security = true; own security: [] = false."
+  - "api_request with path '/api/role' builds https://<target>/api/role; with 'https://other/x' it is refused."
+  - "api_request DELETE without allow_writes is refused naming --allow-writes; with it, sent."
+  - "The (max_probe_requests+1)th call is refused naming the value and key."
+  - "A recorded exchange holds no token text."
+  - "AuthEnforcementProbe: a secured GET answering 200 anonymously yields one High finding; 401 yields none; POST operations are not sent."
+  - "--persona-token admin=abc puts persona admin with token abc into the context without a sign-in."
+done:
+  - "A live api-scan (claude -p, a local sample API secured by OAuth2 implicit flow, no token available: anonymous probes only) ends green; AuthEnforcementProbe reports per secured GET; the master's api_request calls are in the run log and stay on the target."
+  - "Tests above pass; spec gate green."

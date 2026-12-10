@@ -68,7 +68,7 @@ public static partial class CommandDisplayNames
         [CommandNames.AcquireSource] = "Acquire source document",
         [CommandNames.BootstrapDocument] = "Bootstrap document",
         [CommandNames.DeliverOutput] = "Deliver output",
-        [CommandNames.SessionSetup] = "Authenticate API personas",
+        [CommandNames.SessionSetup] = "Authenticate API personas", [CommandNames.AuthEnforcementProbe] = "Probe secured operations without credentials", // 0e50c
         [CommandNames.Ask] = "Ask human",
         [CommandNames.CompileKnowledge] = "Compile knowledge base",
         [CommandNames.LoadRuns] = "Load run history",

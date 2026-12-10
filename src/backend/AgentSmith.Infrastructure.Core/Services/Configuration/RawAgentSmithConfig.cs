@@ -72,4 +72,5 @@ public sealed class RawAgentSmithConfig
     public HoldsConfig Holds { get; set; } = new(); // 2026-11-23-31dci
     public PocsConfig Pocs { get; set; } = new(); // 2026-11-23-933da
     public ThemeConfig Theme { get; set; } = new(); // 2026-12-03-2ab4b
+    public ApiScanConfig ApiScan { get; set; } = new(); // 2026-12-10-0e50c
 }

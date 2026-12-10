@@ -1034,7 +1034,8 @@ export type SettingKey =
   | "tickets"
   | "holds"
   | "pocs"
-  | "theme";
+  | "theme"
+  | "api_scan";
 
 export interface OrchestratorSetting {
   maxRunWallTimeSeconds: number;
@@ -1435,6 +1436,13 @@ export interface BranchCleanupSetting {
   intervalSeconds: number;
 }
 
+/** 2026-12-10-0e50c: the bounds on the requests an api-security-scan sends of its own (codeably.yml api_scan:). */
+export interface ApiScanSetting {
+  maxProbeRequests: number;
+  probeBodyChars: number;
+  probeTimeoutSeconds: number;
+}
+
 /** 2026-12-03-2ab4c: the installation theme (codeably.yml theme:, 2026-12-03-2ab4b). An empty designMd is no theme;
  *  logo is the image's bytes in base64. Edited on the Appearance page, not in the settings rail. */
 export interface ThemeSetting {
@@ -1485,6 +1493,7 @@ export interface SettingShapes {
   holds: HoldsSetting;
   pocs: PocsSetting;
   theme: ThemeSetting;
+  api_scan: ApiScanSetting;
 }
 
 export type SettingValue = SettingShapes[SettingKey];

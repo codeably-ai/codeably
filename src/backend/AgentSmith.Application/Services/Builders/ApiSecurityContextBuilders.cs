@@ -18,6 +18,12 @@ public sealed class SessionSetupContextBuilder : IContextBuilder
         => new SessionSetupContext(pipeline);
 }
 
+public sealed class AuthEnforcementProbeContextBuilder : IContextBuilder // 2026-12-10-0e50c
+{
+    public ICommandContext Build(PipelineCommand command, ResolvedProject project, PipelineContext pipeline)
+        => new AuthEnforcementProbeContext(pipeline);
+}
+
 public sealed class SpawnNucleiContextBuilder : IContextBuilder
 {
     public ICommandContext Build(PipelineCommand command, ResolvedProject project, PipelineContext pipeline)

@@ -76,7 +76,6 @@
 159	AgentSmith.Sandbox.Agent/Services/ProcessRunner.cs
 158	AgentSmith.Sandbox.Agent/Services/JobLoop.cs
 156	AgentSmith.Application/Services/BootstrapPromptFactory.cs
-156	AgentSmith.Cli/Commands/ApiScanCommand.cs
 154	AgentSmith.Application/Services/Tools/EnsureRepoSandboxToolHost.cs
 154	AgentSmith.Infrastructure/Services/Providers/Tickets/AzureDevOpsTicketStatusTransitioner.cs
 151	AgentSmith.Application/Services/Handlers/RunResultSectionWriter.cs

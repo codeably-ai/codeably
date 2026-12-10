@@ -47,6 +47,8 @@ public sealed class SwaggerProvider(
 
         if (!root.TryGetProperty("paths", out var paths))
             return endpoints;
+        // 2026-12-10-0e50c: an operation without its own security inherits the document's.
+        var documentSecured = root.TryGetProperty("security", out var global) && OpenApiSecurity.Secures(global);
 
         foreach (var path in paths.EnumerateObject())
         {
@@ -57,7 +59,7 @@ public sealed class SwaggerProvider(
                 var parameters = ParseParameters(method.Value);
                 var operationId = method.Value.TryGetProperty("operationId", out var oid)
                     ? oid.GetString() : null;
-                var requiresAuth = method.Value.TryGetProperty("security", out _);
+                var requiresAuth = method.Value.TryGetProperty("security", out var own) ? OpenApiSecurity.Secures(own) : documentSecured;
                 var requestBody = method.Value.TryGetProperty("requestBody", out var rb)
                     ? rb.ToString() : null;
                 var responseSchema = method.Value.TryGetProperty("responses", out var resp)

@@ -290,6 +290,16 @@
         "interval_seconds": { "type": "integer", "minimum": 1, "description": "Seconds between two branch-cleanup runs of a project. Each run lists every codeably/ and agent-smith/ branch and its pull requests over the host API, so a short interval spends that host's rate limit; how often is the operator's choice. Zero or less is refused. Default 86400." }
       }
     },
+    "api_scan": {
+      "type": "object",
+      "description": "The requests an api-security-scan sends to its target itself: the anonymous-access probe (one request per secured read operation) and the scan master's api_request calls. Each is load on the operator's own system. Global.",
+      "additionalProperties": false,
+      "properties": {
+        "max_probe_requests": { "type": "integer", "minimum": 0, "description": "The most requests one scan run sends itself; a request past it is refused naming this key. Default 200." },
+        "probe_body_chars": { "type": "integer", "minimum": 1, "description": "Characters of a response body kept for the master and the evidence. Default 4000." },
+        "probe_timeout_seconds": { "type": "integer", "minimum": 1, "description": "Seconds one probe request may take before it is recorded as failed. Default 30." }
+      }
+    },
     "tickets": {
       "type": "object",
       "description": "How the server keeps filed tickets' requirements and landings current: the bound on showing requires links on a tracker, the dependents-wake recovery and the pull-request re-read. Global; read live.",

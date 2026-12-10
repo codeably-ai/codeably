@@ -23,7 +23,25 @@ public static partial class ContextKeys
     public const string ApiScanFindingsByCategory = "ApiScanFindingsByCategory";
     public const string ScannerTopFindings = "ScannerTopFindings";
 
+    /// <summary>2026-12-10-0e50c: every request the scan sent of its own (anonymous-access probe, api_request), in
+    /// order, as List&lt;HttpProbeResult&gt; — the evidence a finding on a probed endpoint stands on.</summary>
     public const string HttpProbeResults = "HttpProbeResults";
+
+    /// <summary>2026-12-10-0e50c: the run's ApiScanConfig (codeably.yml api_scan:).</summary>
+    public const string ApiScanConfig = "ApiScanConfig";
+
+    /// <summary>2026-12-10-0e50c: personas the operator handed a token for (--persona-token), name → token; they need no
+    /// sign-in. Separate from ContextKeys.Personas, which holds credentials.</summary>
+    public const string PersonaTokens = "PersonaTokens";
+
+    /// <summary>2026-12-10-0e50c: the signed-in personas a probe can act as, name → bearer token (SessionSetup).</summary>
+    public const string PersonaSessions = "PersonaSessions";
+
+    /// <summary>2026-12-10-0e50c: true when the operator allowed write methods against the target (--allow-writes).</summary>
+    public const string ApiProbeAllowWrites = "ApiProbeAllowWrites";
+
+    /// <summary>2026-12-10-0e50c: the AuthEnforcementReport — which secured read operations answered without credentials.</summary>
+    public const string AuthEnforcement = "AuthEnforcement";
 
     /// <summary>2026-08-30-c6ec: the SurfaceDifferenceReport — what the served interface
     /// offers that no declared first-party client was found to exercise, bounded by the

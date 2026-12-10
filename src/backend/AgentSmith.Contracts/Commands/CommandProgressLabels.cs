@@ -96,7 +96,7 @@ public static partial class CommandNames
         [CompileKnowledge] = "Compiling knowledge base",
         [LoadRuns] = "Loading run history",
         [WriteTickets] = "Writing tickets",
-        [SessionSetup] = "Authenticating API personas",
+        [SessionSetup] = "Authenticating API personas", [AuthEnforcementProbe] = "Probing secured operations without credentials", // 0e50c
         [TryCheckoutSource] = "Resolving source",
         [FilterRound] = "Filter round",
         [RunReviewPhase] = "Running review phase",

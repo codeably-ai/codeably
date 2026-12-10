@@ -23,3 +23,7 @@ public sealed record ApiSecuritySkillRoundContext(
     int Round,
     AgentConfig AgentConfig,
     PipelineContext Pipeline) : ICommandContext;
+
+/// <summary>2026-12-10-0e50c: the anonymous-access probe over the secured read operations.</summary>
+public sealed record AuthEnforcementProbeContext(
+    PipelineContext Pipeline) : ICommandContext;

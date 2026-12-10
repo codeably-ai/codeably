@@ -50,6 +50,15 @@ public sealed class ScanEvidenceFactory(ISandboxFileReaderFactory readerFactory)
             captured.AddRange(zap.Findings.Select(f => f.Exchange));
         if (pipeline.TryGet<NucleiResult>(ContextKeys.NucleiResult, out var nuclei) && nuclei is not null)
             captured.AddRange(nuclei.Findings.Select(f => f.Exchange));
+        // 2026-12-10-0e50c: the requests the scan sent itself (anonymous-access probe, api_request) are evidence too.
+        if (pipeline.TryGet<List<HttpProbeResult>>(ContextKeys.HttpProbeResults, out var probes) && probes is not null)
+            captured.AddRange(probes.Select(ProbeExchange));
         return ScanExchanges.From(captured);
     }
+
+    private static HttpExchange ProbeExchange(HttpProbeResult probe) =>
+        new(probe.Method, probe.Url,
+            Evidence: $"sent by the scan as {probe.Persona}: HTTP {probe.StatusCode}",
+            Response: $"HTTP {probe.StatusCode}\n"
+                + string.Concat(probe.ResponseHeaders.Select(h => $"{h.Key}: {h.Value}\n")) + "\n" + probe.ResponseBody);
 }

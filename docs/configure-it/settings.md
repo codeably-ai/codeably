@@ -47,6 +47,10 @@ Consumer backpressure, and how often the queue retries against Redis.
 
 A single registry plus version for the sandbox agent image, used when the Sandbox page leaves its own unset. Left empty, the tag is derived from the running server's release, so there is nothing to bump on upgrade; set it only to pin a tag on purpose.
 
+### API scan probes
+
+The requests an api-scan sends to its target on its own: `MaxProbeRequests` (200) caps them per run, `ProbeBodyChars` (4000) is how much of each answer is kept, and `ProbeTimeoutSeconds` (30) is how long one request may take. See [API Scan](../reference/pipelines/api-scan.md#the-masters-requests-to-the-target).
+
 Private package feeds are not a setting: each project names its own, on the sandbox tab of the project drawer (`projects.<name>.registries`). See [The Config studio](config-studio.md#the-project-drawer).
 
 ## Workflow

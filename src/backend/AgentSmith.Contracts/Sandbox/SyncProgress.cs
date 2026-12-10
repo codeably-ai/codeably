@@ -1,4 +1,4 @@
-namespace AgentSmith.Application.Services.Sandbox;
+namespace AgentSmith.Contracts.Sandbox;
 
 /// <summary>
 /// Reports on the calling thread. <see cref="Progress{T}"/> posts to the thread pool,

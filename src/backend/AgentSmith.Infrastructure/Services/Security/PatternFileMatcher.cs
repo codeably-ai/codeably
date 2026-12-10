@@ -7,9 +7,10 @@ namespace AgentSmith.Infrastructure.Services.Security;
 /// Matches compiled regex patterns against individual file contents fetched
 /// through ISandboxFileReader so the scan reads the sandbox tree directly.
 /// </summary>
-public sealed class PatternFileMatcher(PatternLineMatcher? lines = null)
+public sealed class PatternFileMatcher(PatternLineMatcher? lines = null, JwtLifetimeReader? jwt = null)
 {
     private readonly PatternLineMatcher _lineMatcher = lines ?? new PatternLineMatcher();
+    private readonly JwtLifetimeReader _jwt = jwt ?? new JwtLifetimeReader();
 
     public async Task<List<PatternFinding>> ScanFileAsync(
         ISandboxFileReader reader,
@@ -46,7 +47,7 @@ public sealed class PatternFileMatcher(PatternLineMatcher? lines = null)
         return findings;
     }
 
-    private static PatternFinding Finding(PatternLineMatch match, string relativePath, int line)
+    private PatternFinding Finding(PatternLineMatch match, string relativePath, int line)
     {
         var definition = match.Pattern.Definition;
         var matchedText = match.Value.Length > 200 ? match.Value[..200] + "..." : match.Value;
@@ -54,7 +55,8 @@ public sealed class PatternFileMatcher(PatternLineMatcher? lines = null)
             PatternId: definition.Id, Category: definition.Category, Severity: definition.Severity,
             Confidence: definition.Confidence, File: relativePath, Line: line, Title: definition.Title,
             Description: definition.Description, Cwe: definition.Cwe, MatchedText: matchedText,
-            Provider: definition.Provider, RevokeUrl: definition.RevocationUrl);
+            Provider: definition.Provider, RevokeUrl: definition.RevocationUrl,
+            Token: _jwt.Read(match.Value)); // 2026-12-10-0e50d: read before the text is shortened
     }
 
     private const string SecretsCategory = "secrets";

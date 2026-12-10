@@ -35,7 +35,7 @@ public sealed class InProcessPackageCacheTests
             var step = new Step(Step.CurrentSchemaVersion, Guid.NewGuid(), StepKind.Run,
                 Command: "/bin/sh", Args: ["-c", "env"], TimeoutSeconds: 30);
             await sandbox.RunStepAsync(step,
-                new AgentSmith.Application.Services.Sandbox.SyncProgress<StepEvent>(ev =>
+                new AgentSmith.Contracts.Sandbox.SyncProgress<StepEvent>(ev =>
                 {
                     if (ev.Kind == StepEventKind.Stdout) seen.Add(ev.Line);
                 }),

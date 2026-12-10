@@ -19,7 +19,10 @@ public sealed class GitHistoryScanner(
     PatternsDirectoryResolver directoryResolver,
     PatternCompiler compiler,
     GitDiffSecretMatcher matcher,
-    ILogger<GitHistoryScanner> logger) : IGitHistoryScanner
+    GitHistoryLog log,
+    HistorySecretWalk walk,
+    ILogger<GitHistoryScanner> logger,
+    TimeProvider? clock = null) : IGitHistoryScanner
 {
     private const int MaxCommits = 500;
     private const string SecretsCategory = "secrets";
@@ -28,8 +31,6 @@ public sealed class GitHistoryScanner(
         ISandbox sandbox, ISandboxFileReader reader, CancellationToken cancellationToken)
     {
         var sw = Stopwatch.StartNew();
-        var findings = new List<HistoryFinding>();
-        var commitsScanned = 0;
 
         var secretPatterns = LoadSecretPatterns();
         if (secretPatterns.Count == 0)
@@ -39,7 +40,7 @@ public sealed class GitHistoryScanner(
         }
 
         var rawLog = await RunGitAsync(sandbox,
-            ["log", $"--max-count={MaxCommits}", "-p", "--no-color", "--unified=0", "--format=__COMMIT__%n%H"],
+            ["log", $"--max-count={MaxCommits}", "-p", "--no-color", "--unified=0", GitHistoryLog.Format],
             cancellationToken);
         if (rawLog is null)
         {
@@ -49,26 +50,18 @@ public sealed class GitHistoryScanner(
 
         var headContent = await matcher.BuildHeadContentIndexAsync(
             reader, sandbox.WorkDirectory(), secretPatterns, cancellationToken);
-        var seenSecrets = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var (sha, fileChanges) in ParseLog(rawLog))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            commitsScanned++;
-
-            foreach (var (filePath, patch) in fileChanges)
-            {
-                ScanChange(filePath, patch, sha, secretPatterns, headContent, seenSecrets, findings);
-            }
-        }
+        var commits = log.Parse(rawLog);
+        // 2026-12-10-0e50d: the walk is bounded, so a secret's age is a lower bound once the bound was reached.
+        var findings = walk.Walk(commits, secretPatterns, headContent, (clock ?? TimeProvider.System).GetUtcNow(),
+            truncated: commits.Count >= MaxCommits);
 
         sw.Stop();
 
         logger.LogDebug(
             "Git history scan finished: {Findings} findings in {Commits} commits ({Duration}ms)",
-            findings.Count, commitsScanned, sw.ElapsedMilliseconds);
+            findings.Count, commits.Count, sw.ElapsedMilliseconds);
 
-        return new GitHistoryScanResult(findings, commitsScanned, (int)sw.ElapsedMilliseconds);
+        return new GitHistoryScanResult(findings, commits.Count, (int)sw.ElapsedMilliseconds);
     }
 
     private IReadOnlyList<CompiledPattern> LoadSecretPatterns()
@@ -92,95 +85,13 @@ public sealed class GitHistoryScanner(
             Command: "git",
             Args: args,
             TimeoutSeconds: 120);
-        // Progress<T> dispatches callbacks on the ThreadPool with no
-        // serialization, so concurrent stdout events can corrupt the
-        // StringBuilder. Lock per append — appends are short and the
-        // contention window is small.
-        var progress = new Progress<StepEvent>(ev =>
+        // 2026-12-10-0e50d: reported on the calling thread. Progress<T> posted each line to the thread pool, so lines
+        // were still in flight when the step returned: live runs walked 496 and 498 of 500 commits.
+        var progress = new SyncProgress<StepEvent>(ev =>
         {
-            if (ev.Kind != StepEventKind.Stdout) return;
-            lock (sb) sb.AppendLine(ev.Line);
+            if (ev.Kind == StepEventKind.Stdout) sb.AppendLine(ev.Line);
         });
         var result = await sandbox.RunStepAsync(step, progress, cancellationToken);
         return result.ExitCode == 0 ? sb.ToString() : null;
-    }
-
-    private static IEnumerable<(string Sha, IReadOnlyList<(string File, string Patch)> Changes)> ParseLog(string rawLog)
-    {
-        // Splits on the __COMMIT__ marker; each chunk starts with the SHA on the next line,
-        // followed by zero or more `diff --git ...` blocks for that commit.
-        var chunks = rawLog.Split(new[] { "__COMMIT__\n" }, StringSplitOptions.RemoveEmptyEntries);
-        foreach (var chunk in chunks)
-        {
-            var newlineIdx = chunk.IndexOf('\n');
-            if (newlineIdx < 0) continue;
-            var sha = chunk[..newlineIdx].Trim();
-            if (sha.Length == 0) continue;
-
-            var diffs = SplitDiffs(chunk[(newlineIdx + 1)..]);
-            yield return (sha, diffs);
-        }
-    }
-
-    private static List<(string File, string Patch)> SplitDiffs(string body)
-    {
-        var diffs = new List<(string, string)>();
-        var splits = body.Split(new[] { "diff --git " }, StringSplitOptions.RemoveEmptyEntries);
-        foreach (var part in splits)
-        {
-            var newlineIdx = part.IndexOf('\n');
-            if (newlineIdx < 0) continue;
-            var header = part[..newlineIdx];
-            var path = ExtractPathFromDiffHeader(header);
-            if (path is null) continue;
-            diffs.Add((path, part[(newlineIdx + 1)..]));
-        }
-        return diffs;
-    }
-
-    private static string? ExtractPathFromDiffHeader(string header)
-    {
-        // Header format: "a/path/to/file b/path/to/file"
-        var space = header.IndexOf(" b/", StringComparison.Ordinal);
-        return space > 2 ? header[2..space] : null;
-    }
-
-    private void ScanChange(
-        string file, string patch, string commitSha,
-        IReadOnlyList<CompiledPattern> secretPatterns,
-        HashSet<string> headContent, HashSet<string> seenSecrets,
-        List<HistoryFinding> findings)
-    {
-        var addedLines = matcher.ExtractAddedLines(patch);
-
-        foreach (var (lineNumber, line) in addedLines)
-        {
-            foreach (var pattern in secretPatterns)
-            {
-                var match = pattern.Regex.Match(line);
-                if (!match.Success) continue;
-
-                var matchedText = match.Value;
-                if (!seenSecrets.Add(matchedText)) continue;
-
-                var stillInTree = headContent.Contains(matchedText);
-                var severity = stillInTree ? "HIGH" : "CRITICAL";
-
-                findings.Add(new HistoryFinding(
-                    PatternId: pattern.Definition.Id,
-                    Severity: severity,
-                    CommitHash: commitSha,
-                    File: file,
-                    Line: lineNumber,
-                    Title: pattern.Definition.Title,
-                    Description: stillInTree
-                        ? "Secret found in commit history and still present in working tree"
-                        : "Secret found in commit history but removed from working tree",
-                    MatchedText: matcher.MaskSecret(matchedText),
-                    StillInWorkingTree: stillInTree,
-                    Provider: pattern.Definition.Provider,
-                    RevokeUrl: pattern.Definition.RevocationUrl));
-            }
-        }
     }
 }

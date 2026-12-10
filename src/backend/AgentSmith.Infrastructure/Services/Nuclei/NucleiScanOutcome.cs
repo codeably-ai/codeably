@@ -26,4 +26,19 @@ internal static class NucleiScanOutcome
             findings, result.DurationSeconds, result.Stdout,
             Degraded: reason is not null, DegradedReason: reason);
     }
+
+    /// <summary>2026-12-10-0e50a: the two passes are one scan — one finding list, one duration, and a
+    /// degradation that says which pass it came from.</summary>
+    internal static NucleiResult Merge(NucleiResult endpoints, NucleiResult origin)
+    {
+        var reason = ScanDegradation.Combine(
+            endpoints.DegradedReason,
+            origin.DegradedReason is { } o ? $"origin pass {o}" : null);
+        return new NucleiResult(
+            [.. endpoints.Findings, .. origin.Findings],
+            endpoints.DurationSeconds + origin.DurationSeconds,
+            endpoints.RawOutput + origin.RawOutput,
+            Degraded: reason is not null,
+            DegradedReason: reason);
+    }
 }

@@ -18,7 +18,7 @@ namespace AgentSmith.Infrastructure.Services.Providers.Source;
 /// the actual git clone happens sandbox-side via Step{Kind=Run, Command=git, ...}.
 /// Default-branch resolution stays here (REST API call, not git plumbing).
 /// </summary>
-public sealed class GitLabSourceProvider : ISourceProvider, IPrCommentProvider, IPrReviewThreadReader, IPrReviewActReader, IPrReviewStateReader, IPullRequestCiReader, IPullRequestBuildRequeuer, IChangedPullRequestLister, IOpenPullRequestSource, IPullRequestCloser, IWorkBranchCleanup
+public sealed class GitLabSourceProvider : ISourceProvider, IPrCommentProvider, IPrReviewThreadReader, IPrReviewActReader, IPrReviewStateReader, IPullRequestCiReader, IPullRequestBuildRequeuer, IChangedPullRequestLister, IOpenPullRequestSource, IPullRequestCloser, IWorkBranchCleanup, IBranchHeadReader
 {
     private readonly string _baseUrl;
     private readonly string _projectPath;
@@ -356,6 +356,9 @@ public sealed class GitLabSourceProvider : ISourceProvider, IPrCommentProvider, 
 
     public async Task<IReadOnlyList<string>> ListDirectoryAsync(string path, CancellationToken cancellationToken) =>
         await _branchRead.ListDirectoryAsync(path, await DefaultBranchNameAsync(cancellationToken), cancellationToken);
+
+    public Task<string?> GetBranchHeadAsync(BranchName branch, CancellationToken cancellationToken) =>
+        _branchRead.HeadAsync(branch.Value, cancellationToken);
 
     public Task<bool> BranchExistsAsync(BranchName branch, CancellationToken cancellationToken) =>
         _branchRead.ExistsAsync(branch.Value, cancellationToken);

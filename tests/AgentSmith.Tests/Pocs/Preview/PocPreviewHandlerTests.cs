@@ -1,3 +1,4 @@
+using AgentSmith.Tests.Pocs.Rollout;
 using System.Text;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Builders;
@@ -90,7 +91,7 @@ public sealed class PocPreviewHandlerTests
         var pipeline = Pipeline(PipelinePresets.PocPreviewWakeName);
         pipeline.Set(ContextKeys.PocPreviewPlan, PreviewRig.Plan(head: null));
         var sync = new PocPreviewSyncHandler(Run(), _branches, new PocPreviewSync(_store, Mock.Of<IPocVariableValues>(),
-            new PocPreviewTar(), Mock.Of<IPocPreviewSyncTransport>(), PreviewRig.Config()), PreviewRig.Config());
+            new PocPreviewTar(), Mock.Of<IPocPreviewSyncTransport>(), PreviewRig.Config()), PreviewRig.Config(), Heads(), _store);
 
         var result = await sync.ExecuteAsync(new PocPreviewSyncContext(pipeline, Project(), PocSeeds.From(pipeline)), default);
 
@@ -113,13 +114,138 @@ public sealed class PocPreviewHandlerTests
         transport.Setup(t => t.PostAsync(It.IsAny<Uri>(), It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<CancellationToken>()))
             .Callback<Uri, string, byte[], CancellationToken>((_, _, body, _) => posted.Add(body)).ReturnsAsync(new PocPreviewSyncAnswer(200, "ok"));
         var sync = new PocPreviewSyncHandler(Run(), _branches, new PocPreviewSync(_store, values.Object, new PocPreviewTar(), transport.Object,
-            PreviewRig.Config()), PreviewRig.Config());
+            PreviewRig.Config()), PreviewRig.Config(), Heads(), _store);
 
         var result = await sync.ExecuteAsync(new PocPreviewSyncContext(pipeline, Project(), PocSeeds.From(pipeline)), default);
 
         result.IsSuccess.Should().BeTrue(result.Message);
         posted.Should().HaveCount(2, "the head moved once while the first push ran");
         Encoding.UTF8.GetString(posted[1]).Should().Contain(PocPreviewTar.Replace);
+    }
+
+    // 2026-12-10-0bcea: a preview that came up is syncing, not awake — the sync makes it awake once the app answers.
+    [Fact]
+    public async Task Follow_ThePreviewAnswers_RecordsItSyncing()
+    {
+        var pipeline = Pipeline(PipelinePresets.PocPreviewWakeName);
+        pipeline.Set(ContextKeys.PocPreviewPlan, PreviewRig.Plan());
+        var clock = new SkippingClock();
+        var lines = new PocRolloutLines(Mock.Of<AgentSmith.Contracts.Events.IEventPublisher>(), Mock.Of<AgentSmith.Contracts.Events.IRunContextAccessor>(),
+            NullLogger<PocRolloutLines>.Instance);
+        var follow = new PocPreviewFollow(Mock.Of<IArgoCdClientFactory>(), new PocRolloutWatch(new PocRolloutVerdict(), lines, clock,
+            NullLogger<PocRolloutWatch>.Instance), new PocAddressWatch(new FakeAddressProbe { Status = _ => 200 }, lines, clock), clock,
+            NullLogger<PocPreviewFollow>.Instance);
+        var config = PreviewRig.Config(c => c.Pocs.Targets[0].Argo = null);
+        var handler = new PocPreviewFollowHandler(new PocPreviewRun(_store, config), follow, _store, config, new PocPreviewFailure(_store),
+            new PocArgoParents(new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>())), NullLogger<PocPreviewFollowHandler>.Instance);
+
+        var result = await handler.ExecuteAsync(new PocPreviewFollowContext(pipeline, Project(), PocSeeds.From(pipeline)), default);
+
+        result.IsSuccess.Should().BeTrue(result.Message);
+        _store.Recorded.Should().Equal(PocPreviewStates.Syncing);
+    }
+
+    // 2026-12-10-0bcea: the folder the wake read is pushed as it is; the host answers the head; awake once the app answers.
+    [Fact]
+    public async Task Sync_PushesThePlansFiles_AsksTheHostForTheHead_AndWaitsForTheApp_ThenAwake()
+    {
+        var pipeline = Pipeline(PipelinePresets.PocPreviewWakeName);
+        pipeline.Set(ContextKeys.PocPreviewPlan, PreviewRig.Plan(head: "head-1") with { Files = [new ReferenceSetFile("a.ts", "1"u8.ToArray())] });
+        var (transport, posted) = Transport(new PocPreviewSyncAnswer(202, """{"revision":1}"""));
+        transport.SetupSequence(t => t.StatusAsync(It.IsAny<Uri>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PocPreviewSyncAnswer(200, """{"state":"building","revision":1}"""))
+            .ReturnsAsync(new PocPreviewSyncAnswer(200, """{"state":"ready","revision":1}"""));
+
+        var result = await SyncHandler(transport, HeadAt("head-1")).ExecuteAsync(new PocPreviewSyncContext(pipeline, Project(), PocSeeds.From(pipeline)), default);
+
+        result.IsSuccess.Should().BeTrue(result.Message);
+        _branches.Asked.Should().BeEmpty("the render's read is pushed, no sandbox reads the branch again");
+        posted.Should().ContainSingle();
+        transport.Verify(t => t.StatusAsync(new Uri("https://shop-preview.poc.example.internal/__codeably/sync/status"), "sync-token",
+            It.IsAny<CancellationToken>()), Times.Exactly(2));
+        _store.Recorded.Should().Equal(PocPreviewStates.Awake);
+    }
+
+    [Fact]
+    public async Task Sync_TheHostSaysTheHeadMoved_ReadsItOnce_AndPushesItToo()
+    {
+        var pipeline = Pipeline(PipelinePresets.PocPreviewWakeName);
+        pipeline.Set(ContextKeys.PocPreviewPlan, PreviewRig.Plan(head: "head-1") with { Files = [new ReferenceSetFile("a.ts", "1"u8.ToArray())] });
+        _branches.Answer = new PocBranchRead([new ReferenceSetFile("a.ts", "2"u8.ToArray())], "head-2", null, null);
+        var (transport, posted) = Transport(new PocPreviewSyncAnswer(200, "ok"));
+
+        var result = await SyncHandler(transport, HeadAt("head-2", "head-2")).ExecuteAsync(
+            new PocPreviewSyncContext(pipeline, Project(), PocSeeds.From(pipeline)), default);
+
+        result.IsSuccess.Should().BeTrue(result.Message);
+        _branches.Asked.Should().ContainSingle().Which.Revision.CommitSha.Should().Be("head-2");
+        posted.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Sync_TheAppFailsToBuild_FailsNamingWhy_AndIsNotAwake()
+    {
+        var pipeline = Pipeline(PipelinePresets.PocPreviewWakeName);
+        pipeline.Set(ContextKeys.PocPreviewPlan, PreviewRig.Plan(head: "head-1") with { Files = [new ReferenceSetFile("a.ts", "1"u8.ToArray())] });
+        var (transport, _) = Transport(new PocPreviewSyncAnswer(202, "{}"));
+        transport.Setup(t => t.StatusAsync(It.IsAny<Uri>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PocPreviewSyncAnswer(200, """{"state":"failed","error":"npm install ended with 1"}"""));
+
+        var result = await SyncHandler(transport, HeadAt("head-1")).ExecuteAsync(new PocPreviewSyncContext(pipeline, Project(), PocSeeds.From(pipeline)), default);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().Contain("npm install ended with 1");
+        _store.Recorded.Should().Equal(PocPreviewStates.Unsynced);
+    }
+
+    // A dev server before template 1.1.0 answers 200 once it is done: ready at once, no status asked.
+    [Fact]
+    public async Task Sync_AnOldDevServersOk_IsReady_WithoutAskingTheStatus()
+    {
+        var pipeline = Pipeline(PipelinePresets.PocPreviewWakeName);
+        pipeline.Set(ContextKeys.PocPreviewPlan, PreviewRig.Plan(head: "head-1") with { Files = [new ReferenceSetFile("a.ts", "1"u8.ToArray())] });
+        var (transport, _) = Transport(new PocPreviewSyncAnswer(200, """{"written":1}"""));
+
+        (await SyncHandler(transport, HeadAt("head-1")).ExecuteAsync(new PocPreviewSyncContext(pipeline, Project(), PocSeeds.From(pipeline)), default))
+            .IsSuccess.Should().BeTrue();
+
+        transport.Verify(t => t.StatusAsync(It.IsAny<Uri>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _store.Recorded.Should().Equal(PocPreviewStates.Awake);
+    }
+
+    private static (Mock<IPocPreviewSyncTransport> Transport, List<byte[]> Posted) Transport(PocPreviewSyncAnswer answer)
+    {
+        var posted = new List<byte[]>();
+        var transport = new Mock<IPocPreviewSyncTransport>();
+        transport.Setup(t => t.PostAsync(It.IsAny<Uri>(), It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<CancellationToken>()))
+            .Callback<Uri, string, byte[], CancellationToken>((_, _, body, _) => posted.Add(body)).ReturnsAsync(answer);
+        return (transport, posted);
+    }
+
+    private PocPreviewSyncHandler SyncHandler(Mock<IPocPreviewSyncTransport> transport, ISourceProviderFactory sources)
+    {
+        var values = new Mock<IPocVariableValues>();
+        values.Setup(v => v.ReadPreviewAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(new PocVariableValues(
+            new Dictionary<string, AgentSmith.Contracts.Models.SecretInput> { [PocPreviewSecretNames.SyncToken] = new("sync-token") }, new Dictionary<string, string>()));
+        var config = WithSourceRepo();
+        return new PocPreviewSyncHandler(Run(), _branches, new PocPreviewSync(_store, values.Object, new PocPreviewTar(), transport.Object, config,
+            new SkippingClock()), config, new PocBranchHead(new PocBranchPlaces(config, new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>())),
+            sources, NullLogger<PocBranchHead>.Instance), _store);
+    }
+
+    private static PocsConfigSource WithSourceRepo() =>
+        PreviewRig.Config(c => c.Repos[c.Pocs.Targets[0].SourceRepo] = new RepoConnection { Name = "poc-src", Url = "https://git.example/poc-src.git" });
+
+    // A host that answers the branch head, one answer per ask.
+    private static ISourceProviderFactory HeadAt(params string[] heads)
+    {
+        var provider = new Mock<ISourceProvider>();
+        var answers = new Queue<string>(heads);
+        provider.As<IBranchHeadReader>().Setup(h => h.GetBranchHeadAsync(It.IsAny<BranchName>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => answers.Count > 1 ? answers.Dequeue() : answers.Peek());
+        var sources = new Mock<ISourceProviderFactory>();
+        sources.Setup(f => f.Create(It.IsAny<RepoConnection>())).Returns(provider.Object);
+        return sources.Object;
     }
 
     // 2026-12-07-77d3f, after the code review of PR #1132: a draft's removal takes the preview gate first, so a wake under way
@@ -176,9 +302,15 @@ public sealed class PocPreviewHandlerTests
             new PocPreviewFailure(_store), new PocPreviewRemoval(Run(), new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>()), PreviewRig.Config(),
                 new FakeGitOpsBranch(), new PocPreviewFile(), _store), NullLogger<PocPreviewCommitHandler>.Instance);
 
+    // A host that answers no heads: the sync reads the branch the old way.
+    private static PocBranchHead Heads(ISourceProviderFactory? sources = null) =>
+        new(new PocBranchPlaces(PreviewRig.Config(), new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>())),
+            sources ?? Mock.Of<ISourceProviderFactory>(), NullLogger<PocBranchHead>.Instance);
+
     private PocPreviewFollowHandler Follow() =>
         new(Run(), new PocPreviewFollow(Mock.Of<IArgoCdClientFactory>(), null!, null!, new SkippingClock(), NullLogger<PocPreviewFollow>.Instance),
-            _store, PreviewRig.Config(), new PocPreviewFailure(_store), NullLogger<PocPreviewFollowHandler>.Instance);
+            _store, PreviewRig.Config(), new PocPreviewFailure(_store), new PocArgoParents(new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>())),
+            NullLogger<PocPreviewFollowHandler>.Instance);
 
     private PocPreviewSealHandler Seal() =>
         new(Run(), null!, [], null!, new PocPreviewEnv(), PreviewRig.Config(), new PocPreviewFailure(_store));

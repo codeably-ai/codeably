@@ -49,7 +49,7 @@ public sealed class PocPreviewRepository(IUnitOfWork unitOfWork, PocPreviewSlotR
     /// <summary>The previews holding a slot (waking, awake, unsynced, failed) — what the sleeper looks at on every pass.</summary>
     public async Task<IReadOnlyList<PocPreviewHolder>> HoldersAsync(CancellationToken ct)
     {
-        string?[] holding = [PocPreviewStates.Waking, PocPreviewStates.Awake, PocPreviewStates.Unsynced, PocPreviewStates.Failed];
+        string?[] holding = [PocPreviewStates.Waking, PocPreviewStates.Syncing, PocPreviewStates.Awake, PocPreviewStates.Unsynced, PocPreviewStates.Failed];
         return await unitOfWork.Set<Poc>().AsNoTracking().Where(p => holding.Contains(p.PreviewState))
             .Select(p => new PocPreviewHolder(p.Id, p.PreviewState!, p.PreviewActiveAtTicks, p.PreviewRunId)).ToListAsync(ct);
     }

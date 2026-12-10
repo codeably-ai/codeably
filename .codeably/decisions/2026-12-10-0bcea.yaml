@@ -1,0 +1,34 @@
+spec: 2026-12-10-0bcea
+decisions:
+  - what: "The follow refreshes the app-of-apps before the Application; the parent is the child's tracking label/annotation, else the one project Application over the GitOps repo (argo.repo_url or the connection URL, .git and trailing slash ignored) at deploy_root."
+    alternatives: ["A config key naming the app-of-apps", "Wait for Argo's poll (cluster reconciliation interval)"]
+    why: "Nothing new to configure; Argo's interval is cluster config codeably cannot change. Not found or refused is a warning and the follow reads on as before."
+    decider: agent
+  - what: "ArgoCdHttp.SendAsync takes further statuses that mean absent; the resource read passes 400."
+    alternatives: ["Add a status code to ArgoCdException and catch it at the caller"]
+    why: "Argo answers 400 'not found as part of application' for a Deployment not live yet; the absent statuses stay per call, so a 400 elsewhere is still a refusal."
+    decider: agent
+  - what: "The branch head is a capability interface IBranchHeadReader (GitHub, GitLab, Azure Repos, Local), not a new ISourceProvider member."
+    alternatives: ["ISourceProvider.GetBranchHeadAsync (spec text)"]
+    why: "Same pattern as IPullRequestHeadReader; ten test fakes of ISourceProvider stay untouched, and a host without it falls back to the sandbox read."
+    decider: agent
+  - what: "The render's files ride on PocPreviewPlan.Files rather than a separate context key."
+    alternatives: ["ContextKeys.PocPreviewFiles (spec text)"]
+    why: "The plan is already the render's hand-over to the sync; one key, one object."
+    decider: agent
+  - what: "The dev server answers 202 and builds after the answer; GET /__codeably/sync/status (sync token) says building|ready|failed with a revision; ready = web and api answer below 500. Only the wake polls it (every 2 s, within wake_deadline_seconds); a chat turn's push returns at 202."
+    alternatives: ["Keep one blocking POST and raise the server's 100 s HTTP timeout"]
+    why: "A blocking request ties a server thread to npm install and fails at 100 s; a status read is cheap and survives a restart."
+    decider: agent
+  - what: "New state syncing between waking and awake; HoldsSlot, the holder query, the sleeper's stale check, the launcher's live-run answer and the dashboard's statusOf take it."
+    alternatives: ["Stay waking until the sync ends"]
+    why: "The run's steps differ (pods up, folder being pushed); a separate state lets the dashboard say so (2026-12-10-0bcec) without changing what 'waking' meant."
+    decider: agent
+  - what: "repoURL defaulting to the app-of-apps' repoURL cut."
+    alternatives: ["Look up Argo in the commit step"]
+    why: "Review: the render runs at commit, so the lookup would move into the commit; argo.repo_url already fixes the 301, and the settings redesign gets a picker."
+    decider: agent
+  - what: "TEMPLATE_VERSION 1.1.0; the release waits for CI's dev-images PR of 1.1.0. A PoC on 1.0.0 keeps the blocking sync: its 200 counts as ready."
+    alternatives: ["No bump (CI refuses a changed tree under a published version)"]
+    why: "docker-publish.yml fails a changed template tree under a published version; until the digest PR merges, a new PoC has no dev image."
+    decider: agent

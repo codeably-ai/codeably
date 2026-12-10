@@ -13,6 +13,7 @@ public sealed class GitHubSourceProviderHeadTests
 {
     private const string Token = "ghp-test";
     private readonly Mock<IPullRequestsClient> _pullRequests = new();
+    private readonly Mock<IReferencesClient> _references = new();
 
     [Theory]
     [InlineData("example/sample-app", true)]
@@ -24,6 +25,23 @@ public sealed class GitHubSourceProviderHeadTests
         var head = await ((IPullRequestHeadReader)CreateSut()).HeadAsync("42", CancellationToken.None);
 
         head.Should().Be(new PullRequestHead("agent-smith/42", same, "https://github.com/example/sample-app/pull/42"));
+    }
+
+    // 2026-12-10-0bcea: a branch's head is its ref's object sha; none for a branch the host does not know.
+    [Fact]
+    public async Task BranchHead_IsTheRefsSha_AndNullWhenNotFound()
+    {
+        var reference = new Reference();
+        var tagged = new TagObject();
+        Set(tagged, nameof(TagObject.Sha), "c0ffee");
+        Set(reference, nameof(Reference.Object), tagged);
+        _references.Setup(r => r.Get("example", "sample-app", "heads/poc/main/shop")).ReturnsAsync(reference);
+        _references.Setup(r => r.Get("example", "sample-app", "heads/gone"))
+            .ThrowsAsync(new NotFoundException("gone", System.Net.HttpStatusCode.NotFound));
+        var sut = (IBranchHeadReader)CreateSut();
+
+        (await sut.GetBranchHeadAsync(new AgentSmith.Domain.Models.BranchName("poc/main/shop"), CancellationToken.None)).Should().Be("c0ffee");
+        (await sut.GetBranchHeadAsync(new AgentSmith.Domain.Models.BranchName("gone"), CancellationToken.None)).Should().BeNull();
     }
 
     private static PullRequest Pr(string headRepo)
@@ -47,6 +65,9 @@ public sealed class GitHubSourceProviderHeadTests
     {
         var client = new Mock<IGitHubClient>();
         client.SetupGet(c => c.PullRequest).Returns(_pullRequests.Object);
+        var git = new Mock<IGitDatabaseClient>();
+        git.SetupGet(g => g.Reference).Returns(_references.Object);
+        client.SetupGet(c => c.Git).Returns(git.Object);
         var factory = new Mock<IGitHubClientFactory>();
         factory.Setup(f => f.Create(It.IsAny<GitHubRepoAddress>(), Token)).Returns(client.Object);
         return new GitHubSourceProvider(new GitHubSourceConnection("https://github.com/example/sample-app", Token, "main"),

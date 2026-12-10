@@ -21,7 +21,7 @@ namespace AgentSmith.Infrastructure.Services.Providers.Source;
 public sealed class AzureReposSourceProvider(
     AzureReposSourceConnection connection,
     IAzDoClientFactory clientFactory,
-    ILogger<AzureReposSourceProvider> logger) : ISourceProvider, IPrCommentProvider, IPrReviewThreadReader, IPrReviewActReader, IPrReviewStateReader, IPullRequestCiReader, IPullRequestBuildRequeuer, IChangedPullRequestLister, IOpenPullRequestSource, IPullRequestCloser, IWorkBranchCleanup, IPrMarkedThreadResolver
+    ILogger<AzureReposSourceProvider> logger) : ISourceProvider, IPrCommentProvider, IPrReviewThreadReader, IPrReviewActReader, IPrReviewStateReader, IPullRequestCiReader, IPullRequestBuildRequeuer, IChangedPullRequestLister, IOpenPullRequestSource, IPullRequestCloser, IWorkBranchCleanup, IPrMarkedThreadResolver, IBranchHeadReader
 {
     private readonly string _organizationUrl = connection.OrganizationUrl.TrimEnd('/');
     private readonly string _project = connection.Project;
@@ -396,6 +396,9 @@ public sealed class AzureReposSourceProvider(
 
     public async Task<IReadOnlyList<string>> ListDirectoryAsync(string path, CancellationToken cancellationToken) =>
         await _branchRead.ListDirectoryAsync(path, await DefaultBranchNameAsync(cancellationToken), cancellationToken);
+
+    public Task<string?> GetBranchHeadAsync(BranchName branch, CancellationToken cancellationToken) =>
+        _branchRead.HeadAsync(branch.Value, cancellationToken);
 
     public Task<bool> BranchExistsAsync(BranchName branch, CancellationToken cancellationToken) =>
         _branchRead.ExistsAsync(branch.Value, cancellationToken);

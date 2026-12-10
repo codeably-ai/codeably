@@ -24,7 +24,19 @@ public sealed class AzureReposSourceProviderBranchExistsTests
         (await sut.BranchExistsAsync(new BranchName("agent-smith/123"), CancellationToken.None)).Should().BeTrue();
     }
 
-    private static AzureReposSourceProvider Sut(params string[] refs)
+    // 2026-12-10-0bcea: a branch's head is the exact ref's objectId, not a longer branch the prefix filter also answers.
+    [Fact]
+    public async Task BranchHead_IsTheExactRefsObjectId()
+    {
+        var sut = (IBranchHeadReader)Sut(("refs/heads/agent-smith/123", "longer"), ("refs/heads/agent-smith/12", "c0ffee"));
+
+        (await sut.GetBranchHeadAsync(new BranchName("agent-smith/12"), CancellationToken.None)).Should().Be("c0ffee");
+        (await sut.GetBranchHeadAsync(new BranchName("agent-smith/1"), CancellationToken.None)).Should().BeNull();
+    }
+
+    private static AzureReposSourceProvider Sut(params string[] refs) => Sut(refs.Select(r => (r, "sha")).ToArray());
+
+    private static AzureReposSourceProvider Sut(params (string Name, string ObjectId)[] refs)
     {
         var git = new Mock<GitHttpClient>(
             new Uri("https://localhost/fake"), new VssCredentials(new VssBasicCredential(string.Empty, "fake")));
@@ -32,7 +44,7 @@ public sealed class AzureReposSourceProviderBranchExistsTests
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
                 It.IsAny<bool?>(), It.IsAny<bool?>(), It.IsAny<bool?>(), It.IsAny<bool?>(), It.IsAny<bool?>(),
                 It.IsAny<string>(), It.IsAny<object>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(refs.Select(r => new GitRef { Name = r }).ToList());
+            .ReturnsAsync(refs.Select(r => new GitRef { Name = r.Name, ObjectId = r.ObjectId }).ToList());
         var factory = new Mock<IAzDoClientFactory>();
         factory.Setup(f => f.CreateGitClient(It.IsAny<string>(), It.IsAny<string>())).Returns(git.Object);
         return new AzureReposSourceProvider(

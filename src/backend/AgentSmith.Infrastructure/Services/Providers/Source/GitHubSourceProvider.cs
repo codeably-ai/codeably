@@ -18,7 +18,7 @@ namespace AgentSmith.Infrastructure.Services.Providers.Source;
 /// the actual git clone happens sandbox-side via Step{Kind=Run, Command=git, ...}.
 /// Default-branch resolution stays here (it is metadata, not git plumbing).
 /// </summary>
-public sealed class GitHubSourceProvider : ISourceProvider, IPrCommentProvider, IPrReviewThreadReader, IPrReviewActReader, IPrReviewStateReader, IPullRequestCiReader, IPullRequestBuildRequeuer, IPrMarkedThreadResolver, IChangedPullRequestLister, IOpenPullRequestSource, IPullRequestHeadReader, IPullRequestCloser, IWorkBranchCleanup
+public sealed class GitHubSourceProvider : ISourceProvider, IPrCommentProvider, IPrReviewThreadReader, IPrReviewActReader, IPrReviewStateReader, IPullRequestCiReader, IPullRequestBuildRequeuer, IPrMarkedThreadResolver, IChangedPullRequestLister, IOpenPullRequestSource, IPullRequestHeadReader, IPullRequestCloser, IWorkBranchCleanup, IBranchHeadReader
 {
     private readonly GitHubRepoAddress _address;
     private readonly string _owner;
@@ -298,6 +298,9 @@ public sealed class GitHubSourceProvider : ISourceProvider, IPrCommentProvider, 
 
     public async Task<IReadOnlyList<string>> ListDirectoryAsync(string path, CancellationToken cancellationToken) =>
         await _branchRead.ListDirectoryAsync(path, await GetDefaultBranchAsync(CreateGitHubClient()), cancellationToken);
+
+    public Task<string?> GetBranchHeadAsync(BranchName branch, CancellationToken cancellationToken) =>
+        _branchRead.HeadAsync(branch.Value, cancellationToken);
 
     public Task<bool> BranchExistsAsync(BranchName branch, CancellationToken cancellationToken) =>
         _branchRead.ExistsAsync(branch.Value, cancellationToken);

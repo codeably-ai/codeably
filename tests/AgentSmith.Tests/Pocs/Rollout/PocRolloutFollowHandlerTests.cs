@@ -51,6 +51,30 @@ public sealed class PocRolloutFollowHandlerTests
         _store.Commits.Should().Equal("c0ffee");
     }
 
+    // 2026-12-10-0bcea: the app-of-apps is refreshed first, so it applies the new file now rather than at its next poll.
+    [Fact]
+    public async Task Execute_RefreshesTheAppOfApps_BeforeTheApplication()
+    {
+        _argo.Parent = "k8s-poc";
+        _argo.Readings.Add((Healthy, PocRolloutVerdictTests.Live()));
+
+        (await Handler(argoRepoUrl: "https://git.example/k8s-poc.git").ExecuteAsync(Context(), default)).IsSuccess.Should().BeTrue();
+
+        _argo.Refreshed.Should().Equal("k8s-poc", "poc-todo");
+        _argo.ParentAsked.Should().ContainSingle().Which.Should().Match<ArgoParentHint>(h =>
+            h.RepoUrls.Contains("https://git.example/k8s-poc.git") && h.Path == "deploy");
+    }
+
+    [Fact]
+    public async Task Execute_NoAppOfAppsFound_FollowsTheApplicationAsBefore()
+    {
+        _argo.Readings.Add((Healthy, PocRolloutVerdictTests.Live()));
+
+        (await Handler(argoRepoUrl: "https://git.example/k8s-poc.git").ExecuteAsync(Context(), default)).IsSuccess.Should().BeTrue();
+
+        _argo.Refreshed.Should().Equal("poc-todo");
+    }
+
     [Fact]
     public async Task Execute_DesiredZero_SettlesStopped()
     {
@@ -331,9 +355,10 @@ public sealed class PocRolloutFollowHandlerTests
         return new PocRolloutFollowContext(pipeline, new ResolvedProject { Name = "poc-ann" }, PocSeeds.From(pipeline));
     }
 
-    private PocRolloutFollowHandler Handler(IModelRunSlots? slots = null, bool argo = true, bool token = true)
+    private PocRolloutFollowHandler Handler(IModelRunSlots? slots = null, bool argo = true, bool token = true, string? argoRepoUrl = null)
     {
         var config = new AgentSmithConfig { Pocs = PocsConfigTests.Sound() };
+        if (argoRepoUrl is not null) config.Pocs.Targets[0].Argo!.RepoUrl = argoRepoUrl;
         if (!argo) config.Pocs.Targets[0].Argo = null;
         if (!token) config.Pocs.Targets[0].Argo!.TokenSecret = string.Empty;
         var source = new PocsConfigSource(Mock.Of<IConfigurationLoader>(l => l.LoadConfig(It.IsAny<string>()) == config), new ServerContext("c.yml"));
@@ -341,7 +366,8 @@ public sealed class PocRolloutFollowHandlerTests
         events.Setup(e => e.PublishAsync(It.IsAny<RunEvent>(), It.IsAny<CancellationToken>()))
             .Callback<RunEvent, CancellationToken>((e, _) => { if (e is L1StepDetailEvent line) _lines.Add(line); }).Returns(Task.CompletedTask);
         var lines = new PocRolloutLines(events.Object, Mock.Of<IRunContextAccessor>(), NullLogger<PocRolloutLines>.Instance);
-        return new PocRolloutFollowHandler(_pocs, _store, source, _argo, new PocRolloutExpectation(), new PocRolloutDeadline(_store, _clock, slots),
+        return new PocRolloutFollowHandler(_pocs, _store, source, _argo, new PocRolloutExpectation(),
+            new PocArgoParents(new AgentSmith.Application.Services.Pocs.Pipeline.PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>())), new PocRolloutDeadline(_store, _clock, slots),
             new PocRolloutWatch(new PocRolloutVerdict(), lines, _clock, NullLogger<PocRolloutWatch>.Instance), new PocRolloutRecord(_store, _clock),
             new PocNotFollowedRecord(_store, new PocAddressWatch(_probe, lines, _clock), new PocRolloutRecord(_store, _clock), _clock),
             NullLogger<PocRolloutFollowHandler>.Instance);

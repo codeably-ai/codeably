@@ -24,7 +24,8 @@ public sealed class PocPreviewPlanner(
         if (VersionOf(read) is not { } version)
             return (null, $"'{poc.Name}' was not built from the template app (its folder holds no {PocTemplateAppFiles.VersionFile}); "
                 + "a live preview is the template's");
-        return await PlanAsync(poc, target, version, 1, read.CommitSha, frame.AncestorsFor(origin), ct);
+        var (plan, unplanned) = await PlanAsync(poc, target, version, 1, read.CommitSha, frame.AncestorsFor(origin), ct);
+        return (plan is null ? null : plan with { Files = read.Files }, unplanned); // 2026-12-10-0bcea: the sync pushes these
     }
 
     public Task<(PocPreviewPlan? Plan, string? Refusal)> SleepAsync(

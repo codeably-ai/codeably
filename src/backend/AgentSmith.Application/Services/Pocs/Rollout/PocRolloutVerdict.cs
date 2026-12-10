@@ -65,8 +65,10 @@ public sealed class PocRolloutVerdict
         + $"generation {live.ObservedGeneration}/{live.Generation}, replicas {live.ReadyReplicas} ready / {live.UpdatedReplicas} "
         + $"updated / {live.Replicas?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"} of {expected.Replicas}";
 
+    // 2026-12-10-0bcea: Argo CD's conditions (a ComparisonError such as a repo it cannot read) say why a sync stays Unknown.
     private static string State(ArgoApplicationState app) =>
-        $"sync {app.SyncStatus ?? "unknown"}, health {app.HealthStatus ?? "unknown"}";
+        $"sync {app.SyncStatus ?? "unknown"}, health {app.HealthStatus ?? "unknown"}"
+        + (app.ConditionMessage is { } said ? $" (Argo CD: {said})" : string.Empty);
 
     private static PocRolloutReading Wait(string line) => new(PocRolloutReadingKind.Waiting, line);
 }

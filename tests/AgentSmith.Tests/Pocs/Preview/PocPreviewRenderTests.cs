@@ -68,8 +68,9 @@ public sealed class PocPreviewRenderTests
         var (plan, refused) = await Planner().WakeAsync(PreviewRig.Subject(), PocRenderRig.Target(), new PocArchiveLimits(), null, default);
 
         refused.Should().BeNull();
-        plan.Should().Be(new PocPreviewPlan("poc-shop-preview", "shop-preview.poc.example.internal", "ghcr.io", "codeably-ai/poc-template-dev",
-            PreviewRig.DevDigest, 1, PreviewRig.Version, "head-1", PocPreviewFrame.Nobody));
+        plan.Should().BeEquivalentTo(new PocPreviewPlan("poc-shop-preview", "shop-preview.poc.example.internal", "ghcr.io", "codeably-ai/poc-template-dev",
+            PreviewRig.DevDigest, 1, PreviewRig.Version, "head-1", PocPreviewFrame.Nobody), o => o.Excluding(p => p.Files));
+        plan!.Files.Should().BeSameAs(_branches.Answer!.Files, "2026-12-10-0bcea: the sync pushes the folder the wake read");
         _branches.Asked.Should().ContainSingle().Which.Kind.Should().Be("head");
     }
 
@@ -160,7 +161,7 @@ public sealed class PocPreviewRenderTests
         target.Argo = null;
 
         var (ready, sentence) = await Follow(probe, Mock.Of<IArgoCdClientFactory>()).WaitAsync(new PipelineContext(), PreviewRig.Subject(),
-            target, PreviewRig.Plan(), null, PocsConfigTests.Sound(), default);
+            target, PreviewRig.Plan(), null, PocsConfigTests.Sound(), null, default);
 
         (ready, sentence).Should().Be((true, sentence));
         probe.Probed.Should().Contain(new Uri("https://shop-preview.poc.example.internal/healthz"));
@@ -173,7 +174,7 @@ public sealed class PocPreviewRenderTests
         argos.Setup(a => a.Create(It.IsAny<PocArgoConfig>())).Throws(new ArgoCdException("401", isRefusal: true));
 
         var (ready, sentence) = await Follow(new FakeAddressProbe(), argos.Object).WaitAsync(new PipelineContext(), PreviewRig.Subject(),
-            PocRenderRig.Target(), PreviewRig.Plan(), null, PocsConfigTests.Sound(), default);
+            PocRenderRig.Target(), PreviewRig.Plan(), null, PocsConfigTests.Sound(), null, default);
 
         ready.Should().BeFalse();
         sentence.Should().Contain("did not come up within").And.Contain(PocPreviewConfig.WakeDeadlineSecondsKey);

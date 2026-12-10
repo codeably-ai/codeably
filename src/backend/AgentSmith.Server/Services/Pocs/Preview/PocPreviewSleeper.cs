@@ -32,7 +32,7 @@ internal sealed class PocPreviewSleeper(
         foreach (var holder in await previews.HoldersAsync(ct))
         {
             var live = holder.PreviewRunId is { } run && await runs.IsLiveAsync(run, RunLivenessReaper.StaleAfter, ct);
-            var stale = holder.State == PocPreviewStates.Waking && (holder.ActiveAtTicks ?? 0) < wakingBefore && !live;
+            var stale = PocPreviewStates.IsWaking(holder.State) && (holder.ActiveAtTicks ?? 0) < wakingBefore && !live; // 2026-12-10-0bcea: a syncing one too
             if (!stale) holding++;
             if (!live && (stale || holder.State == PocPreviewStates.Failed || (PocPreviewStates.IsUp(holder.State) && (holder.ActiveAtTicks ?? 0) < idleBefore)))
                 asleep.Add(holder);

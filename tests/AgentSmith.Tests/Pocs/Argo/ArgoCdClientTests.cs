@@ -188,6 +188,90 @@ public sealed class ArgoCdClientTests
         FluentActions.Invoking(() => factory.Create(argo, "token")).Should().Throw<ArgoCdException>().WithMessage("*absolute http or https URL*");
     }
 
+    // 2026-12-10-0bcea: Argo CD answers 400 for a Deployment its Application lists that is not live yet.
+    [Fact]
+    public async Task GetLiveDeployments_ADeploymentNotLiveYet_Answers400_IsSkipped_NotARefusal()
+    {
+        _host.Answers["/api/v1/applications/poc-todo"] = (HttpStatusCode.OK, """
+            {"status":{"resources":[{"group":"apps","kind":"Deployment","namespace":"poc-todo","name":"app"}]}}
+            """);
+        _host.Answers["/api/v1/applications/poc-todo/resource"] = (HttpStatusCode.BadRequest, """{"error":"Deployment app not found as part of application poc-todo"}""");
+
+        (await Client().GetLiveDeploymentsAsync("poc-todo", default)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetApplication_A400Elsewhere_IsStillARefusal()
+    {
+        _host.Answers["/api/v1/applications/poc-todo"] = (HttpStatusCode.BadRequest, "{}");
+
+        await FluentActions.Awaiting(() => Client().GetApplicationAsync("poc-todo", default)).Should().ThrowAsync<ArgoCdException>();
+    }
+
+    [Fact]
+    public async Task GetApplication_ReadsSourceParentAndConditions()
+    {
+        _host.Answers["/api/v1/applications/poc-shop-preview"] = (HttpStatusCode.OK, """
+            {"metadata":{"labels":{"app.kubernetes.io/instance":"k8s-poc"}},
+             "spec":{"source":{"repoURL":"https://git.example/k8s-poc.git","path":"poc-template/preview-chart"}},
+             "status":{"conditions":[{"type":"ComparisonError","message":"failed to list refs: status code: 301"}]}}
+            """);
+
+        var state = await Client().GetApplicationAsync("poc-shop-preview", default);
+
+        (state!.Parent, state.SourceRepoUrl, state.SourcePath, state.ConditionMessage).Should().Be(("k8s-poc",
+            "https://git.example/k8s-poc.git", "poc-template/preview-chart", "ComparisonError: failed to list refs: status code: 301"));
+    }
+
+    [Fact]
+    public async Task FindParent_TheChildsTrackingAnnotation_NamesIt()
+    {
+        _host.Answers["/api/v1/applications/poc-shop-preview"] = (HttpStatusCode.OK, """
+            {"metadata":{"annotations":{"argocd.argoproj.io/tracking-id":"root-apps:argoproj.io/Application:argocd/poc-shop-preview"}}}
+            """);
+
+        (await Client().FindParentAsync("poc-shop-preview", Hint(), default)).Should().Be("root-apps");
+    }
+
+    [Theory]
+    [InlineData("https://git.example/k8s-poc")]
+    [InlineData("https://git.example/k8s-poc.git/")]
+    public async Task FindParent_NoChildYet_TheProjectsApplicationOverTheRepoAtTheDeployRoot(string repoUrl)
+    {
+        _host.Answers["/api/v1/applications"] = (HttpStatusCode.OK, """
+            {"items":[
+             {"metadata":{"name":"k8s-poc"},"spec":{"source":{"repoURL":"REPO","path":"."}}},
+             {"metadata":{"name":"other"},"spec":{"source":{"repoURL":"https://git.example/helm-charts.git","path":"app"}}}]}
+            """.Replace("REPO", repoUrl, StringComparison.Ordinal));
+
+        (await Client().FindParentAsync("poc-shop-preview", Hint(), default)).Should().Be("k8s-poc");
+        _host.Requests.Last().Url.Query.Should().Contain("project=");
+    }
+
+    [Fact]
+    public async Task FindParent_TwoCandidates_IsNone()
+    {
+        _host.Answers["/api/v1/applications"] = (HttpStatusCode.OK, """
+            {"items":[{"metadata":{"name":"a"},"spec":{"source":{"repoURL":"https://git.example/k8s-poc.git","path":""}}},
+             {"metadata":{"name":"b"},"spec":{"source":{"repoURL":"https://git.example/k8s-poc.git","path":"/"}}}]}
+            """);
+
+        (await Client().FindParentAsync("poc-shop-preview", Hint(), default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task FindParent_AChildArgoRefuses_ListsTheProject()
+    {
+        _host.Answers["/api/v1/applications/poc-shop-preview"] = (HttpStatusCode.Forbidden, "{}");
+        _host.Answers["/api/v1/applications"] = (HttpStatusCode.OK, """
+            {"items":[{"metadata":{"name":"k8s-poc"},"spec":{"source":{"repoURL":"https://git.example/k8s-poc.git","path":""}}}]}
+            """);
+
+        (await Client().FindParentAsync("poc-shop-preview", Hint(), default)).Should().Be("k8s-poc");
+    }
+
+    private static ArgoParentHint Hint() => new(["https://git.example/k8s-poc.git"], "");
+
     private IArgoCdClient Client(ILogger? logger = null, string? token = null)
     {
         var used = token ?? _token;

@@ -20,12 +20,14 @@ function guard(settings) {
   const { createViewGuard } = require("./view-guard");
   const { createFront } = require("./front");
   const { requestInstall } = require("./control");
+  const { waitForApp } = require("./ready");
   for (const name of SECRETS) delete process.env[name];
   const sync = createSyncHandler({
     root: settings.workDir,
     token: settings.syncToken,
     maxBytes: settings.syncMaxBytes,
     install: () => requestInstall(settings.controlPort),
+    ready: waitForApp({ webPort: settings.webPort, apiPort: settings.apiPort }),
   });
   const viewGuard = createViewGuard({ key: settings.viewKey, sessionSeconds: settings.viewSessionSeconds });
   const front = createFront({ guard: viewGuard, sync, apiPort: settings.apiPort, webPort: settings.webPort, frameAncestors: settings.frameAncestors });

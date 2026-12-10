@@ -26,6 +26,16 @@ public sealed class GitLabBranchRead(
         return true;
     }
 
+    /// <summary>2026-12-10-0bcea: the branch's head sha (commit.id); null on a 404.</summary>
+    public async Task<string?> HeadAsync(string branch, CancellationToken ct)
+    {
+        using var response = await GetAsync($"repository/branches/{Uri.EscapeDataString(branch)}", ct);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        response.EnsureSuccessStatusCode();
+        using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return json.RootElement.TryGetProperty("commit", out var commit) && commit.TryGetProperty("id", out var id) ? id.GetString() : null;
+    }
+
     public async Task<string?> TryReadFileAsync(string path, string branch, CancellationToken ct)
     {
         using var response = await GetAsync(

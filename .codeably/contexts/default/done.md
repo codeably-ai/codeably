@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-10-0bcea: a PoC preview wake refreshes the app-of-apps, reads the branch once, waits for the dev server's 202 + status, and is awake only once the app answers; state syncing (PoC preview) -> .codeably/specs/done/2026-12-10-0bcea-poc-preview-wake-speed.yaml
 - 2026-12-10-0bcec: Chat a PoC: waiting shows a spinner and the wake's step, a refused or failed wake one plain sentence; chat and preview split at a draggable divider kept per browser; screenshots and files upload on PoC routes into the ReferenceFile store, copied to /work/uploads for read_file and named in the prompt -> .codeably/specs/done/2026-12-10-0bcec-poc-chat-layout-upload.yaml
 - 2026-12-09-cfec: listing a PoC branch folder carries the repo's credential, so a chat-built PoC's preview wakes on a hosted repo (PoC branch read) -> .codeably/specs/done/2026-12-09-cfec-poc-branch-tree-credential.yaml
 - 2026-12-09-d143b: ModelRoleUses table — every model call site takes its role from a named use; config capabilities carry each role's uses and the agent Activities tab lists them instead of hand-kept texts; token-ban architecture rule replaces TaskRoleReachTests -> .codeably/specs/done/2026-12-09-d143b-model-role-uses-table.yaml

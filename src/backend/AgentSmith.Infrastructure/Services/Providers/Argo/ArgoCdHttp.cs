@@ -16,7 +16,9 @@ public sealed class ArgoCdHttp(HttpClient http, Uri server, string token, ILogge
 {
     public string Server => server.GetLeftPart(UriPartial.Authority);
 
-    public async Task<JsonNode?> SendAsync(HttpMethod method, string pathAndQuery, JsonNode? body, CancellationToken ct)
+    /// <param name="absent">2026-12-10-0bcea: further statuses that mean 'none' for this call (404 always does).</param>
+    public async Task<JsonNode?> SendAsync(
+        HttpMethod method, string pathAndQuery, JsonNode? body, CancellationToken ct, params HttpStatusCode[] absent)
     {
         using var request = new HttpRequestMessage(method, new Uri(server, pathAndQuery));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -25,7 +27,7 @@ public sealed class ArgoCdHttp(HttpClient http, Uri server, string token, ILogge
         using var response = await SendAsync(request, Path(pathAndQuery), ct);
         var status = (int)response.StatusCode;
         logger.LogDebug("Argo CD {Server} answered {Status} for {Method} {Path}", Server, status, method, Path(pathAndQuery));
-        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        if (response.StatusCode == HttpStatusCode.NotFound || absent.Contains(response.StatusCode)) return null;
         if (!response.IsSuccessStatusCode) throw Refusal(response.StatusCode, Path(pathAndQuery));
         var text = await response.Content.ReadAsStringAsync(ct);
         return string.IsNullOrWhiteSpace(text) ? new JsonObject() : Parse(text, pathAndQuery);

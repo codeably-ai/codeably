@@ -16,6 +16,11 @@ public interface IArgoCdClient
     /// <summary>Asks Argo CD to compare the Application with its source now (refresh=normal); null when it knows none.</summary>
     Task<ArgoApplicationState?> RefreshAsync(string name, CancellationToken cancellationToken);
 
+    /// <summary>2026-12-10-0bcea: the name of the Application that manages <paramref name="child"/> — the child's tracking
+    /// label or annotation, or, while the child does not exist yet, the project's Application <paramref name="hint"/>
+    /// matches; null when none is found or several match.</summary>
+    Task<string?> FindParentAsync(string child, ArgoParentHint hint, CancellationToken cancellationToken);
+
     /// <summary>2026-11-30-c7d6: every live Deployment the Application tracks (its status.resources of kind Deployment),
     /// empty when it holds none or Argo CD knows no Application of that name.</summary>
     Task<IReadOnlyList<ArgoLiveDeployment>> GetLiveDeploymentsAsync(string application, CancellationToken cancellationToken);

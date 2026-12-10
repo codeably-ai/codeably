@@ -131,21 +131,41 @@ async function apply(plan, root) {
   return packages;
 }
 
-/** The handler of POST /__codeably/sync. `install` has the app container run npm install and restart the app's
- *  processes, and resolves when that is done. */
-function createSyncHandler({ root, token, maxBytes, install }) {
+/** The handler of POST /__codeably/sync and GET /__codeably/sync/status. 2026-12-10-0bcea: a POST writes the tar, then
+ *  answers 202 at once — npm install (when a package file changed) and the app's restart run after the answer, and
+ *  `ready` resolves once the app answers again. The status says where the latest sync is: building, ready or failed
+ *  (with why), and its revision, so codeably's wake waits for the app instead of holding one request open. `install`
+ *  has the app container run npm install and restart the app's processes. Both paths need the sync token. */
+function createSyncHandler({ root, token, maxBytes, install, ready = async () => {} }) {
+  const status = { state: "ready", revision: 0, error: null };
+
+  async function build(revision, installed) {
+    try {
+      if (installed) await install();
+      await ready();
+      if (status.revision === revision) Object.assign(status, { state: "ready", error: null });
+    } catch (error) {
+      if (status.revision === revision) Object.assign(status, { state: "failed", error: String(error?.message ?? error) });
+    }
+  }
+
   return async function sync(request, response) {
     try {
-      if (request.method !== "POST") throw new SyncRefusal(405, "the sync takes POST only");
+      const statusAsked = new URL(request.url, "http://preview").pathname === STATUS_PATH;
+      if (statusAsked ? request.method !== "GET" : request.method !== "POST")
+        throw new SyncRefusal(405, statusAsked ? "the sync status takes GET only" : "the sync takes POST only");
       if (!token) throw new SyncRefusal(503, "POC_SYNC_TOKEN is not set, so the sync is off");
       if (!tokenMatches(request.headers.authorization, token)) throw new SyncRefusal(401, "the sync token is missing or wrong");
+      if (statusAsked) return send(response, 200, { ...status });
       const body = await readBounded(request, maxBytes);
       if (body === null)
         throw new SyncRefusal(413, `the sync is over POC_SYNC_MAX_BYTES (${maxBytes} bytes), the bound on one sync's tar`);
       const plan = await withReplaced(planOf(parseTar(body)), root);
       const installed = await apply(plan, root);
-      if (installed) await install();
-      send(response, 200, { written: plan.writes.length, deleted: plan.deletes.length, installed });
+      const revision = status.revision + 1;
+      Object.assign(status, { state: "building", revision, error: null });
+      send(response, 202, { written: plan.writes.length, deleted: plan.deletes.length, installed, revision });
+      await build(revision, installed);
     } catch (error) {
       if (error instanceof TarError) return send(response, 400, { error: error.message });
       if (error instanceof SyncRefusal) return send(response, error.status, { error: error.message });
@@ -154,9 +174,11 @@ function createSyncHandler({ root, token, maxBytes, install }) {
   };
 }
 
+const STATUS_PATH = "/__codeably/sync/status";
+
 function send(response, status, body) {
   response.writeHead(status, { "content-type": "application/json", ...(status === 413 ? { connection: "close" } : {}) });
   response.end(JSON.stringify(body));
 }
 
-module.exports = { createSyncHandler, planOf, DELETE_LIST, REPLACE };
+module.exports = { createSyncHandler, planOf, DELETE_LIST, REPLACE, STATUS_PATH };

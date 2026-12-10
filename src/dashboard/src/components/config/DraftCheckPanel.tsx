@@ -3,13 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   checkConnectionDraft,
-  checkPocArgoDraft,
-  checkPocBuild,
-  checkPocDatabaseDraft,
   checkTrackerDraft,
   type DraftCheckReport,
-  type PocArgoSetting,
-  type PocDatabaseSetting,
   type StudioConnection,
   type StudioTracker,
 } from "@/lib/configApi";
@@ -23,15 +18,10 @@ import { useT } from "@/hooks/useT";
 // the request's error.
 
 // 2026-12-01-3515a: the registry block's check is gone — codeably holds no registry credential to test.
+// 2026-12-10-110b: the PoC target checks (Argo CD, build, database) run through usePocTargetChecks.
 type Props =
   | { kind: "connections"; draft: StudioConnection }
-  | { kind: "trackers"; draft: StudioTracker }
-  // 2026-11-23-c81ec: a PoC target's Argo block, checked under the target's name.
-  | { kind: "poc-argo"; target: string; draft: PocArgoSetting; label: string; help: string; testId: string }
-  // 2026-12-01-ebf3b: a saved PoC target's build status — no draft, the target's name only.
-  | { kind: "poc-build"; target: string; label: string; help: string; testId: string }
-  // 2026-12-07-77d3b: a PoC target's database block — the server connects with the admin secret and says the version.
-  | { kind: "poc-database"; target: string; draft: PocDatabaseSetting; label: string; help: string; testId: string };
+  | { kind: "trackers"; draft: StudioTracker };
 
 export function DraftCheckPanel(props: Props) {
   const t = useT();
@@ -41,7 +31,7 @@ export function DraftCheckPanel(props: Props) {
   const inFlight = useRef<AbortController | null>(null);
 
   // A draft that changed since the last Test is a different draft; its old answer would lie.
-  const key = JSON.stringify([props.kind, "target" in props ? props.target : null, "draft" in props ? props.draft : null]);
+  const key = JSON.stringify([props.kind, props.draft]);
   useEffect(() => {
     setReport(null);
     setError(null);
@@ -58,13 +48,7 @@ export function DraftCheckPanel(props: Props) {
     const ask =
       props.kind === "connections"
         ? checkConnectionDraft(props.draft, controller.signal)
-        : props.kind === "trackers"
-          ? checkTrackerDraft(props.draft, controller.signal)
-          : props.kind === "poc-argo"
-            ? checkPocArgoDraft(props.target, props.draft, controller.signal)
-            : props.kind === "poc-database"
-              ? checkPocDatabaseDraft(props.target, props.draft, controller.signal)
-              : checkPocBuild(props.target, controller.signal);
+        : checkTrackerDraft(props.draft, controller.signal);
     ask
       .then(setReport)
       .catch((err: Error) => {
@@ -73,17 +57,16 @@ export function DraftCheckPanel(props: Props) {
       .finally(() => setRunning(false));
   };
 
-  const poc = props.kind === "poc-argo" || props.kind === "poc-build" || props.kind === "poc-database" ? props : null;
-  const id = poc?.testId ?? "draft-check";
+  const id = "draft-check";
   return (
     <div className="field" data-testid={id}>
       <label>
-        {poc ? poc.label : t("config.draftCheck.label")}{" "}
-        <span className="help">{poc ? poc.help : t("config.draftCheck.help")}</span>
+        {t("config.draftCheck.label")}{" "}
+        <span className="help">{t("config.draftCheck.help")}</span>
       </label>
       <div className="picks">
         <button type="button" className="pick" disabled={running} onClick={run} data-testid={`${id}-run`}>
-          {running ? t("config.draftCheck.running") : poc ? poc.label : t("config.draftCheck.run")}
+          {running ? t("config.draftCheck.running") : t("config.draftCheck.run")}
         </button>
       </div>
       {error && (

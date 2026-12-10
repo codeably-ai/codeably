@@ -6,7 +6,8 @@ import {
   deleteInstallationTemplate, fetchInstallationTemplates, uploadInstallationTemplate, type PocTemplateVersion,
 } from "@/lib/pocsApi";
 import { useT } from "@/hooks/useT";
-import { CheckField, DrawerSection } from "./formFields";
+import { PocArea } from "./PocAreaLayout";
+import { CheckField } from "./formFields";
 
 // 2026-12-09-06d8: the installation's own PoC template. An admin uploads a ZIP (the server holds it to the PoC import
 // checks, a root Dockerfile among them); every upload is a new version and the newest is offered on the PoCs page.
@@ -48,7 +49,7 @@ export function PocAppTemplateFields({ template, onChange }: {
   const onFile = (file: File | undefined) => { if (file) void act(async () => { await uploadInstallationTemplate(file); }); };
 
   return (
-    <DrawerSection title={t("config.pocs.appTemplate.title")} testId="setting-pocs-app-template">
+    <PocArea title={t("config.pocs.appTemplate.title")} testId="setting-pocs-app-template">
       <span className="help">{t("config.pocs.appTemplate.help")}</span>
       <div className="picks">
         <label className="pick" aria-disabled={busy}>
@@ -83,6 +84,6 @@ export function PocAppTemplateFields({ template, onChange }: {
             onChange={(v) => onChange({ ...template, offerCodeably: v })} />
         </>
       )}
-    </DrawerSection>
+    </PocArea>
   );
 }

@@ -1,0 +1,50 @@
+spec: 2026-12-10-110b
+decisions:
+  - what: "The PoC settings page is redesigned after the approved mock: three tabs (Targets, Chat a PoC, Limits and defaults); a target is a list of areas with state dots and one open area; rarely used fields under More options."
+    alternatives: ["Keep the stacked drawer sections and only restyle them"]
+    why: "The operator approved the mock ('viel besser'): the stacked grey sections were hard to read and gave no hint where to click."
+    decider: operator
+  - what: "Eight target areas, one more than the mock: Lifetime holds lifetime_days, reminder_days and per_person_limit."
+    alternatives: ["Put them under the Repositories area's More options"]
+    why: "They are about the PoCs, not the repositories; an area of their own keeps every field findable by its subject."
+    decider: agent
+  - what: "The switch, agent and tracker stay above the tabs; the machine identity goes to Limits and defaults."
+    alternatives: ["A fourth tab 'General'"]
+    why: "The mock has three tabs; the switch, agent and tracker apply to every tab, and the machine identity is an installation-wide default."
+    decider: agent
+  - what: "An area's state comes from the draft, the refused save's sentences placed by key (POC_AREA_FIELDS) and the last check of the same draft; a failed or refused check marks no area, a refusal is said once on the status bar."
+    alternatives: ["Mark an area amber whenever its check could not run"]
+    why: "A 403 or a network error says nothing about the area; marking it would send the operator to fix a value that is fine."
+    decider: agent
+  - what: "Install pipeline and charts calls the existing installPocTarget; Check everything runs the existing template, build, Argo CD and database checks. Both Install and the build check read the saved target, so they are offered only while the draft target equals the persisted one; the form now receives persisted."
+    alternatives: ["New backend actions for the bar", "Run them on the draft anyway"]
+    why: "No second path: the actions exist. Running them against a saved target that differs from what the page shows would report on something else."
+    decider: agent
+  - what: "The four checks live in one hook at form level (usePocTargetChecks), keyed to the draft; the per-area buttons and Check everything use it. PocTemplateCheckPanel and DraftCheckPanel's PoC kinds are removed."
+    alternatives: ["Keep each panel's own state beside a second, bar-level runner"]
+    why: "One path for each check; switching an area or a tab no longer loses an answer."
+    decider: agent
+  - what: "argo.repo_url is picked from the discovery of the GitOps repo's connection (gitops_repo, else source_repo); ConnectionRepoView now carries each repo's clone URL; a pick writes that URL. A catalog GitOps repo has no list; a hand-typed URL stays under More options."
+    alternatives: ["Argo CD's registered repositories, as the mock's copy said", "Build the URL in the dashboard from the connection's fields"]
+    why: "The brief: the repos the installation already knows, no second source. The discovery already stores the host's own clone URL ('.git' included), which is the address Argo CD needs; building it in the dashboard would copy ConnectionRepoUrlBuilder, which drops '.git'."
+    decider: agent
+  - what: "ConnectionRepoView.Url drops the URL's user part (Azure DevOps reports https://org@dev.azure.com/…)."
+    alternatives: ["Pass the URL as reported"]
+    why: "The user part is a credential hint, not part of the repo's address; Argo CD matches repository credentials by URL."
+    decider: agent
+  - what: "'What the preview app will read' shows argo.repo_url and the chart path from the draft; the fallback URL and the branch come from Check template's new Preview field, computed by PocPreviewTemplate.Source, which Render now uses too. The refresh row states what codeably looks for (the Application over that repo at deploy_root) when Argo CD is connected, without claiming one exists."
+    alternatives: ["Compute the fallback URL and branch in the dashboard", "A new read endpoint"]
+    why: "The display must show exactly what the backend uses: the same function decides both, and the existing check already opens the GitOps repo at its branch."
+    decider: agent
+  - what: "Install is the bright neutral button, not the brand orange of the mock."
+    alternatives: ["Brand-orange Install as in the mock"]
+    why: "DESIGN.md: one primary (brand) button per page, and the settings page already has Save."
+    decider: agent
+  - what: "No per-area Save; the page's one Save stays."
+    alternatives: ["Save Argo CD per area, as in the mock"]
+    why: "The settings route saves the whole pocs value; a per-area save would be a second save path."
+    decider: agent
+  - what: "No config key changed; nothing for upgrading.md."
+    alternatives: []
+    why: "Only the layout, a view field and a report field are new."
+    decider: agent

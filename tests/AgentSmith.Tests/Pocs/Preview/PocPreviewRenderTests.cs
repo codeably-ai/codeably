@@ -10,6 +10,7 @@ using AgentSmith.Application.Services.Pocs.TemplateApp;
 using AgentSmith.Contracts.Commands;
 using AgentSmith.Contracts.Events;
 using AgentSmith.Contracts.Exceptions;
+using AgentSmith.Contracts.Models.ConfigStudio;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Pocs;
 using AgentSmith.Contracts.Providers;
@@ -47,6 +48,31 @@ public sealed class PocPreviewRenderTests
             .And.Contain("path: \"poc-template/preview-chart\"").And.Contain("\"768Mi\"").And.Contain("\"2Gi\"")
             .And.Contain("{image}").And.NotContain("@@");
         PocPreviewTemplate.Chart(target).Should().Be("poc-template/preview-chart");
+    }
+
+    // 2026-12-10-110b: what the preview Application reads — argo.repo_url when set, else the GitOps URL; the chart; the branch.
+    [Fact]
+    public void Source_WithoutArgoRepoUrl_ReadsTheGitOpsUrl_TheChartAndTheBranch()
+    {
+        var target = PocRenderRig.Target();
+        target.Argo = null;
+
+        var source = PocPreviewTemplate.Source(target, PocRenderRig.Source);
+
+        source.Should().Be(new PocPreviewSourceView(PocRenderRig.Source.RepoUrl, "poc-template/preview-chart", "main"));
+    }
+
+    [Fact]
+    public void Source_WithArgoRepoUrl_ReadsItTrimmed_AndRenderFillsTheSame()
+    {
+        var target = PocRenderRig.Target();
+        target.Argo = new PocArgoConfig { RepoUrl = "  https://git.example.com/platform/argo-view.git " };
+
+        var source = PocPreviewTemplate.Source(target, PocRenderRig.Source);
+        var file = new PocPreviewTemplate(new PocYamlFill()).Render(target, PocRenderRig.Source, new PocPreviewConfig());
+
+        source.RepoUrl.Should().Be("https://git.example.com/platform/argo-view.git");
+        file.Text.Should().Contain($"\"{source.RepoUrl}\"").And.Contain($"\"{source.ChartPath}\"");
     }
 
     [Fact]

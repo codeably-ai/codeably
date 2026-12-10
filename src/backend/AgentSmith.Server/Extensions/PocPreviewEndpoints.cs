@@ -51,6 +51,11 @@ internal static class PocPreviewEndpoints
         long pocId, HttpContext http, PocRepository pocs, PocActAccess access, PocPreviewWakeLauncher launcher, CancellationToken cancellationToken)
     {
         if (await pocs.FindAsync(pocId, cancellationToken) is not { } poc || !access.MayAct(http.User, poc)) return Results.NotFound();
+        if (PocPreviewWakeLauncher.AwaitsFirstVersion(poc)) // 2026-12-10-1df7: its chat's seed wakes it, once its branch exists
+        {
+            await launcher.RefreshAsync(poc, SpecDialogOwnership.PrincipalOf(http.User), OriginOf(http.Request), cancellationToken);
+            return Results.Ok(new PocPreviewAnswer(poc.Id, null, null));
+        }
         var (answer, refusal) = await launcher.WakeAsync(poc, SpecDialogOwnership.PrincipalOf(http.User), OriginOf(http.Request), cancellationToken);
         if (answer is null) return refusal!.Answer();
         return answer.RunId is null ? Results.Ok(answer) : Results.Json(answer, statusCode: StatusCodes.Status202Accepted);

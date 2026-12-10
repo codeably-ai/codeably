@@ -45,6 +45,32 @@ public sealed class PocTemplateCheckTests
         report.Items.Single(i => i.Key == "argo").Sentence.Should().Contain("an Application poc-1-example");
     }
 
+    // 2026-12-10-110b: the report says what the preview Application reads — the GitOps URL without argo.repo_url, the chart
+    // and the branch just opened; argo.repo_url when set.
+    [Fact]
+    public async Task Run_NamesThePreviewSource_FromTheRepoAndBranchItOpened()
+    {
+        Seed(PocRenderRig.StarterTemplate().Files);
+        var target = Target();
+        target.Argo = new PocArgoConfig { Url = "https://argocd.example.com", TokenSecret = "argo_token" };
+
+        var report = await Sut().RunAsync(new PocTemplateCheckRequest(target), default);
+        target.Argo.RepoUrl = "https://github.com/example/poc-src.git";
+        var picked = await Sut().RunAsync(new PocTemplateCheckRequest(target), default);
+
+        report.Preview.Should().Be(new PocPreviewSourceView("https://github.com/example/poc-src", "poc-template/preview-chart", "main"));
+        picked.Preview!.RepoUrl.Should().Be("https://github.com/example/poc-src.git");
+    }
+
+    [Fact]
+    public async Task Run_ATemplateThatCannotBeRead_StillNamesThePreviewSource()
+    {
+        var report = await Sut().RunAsync(new PocTemplateCheckRequest(Target()), default);
+
+        report.Files.Should().BeEmpty();
+        report.Preview!.ChartPath.Should().Be("poc-template/preview-chart");
+    }
+
     // 2026-12-01-2e9e: deploy_root empty is the repo root, so the template folder lies in the root application's scope.
     [Fact]
     public async Task Run_ATemplateBelowTheRepoRootDeployRoot_WarnsSyncScope()

@@ -37,6 +37,17 @@ internal sealed class FakeArgoCd : IArgoCdClient, IArgoCdClientFactory
         return Task.FromResult<ArgoApplicationState?>(null);
     }
 
+    /// <summary>2026-12-10-0bcea: the app-of-apps FindParentAsync answers; the hints it was asked with.</summary>
+    internal string? Parent { get; set; }
+
+    internal List<ArgoParentHint> ParentAsked { get; } = [];
+
+    public Task<string?> FindParentAsync(string child, ArgoParentHint hint, CancellationToken cancellationToken)
+    {
+        ParentAsked.Add(hint);
+        return Task.FromResult(Parent);
+    }
+
     public Task<IReadOnlyList<ArgoLiveDeployment>> GetLiveDeploymentsAsync(string application, CancellationToken cancellationToken) =>
         Task.FromResult(Readings.Count == 0 ? [] : Readings[Math.Min(_polls - 1, Readings.Count - 1)].Live);
 }

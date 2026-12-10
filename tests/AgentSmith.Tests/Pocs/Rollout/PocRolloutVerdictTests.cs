@@ -26,6 +26,15 @@ public sealed class PocRolloutVerdictTests
     public void Judge_ThisRender_SyncedHealthyAndReplicas_Settles() =>
         _verdict.Judge(Expected(), Healthy, Live()).Kind.Should().Be(PocRolloutReadingKind.Settled);
 
+    // 2026-12-10-0bcea: an Application Argo cannot compare says why in its conditions; the line carries them.
+    [Fact]
+    public void Judge_AnApplicationWithConditions_SaysThemInItsLine()
+    {
+        var unknown = new ArgoApplicationState("Unknown", "Healthy", null, null, null) { ConditionMessage = "ComparisonError: status code: 301" };
+
+        _verdict.Judge(Expected(), unknown, []).Line.Should().Contain("(Argo CD: ComparisonError: status code: 301)");
+    }
+
     [Fact]
     public void Judge_SyncedHealthyWithTheOldTemplateImage_KeepsWaiting()
     {

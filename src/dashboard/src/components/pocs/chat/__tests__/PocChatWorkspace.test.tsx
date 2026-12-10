@@ -217,6 +217,7 @@ describe("PreviewFrame helpers", () => {
     expect(statusOf("awake")).toBe("up");
     expect(statusOf("unsynced")).toBe("up");
     expect(statusOf("waking")).toBe("waking");
+    expect(statusOf("syncing")).toBe("waking");
     expect(statusOf("failed")).toBe("failed");
     expect(statusOf(null)).toBe("asleep");
   });

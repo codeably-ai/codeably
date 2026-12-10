@@ -23,6 +23,13 @@ public sealed class AzureReposBranchRead(
         return refs?.Any(r => string.Equals(r.Name, $"refs/heads/{branch}", StringComparison.Ordinal)) == true;
     }
 
+    /// <summary>2026-12-10-0bcea: the branch's head sha (the exact ref's objectId); null when the ref is not there.</summary>
+    public async Task<string?> HeadAsync(string branch, CancellationToken ct)
+    {
+        var refs = await Client().GetRefsAsync(project, repoName, filter: $"heads/{branch}", cancellationToken: ct);
+        return refs?.FirstOrDefault(r => string.Equals(r.Name, $"refs/heads/{branch}", StringComparison.Ordinal))?.ObjectId;
+    }
+
     public async Task<string?> TryReadFileAsync(string path, string branch, CancellationToken ct)
     {
         try

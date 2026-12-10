@@ -30,6 +30,14 @@ public sealed class LocalRepositoryRead(string basePath)
         && (await LocalGitCommand.RunAsync(
             basePath, null, null, ct, "rev-parse", "--verify", "--quiet", $"refs/heads/{branch}")).Exit == 0;
 
+    /// <summary>2026-12-10-0bcea: the branch's head sha; null when the branch or the clone is not there.</summary>
+    public async Task<string?> HeadAsync(string branch, CancellationToken ct)
+    {
+        if (!Directory.Exists(basePath)) return null;
+        var result = await LocalGitCommand.RunAsync(basePath, null, null, ct, "rev-parse", "--verify", "--quiet", $"refs/heads/{branch}");
+        return result.Exit == 0 ? result.Out.Trim() : null;
+    }
+
     public async Task<string?> TryReadFileAsync(string path, string branch, CancellationToken ct)
     {
         if (!Directory.Exists(basePath)) return null;

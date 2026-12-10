@@ -34,7 +34,8 @@ const UP = new Set(["awake", "unsynced"]);
 /** The status a preview state reads as. */
 export function statusOf(state: string | null | undefined): PreviewStatus {
   if (state && UP.has(state)) return "up";
-  if (state === "waking") return "waking";
+  // 2026-12-10-0bcea: syncing — the pods run and the wake pushes the folder; framed only once the app answers.
+  if (state === "waking" || state === "syncing") return "waking";
   if (state === "failed") return "failed";
   return "asleep";
 }

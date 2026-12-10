@@ -14,14 +14,26 @@ public sealed class HttpPocPreviewSyncTransport(IHttpClientFactory clients, ILog
     public const string ClientName = "poc-preview-sync";
     private const int SaidMaxChars = 400; // not a limit: how much of the dev server's answer a sentence quotes
 
-    public async Task<PocPreviewSyncAnswer> PostAsync(Uri url, string token, byte[] tar, CancellationToken ct)
+    public Task<PocPreviewSyncAnswer> PostAsync(Uri url, string token, byte[] tar, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(url);
         ArgumentNullException.ThrowIfNull(tar);
+        var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = new ByteArrayContent(tar) };
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/x-tar");
+        return SendAsync(request, url, token, ct);
+    }
+
+    public Task<PocPreviewSyncAnswer> StatusAsync(Uri url, string token, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return SendAsync(new HttpRequestMessage(HttpMethod.Get, url), url, token, ct);
+    }
+
+    private async Task<PocPreviewSyncAnswer> SendAsync(HttpRequestMessage message, Uri url, string token, CancellationToken ct)
+    {
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = new ByteArrayContent(tar) };
-            request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/x-tar");
+            using var request = message;
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             using var response = await clients.CreateClient(ClientName).SendAsync(request, ct);
             var said = await response.Content.ReadAsStringAsync(ct);

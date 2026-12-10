@@ -14,7 +14,7 @@ namespace AgentSmith.Infrastructure.Services.Providers.Source;
 /// operator cannot bind-mount a local disk into a remote pod.
 /// </summary>
 public sealed class LocalSourceProvider(string basePath, string? defaultBranch = null, ILogger? logger = null)
-    : ISourceProvider
+    : ISourceProvider, IBranchHeadReader
 {
     private const string FallbackDefaultBranch = "main";
 
@@ -57,8 +57,7 @@ public sealed class LocalSourceProvider(string basePath, string? defaultBranch =
     }
 
     // p0390: a Local repo has no PR surface, so CommitAndPR falls through to its unchanged create path.
-    public Task<string?> FindOpenPullRequestAsync(
-        Repository repository, CancellationToken cancellationToken) =>
+    public Task<string?> FindOpenPullRequestAsync(Repository repository, CancellationToken cancellationToken) =>
         Task.FromResult<string?>(null);
 
     public Task<string?> TryReadFileAsync(string path, CancellationToken cancellationToken) =>
@@ -66,6 +65,9 @@ public sealed class LocalSourceProvider(string basePath, string? defaultBranch =
 
     public Task<IReadOnlyList<string>> ListDirectoryAsync(string path, CancellationToken cancellationToken) =>
         Task.FromResult(_read.ListDirectory(path));
+
+    public Task<string?> GetBranchHeadAsync(BranchName branch, CancellationToken cancellationToken) =>
+        _read.HeadAsync(branch.Value, cancellationToken);
 
     public Task<bool> BranchExistsAsync(BranchName branch, CancellationToken cancellationToken) =>
         _read.BranchExistsAsync(branch.Value, cancellationToken);
@@ -84,8 +86,7 @@ public sealed class LocalSourceProvider(string basePath, string? defaultBranch =
     public Task<BranchName> GetDefaultBranchAsync(CancellationToken cancellationToken) =>
         Task.FromResult(new BranchName(DefaultBranch));
 
-    public Task<bool> UpdatePullRequestBodyAsync(
-        string prUrl, string newBody, CancellationToken cancellationToken) =>
+    public Task<bool> UpdatePullRequestBodyAsync(string prUrl, string newBody, CancellationToken cancellationToken) =>
         Task.FromResult(true);
 
     // p0393a: a local repository has no pull request, so there is no draft to leave.
@@ -96,8 +97,7 @@ public sealed class LocalSourceProvider(string basePath, string? defaultBranch =
     public Task<string?> ReadPullRequestBaseAsync(string prUrl, CancellationToken cancellationToken) =>
         Task.FromResult<string?>(null);
 
-    public Task<bool> RetargetPullRequestAsync(
-        string prUrl, BranchName target, CancellationToken cancellationToken) =>
+    public Task<bool> RetargetPullRequestAsync(string prUrl, BranchName target, CancellationToken cancellationToken) =>
         Task.FromResult(true);
 
     // p0490: finishing the work IS moving the default branch onto the branch the run committed; the branch, not the

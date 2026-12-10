@@ -10,6 +10,17 @@ public sealed record ArgoApplicationState(
     public const string Healthy = "Healthy";
     public const string Degraded = "Degraded";
 
+    /// <summary>2026-12-10-0bcea: the Application that manages this one (its tracking label or annotation), null when none.</summary>
+    public string? Parent { get; init; }
+
+    /// <summary>2026-12-10-0bcea: spec.source.repoURL and spec.source.path, null when absent.</summary>
+    public string? SourceRepoUrl { get; init; }
+
+    public string? SourcePath { get; init; }
+
+    /// <summary>2026-12-10-0bcea: the messages of status.conditions (ComparisonError, …), joined; null when none.</summary>
+    public string? ConditionMessage { get; init; }
+
     /// <summary>Whether the last operation ended failed or in error.</summary>
     public bool OperationFailed => OperationPhase is "Failed" or "Error";
 }

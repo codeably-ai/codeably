@@ -10,7 +10,9 @@ namespace AgentSmith.Application.Services.Pocs.Rollout;
 /// 2026-11-23-c81ec: refreshes the PoC's Application once, then reads it and its live Deployments every
 /// pocs.rollout.poll_seconds and judges each reading, one progress line per poll, until it settles, fails or the budget
 /// ends. An unreachable Argo CD or a 5xx is a waiting reading; any other refusal ends the follow. Idempotent as a read: a
-/// retried follow settles on its first poll when the cluster already holds the state.
+/// retried follow settles on its first poll when the cluster already holds the state. 2026-12-10-0bcea: the app-of-apps
+/// is refreshed first (<see cref="PocRolloutExpected.Parent"/>), so it applies the new file at once instead of at Argo CD's
+/// next poll; a parent it cannot find or refresh is a warning, and the follow reads on.
 /// </summary>
 public sealed class PocRolloutWatch(PocRolloutVerdict verdict, PocRolloutLines lines, TimeProvider clock, ILogger<PocRolloutWatch> logger)
 {
@@ -19,6 +21,8 @@ public sealed class PocRolloutWatch(PocRolloutVerdict verdict, PocRolloutLines l
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(argo);
+        ArgumentNullException.ThrowIfNull(expected);
+        if (expected.Parent is { } hint) await RefreshParentAsync(argo, expected.Application, hint, ct);
         await RefreshAsync(argo, expected.Application, ct);
         while (true)
         {
@@ -27,6 +31,20 @@ public sealed class PocRolloutWatch(PocRolloutVerdict verdict, PocRolloutLines l
             if (reading.Kind != PocRolloutReadingKind.Waiting) return (reading, false);
             if (clock.GetUtcNow() >= budget.Until) return (reading, true);
             await Task.Delay(TimeSpan.FromSeconds(pollSeconds), clock, ct);
+        }
+    }
+
+    private async Task RefreshParentAsync(IArgoCdClient argo, string child, ArgoParentHint hint, CancellationToken ct)
+    {
+        try
+        {
+            if (await argo.FindParentAsync(child, hint, ct) is { } parent) await argo.RefreshAsync(parent, ct);
+            else logger.LogWarning("No app-of-apps over {Repos} at '{Path}' is visible to the target's Argo CD token in its project; "
+                + "{Application} waits for Argo CD's own poll", string.Join(", ", hint.RepoUrls), hint.Path, child);
+        }
+        catch (ArgoCdException ex)
+        {
+            logger.LogWarning(ex, "The app-of-apps of {Application} could not be refreshed; it waits for Argo CD's own poll", child);
         }
     }
 

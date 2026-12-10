@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json.Nodes;
 using AgentSmith.Contracts.Exceptions;
 using AgentSmith.Contracts.Models.Configuration;
@@ -41,11 +42,40 @@ public sealed class ArgoCdClient(ArgoCdHttp http, PocArgoConfig argo, string tok
         foreach (var (ns, name) in ArgoDeploymentRead.Listed(app))
         {
             var query = $"namespace={Escape(ns)}&resourceName={Escape(name)}&group=apps&version=v1&kind=Deployment";
+            // 2026-12-10-0bcea: Argo CD answers 400 (InvalidArgument, 'not found as part of application') for a Deployment
+            // status.resources lists that is not live yet — a rollout still under way, not a refusal.
             var answer = await http.SendAsync(HttpMethod.Get, $"api/v1/applications/{Escape(application)}/resource?{query}", null,
-                cancellationToken);
+                cancellationToken, HttpStatusCode.BadRequest);
             if (answer is not null && ArgoDeploymentRead.From(answer) is { } deployment) live.Add(deployment);
         }
         return live;
+    }
+
+    public async Task<string?> FindParentAsync(string child, ArgoParentHint hint, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(hint);
+        if (await ChildAsync(child, cancellationToken) is { Parent: { } parent }) return parent;
+        if (await http.SendAsync(HttpMethod.Get, $"api/v1/applications{Project("?")}", null, cancellationToken) is not { } list
+            || list["items"] is not JsonArray items) return null;
+        var found = items.OfType<JsonNode>()
+            .Select(item => (Name: item["metadata"]?["name"] is JsonValue name && name.TryGetValue<string>(out var text) ? text : null,
+                App: ArgoApplicationRead.From(item)))
+            .Where(p => p.Name is not null && p.Name != child && hint.Matches(p.App.SourceRepoUrl, p.App.SourcePath))
+            .Select(p => p.Name!).ToList();
+        return found.Count == 1 ? found[0] : null;
+    }
+
+    // Argo CD answers 403 for an Application that does not exist (2026-12-01-2e9e): a child not created yet is none here.
+    private async Task<ArgoApplicationState?> ChildAsync(string child, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await GetApplicationAsync(child, cancellationToken);
+        }
+        catch (ArgoCdException ex) when (ex.IsRefusal)
+        {
+            return null;
+        }
     }
 
     // 2026-11-23-c81ed: with the project named, Argo CD answers 404 for an Application that does not exist to a token

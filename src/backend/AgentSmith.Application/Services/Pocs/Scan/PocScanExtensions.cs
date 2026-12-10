@@ -27,7 +27,7 @@ public static class PocScanExtensions
             .AddTransient<PocPipelineRefresh>().AddTransient<PocSourceBranchDelete>() // 2026-12-01-ebf3a
             .AddTransient<Branch.PocBranchCheckout>().AddTransient<Branch.PocBranchChanges>().AddTransient<Branch.PocBranchTree>() // 2026-12-07-77d3c
             .AddSingleton<Branch.PocBranchSliceScript>().AddTransient<Branch.PocBranchBytes>().AddTransient<Branch.IPocBranchFiles, Branch.PocBranchFiles>()
-            .AddTransient<Branch.PocBranchPlaces>().AddSingleton<Branch.PocFilesZip>()
+            .AddTransient<Branch.PocBranchPlaces>().AddTransient<Branch.PocBranchHead>().AddSingleton<Branch.PocFilesZip>()
             .AddTransient<ICommandHandler<PocSourceCommitContext>, PocSourceCommitHandler>();
     }
 }

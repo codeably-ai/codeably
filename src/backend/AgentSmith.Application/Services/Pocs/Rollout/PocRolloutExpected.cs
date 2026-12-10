@@ -1,3 +1,5 @@
+using AgentSmith.Contracts.Providers;
+
 namespace AgentSmith.Application.Services.Pocs.Rollout;
 
 /// <summary>
@@ -10,5 +12,8 @@ namespace AgentSmith.Application.Services.Pocs.Rollout;
 public sealed record PocRolloutExpected(
     string Application, bool Absent, string? Registry, string? Repository, string? Digest, int Replicas, string? Checksum)
 {
+    /// <summary>2026-12-10-0bcea: how to find the app-of-apps to refresh before the Application; null refreshes none.</summary>
+    public ArgoParentHint? Parent { get; init; }
+
     public static PocRolloutExpected Gone(string application) => new(application, true, null, null, null, 0, null);
 }

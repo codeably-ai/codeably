@@ -1,9 +1,11 @@
 "use strict";
-// The one port of the preview (the guard container): /__codeably/sync takes codeably's pushes, /healthz is open for the platform, and every
+// The one port of the preview (the guard container): /__codeably/sync takes codeably's pushes and /__codeably/sync/status
+// says how the latest one builds (2026-12-10-0bcea), /healthz is open for the platform, and every
 // other request passes the view guard first — /api to the api, everything else to Vite. Every answer forbids framing
 // by anyone but POC_FRAME_ANCESTORS.
 const http = require("node:http");
 const { forward, forwardUpgrade } = require("./proxy");
+const { STATUS_PATH } = require("./sync");
 
 const SYNC_PATH = "/__codeably/sync";
 
@@ -13,7 +15,7 @@ function createFront({ guard, sync, apiPort, webPort, frameAncestors }) {
   const server = http.createServer((request, response) => {
     const pathname = new URL(request.url, "http://preview").pathname;
     for (const [name, value] of Object.entries(headers)) response.setHeader(name, value);
-    if (pathname === SYNC_PATH) return void sync(request, response);
+    if (pathname === SYNC_PATH || pathname === STATUS_PATH) return void sync(request, response); // both need the sync token
     if (pathname === "/healthz") return forward(request, response, apiPort, headers);
     const verdict = guard.check(request);
     if (verdict.redirect) {

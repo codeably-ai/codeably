@@ -140,6 +140,33 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
         Queued(stale.Id).Should().ContainSingle().Which.PipelineName.Should().Be(PipelinePresets.PocPreviewSleepName);
     }
 
+    // 2026-12-10-0bcea: so does a wake that died while it synced.
+    [Fact]
+    public async Task Sleeper_AStaleSyncingPreview_WithoutALiveRun_IsPutToSleep()
+    {
+        var stale = await SeedAsync("pv-stale-sync", PocPreviewStates.Syncing, activeAt: DateTimeOffset.UtcNow.AddHours(-1).UtcTicks);
+
+        await using (var scope = fixture.Server.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<PocPreviewSleeper>().RunAsync(fixture.Pocs.Preview, default);
+
+        Queued(stale.Id).Should().ContainSingle().Which.PipelineName.Should().Be(PipelinePresets.PocPreviewSleepName);
+    }
+
+    // 2026-12-10-0bcea: a wake asked again while its run syncs answers that run, as while it was waking.
+    [Fact]
+    public async Task Wake_WhileTheWakeSyncs_AnswersItsRun()
+    {
+        var poc = await SeedAsync("pv-wake-sync");
+        var runId = Json(await (await WakeAsync(Ann, poc.Id)).Content.ReadAsStringAsync()).GetProperty("runId").GetString();
+        await _client.ReadAsync(db => db.Set<Poc>().Where(p => p.Id == poc.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.PreviewState, PocPreviewStates.Syncing)));
+
+        var again = await WakeAsync(Ann, poc.Id);
+
+        Json(await again.Content.ReadAsStringAsync()).GetProperty("runId").GetString().Should().Be(runId);
+        Queued(poc.Id).Should().ContainSingle();
+    }
+
     [Fact]
     public async Task Address_ANewOneEndingInPreview_IsRefused_AChangeReRendersAnAwakePreview()
     {

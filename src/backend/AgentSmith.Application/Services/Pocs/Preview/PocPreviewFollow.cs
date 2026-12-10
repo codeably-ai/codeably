@@ -21,7 +21,7 @@ public sealed class PocPreviewFollow(
 {
     public async Task<(bool Ready, string Sentence)> WaitAsync(
         PipelineContext pipeline, PocPreviewSubject poc, PocTargetConfig target, PocPreviewPlan plan, string? checksum, PocsConfig pocs,
-        CancellationToken ct)
+        ArgoParentHint? parent, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(plan);
@@ -29,7 +29,10 @@ public sealed class PocPreviewFollow(
         var deadline = pocs.Preview.WakeDeadlineSeconds;
         var budget = new PocRolloutBudget(clock.GetUtcNow().AddSeconds(deadline), $"{PocPreviewConfig.WakeDeadlineSecondsKey} ({deadline} s)");
         if (target.Argo is not { IsConnected: true } argo) return await AddressAsync(pipeline, plan, pocs, budget, ct);
-        var expected = new PocRolloutExpected(PocPreviewNames.Application(poc.Name), false, plan.Registry, plan.Repository, plan.Digest, plan.Replicas, checksum);
+        var expected = new PocRolloutExpected(PocPreviewNames.Application(poc.Name), false, plan.Registry, plan.Repository, plan.Digest, plan.Replicas, checksum)
+        {
+            Parent = parent, // 2026-12-10-0bcea
+        };
         try
         {
             var (reading, late) = await watch.WatchAsync(pipeline, argos.Create(argo), expected, budget, pocs.Rollout.PollSeconds, ct);

@@ -28,6 +28,9 @@ internal sealed class PocHarnessArgo(Func<string[], Task<string>> origin) : IArg
 
     public Task<ArgoApplicationState?> RefreshAsync(string name, CancellationToken cancellationToken) => GetApplicationAsync(name, cancellationToken);
 
+    // 2026-12-10-0bcea: the harness's auto-sync needs no app-of-apps; a follow refreshes none.
+    public Task<string?> FindParentAsync(string child, ArgoParentHint hint, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
     public async Task<IReadOnlyList<ArgoLiveDeployment>> GetLiveDeploymentsAsync(string application, CancellationToken cancellationToken) =>
         await LiveAsync(application) is { } live
             ? [new ArgoLiveDeployment("app", [live.Image], live.Checksum, live.Replicas, 1, 1, live.Replicas, live.Replicas)]

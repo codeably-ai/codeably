@@ -29,6 +29,7 @@ public sealed class PocPreviewBasicsTests
 
     [Theory]
     [InlineData(PocPreviewStates.Waking, true, false)]
+    [InlineData(PocPreviewStates.Syncing, true, false)]
     [InlineData(PocPreviewStates.Awake, true, true)]
     [InlineData(PocPreviewStates.Unsynced, true, true)]
     [InlineData(PocPreviewStates.Failed, true, false)]
@@ -36,6 +37,16 @@ public sealed class PocPreviewBasicsTests
     [InlineData(null, false, false)]
     public void States_HoldASlotWhileUp_OrWaking_OrFailed(string? state, bool holds, bool up) =>
         (PocPreviewStates.HoldsSlot(state), PocPreviewStates.IsUp(state)).Should().Be((holds, up));
+
+    // 2026-12-10-0bcea: a wake is under way while it renders, commits and follows (waking) and while it syncs (syncing).
+    [Theory]
+    [InlineData(PocPreviewStates.Waking, true)]
+    [InlineData(PocPreviewStates.Syncing, true)]
+    [InlineData(PocPreviewStates.Awake, false)]
+    [InlineData(PocPreviewStates.Failed, false)]
+    [InlineData(null, false)]
+    public void States_IsWaking_WhileItRendersFollowsOrSyncs(string? state, bool waking) =>
+        PocPreviewStates.IsWaking(state).Should().Be(waking);
 
     [Fact]
     public void Config_TheDefaults_Pass_AndEachBoundIsNamedWithItsKey()

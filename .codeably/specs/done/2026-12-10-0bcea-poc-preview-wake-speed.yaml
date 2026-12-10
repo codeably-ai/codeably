@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-10-0bcea
+goal: "A preview wake shows the PoC in under two minutes: Argo refreshed at the app-of-apps, the branch read once, the sync never blocks, and 'up' only once the app answers."
+
+applies_to: "default (Application Pocs/Preview, Infrastructure Argo + source providers, PocTemplateApp devserver, dashboard Chat a PoC)"
+
+requires: [2026-12-07-77d3e, 2026-12-09-cfec]
+
+facts:
+  - claim: "The first live wake that reached the iframe took 3 min 52 s: render 46 s, commit 26 s, follow 61 s, sync 99.4 s (installed false)."
+    evidence: "run 2026-12-10T07-00-12-6499 (poc-preview-wake)"
+  - claim: "Every branch read opens a fresh sandbox (~45 s); a wake opens three: the planner's HeadAsync, the sync's ReadAsync and its HeadAsync after the push — the last two are the sync's 99 s."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Branch/PocBranchFiles.cs:55; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewPlanner.cs:21; src/backend/AgentSmith.Application/Services/Handlers/PocPreviewSyncHandler.cs:27,33"
+  - claim: "The follow refreshes only the preview's own Application; its spec changes only once the app-of-apps synced the new file, which waited for Argo's poll."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Rollout/PocRolloutWatch.cs:22,37; run 2026-12-10T06-55-31-2f2c (follow gave up 06:57:55, app-of-apps synced 06:57:55)"
+  - claim: "Argo answers 400 for a Deployment status.resources lists that is not live yet; ArgoCdHttp reads only 404 as absent and throws, failing the wake."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Providers/Argo/ArgoCdHttp.cs:28-29; src/backend/AgentSmith.Infrastructure/Services/Providers/Argo/ArgoCdClient.cs:42-44"
+  - claim: "The preview is recorded awake when the follow ends, before the folder is synced, so the iframe showed the stock template."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/PocPreviewFollowHandler.cs:32"
+  - claim: "POST /__codeably/sync answers after apply and npm install; the wake and a chat turn share the transport."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocTemplateApp/devserver/src/sync.js:146-148; src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildPublisher.cs:40; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewSync.cs:56"
+  - claim: "A devserver change without a TEMPLATE_VERSION bump fails CI on main; the new version's dev-image digest lands only by CI's PR after the merge; a PoC keeps its own template version."
+    evidence: ".github/workflows/docker-publish.yml:268-272,310-321; src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildSandboxes.cs:26-28"
+
+scope:
+  in: >-
+    App-of-apps refresh after the commit; Argo 400 = not live; one branch read per wake, the head re-checked through the source
+    provider; sync answers 202 and the wake polls a token-guarded status until web and api answer; new state Syncing in every
+    consumer incl. the dashboard; the failed follow names Argo's condition message; template 1.1.0.
+  out: >-
+    Argo's reconciliation interval / GitLab webhook (cluster config); repoURL defaulting (argo.repo_url covers it; picker in the
+    settings redesign); no-error display (2026-12-10-0bceb, template 1.2.0); chat spinner words, divider, upload (2026-12-10-0bcec).
+
+decisions:
+  - "Order A → C → B; B bumps the template to 1.2.0."
+  - "The release waits for CI's dev-images PR of 1.1.0 (otherwise new PoCs get no dev image)."
+  - "PoCs on 1.0.0 keep the blocking sync: a plain 200 from the old devserver counts as ready."
+
+steps:
+  - id: parent
+    action: >-
+      ArgoApplicationRead carries source (repoURL, path), tracking label/annotation and status.conditions. The parent is the
+      Application the child's tracking id names; without a child yet, the project's Application whose repoURL (no .git, no
+      trailing slash) is the GitOps repo and whose path is the deploy root. PocRolloutWatch refreshes the parent before the
+      child; not visible to the token → a warning naming the project, the follow reads on. FakeArgoCd and PocHarnessArgo follow.
+  - id: not-live
+    action: "ArgoCdHttp.SendAsync takes the statuses that mean absent; the resource read passes 404 and 400."
+  - id: head
+    action: "ISourceProvider.GetBranchHeadAsync(repo, branch) on GitHub, GitLab, AzureRepos, Local (one API call, no sandbox)."
+  - id: one-read
+    action: >-
+      The planner's head read keeps its files in the pipeline (ContextKeys.PocPreviewFiles); PocPreviewSyncHandler pushes those
+      and re-checks the head with GetBranchHeadAsync; only a moved head reads the branch again.
+  - id: async-sync
+    action: >-
+      sync.js answers 202 {accepted, revision} after writing, installs and restarts in the background; front.js routes
+      GET /__codeably/sync/status (sync token required) → {state: building|ready|failed, revision}; ready = the web and api ports
+      answer. Only the wake polls the status (within pocs.preview.wake_deadline_seconds); a chat turn's push returns at 202.
+      TEMPLATE_VERSION 1.1.0.
+  - id: syncing
+    action: >-
+      PocPreviewStates.Syncing: follow records it, the sync handler records Awake once ready. Added to HoldsSlot, the holding
+      array in PocPreviewRepository, the sleeper's stale check, PocPreviewWakeLauncher (answers the live run like Waking),
+      dashboard statusOf (waiting).
+  - id: why
+    action: "A failed follow names the Application's status.conditions message in its sentence."
+
+tests:
+  - "ArgoCdHttpTests: 400 on the resource read is absent; elsewhere still a refusal"
+  - "ArgoApplicationReadTests: source, tracking id, conditions"
+  - "PocRolloutWatchTests: parent found by tracking id / by repoURL+path, refreshed before the child; invisible parent warns, follow goes on"
+  - "GetBranchHeadAsync: one test per provider"
+  - "PocPreviewSyncHandlerTests: plan files pushed without a branch read; a moved head read once; Awake only after ready"
+  - "HttpPocPreviewSyncTransportTests: 202 then status polled; an old devserver's 200 is ready; chat push does not poll"
+  - "devserver sync.test.js / front test: 202 before install ends; status building → ready / failed; status refuses without token"
+  - "PocPreviewStatesTests HoldsSlot(syncing); sleeper reaps a stale Syncing; launcher answers the live run for Syncing"
+  - "PocPreviewFollowHandlerTests: failure sentence carries the conditions message"
+  - "dashboard PreviewFrame: statusOf('syncing') waits"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Live, after the 1.1.0 dev image: a wake from sleep shows the built PoC in under two minutes from the run's start"

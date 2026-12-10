@@ -71,6 +71,16 @@ public sealed class LocalSourceProviderBranchReadTests : IDisposable
         (await sut.BranchExistsAsync(new BranchName(Ticket), CancellationToken.None)).Should().BeFalse();
     }
 
+    // 2026-12-10-0bcea: a branch's head without a checkout; none for a branch that is not there.
+    [Fact]
+    public async Task LocalBranchHead_IsTheBranchesCommit()
+    {
+        var sut = (AgentSmith.Contracts.Providers.IBranchHeadReader)new LocalSourceProvider(_repoPath, "main");
+
+        (await sut.GetBranchHeadAsync(new BranchName(Ticket), CancellationToken.None)).Should().MatchRegex("^[0-9a-f]{40}$");
+        (await sut.GetBranchHeadAsync(new BranchName("agent-smith/none"), CancellationToken.None)).Should().BeNull();
+    }
+
     private void Commit(string relativePath, string content)
     {
         var full = Path.Combine(_repoPath, relativePath);

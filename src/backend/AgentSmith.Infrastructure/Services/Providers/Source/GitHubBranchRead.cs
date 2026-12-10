@@ -26,6 +26,20 @@ public sealed class GitHubBranchRead(
         }
     }
 
+    /// <summary>2026-12-10-0bcea: the branch's head sha; null on NotFound.</summary>
+    public async Task<string?> HeadAsync(string branch, CancellationToken ct)
+    {
+        _ = ct;
+        try
+        {
+            return (await Client().Git.Reference.Get(address.Owner, address.Repo, $"heads/{branch}")).Object.Sha;
+        }
+        catch (NotFoundException)
+        {
+            return null;
+        }
+    }
+
     // GetAllContentsByRef on a file returns a single-element list carrying the file's text.
     public async Task<string?> TryReadFileAsync(string path, string branch, CancellationToken ct)
     {

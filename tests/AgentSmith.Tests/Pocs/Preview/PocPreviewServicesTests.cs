@@ -78,6 +78,24 @@ public sealed class PocPreviewServicesTests : IDisposable
         handler.Seen.Should().ContainSingle().Which.Should().Be(("Bearer tok", "application/x-tar"));
     }
 
+    // 2026-12-10-0bcea: the status is a GET with the same bearer.
+    [Fact]
+    public async Task Transport_AsksTheStatusWithTheBearer()
+    {
+        var methods = new List<string>();
+        var handler = new AnsweringHandler(request =>
+        {
+            methods.Add(request.Method.Method);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"state":"ready"}""") };
+        });
+
+        var answer = await Transport(handler).StatusAsync(new Uri("https://shop-preview.poc.example.internal/__codeably/sync/status"), "tok", default);
+
+        (answer.Status, answer.Said).Should().Be(((int?)200, """{"state":"ready"}"""));
+        methods.Should().Equal("GET");
+        handler.Seen.Should().ContainSingle().Which.Item1.Should().Be("Bearer tok");
+    }
+
     [Fact]
     public async Task Transport_NoAnswer_IsSaid_NotThrown()
     {

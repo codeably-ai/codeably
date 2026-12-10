@@ -37,7 +37,7 @@ internal sealed class PocPreviewWakeLauncher(
             await RerenderWhenStaleAsync(poc, actor, ct);
             return (new PocPreviewAnswer(poc.Id, poc.PreviewState, null), null);
         }
-        if (await gate.LiveRunAsync(poc, ct) is { } live && poc.PreviewState == PocPreviewStates.Waking)
+        if (await gate.LiveRunAsync(poc, ct) is { } live && PocPreviewStates.IsWaking(poc.PreviewState)) // 2026-12-10-0bcea: syncing too
             return (new PocPreviewAnswer(poc.Id, poc.PreviewState, live), null);
         return await QueueAsync(poc, actor, origin, pocs.Preview, ct);
     }

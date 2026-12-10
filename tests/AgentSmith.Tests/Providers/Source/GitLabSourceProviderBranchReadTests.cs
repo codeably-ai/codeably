@@ -44,6 +44,18 @@ public sealed class GitLabSourceProviderBranchReadTests
         queries.Should().HaveCount(2).And.OnlyContain(q => q.Contains("ref=agent-smith%2F4711"));
     }
 
+    // 2026-12-10-0bcea: a branch's head in one call, no clone.
+    [Fact]
+    public async Task BranchHead_IsTheBranchesCommitId_AndNullOnA404()
+    {
+        var asked = new List<string>();
+        var sut = Sut(HttpStatusCode.OK, req => asked.Add(req.RequestUri!.ToString()), """{"name":"x","commit":{"id":"c0ffee"}}""");
+
+        (await ((IBranchHeadReader)sut).GetBranchHeadAsync(Ticket, CancellationToken.None)).Should().Be("c0ffee");
+        asked.Should().ContainSingle().Which.Should().Contain("repository/branches/agent-smith%2F4711");
+        (await ((IBranchHeadReader)Sut(HttpStatusCode.NotFound)).GetBranchHeadAsync(Ticket, CancellationToken.None)).Should().BeNull();
+    }
+
     private static GitLabSourceProvider Sut(
         HttpStatusCode status, Action<HttpRequestMessage>? seen = null, string body = "") =>
         new(new GitLabSourceConnection("https://gitlab.example.com", "group%2Frepo",

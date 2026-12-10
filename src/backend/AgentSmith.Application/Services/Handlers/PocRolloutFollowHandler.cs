@@ -22,7 +22,7 @@ namespace AgentSmith.Application.Services.Handlers;
 /// other Argo CD error fails the run and records nothing: a retry reads again.
 /// </summary>
 public sealed class PocRolloutFollowHandler(
-    IPocGitOpsStore pocs, IPocRolloutStore store, PocsConfigSource config, IArgoCdClientFactory argos, PocRolloutExpectation expectation,
+    IPocGitOpsStore pocs, IPocRolloutStore store, PocsConfigSource config, IArgoCdClientFactory argos, PocRolloutExpectation expectation, PocArgoParents parents,
     PocRolloutDeadline deadlines, PocRolloutWatch watch, PocRolloutRecord record, PocNotFollowedRecord notFollowed,
     ILogger<PocRolloutFollowHandler> logger)
     : ICommandHandler<PocRolloutFollowContext>
@@ -42,6 +42,7 @@ public sealed class PocRolloutFollowHandler(
             return CommandResult.Fail($"'{poc.Name}' names the target '{poc.Target}', which pocs.targets no longer holds.");
         var (expected, refused) = expectation.Of(context.Pipeline, poc, target);
         if (expected is null) return CommandResult.Fail($"The rollout of '{poc.Name}' cannot be followed: {refused}.");
+        expected = expected with { Parent = parents.Of(config.All(), target) }; // 2026-12-10-0bcea
         // 2026-12-01-7adec: a delete whose GitOps step found the file already gone committed nothing — no sha — so the
         // app-of-apps holds nothing of the PoC for Argo CD to prune; the delete ends here without reading Argo CD.
         var committed = context.Pipeline.TryGet<string>(ContextKeys.PocCommitSha, out var sha) && !string.IsNullOrEmpty(sha);

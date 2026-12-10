@@ -1,23 +1,27 @@
 import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PocDatabaseSetting, StudioEntity } from "@/lib/configApi";
+import type { PocDatabaseSetting, PocTargetSetting, StudioEntity } from "@/lib/configApi";
 import { PocDatabaseFields } from "../PocDatabaseFields";
+import { newPocTarget } from "../PocsSettingsForm";
+import { usePocTargetChecks } from "../usePocTargetChecks";
 
-// 2026-12-07-77d3b: a target's database section edits the database block, sends null when emptied, and Test connection
-// posts {target, database} and shows the server's steps — the version among them.
+// 2026-12-07-77d3b: a target's database area edits the database block, sends null when emptied, and Test connection
+// posts {target, database} and shows the server's steps — the version among them. 2026-12-10-110b: through the target's checks.
 
 vi.mock("@/lib/auth/session", () => ({ currentAccessToken: async () => null }));
 
 const SECRETS = [{ id: "poc_db_admin" }] as StudioEntity[];
 
 function Harness({ seen }: { seen: (PocDatabaseSetting | null)[] }) {
-  const [database, setDatabase] = useState<PocDatabaseSetting | null>(null);
+  const [target, setTarget] = useState<PocTargetSetting>({ ...newPocTarget(), name: "main", database: null });
+  const checks = usePocTargetChecks();
   return (
-    <PocDatabaseFields database={database} target="main" secrets={SECRETS} testId="t"
+    <PocDatabaseFields database={target.database} secrets={SECRETS} testId="t" check={checks.answer("database", 0, target)}
+      onCheck={() => checks.run("database", 0, target)}
       onChange={(next) => {
         seen.push(next);
-        setDatabase(next);
+        setTarget({ ...target, database: next });
       }} />
   );
 }
@@ -28,7 +32,6 @@ describe("PocDatabaseFields", () => {
   it("PocDatabaseFields_EditsRoundTrip_AndEmptiedSendsNull", () => {
     const seen: (PocDatabaseSetting | null)[] = [];
     render(<Harness seen={seen} />);
-    fireEvent.click(screen.getByTestId("t-database-toggle"));
 
     fireEvent.change(screen.getByTestId("t-database-provider"), { target: { value: "postgres" } });
     fireEvent.change(screen.getByTestId("t-database-admin-secret"), { target: { value: "poc_db_admin" } });
@@ -47,7 +50,6 @@ describe("PocDatabaseFields", () => {
     } as unknown as Response);
     vi.stubGlobal("fetch", fetchMock);
     render(<Harness seen={[]} />);
-    fireEvent.click(screen.getByTestId("t-database-toggle"));
     fireEvent.change(screen.getByTestId("t-database-provider"), { target: { value: "sqlserver" } });
 
     fireEvent.click(screen.getByTestId("t-database-check-run"));

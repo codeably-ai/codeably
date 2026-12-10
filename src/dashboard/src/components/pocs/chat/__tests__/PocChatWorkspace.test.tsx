@@ -182,6 +182,36 @@ describe("PocChatWorkspace", () => {
     expect(await screen.findByTestId("poc-preview-failed")).toHaveTextContent("The preview did not start this time.");
   });
 
+  // 2026-12-10-1df7: a PoC whose chat has not written its first version yet waits with the spinner, never "asleep",
+  // and a failed preview is re-read, so the wake the chat's next turn starts is followed until it is up.
+  it("PocChatWorkspace_APocNeverWoken_WaitsWithTheSpinner_UntilItsSeedWakesIt", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.getPocDetail.mockResolvedValueOnce(detail({ previewState: null })).mockResolvedValueOnce(detail({ previewState: null }))
+      .mockResolvedValue(detail({ previewState: "awake" }));
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: null, runId: null });
+
+    render(<PocChatWorkspace pocId={7} />);
+
+    expect(await screen.findByTestId("poc-preview-waking")).toHaveTextContent("Starting the preview");
+    await act(async () => { await vi.advanceTimersByTimeAsync(WAKING_POLL_MS); });
+    expect(screen.queryByTestId("poc-preview-wake")).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(WAKING_POLL_MS); });
+    expect(await screen.findByTestId("poc-preview-frame")).toHaveAttribute("src", PREVIEW_URL);
+  });
+
+  it("PocChatWorkspace_AFailedPreview_IsReRead_AndShownOnceALaterWakeBringsItUp", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.getPocDetail.mockResolvedValueOnce(detail({ previewState: "failed" })).mockResolvedValue(detail({ previewState: "awake" }));
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "failed", runId: null });
+
+    render(<PocChatWorkspace pocId={7} />);
+
+    expect(await screen.findByTestId("poc-preview-failed")).toBeInTheDocument();
+    await act(async () => { await vi.advanceTimersByTimeAsync(WAKING_POLL_MS); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(WAKING_POLL_MS); });
+    expect(await screen.findByTestId("poc-preview-frame")).toHaveAttribute("src", PREVIEW_URL);
+  });
+
   it("PocChatWorkspace_WhileWaking_ShowsASpinnerAndTheWakesStep_FromItsRunSteps", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     api.getPocDetail.mockResolvedValue(detail({ previewState: "syncing" }));

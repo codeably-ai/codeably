@@ -42,6 +42,14 @@ internal sealed class PocPreviewWakeLauncher(
         return await QueueAsync(poc, actor, origin, pocs.Preview, ct);
     }
 
+    /// <summary>2026-12-10-1df7: a PoC shaped in a chat and never woken has no version on its branch until its seed writes
+    /// one, and the seed wakes it then; a wake asked before that would read a branch that does not exist yet and fail.</summary>
+    public static bool AwaitsFirstVersion(Poc poc)
+    {
+        ArgumentNullException.ThrowIfNull(poc);
+        return poc.State == PocStates.Drafting && poc.PreviewState is null;
+    }
+
     /// <summary>Renders an up preview again (an address change); nothing for a preview that is not up. A lost claim (a
     /// preview run under way) is left to the sleeper's next pass, which finds the render stale and renders it again.</summary>
     public async Task RerenderAsync(Poc poc, string actor, CancellationToken ct)

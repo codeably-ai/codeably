@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-10-1df7
+goal: "A new chat PoC's preview never fails before its first version: the workspace leaves the first wake to the seed, waits with the spinner, and follows a failed preview."
+
+applies_to: "default (Server Pocs/Preview wake endpoint, dashboard PoC chat PreviewFrame)"
+
+requires: [2026-12-07-77d3e, 2026-12-07-77d3f, 2026-12-07-77d3g, 2026-12-10-0bcec]
+
+facts:
+  - claim: "Live 2026-12-10: shape_poc at 10:59:49; the workspace's wake queued poc-preview-wake at 10:59:52, which failed at 11:00:24 'couldn't find remote ref' — the branch was pushed at 11:00:21; the seed's own wake (11:00:49) succeeded at 11:02:20, yet the workspace kept 'Sandbox did not start'."
+    evidence: "runs 2026-12-10T10-59-52-6d46, 2026-12-10T11-00-49-9a76, 2026-12-10T10-55-16-a244 (BranchPushed event)"
+  - claim: "The workspace wakes the preview as soon as it has a PoC id; the seed wakes it after writing the branch."
+    evidence: "src/dashboard/src/components/pocs/chat/PreviewFrame.tsx:107-115; src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildSeed.cs:24-26"
+  - claim: "The workspace re-read the PoC only while waking; 'failed' ended the polling, and a null preview state read as asleep."
+    evidence: "src/dashboard/src/components/pocs/chat/PreviewFrame.tsx:118-126,45-50"
+
+steps:
+  - id: launcher
+    action: "PocPreviewWakeLauncher.AwaitsFirstVersion: drafting and never woken (PreviewState null)."
+  - id: endpoint
+    action: "POST preview/wake: for such a PoC remember the origin (RefreshAsync), queue nothing, answer 200 with state null."
+  - id: workspace
+    action: "PreviewFrame: re-read while failed too; a null preview state keeps the spinner."
+  - id: verify
+    action: "Tests: endpoint (no queue, origin kept), AwaitsFirstVersion, two workspace tests."
+
+done:
+  - "A drafting PoC never woken: the workspace's wake queues no run and the origin is remembered."
+  - "The workspace shows the spinner, never 'asleep', until the seed's wake brings the preview up."
+  - "A failed preview in the workspace shows the iframe once a later wake brings it up, without a reload."
+
+decisions:
+  - seed-owns-first-wake: "The seed wakes a chat PoC once its branch exists; the workspace's wake before that only remembers the origin."

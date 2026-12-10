@@ -1,26 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import "@/styles/poc-settings.css";
 import type {
   PocArchiveSetting, PocDisplaySetting, PocGitOpsSetting, PocLifetimeSetting, PocRolloutSetting, PocScanSetting, PocsSetting, PocTargetSetting, PocVariablesSetting, SettingValue, StudioEntity,
 } from "@/lib/configApi";
 import { useT } from "@/hooks/useT";
 import type { TextKey } from "@/lib/i18n/translate";
-import { CheckField, DrawerSection, NumberField, RefSelect, SelectField, TextField, keep } from "./formFields";
-import { newPocRegistry, PocRegistryFields } from "./PocRegistryFields";
-import { PocBuildFields } from "./PocBuildFields";
-import { newPocSecrets, PocSecretsFields } from "./PocSecretsFields";
-import { PocTemplateCheckPanel } from "./PocTemplateCheckPanel";
-import { PocArgoFields } from "./PocArgoFields";
-import { PocDatabaseFields } from "./PocDatabaseFields";
-import { SourceRepoPicker } from "./SourceRepoPicker";
-import { pocSourceHost } from "./pocSourceHost";
+import { CheckField, NumberField, RefSelect, TextField, keep } from "./formFields";
+import { newPocRegistry } from "./PocRegistryFields";
+import { newPocSecrets } from "./PocSecretsFields";
 import { PocsFieldNotes } from "./PocsFieldNotes";
 import { placePocsProblems } from "./pocsProblems";
 import { MachineIdentityFields } from "./MachineIdentityFields";
 import { POC_PREVIEW_DEFAULTS, PocPreviewFields } from "./PocPreviewFields";
 import { POC_CHAT_DEFAULTS, PocChatFields } from "./PocChatFields";
 import { POC_TEMPLATE_DEFAULTS, PocAppTemplateFields } from "./PocAppTemplateFields";
+import { PocArea, PocAreaLayout, type PocAreaItem } from "./PocAreaLayout";
+import { PocTargetFields } from "./PocTargetFields";
+import { PocTargetStatusBar } from "./PocTargetStatusBar";
+import { firstOpenArea, pocTargetAreas, type PocTargetAreaId } from "./pocTargetAreas";
+import { usePocTargetChecks } from "./usePocTargetChecks";
 
 // 2026-11-23-933da: the PoCs settings (codeably.yml pocs:) — the switch first, then the agent and tracker every
 // person's poc- project names, then the targets. Every field stays editable while the switch is off, so a target can
@@ -29,6 +29,9 @@ import { POC_TEMPLATE_DEFAULTS, PocAppTemplateFields } from "./PocAppTemplateFie
 // 2026-11-24-f965: while the switch is on, an empty agent, tracker, target list, target name or source repository says
 // "required" at its field; a refused save's sentences are placed at the fields their keys name (pocsProblems).
 // 2026-11-25-0873: the machine identity every PoC act runs under (pocs.machine), the same fields as a project's.
+// 2026-12-10-110b: three tabs under the switch, agent and tracker — Targets (each target a checklist of areas, one open,
+// with its status bar), Chat a PoC (preview, chat, app template) and Limits and defaults (the machine identity and every
+// bound). The values sent are the same as before; only the layout changed.
 
 export interface PocsCatalog {
   agents: StudioEntity[];
@@ -39,7 +42,7 @@ export interface PocsCatalog {
   secrets: StudioEntity[];
 }
 
-export const DOMAIN_PLACEHOLDER = "{app}.poc.example.internal";
+export { DOMAIN_PLACEHOLDER } from "./PocTargetFields";
 
 /** 2026-11-23-933db: the server's archive defaults (PocArchiveLimits). A value read without archive is given these, and
  *  every change sends archive back, because a save without it would reset the limits. */
@@ -97,12 +100,30 @@ export function newPocTarget(): PocTargetSetting {
   };
 }
 
-export function PocsSettingsForm({ value, onChange, catalog, saveError = null }: {
+type PocsTab = "targets" | "chat" | "limits";
+
+const TABS: { id: PocsTab; label: TextKey }[] = [
+  { id: "targets", label: "config.pocs.tab.targets" },
+  { id: "chat", label: "config.pocs.tab.chat" },
+  { id: "limits", label: "config.pocs.tab.limits" },
+];
+
+export function PocsSettingsForm({ value, onChange, catalog, saveError = null, persisted = null }: {
   value: PocsSetting; onChange: (v: SettingValue) => void; catalog: PocsCatalog;
   /** 2026-11-24-f965: the last refused save's message; its sentences are placed at their fields. */
   saveError?: string | null;
+  /** 2026-12-10-110b: the saved value — Install and the build check read the saved target, so they wait while it differs. */
+  persisted?: PocsSetting | null;
 }) {
   const t = useT();
+  const [tab, setTab] = useState<PocsTab>("targets");
+  const [selected, setSelected] = useState(0);
+  // Bumped when a target is removed, so the target shown next starts with none of the removed one's local state.
+  const [generation, setGeneration] = useState(0);
+  const [openArea, setOpenArea] = useState<Record<number, PocTargetAreaId>>({});
+  const [chatArea, setChatArea] = useState("preview");
+  const [limitsArea, setLimitsArea] = useState("machine");
+  const checks = usePocTargetChecks();
   const archive = value.archive ?? POC_ARCHIVE_DEFAULTS;
   const scan = value.scan ?? POC_SCAN_DEFAULTS;
   const blockedRetentionDays = value.blockedRetentionDays ?? POC_BLOCKED_RETENTION_DAYS_DEFAULT;
@@ -120,11 +141,7 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null }:
   // 2026-11-23-c81eb: so is one without an ingress, auth, network, quota or container block. 2026-11-30-c7d6: argo is
   // optional, so a target without it stays without it until its Argo section is edited.
   // 2026-12-01-ebf3c: the ingress, auth, network, quota and container blocks are retired; a loaded target's are not sent back.
-  const targets = (value.targets ?? []).map((loaded) => {
-    const target: Record<string, unknown> = { ...loaded, secrets: loaded.secrets ?? newPocSecrets(), argo: loaded.argo ?? null };
-    for (const retired of RETIRED_TARGET_BLOCKS) delete target[retired];
-    return target as unknown as PocTargetSetting;
-  });
+  const targets = (value.targets ?? []).map(normalizeTarget);
   const set = (patch: Partial<PocsSetting>) =>
     onChange({
       ...value, archive, scan, blockedRetentionDays, variables, gitops, rollout, runWallTimeSeconds, readinessPathMaxChars,
@@ -134,98 +151,184 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null }:
     set({ targets: targets.map((target, j) => (j === i ? { ...target, ...patch } : target)) });
   const problems = placePocsProblems(saveError, targets.map((target) => target.name));
   const on = value.enabled;
+  const current = Math.min(selected, Math.max(targets.length - 1, 0));
+  const savedTargets = (persisted?.targets ?? []).map(normalizeTarget);
+  const isSaved = (i: number) => savedTargets[i] !== undefined && JSON.stringify(savedTargets[i]) === JSON.stringify(targets[i]);
+  const areasOf = (i: number) => pocTargetAreas(t, targets[i], {
+    enabled: on, problems: problems.target[i] ?? {},
+    checks: Object.fromEntries((["template", "build", "argo", "database"] as const).map((kind) => [kind, checks.answer(kind, i, targets[i])])),
+  });
+
+  const chatItems: PocAreaItem[] = [
+    { id: "preview", name: t("config.pocs.preview.title") },
+    { id: "chat", name: t("config.pocs.chat.title") },
+    { id: "appTemplate", name: t("config.pocs.appTemplate.title") },
+  ];
+  const limitItems: PocAreaItem[] = [
+    { id: "machine", name: t("config.pocs.machine.title") },
+    { id: "archive", name: t("config.pocs.archive.title") },
+    { id: "scan", name: t("config.pocs.scan.title") },
+    { id: "variables", name: t("config.pocs.variables.title") },
+    { id: "gitops", name: t("config.pocs.gitops.title") },
+    { id: "rollout", name: t("config.pocs.rollout.title") },
+    { id: "lifetime", name: t("config.pocs.lifetime.title") },
+  ];
+
   return (
-    <>
-      <CheckField label={t("config.pocs.enabled.label")} value={value.enabled} onChange={(v) => set({ enabled: v })}
-        testId="setting-pocs-enabled" help={t("config.pocs.enabled.help")} />
-      <span className="help">{t("config.pocs.projects.help")}</span>
-      <RefSelect label={t("config.pocs.agent.label")} value={value.projectAgent ?? ""} options={catalog.agents}
-        placeholder={t("config.pocs.pick")} testId="setting-pocs-agent" onChange={(v) => set({ projectAgent: v || null })} />
-      <PocsFieldNotes testId="setting-pocs-agent" missing={on && !value.projectAgent} problems={problems.agent} />
-      <RefSelect label={t("config.pocs.tracker.label")} value={value.projectTracker ?? ""} options={catalog.trackers}
-        placeholder={t("config.pocs.pick")} testId="setting-pocs-tracker" onChange={(v) => set({ projectTracker: v || null })} />
-      <PocsFieldNotes testId="setting-pocs-tracker" missing={on && !value.projectTracker} problems={problems.tracker} />
-      {targets.length === 0 && <span className="help" data-testid="setting-pocs-no-target">{t("config.pocs.targets.none")}</span>}
-      <PocsFieldNotes testId="setting-pocs-targets" missing={on && targets.length === 0} problems={problems.targets} />
-      {targets.map((target, i) => (
-        <DrawerSection key={i} title={target.name || t("config.pocs.target.untitled", { number: i + 1 })} defaultOpen
-          testId={`setting-pocs-target-${i}`}>
-          <PocTargetFields target={target} index={i} catalog={catalog} enabled={value.enabled}
-            problems={problems.target[i] ?? {}} onChange={(patch) => setAt(i, patch)} />
-          <button type="button" className="btn" data-testid={`setting-pocs-target-${i}-remove`}
-            onClick={() => set({ targets: targets.filter((_, j) => j !== i) })}>
-            {t("config.pocs.target.remove")}
+    <div className="poc-settings" data-testid="setting-pocs">
+      <div className="pset-general">
+        <CheckField label={t("config.pocs.enabled.label")} value={value.enabled} onChange={(v) => set({ enabled: v })}
+          testId="setting-pocs-enabled" help={t("config.pocs.enabled.help")} />
+        <span className="help">{t("config.pocs.projects.help")}</span>
+        <div className="pset-pair">
+          <div>
+            <RefSelect label={t("config.pocs.agent.label")} value={value.projectAgent ?? ""} options={catalog.agents}
+              placeholder={t("config.pocs.pick")} testId="setting-pocs-agent" onChange={(v) => set({ projectAgent: v || null })} />
+            <PocsFieldNotes testId="setting-pocs-agent" missing={on && !value.projectAgent} problems={problems.agent} />
+          </div>
+          <div>
+            <RefSelect label={t("config.pocs.tracker.label")} value={value.projectTracker ?? ""} options={catalog.trackers}
+              placeholder={t("config.pocs.pick")} testId="setting-pocs-tracker" onChange={(v) => set({ projectTracker: v || null })} />
+            <PocsFieldNotes testId="setting-pocs-tracker" missing={on && !value.projectTracker} problems={problems.tracker} />
+          </div>
+        </div>
+      </div>
+
+      <div className="pset-tabs" role="tablist" aria-label={t("config.pocs.tabs.label")}>
+        {TABS.map(({ id, label }) => (
+          <button key={id} type="button" role="tab" className="pset-tab" aria-selected={tab === id} data-testid={`setting-pocs-tab-${id}`}
+            onClick={() => setTab(id)}>
+            {t(label)}
           </button>
-        </DrawerSection>
-      ))}
-      <button type="button" className="btn" data-testid="setting-pocs-target-add"
-        onClick={() => set({ targets: [...targets, newPocTarget()] })}>
-        {t("config.pocs.target.add")}
-      </button>
-      <DrawerSection title={t("config.pocs.machine.title")} testId="setting-pocs-machine">
-        <span className="help">{t("config.pocs.machine.help")}</span>
-        <MachineIdentityFields value={value.machine} secrets={catalog.secrets} testPrefix="setting-pocs-machine"
-          onChange={(machine) => set({ machine: machine.name || machine.email || machine.github || machine.gitlab || machine.azureDevops ? machine : null })} />
-      </DrawerSection>
-      <DrawerSection title={t("config.pocs.archive.title")} testId="setting-pocs-archive">
-        <span className="help">{t("config.pocs.archive.help")}</span>
-        <PocArchiveFields archive={archive} onChange={(patch) => set({ archive: { ...archive, ...patch } })} />
-      </DrawerSection>
-      <DrawerSection title={t("config.pocs.scan.title")} testId="setting-pocs-scan">
-        <span className="help" data-testid="setting-pocs-scan-secret-fixed">{t("config.pocs.scan.secretFixed")}</span>
-        <PocScanFields scan={scan} blockedRetentionDays={blockedRetentionDays}
-          onScan={(patch) => set({ scan: { ...scan, ...patch } })}
-          onRetention={(days) => set({ blockedRetentionDays: days })} />
-      </DrawerSection>
-      <DrawerSection title={t("config.pocs.variables.title")} testId="setting-pocs-variables">
-        <span className="help">{t("config.pocs.variables.help")}</span>
-        <NumberField label={t("config.pocs.variables.maxNames")} value={variables.maxNames} testId="setting-pocs-variables-maxNames"
-          help={t("config.pocs.variables.maxNames.help")}
-          onChange={(v) => set({ variables: { ...variables, maxNames: keep(v, variables.maxNames) } })} />
-        <NumberField label={t("config.pocs.variables.maxValueKb")} value={variables.maxValueKb} testId="setting-pocs-variables-maxValueKb"
-          help={t("config.pocs.variables.maxValueKb.help")}
-          onChange={(v) => set({ variables: { ...variables, maxValueKb: keep(v, variables.maxValueKb) } })} />
-      </DrawerSection>
-      <DrawerSection title={t("config.pocs.gitops.title")} testId="setting-pocs-gitops">
-        <span className="help">{t("config.pocs.gitops.help")}</span>
-        <NumberField label={t("config.pocs.gitops.commitAttempts")} value={gitops.commitAttempts} testId="setting-pocs-gitops-commitAttempts"
-          help={t("config.pocs.gitops.commitAttempts.help")}
-          onChange={(v) => set({ gitops: { ...gitops, commitAttempts: keep(v, gitops.commitAttempts) } })} />
-        <NumberField label={t("config.pocs.gitops.maxFolderFiles")} value={gitops.maxFolderFiles} testId="setting-pocs-gitops-maxFolderFiles"
-          help={t("config.pocs.gitops.maxFolderFiles.help")}
-          onChange={(v) => set({ gitops: { ...gitops, maxFolderFiles: keep(v, gitops.maxFolderFiles) } })} />
-      </DrawerSection>
-      <DrawerSection title={t("config.pocs.rollout.title")} testId="setting-pocs-rollout">
-        <span className="help">{t("config.pocs.rollout.help")}</span>
-        {ROLLOUT_FIELDS.map(({ key, label, help }) => (
-          <NumberField key={key} label={t(label)} value={rollout[key]} help={t(help)} testId={`setting-pocs-rollout-${key}`}
-            onChange={(v) => set({ rollout: { ...rollout, [key]: keep(v, rollout[key]) } })} />
         ))}
-        <NumberField label={t("config.pocs.runWallTimeSeconds")} value={runWallTimeSeconds} testId="setting-pocs-runWallTimeSeconds"
-          help={t("config.pocs.runWallTimeSeconds.help")}
-          onChange={(v) => set({ runWallTimeSeconds: keep(v, runWallTimeSeconds) })} />
-        <NumberField label={t("config.pocs.readinessPathMaxChars")} value={readinessPathMaxChars}
-          testId="setting-pocs-readinessPathMaxChars" help={t("config.pocs.readinessPathMaxChars.help")}
-          onChange={(v) => set({ readinessPathMaxChars: keep(v, readinessPathMaxChars) })} />
-        <NumberField label={t("config.pocs.display.imageMaxKb")} value={display.imageMaxKb}
-          testId="setting-pocs-display-imageMaxKb" help={t("config.pocs.display.imageMaxKb.help")}
-          onChange={(v) => set({ display: { ...display, imageMaxKb: keep(v, display.imageMaxKb) } })} />
-        <NumberField label={t("config.pocs.display.titleMaxChars")} value={display.titleMaxChars ?? POC_DISPLAY_DEFAULTS.titleMaxChars}
-          testId="setting-pocs-display-titleMaxChars" help={t("config.pocs.display.titleMaxChars.help")}
-          onChange={(v) => set({ display: { ...display, titleMaxChars: keep(v, display.titleMaxChars ?? POC_DISPLAY_DEFAULTS.titleMaxChars) } })} />
-      </DrawerSection>
-      <PocPreviewFields preview={preview} onChange={(next) => set({ preview: next })} />
-      <PocChatFields chat={chat} onChange={(next) => set({ chat: next })} />
-      <PocAppTemplateFields template={template} onChange={(next) => set({ template: next })} />
-      <DrawerSection title={t("config.pocs.lifetime.title")} testId="setting-pocs-lifetime">
-        <span className="help">{t("config.pocs.lifetime.help")}</span>
-        {LIFETIME_FIELDS.map(({ key, label, help }) => (
-          <NumberField key={key} label={t(label)} value={lifetime[key]} help={t(help)} testId={`setting-pocs-lifetime-${key}`}
-            onChange={(v) => set({ lifetime: { ...lifetime, [key]: keep(v, lifetime[key]) } })} />
-        ))}
-      </DrawerSection>
-    </>
+      </div>
+
+      {tab === "targets" && (
+        <div className="pset-tabpanel" role="tabpanel" data-testid="setting-pocs-targets">
+          <div className="pset-targets" role="group" aria-label={t("config.pocs.targets.label")}>
+            {targets.map((target, i) => (
+              <button key={i} type="button" className="pset-tab small" aria-pressed={i === current}
+                data-testid={`setting-pocs-target-${i}-pick`} onClick={() => setSelected(i)}>
+                {target.name || t("config.pocs.target.untitled", { number: i + 1 })}
+              </button>
+            ))}
+            <button type="button" className="pset-btn" data-testid="setting-pocs-target-add"
+              onClick={() => { set({ targets: [...targets, newPocTarget()] }); setSelected(targets.length); }}>
+              {t("config.pocs.target.add")}
+            </button>
+          </div>
+          {targets.length === 0 && <span className="help" data-testid="setting-pocs-no-target">{t("config.pocs.targets.none")}</span>}
+          <PocsFieldNotes testId="setting-pocs-targets" missing={on && targets.length === 0} problems={problems.targets} />
+          {targets.length > 0 && (() => {
+            const i = current;
+            const areas = areasOf(i);
+            return (
+              <div className="pset-target" key={`${i}-${generation}`} data-testid={`setting-pocs-target-${i}`}>
+                <PocTargetStatusBar target={targets[i]} index={i} areas={areas} enabled={on} saved={isSaved(i)} checks={checks}
+                  testId={`setting-pocs-target-${i}-bar`} />
+                <PocTargetFields target={targets[i]} index={i} catalog={catalog} enabled={on} saved={isSaved(i)}
+                  problems={problems.target[i] ?? {}} areas={areas} open={openArea[i] ?? firstOpenArea(areas)}
+                  onOpen={(area) => setOpenArea({ ...openArea, [i]: area })} checks={checks}
+                  onChange={(patch) => setAt(i, patch)}
+                  onRemove={() => { set({ targets: targets.filter((_, j) => j !== i) }); setSelected(Math.max(0, i - 1)); setOpenArea({}); setGeneration(generation + 1); }} />
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {tab === "chat" && (
+        <div className="pset-tabpanel" role="tabpanel">
+          <PocAreaLayout label={t("config.pocs.areas.label")} items={chatItems} open={chatArea} onOpen={setChatArea} testId="setting-pocs">
+            {chatArea === "preview" && <PocPreviewFields preview={preview} onChange={(next) => set({ preview: next })} />}
+            {chatArea === "chat" && <PocChatFields chat={chat} onChange={(next) => set({ chat: next })} />}
+            {chatArea === "appTemplate" && <PocAppTemplateFields template={template} onChange={(next) => set({ template: next })} />}
+          </PocAreaLayout>
+        </div>
+      )}
+
+      {tab === "limits" && (
+        <div className="pset-tabpanel" role="tabpanel">
+          <PocAreaLayout label={t("config.pocs.areas.label")} items={limitItems} open={limitsArea} onOpen={setLimitsArea} testId="setting-pocs">
+            {limitsArea === "machine" && (
+              <PocArea title={t("config.pocs.machine.title")} help={t("config.pocs.machine.help")} testId="setting-pocs-machine">
+                <MachineIdentityFields value={value.machine} secrets={catalog.secrets} testPrefix="setting-pocs-machine"
+                  onChange={(machine) => set({ machine: machine.name || machine.email || machine.github || machine.gitlab || machine.azureDevops ? machine : null })} />
+              </PocArea>
+            )}
+            {limitsArea === "archive" && (
+              <PocArea title={t("config.pocs.archive.title")} help={t("config.pocs.archive.help")} testId="setting-pocs-archive">
+                <PocArchiveFields archive={archive} onChange={(patch) => set({ archive: { ...archive, ...patch } })} />
+              </PocArea>
+            )}
+            {limitsArea === "scan" && (
+              <PocArea title={t("config.pocs.scan.title")} testId="setting-pocs-scan">
+                <span className="help" data-testid="setting-pocs-scan-secret-fixed">{t("config.pocs.scan.secretFixed")}</span>
+                <PocScanFields scan={scan} blockedRetentionDays={blockedRetentionDays}
+                  onScan={(patch) => set({ scan: { ...scan, ...patch } })}
+                  onRetention={(days) => set({ blockedRetentionDays: days })} />
+              </PocArea>
+            )}
+            {limitsArea === "variables" && (
+              <PocArea title={t("config.pocs.variables.title")} help={t("config.pocs.variables.help")} testId="setting-pocs-variables">
+                <NumberField label={t("config.pocs.variables.maxNames")} value={variables.maxNames} testId="setting-pocs-variables-maxNames"
+                  help={t("config.pocs.variables.maxNames.help")}
+                  onChange={(v) => set({ variables: { ...variables, maxNames: keep(v, variables.maxNames) } })} />
+                <NumberField label={t("config.pocs.variables.maxValueKb")} value={variables.maxValueKb} testId="setting-pocs-variables-maxValueKb"
+                  help={t("config.pocs.variables.maxValueKb.help")}
+                  onChange={(v) => set({ variables: { ...variables, maxValueKb: keep(v, variables.maxValueKb) } })} />
+              </PocArea>
+            )}
+            {limitsArea === "gitops" && (
+              <PocArea title={t("config.pocs.gitops.title")} help={t("config.pocs.gitops.help")} testId="setting-pocs-gitops">
+                <NumberField label={t("config.pocs.gitops.commitAttempts")} value={gitops.commitAttempts} testId="setting-pocs-gitops-commitAttempts"
+                  help={t("config.pocs.gitops.commitAttempts.help")}
+                  onChange={(v) => set({ gitops: { ...gitops, commitAttempts: keep(v, gitops.commitAttempts) } })} />
+                <NumberField label={t("config.pocs.gitops.maxFolderFiles")} value={gitops.maxFolderFiles} testId="setting-pocs-gitops-maxFolderFiles"
+                  help={t("config.pocs.gitops.maxFolderFiles.help")}
+                  onChange={(v) => set({ gitops: { ...gitops, maxFolderFiles: keep(v, gitops.maxFolderFiles) } })} />
+              </PocArea>
+            )}
+            {limitsArea === "rollout" && (
+              <PocArea title={t("config.pocs.rollout.title")} help={t("config.pocs.rollout.help")} testId="setting-pocs-rollout">
+                {ROLLOUT_FIELDS.map(({ key, label, help }) => (
+                  <NumberField key={key} label={t(label)} value={rollout[key]} help={t(help)} testId={`setting-pocs-rollout-${key}`}
+                    onChange={(v) => set({ rollout: { ...rollout, [key]: keep(v, rollout[key]) } })} />
+                ))}
+                <NumberField label={t("config.pocs.runWallTimeSeconds")} value={runWallTimeSeconds} testId="setting-pocs-runWallTimeSeconds"
+                  help={t("config.pocs.runWallTimeSeconds.help")}
+                  onChange={(v) => set({ runWallTimeSeconds: keep(v, runWallTimeSeconds) })} />
+                <NumberField label={t("config.pocs.readinessPathMaxChars")} value={readinessPathMaxChars}
+                  testId="setting-pocs-readinessPathMaxChars" help={t("config.pocs.readinessPathMaxChars.help")}
+                  onChange={(v) => set({ readinessPathMaxChars: keep(v, readinessPathMaxChars) })} />
+                <NumberField label={t("config.pocs.display.imageMaxKb")} value={display.imageMaxKb}
+                  testId="setting-pocs-display-imageMaxKb" help={t("config.pocs.display.imageMaxKb.help")}
+                  onChange={(v) => set({ display: { ...display, imageMaxKb: keep(v, display.imageMaxKb) } })} />
+                <NumberField label={t("config.pocs.display.titleMaxChars")} value={display.titleMaxChars ?? POC_DISPLAY_DEFAULTS.titleMaxChars}
+                  testId="setting-pocs-display-titleMaxChars" help={t("config.pocs.display.titleMaxChars.help")}
+                  onChange={(v) => set({ display: { ...display, titleMaxChars: keep(v, display.titleMaxChars ?? POC_DISPLAY_DEFAULTS.titleMaxChars) } })} />
+              </PocArea>
+            )}
+            {limitsArea === "lifetime" && (
+              <PocArea title={t("config.pocs.lifetime.title")} help={t("config.pocs.lifetime.help")} testId="setting-pocs-lifetime">
+                {LIFETIME_FIELDS.map(({ key, label, help }) => (
+                  <NumberField key={key} label={t(label)} value={lifetime[key]} help={t(help)} testId={`setting-pocs-lifetime-${key}`}
+                    onChange={(v) => set({ lifetime: { ...lifetime, [key]: keep(v, lifetime[key]) } })} />
+                ))}
+              </PocArea>
+            )}
+          </PocAreaLayout>
+        </div>
+      )}
+    </div>
   );
+}
+
+/** A loaded target as the form sends it back: a secrets block, argo as null when absent, the retired blocks dropped. */
+function normalizeTarget(loaded: PocTargetSetting): PocTargetSetting {
+  const target: Record<string, unknown> = { ...loaded, secrets: loaded.secrets ?? newPocSecrets(), argo: loaded.argo ?? null };
+  for (const retired of RETIRED_TARGET_BLOCKS) delete target[retired];
+  return target as unknown as PocTargetSetting;
 }
 
 // Each field: its wire name, its label and the one-line reason the bound exists.
@@ -296,88 +399,6 @@ function PocScanFields({ scan, blockedRetentionDays, onScan, onRetention }: {
   );
 }
 
-// Each target field the server names: the field's wire name → the sentences placed there. A sentence on a field this
-// form has no own place for is shown at the top of the target, so nothing refused stays only in the page's error line.
+// A loaded target is normalized before it is shown or sent (normalizeTarget).
 // 2026-12-01-ebf3c: target blocks the server no longer reads; a loaded target drops them, so the next save removes them.
 const RETIRED_TARGET_BLOCKS = ["ingress", "auth", "network", "quota", "container"];
-
-const PLACED_TARGET_FIELDS = ["name", "source_repo", "gitops_repo", "gitops_push_secret", "gateway", "agent_pool"];
-
-function PocTargetFields({ target, index, catalog, enabled, problems, onChange }: {
-  target: PocTargetSetting; index: number; catalog: PocsCatalog; enabled: boolean;
-  problems: Record<string, string[]>; onChange: (patch: Partial<PocTargetSetting>) => void;
-}) {
-  const t = useT();
-  const id = `setting-pocs-target-${index}`;
-  const others = Object.entries(problems).filter(([field]) => !PLACED_TARGET_FIELDS.includes(field)).flatMap(([, s]) => s);
-  const host = pocSourceHost(target.sourceRepo, catalog.connections, catalog.repos);
-  return (
-    <>
-      <PocsFieldNotes testId={id} problems={others} />
-      <TextField label={t("config.pocs.target.name")} info={t("config.pocs.target.name.info")} value={target.name} mono testId={`${id}-name`}
-        help={t("config.pocs.target.name.help")} onChange={(v) => onChange({ name: v })} />
-      <PocsFieldNotes testId={`${id}-name`} missing={enabled && !target.name.trim()} problems={problems.name} />
-      <SourceRepoPicker label={t("config.pocs.target.sourceRepo")} info={t("config.pocs.target.sourceRepo.info")} help={t("config.pocs.target.sourceRepo.help")}
-        value={target.sourceRepo} repos={catalog.repos} connections={catalog.connections} testId={`${id}-source`}
-        notes={<PocsFieldNotes testId={`${id}-source`} missing={enabled && !target.sourceRepo.trim()} problems={problems.source_repo} />}
-        onChange={(v) => onChange({ sourceRepo: v })} />
-      {/* 2026-12-01-ebf3a: the template and the PoCs' files may live in another repo, on another host. */}
-      <SourceRepoPicker label={t("config.pocs.target.gitopsRepo")} info={t("config.pocs.target.gitopsRepo.info")} help={t("config.pocs.target.gitopsRepo.help")}
-        value={target.gitopsRepo ?? ""} repos={catalog.repos} connections={catalog.connections} testId={`${id}-gitops`}
-        notes={<PocsFieldNotes testId={`${id}-gitops`} problems={problems.gitops_repo} />}
-        onChange={(v) => onChange({ gitopsRepo: v || null })} />
-      {/* 2026-12-01-d644b: the token the GitOps writes push with; the connection's token stays the read credential. */}
-      <SelectField label={t("config.pocs.target.gitopsPushSecret")} info={t("config.pocs.target.gitopsPushSecret.info")}
-        value={target.gitopsPushSecret ?? ""} options={catalog.secrets.map((s) => s.id)} placeholder={t("config.pocs.target.gitopsPushSecret.none")}
-        testId={`${id}-gitops-push-secret`} help={t("config.pocs.target.gitopsPushSecret.help")}
-        onChange={(v) => onChange({ gitopsPushSecret: v || null })} />
-      <PocsFieldNotes testId={`${id}-gitops-push-secret`} problems={problems.gitops_push_secret} />
-      <TextField label={t("config.pocs.target.root")} info={t("config.pocs.target.root.info")} value={target.root} mono testId={`${id}-root`}
-        help={t("config.pocs.target.root.help")} onChange={(v) => onChange({ root: v })} />
-      <TextField label={t("config.pocs.target.deployRoot")} info={t("config.pocs.target.deployRoot.info")} value={target.deployRoot} mono testId={`${id}-deploy-root`}
-        help={t("config.pocs.target.deployRoot.help")} onChange={(v) => onChange({ deployRoot: v })} />
-      <TextField label={t("config.pocs.target.templatePath")} info={t("config.pocs.target.templatePath.info")} value={target.templatePath} mono testId={`${id}-template`}
-        onChange={(v) => onChange({ templatePath: v })} />
-      <TextField label={t("config.pocs.target.domainPattern")} info={t("config.pocs.target.domainPattern.info")} value={target.domainPattern ?? ""} mono testId={`${id}-domain`}
-        placeholder={DOMAIN_PLACEHOLDER} help={t("config.pocs.target.domainPattern.help")}
-        onChange={(v) => onChange({ domainPattern: v || null })} />
-      {/* 2026-12-01-ebf3c: the Gateway the starter's HTTPRoute attaches to; needed only when Install writes the starter. */}
-      <TextField label={t("config.pocs.target.gatewayName")} info={t("config.pocs.target.gatewayName.info")} value={target.gateway?.name ?? ""} mono
-        testId={`${id}-gateway-name`} help={t("config.pocs.target.gatewayName.help")}
-        onChange={(v) => onChange({ gateway: { name: v.trim() || null, namespace: target.gateway?.namespace ?? null } })} />
-      <TextField label={t("config.pocs.target.gatewayNamespace")} info={t("config.pocs.target.gatewayNamespace.info")} value={target.gateway?.namespace ?? ""} mono
-        testId={`${id}-gateway-namespace`} onChange={(v) => onChange({ gateway: { name: target.gateway?.name ?? null, namespace: v.trim() || null } })} />
-      <PocsFieldNotes testId={`${id}-gateway`} problems={problems.gateway} />
-      <NumberField label={t("config.pocs.target.lifetime")} info={t("config.pocs.target.lifetime.info")} value={target.lifetimeDays} testId={`${id}-lifetime`}
-        onChange={(v) => onChange({ lifetimeDays: keep(v, target.lifetimeDays) })} />
-      <ReminderDaysField value={target.reminderDays} testId={`${id}-reminders`} onChange={(v) => onChange({ reminderDays: v })} />
-      <NumberField label={t("config.pocs.target.limit")} info={t("config.pocs.target.limit.info")} value={target.perPersonLimit} testId={`${id}-limit`}
-        help={t("config.pocs.target.limit.help")} onChange={(v) => onChange({ perPersonLimit: keep(v, target.perPersonLimit) })} />
-      <CheckField label={t("config.pocs.target.signInProxy")} info={t("config.pocs.target.signInProxy.info")} value={target.signInProxy ?? false} testId={`${id}-signInProxy`}
-        help={t("config.pocs.target.signInProxy.help")} onChange={(v) => onChange({ signInProxy: v })} />
-      <PocRegistryFields registry={target.registry} host={host} secrets={catalog.secrets} testId={`${id}-registry`}
-        onChange={(registry) => onChange({ registry })} />
-      <PocBuildFields target={target} host={host} enabled={enabled} testId={`${id}-build`} problems={problems.agent_pool}
-        onChange={onChange} />
-      <PocSecretsFields secrets={target.secrets} testId={`${id}-secrets`} onChange={(secrets) => onChange({ secrets })} />
-      <PocTemplateCheckPanel target={target} testId={`${id}-template`} />
-      <PocArgoFields argo={target.argo} target={target.name} secrets={catalog.secrets} testId={id} onChange={(argo) => onChange({ argo })} />
-      <PocDatabaseFields database={target.database} target={target.name} secrets={catalog.secrets} testId={id}
-        onChange={(database) => onChange({ database })} />
-    </>
-  );
-}
-
-// Typed as text so "14, " can be typed through; a part that is not a whole number is left out of the value.
-function ReminderDaysField({ value, testId, onChange }: { value: number[]; testId: string; onChange: (v: number[]) => void }) {
-  const t = useT();
-  const [raw, setRaw] = useState(value.join(", "));
-  return (
-    <TextField label={t("config.pocs.target.reminders")} info={t("config.pocs.target.reminders.info")} value={raw} mono testId={testId}
-      help={t("config.pocs.target.reminders.help")}
-      onChange={(text) => {
-        setRaw(text);
-        onChange(text.split(",").map((part) => part.trim()).filter((part) => /^\d+$/.test(part)).map(Number));
-      }} />
-  );
-}

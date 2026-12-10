@@ -95,7 +95,7 @@ export function usePocPreview(pocId: number | null, enabled: boolean): PocPrevie
         setSteps(null);
         const next = statusOf(answer.state);
         if (next === "up") void address(pocId);
-        else setStatus(next === "asleep" ? "waking" : next);
+        else setStatus(next === "asleep" ? "waking" : next); // 2026-12-10-1df7: no state yet reads as asleep, and waits
       })
       .catch((thrown: unknown) => {
         if (!live.current) return;
@@ -115,8 +115,10 @@ export function usePocPreview(pocId: number | null, enabled: boolean): PocPrevie
   }, [pocId, enabled, wake]);
 
   // While it wakes, the PoC is re-read until its preview settles, and the wake run's steps say which step it is at.
+  // 2026-12-10-1df7: a failed preview is re-read too, since the chat's next turn wakes it again; and a PoC never woken
+  // (no state yet) stays waiting, since its chat's seed wakes it once its first version is written.
   useEffect(() => {
-    if (status !== "waking" || pocId === null) return;
+    if ((status !== "waking" && status !== "failed") || pocId === null) return;
     const timer = setInterval(() => {
       void getPocDetail(pocId)
         .then((detail) => {
@@ -124,7 +126,7 @@ export function usePocPreview(pocId: number | null, enabled: boolean): PocPrevie
           setState(detail.previewState ?? null);
           const next = statusOf(detail.previewState);
           if (next === "up") void address(pocId);
-          else if (next !== "waking") setStatus(next);
+          else if (detail.previewState != null) setStatus(next);
         })
         .catch(() => {});
       if (runId)

@@ -144,8 +144,10 @@ describe("PocsSettingsForm autofill, choices and problems", () => {
     expect(screen.getByTestId("setting-pocs-agent-problem")).toHaveTextContent(/^pocs\.project_agent is empty/);
     expect(screen.getByTestId("setting-pocs-target-0-source-problem")).toHaveTextContent(
       "pocs.targets[].source_repo of target 'main' is empty; name the repository PoC sources are committed to");
-    // A target field without a place of its own is shown at the top of its target.
-    expect(screen.getByTestId("setting-pocs-target-0-problem")).toHaveTextContent("registry.login_server");
+    // 2026-12-10-110b: a refused field marks its area, and its sentence is shown in that area.
+    expect(screen.getByTestId("setting-pocs-target-0-nav-build")).toHaveAttribute("data-status", "attention");
+    fireEvent.click(screen.getByTestId("setting-pocs-target-0-nav-build"));
+    expect(screen.getByTestId("setting-pocs-target-0-registry-problem")).toHaveTextContent("registry.login_server");
     // The sentence replaces the plain "required" hint.
     expect(screen.queryByTestId("setting-pocs-agent-required")).toBeNull();
   });

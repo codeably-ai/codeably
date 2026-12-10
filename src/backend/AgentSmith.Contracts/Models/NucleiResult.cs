@@ -22,4 +22,6 @@ public sealed record NucleiFinding(
     /// <summary>p0429a: present only when Nuclei was asked to emit the request/response
     /// pair; absent is normal and leaves the finding un-refuted rather than refuted on
     /// evidence nobody has.</summary>
-    HttpExchange? Exchange = null);
+    HttpExchange? Exchange = null,
+    /// <summary>2026-12-10-0e50a: the template's tags (info.tags), so the master sees what kind of check matched.</summary>
+    IReadOnlyList<string>? Tags = null);

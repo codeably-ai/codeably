@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-10-0e50a: api-scan stays on --target — ZAP's servers (OpenAPI 3, Swagger 2.0 host) put on the target; Nuclei same-host redirects plus an origin pass (nuclei.yaml origin_tags); the master reads one line per matched template with tags, not a severity count -> .codeably/specs/done/2026-12-10-0e50a-api-scan-scope-exposure.yaml
 - 2026-12-10-0bceb: a PoC chat change is pushed only after a green type check (npm run check, one repair pass, else a plain sentence); Vite overlay off; a document request the restarting dev server cannot serve gets an 'Updating' page; template 1.2.0 (PoC preview) -> .codeably/specs/done/2026-12-10-0bceb-poc-preview-no-error-shown.yaml
 - 2026-12-10-0bcea: a PoC preview wake refreshes the app-of-apps, reads the branch once, waits for the dev server's 202 + status, and is awake only once the app answers; state syncing (PoC preview) -> .codeably/specs/done/2026-12-10-0bcea-poc-preview-wake-speed.yaml
 - 2026-12-10-0bcec: Chat a PoC: waiting shows a spinner and the wake's step, a refused or failed wake one plain sentence; chat and preview split at a draggable divider kept per browser; screenshots and files upload on PoC routes into the ReferenceFile store, copied to /work/uploads for read_file and named in the prompt -> .codeably/specs/done/2026-12-10-0bcec-poc-chat-layout-upload.yaml

@@ -1,6 +1,5 @@
 using AgentSmith.Infrastructure.Services.Nuclei;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AgentSmith.Tests.Services;
 
@@ -13,8 +12,8 @@ public sealed class NucleiSpawnerTests
         File.WriteAllText(path, "{ not valid json");
         try
         {
-            var urls = NucleiSpawner.BuildEndpointUrls(
-                path, "https://api.example.com", NullLogger.Instance, out var degradedReason);
+            var urls = NucleiEndpointList.Build(
+                path, "https://api.example.com", out var degradedReason);
 
             degradedReason.Should().NotBeNull("a swagger parse failure must be surfaced, not swallowed");
             urls.Should().ContainSingle().Which.Should().Be("https://api.example.com");
@@ -29,8 +28,8 @@ public sealed class NucleiSpawnerTests
         File.WriteAllText(path, """{"paths":{"/users":{},"/orders":{}}}""");
         try
         {
-            var urls = NucleiSpawner.BuildEndpointUrls(
-                path, "https://api.example.com", NullLogger.Instance, out var degradedReason);
+            var urls = NucleiEndpointList.Build(
+                path, "https://api.example.com", out var degradedReason);
 
             degradedReason.Should().BeNull();
             urls.Should().Contain("https://api.example.com/users");

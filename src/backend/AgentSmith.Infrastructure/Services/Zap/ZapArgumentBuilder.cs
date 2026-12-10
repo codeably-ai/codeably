@@ -1,5 +1,6 @@
-using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using AgentSmith.Contracts.Models;
 
 namespace AgentSmith.Infrastructure.Services.Zap;
 
@@ -45,59 +46,68 @@ internal static class ZapArgumentBuilder
     }
 
     /// <summary>
-    /// Ensures the OpenAPI spec has a servers entry with the target URL.
-    /// ZAP fails with "Unable to obtain any server URL" if servers is missing or relative ("/").
+    /// Puts every server the description names on the target (2026-12-10-0e50a): ZAP scans the
+    /// servers a description names, so a description written for another host would send the scan
+    /// there. OpenAPI 3: an absolute server keeps its path on the target's origin, a relative one is
+    /// joined to the target, and none at all means the target — ZAP fails with "Unable to obtain any
+    /// server URL" without one. Swagger 2.0: host and schemes become the target's, and basePath the
+    /// target's path joined with the description's. A description that is not JSON is passed through.
     /// </summary>
     internal static string InjectServerUrl(string specJson, string targetUrl)
     {
+        JsonNode? root;
         try
         {
-            using var doc = JsonDocument.Parse(specJson);
-            var root = doc.RootElement;
-
-            // Check if servers array exists and has a valid absolute URL
-            if (root.TryGetProperty("servers", out var servers) && servers.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var server in servers.EnumerateArray())
-                {
-                    if (server.TryGetProperty("url", out var url)
-                        && url.GetString() is { } urlStr
-                        && urlStr.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                    {
-                        return specJson; // Already has a valid absolute server URL
-                    }
-                }
-            }
-
-            // Inject the target URL as the server
-            using var ms = new MemoryStream();
-            using (var writer = new Utf8JsonWriter(ms))
-            {
-                writer.WriteStartObject();
-
-                // Write servers first
-                writer.WritePropertyName("servers");
-                writer.WriteStartArray();
-                writer.WriteStartObject();
-                writer.WriteString("url", targetUrl);
-                writer.WriteEndObject();
-                writer.WriteEndArray();
-
-                // Copy all existing properties
-                foreach (var prop in root.EnumerateObject())
-                {
-                    if (prop.Name == "servers") continue; // Skip original servers
-                    prop.WriteTo(writer);
-                }
-
-                writer.WriteEndObject();
-            }
-
-            return Encoding.UTF8.GetString(ms.ToArray());
+            root = JsonNode.Parse(specJson);
         }
-        catch
+        catch (JsonException)
         {
-            return specJson; // If anything goes wrong, return original
+            return specJson;
         }
+
+        if (root is not JsonObject document
+            || !Uri.TryCreate(targetUrl, UriKind.Absolute, out var target)
+            || (target.Scheme != Uri.UriSchemeHttp && target.Scheme != Uri.UriSchemeHttps)) return specJson;
+        var scope = ScanScope.Of(targetUrl);
+
+        if (document.ContainsKey("swagger"))
+            OnTarget2(document, scope);
+        else
+            document["servers"] = OnTarget3(document["servers"] as JsonArray, scope);
+
+        return document.ToJsonString();
+    }
+
+    private static JsonArray OnTarget3(JsonArray? servers, ScanScope scope)
+    {
+        var urls = (servers ?? [])
+            .Select(server => Text((server as JsonObject)?["url"]))
+            .Where(url => !string.IsNullOrWhiteSpace(url))
+            .Select(url => scope.Join(ServerPath(url!)))
+            .DefaultIfEmpty(scope.Join(string.Empty))
+            .Distinct(StringComparer.Ordinal);
+
+        return [.. urls.Select(url => (JsonNode)new JsonObject { ["url"] = url })];
+    }
+
+    /// <summary>The path of a server URL: an absolute one's (a templated host such as
+    /// "{scheme}://{host}/api" included), a relative one as written.</summary>
+    private static string ServerPath(string url)
+    {
+        var hostStart = url.IndexOf("://", StringComparison.Ordinal);
+        if (hostStart < 0) return url;
+        var pathStart = url.IndexOf('/', hostStart + 3);
+        return pathStart < 0 ? string.Empty : url[pathStart..];
+    }
+
+    private static string? Text(JsonNode? node) =>
+        node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    private static void OnTarget2(JsonObject document, ScanScope scope)
+    {
+        var basePath = Text(document["basePath"]) ?? string.Empty;
+        document["host"] = scope.Authority;
+        document["schemes"] = new JsonArray(scope.Scheme);
+        document["basePath"] = new Uri(scope.Join(basePath)).AbsolutePath;
     }
 }

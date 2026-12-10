@@ -23,7 +23,7 @@ function bySeverity(notes: PocScanFinding[]): PocScanFinding[] {
 }
 
 export function ScanSection({ stage, fact, blocks, notes, pipelineUrl }: {
-  stage: "code" | "image"; fact: PocScanFact; blocks: PocScanFinding[]; notes: PocScanFinding[]; pipelineUrl?: string | null;
+  stage: "code" | "image" | "live"; fact: PocScanFact; blocks: PocScanFinding[]; notes: PocScanFinding[]; pipelineUrl?: string | null;
 }) {
   const t = useT();
   const locale = useDateLocale();
@@ -32,13 +32,14 @@ export function ScanSection({ stage, fact, blocks, notes, pipelineUrl }: {
   return (
     <section className="poc-box poc-scan" id={id} data-testid={id} data-status={fact.status}>
       <h2>
-        {t(stage === "code" ? "pocs.scan.code" : "pocs.scan.image")}{" "}
+        {t(stage === "code" ? "pocs.scan.code" : stage === "image" ? "pocs.scan.image" : "pocs.scan.live")}{" "}
         <span className={cn("poc-badge", tone)} data-testid={`${id}-status`}><span className="poc-badge-dot" aria-hidden="true" />{scanStatusWords(t, fact)}</span>
       </h2>
       <p className="poc-meta" data-testid={`${id}-when`}>
         {fact.at && t("pocs.scan.ranAt", { at: new Date(fact.at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }) })}
         {fact.at && fact.seconds !== null && <> · {t("pocs.scan.took", { took: tookWords(t, fact.seconds) })}</>}
-        {fact.status === "not-run" && t("pocs.scan.notRun.why")}
+        {fact.status === "not-run" && stage !== "live" && t("pocs.scan.notRun.why")}
+        {stage === "live" && <> {t("pocs.scan.live.why")}</>}
         {fact.status === "no-report" && t("pocs.scan.noReport.why")}
         {stage === "image" && fact.status !== "not-run" && <> {t("pocs.scan.inPipeline")}</>}
         {stage === "image" && pipelineUrl && <> <a href={pipelineUrl} target="_blank" rel="noreferrer">{t("pocs.scan.pipelineLink")} ↗</a></>}

@@ -37,4 +37,10 @@ public sealed record PocScanSubject(
     public string? Source { get; init; }
 
     public bool IsBranch => PocRevisionSources.IsBranch(Source);
+
+    /// <summary>2026-12-10-0e50b: how the revision's latest rollout follow ended (PocRolloutStates), null while none ended.</summary>
+    public string? RolloutState { get; init; }
+
+    /// <summary>2026-12-10-0e50b: the address that answered after a follow without Argo CD (scheme://host), when one did.</summary>
+    public string? LiveUrl { get; init; }
 }

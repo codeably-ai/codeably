@@ -79,6 +79,13 @@ public sealed class PocRevision : EntityBase
     /// so its time is the pipeline's; null for a revision built before.</summary>
     public long? ImageScannedAtTicks { get; set; }
 
+    /// <summary>2026-12-10-0e50b: the live check's verdict after the rollout (PocScanVerdict JSON, notes only — it never
+    /// blocks); null until a check ran.</summary>
+    public string? LiveVerdictJson { get; set; }
+
+    /// <summary>2026-12-10-0e50b: when the live check's verdict was recorded (UTC ticks).</summary>
+    public long? LiveScannedAtTicks { get; set; }
+
     /// <summary>2026-11-23-c81ec: how the latest rollout follow of this revision ended (PocRolloutStates: healthy |
     /// failed; 2026-12-02-d5ff: unfollowed | refused), null while none ended.</summary>
     public string? RolloutState { get; set; }

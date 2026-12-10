@@ -8,6 +8,12 @@ public sealed record PocAddressAnswer(Uri Url, int? Status, string? Reason = nul
 {
     public bool Answered => Status is < 500;
 
+    /// <summary>2026-12-10-0e50b: the answer's Content-Type media type and Content-Length, when it sent them — the live
+    /// check tells a served file from a single-page app's fallback by them, without reading the body.</summary>
+    public string? ContentType { get; init; }
+
+    public long? ContentLength { get; init; }
+
     /// <summary>2026-12-02-ceb4: whether the answer confirms that the PoC itself serves the address — a 2xx or 3xx, or a
     /// 401/403 on '/' (an auth proxy or the app refused an anonymous caller). On a readiness path only 2xx/3xx confirm.
     /// A 404 does not (a gateway answers it for a host with no route), nor does an http redirect to https on the same

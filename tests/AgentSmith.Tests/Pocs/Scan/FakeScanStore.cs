@@ -26,7 +26,12 @@ internal sealed class FakeScanStore : IPocScanStore, IPocIntakeStore, IPocBuildS
         public string? PipelineUrl { get; set; }
         public string? ImageVerdictJson { get; set; }
         public string? BlockedStage { get; set; }
+        public string? RolloutState { get; set; } // 2026-12-10-0e50b
+        public string? LiveUrl { get; set; }
     }
+
+    /// <summary>2026-12-10-0e50b: every live check outcome recorded, in order.</summary>
+    internal List<PocLiveOutcome> Live { get; } = [];
 
     /// <summary>2026-11-23-933dd: every pipeline run id stored, in order (a clear stores null).</summary>
     internal List<string?> StoredRuns { get; } = [];
@@ -37,7 +42,7 @@ internal sealed class FakeScanStore : IPocScanStore, IPocIntakeStore, IPocBuildS
                 r.ManifestJson, r.VerdictJson, r.OverruledIdsJson, r.CommitSha)
             {
                 Target = "main", Project = "poc-ann", Branch = PocGitRigShape.Branch, BlockedStage = r.BlockedStage, ImageVerdictJson = r.ImageVerdictJson, Digest = r.Digest,
-                PipelineRunId = r.PipelineRunId, PipelineUrl = r.PipelineUrl,
+                PipelineRunId = r.PipelineRunId, PipelineUrl = r.PipelineUrl, RolloutState = r.RolloutState, LiveUrl = r.LiveUrl,
             }
             : null);
 
@@ -62,6 +67,12 @@ internal sealed class FakeScanStore : IPocScanStore, IPocIntakeStore, IPocBuildS
     public Task RecordCommitAsync(long pocId, int revision, string commitSha, CancellationToken ct)
     {
         Rows[revision].CommitSha = commitSha;
+        return Task.CompletedTask;
+    }
+
+    public Task RecordLiveAsync(PocLiveOutcome outcome, CancellationToken ct)
+    {
+        Live.Add(outcome);
         return Task.CompletedTask;
     }
 

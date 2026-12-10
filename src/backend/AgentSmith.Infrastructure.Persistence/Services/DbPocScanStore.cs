@@ -20,6 +20,9 @@ public sealed class DbPocScanStore(IServiceScopeFactory scopeFactory) : IPocScan
     public Task RecordCommitAsync(long pocId, int revision, string commitSha, CancellationToken ct) =>
         InScope(async r => { await r.RecordCommitAsync(pocId, revision, commitSha, ct); return true; });
 
+    public Task RecordLiveAsync(PocLiveOutcome outcome, CancellationToken ct) =>
+        InScope(async r => { await r.RecordLiveAsync(outcome, ct); return true; });
+
     private async Task<T> InScope<T>(Func<PocScanRepository, Task<T>> op)
     {
         using var scope = scopeFactory.CreateScope();

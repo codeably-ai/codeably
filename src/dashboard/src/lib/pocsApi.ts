@@ -298,6 +298,8 @@ export interface PocRevisionView {
   blockedStage?: "code" | "image" | string | null;
   /** 2026-11-23-933dd: the image scan's verdict — its blocks, or the notes of a pushed image. */
   imageVerdict?: PocScanVerdict | null;
+  /** 2026-12-10-0e50b: the live check's verdict after the rollout — notes only, it never blocks. */
+  liveVerdict?: PocScanVerdict | null;
   /** 2026-11-23-933dd: the pushed digest the registry confirmed. */
   digest?: string | null;
   /** 2026-11-23-933dd: the source repo host's pipeline run that builds the revision. */

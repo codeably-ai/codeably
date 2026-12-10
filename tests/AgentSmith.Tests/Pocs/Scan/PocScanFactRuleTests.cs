@@ -90,4 +90,20 @@ public sealed class PocScanFactRuleTests
             .Should().Be(PocScanStatuses.NotRun, "a build that failed before an image existed never ran the scan");
         _rule.Of(Row(), null, null).Code.Status.Should().Be(PocScanStatuses.NotRun);
     }
+
+    // 2026-12-10-0e50b: the live check is passed with its notes once it recorded a verdict, not run before; it never blocks.
+    [Fact]
+    public void Of_LiveCheck_PassedWithItsNotesOnceRecorded_NotRunBefore()
+    {
+        var row = Row(PocRevisionStates.Built, Clean, Clean, digest: "sha256:aa");
+        _rule.Of(row, null, null).Live!.Status.Should().Be(PocScanStatuses.NotRun);
+
+        (row.LiveVerdictJson, row.LiveScannedAtTicks) = (Clean, new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero).UtcTicks);
+        var live = _rule.Of(row, null, null).Live!;
+
+        live.Status.Should().Be(PocScanStatuses.Passed);
+        live.Notes.Should().Be(1);
+        live.Blocks.Should().Be(0);
+        live.At.Should().Be(new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero));
+    }
 }

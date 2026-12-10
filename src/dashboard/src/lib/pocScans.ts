@@ -21,6 +21,8 @@ export interface PocScanFact {
 export interface PocScanFacts {
   code: PocScanFact;
   image: PocScanFact;
+  /** 2026-12-10-0e50b: the check of the live address after the rollout — notes only, never blocks. */
+  live?: PocScanFact | null;
 }
 
 const STATUS: Record<Exclude<PocScanStatus, "overruled">, TextKey> = {

@@ -7,18 +7,22 @@ import { useShellScope } from "@/hooks/useShellScope";
 import type { PocList as PocListAnswer } from "@/lib/pocsApi";
 import { cn } from "@/lib/utils";
 import { PocCard } from "./PocCard";
+import { PocChatCard } from "./PocChatCard";
 import { PocEmpty } from "./PocEmpty";
 import { PocStateLabel } from "./PocStateLabel";
 import { PocTargetStrip } from "./PocTargetStrip";
 import { PocTemplateDownload } from "./PocTemplateDownload";
 import { pocDot, statesPresent } from "./pocStates";
-import { pocChatPagePath } from "@/lib/pocRevisionPath";
+import { pocChatPagePath, pocChatResumePath } from "@/lib/pocRevisionPath";
+import { useOpenPocChats } from "./useOpenPocChats";
 
 // 2026-11-23-933da: the PoCs a caller may see, as cards, with a pill per state present to narrow them, and the target
 // strip below. Import ZIP is shown to whoever may import and opens the import page (2026-11-23-933db).
 // 2026-12-02-7754: after Delete PoC the PoC page sends the reader here, and the list says which PoC was deleted.
 // 2026-12-07-77d3a: Download template app beside Import ZIP, for every reader; the target strip names its version.
 // 2026-12-07-77d3g: Chat a PoC is the primary action, for whoever may import; Import ZIP sits beside it as a plain button.
+// 2026-12-10-8f86: the caller's chats that have no PoC yet are cards before the PoCs (on the unfiltered list), and Chat a
+// PoC resumes the newest of them; the workspace offers a new one.
 
 const ALL = "";
 
@@ -31,6 +35,8 @@ export function PocList({ list, showSettings, deleted }: { list: PocListAnswer; 
   const states = statesPresent(list.pocs.map((poc) => poc.state));
   const shown = state === ALL ? list.pocs : list.pocs.filter((poc) => poc.state === state);
   const count = (s: string) => list.pocs.filter((poc) => poc.state === s).length;
+  const chats = useOpenPocChats(list.mayImport);
+  const openChats = state === ALL ? chats : [];
   return (
     <>
       <div className="m-head">
@@ -45,7 +51,8 @@ export function PocList({ list, showSettings, deleted }: { list: PocListAnswer; 
           </Link>
         )}
         {list.mayImport && (
-          <Link className="btn primary poc-chat-start" href={pocChatPagePath()} data-testid="pocs-chat-start">
+          <Link className="btn primary poc-chat-start" href={chats[0] ? pocChatResumePath(chats[0].dialogId) : pocChatPagePath()}
+            data-testid="pocs-chat-start">
             {t("pocs.chat.start")}
           </Link>
         )}
@@ -63,10 +70,11 @@ export function PocList({ list, showSettings, deleted }: { list: PocListAnswer; 
           ))}
         </div>
       )}
-      {list.pocs.length === 0 && <PocEmpty />}
+      {list.pocs.length === 0 && chats.length === 0 && <PocEmpty />}
       {list.pocs.length > 0 && shown.length === 0 && <div className="poc-empty">{t("pocs.filtered.empty")}</div>}
-      {shown.length > 0 && (
+      {shown.length + openChats.length > 0 && (
         <div className="poc-grid" data-testid="pocs-grid">
+          {openChats.map((chat) => <PocChatCard key={chat.dialogId} chat={chat} />)}
           {shown.map((poc) => <PocCard key={poc.id} poc={poc} />)}
         </div>
       )}

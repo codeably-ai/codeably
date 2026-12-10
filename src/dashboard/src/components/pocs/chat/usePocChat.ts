@@ -37,6 +37,8 @@ export interface PocChat {
   attachSite: (files: File[], leftOut?: PickLeftOut) => Promise<void>;
   /** What the last upload left: its refusal, or what a stored set went without. */
   uploadNote: UploadNote | null;
+  /** 2026-12-10-8f86: leaves this conversation for a fresh one, opened by its first message. */
+  startNew: () => void;
 }
 
 /** `pocId` opens the PoC's own conversation; without it the first message opens a new one (or `dialogId` resumes it). */
@@ -114,6 +116,16 @@ export function usePocChat(pocId: number | null, initialDialogId: string | null,
 
   const writeAgain = useCallback(() => setReadAlong(null), []);
 
+  const startNew = useCallback(() => {
+    setDialogId(null);
+    setView(null);
+    setSaid(null);
+    setReadAlong(null);
+    setFailure(null);
+    setGone(false);
+    setUploadNote(null);
+  }, []);
+
   const attach = useCallback(async (file: File) => {
     if (!dialogId) return;
     setUploadNote(null);
@@ -142,7 +154,7 @@ export function usePocChat(pocId: number | null, initialDialogId: string | null,
     dialogId, view,
     entries: said ? [...held, said.entry] : held,
     working: sending || said !== null || computing,
-    readAlong, failure, gone, send, writeAgain, attach, attachSite, uploadNote,
+    readAlong, failure, gone, send, writeAgain, attach, attachSite, uploadNote, startNew,
   };
 }
 

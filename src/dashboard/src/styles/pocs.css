@@ -394,6 +394,8 @@
    sandbox state, the preview's address bar and Publish (a popover); below, the conversation left and the live app right. */
 .mock-pocs .poc-chat-start { margin-left: 0; }
 .mock-pocs .poc-chat-link { color: var(--color-app-text); }
+/* 2026-12-10-8f86: a chat that has no PoC yet, as a card — its first message in two lines at most. */
+.mock-pocs .poc-chat-first { margin: 0; font-size: 13px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .pcw-main { padding: 0 !important; max-width: none !important; }
 .pcw { display: flex; flex-direction: column; min-height: calc(100vh - var(--topbar-h, 0px)); background: var(--color-app-ground); color: var(--color-app-text); font-size: 14px; }
 .pcw-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--color-app-line); background: var(--color-app-side); }

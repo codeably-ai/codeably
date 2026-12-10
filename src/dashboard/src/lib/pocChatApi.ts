@@ -29,6 +29,20 @@ export async function openPocChat(pocId?: number | null, message?: string, signa
   return readJson<PocChatOpened>(res, path);
 }
 
+/** 2026-12-10-8f86: a conversation the caller left before it shaped its PoC — the PoC list shows it to resume. */
+export interface PocOpenChat {
+  dialogId: string;
+  firstMessage: string;
+  startedAt: string;
+}
+
+/** 2026-12-10-8f86: the caller's own open PoC conversations without a PoC, newest first. */
+export async function listOpenPocChats(signal?: AbortSignal): Promise<PocOpenChat[]> {
+  const res = await apiFetch(POC_CHAT_PATH, { signal });
+  if (!res.ok) throw await refused(res, POC_CHAT_PATH);
+  return readJson<PocOpenChat[]>(res, POC_CHAT_PATH);
+}
+
 export function pocChatDialogPath(dialogId: string): string {
   return `${POC_CHAT_PATH}/${encodeURIComponent(dialogId)}`;
 }

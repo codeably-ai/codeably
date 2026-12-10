@@ -1347,6 +1347,9 @@ export const coreMessages = {
   "pocs.card.notPublished": { en: "not published yet", de: "noch nicht veröffentlicht" },
   "pocs.chat.back": { en: "Back to PoCs", de: "Zurück zu den PoCs" },
   "pocs.chat.newTitle": { en: "New PoC", de: "Neuer PoC" },
+  "pocs.chat.inProgress": { en: "Chat in progress", de: "Chat in Arbeit" }, // 2026-12-10-8f86
+  "pocs.chat.startedAt": { en: "Started {date}", de: "Begonnen am {date}" },
+  "pocs.chat.startNew": { en: "Start a new chat", de: "Neuen Chat beginnen" },
   "pocs.chat.fromZip": { en: "From ZIP · revision {revision}", de: "Aus ZIP · Revision {revision}" },
   "pocs.chat.fromZipBare": { en: "From ZIP", de: "Aus ZIP" },
   "pocs.chat.sandbox.waking": { en: "Sandbox waking", de: "Sandbox startet" },
@@ -1395,17 +1398,13 @@ export const coreMessages = {
   "pocs.publish.addressFixed": { en: "Fixed since the first publish.", de: "Fest seit dem ersten Veröffentlichen." },
   "pocs.publish.checking": { en: "Checking…", de: "Wird geprüft…" },
   "pocs.publish.free": { en: "Free", de: "Frei" },
-  "pocs.publish.stage.scan": { en: "Code and secret scan", de: "Code- und Secret-Scan" },
-  "pocs.publish.stage.build": { en: "Build and image scan", de: "Build und Image-Scan" },
-  "pocs.publish.stage.rollout": { en: "Rollout", de: "Rollout" },
   "pocs.publish.first": {
     en: "About 6 minutes the first time. You can keep chatting meanwhile.",
     de: "Beim ersten Mal etwa 6 Minuten. Du kannst währenddessen weiterchatten.",
   },
   "pocs.publish.later": { en: "You can keep chatting meanwhile.", de: "Du kannst währenddessen weiterchatten." },
-  "pocs.publish.go": { en: "Publish revision {revision}", de: "Revision {revision} veröffentlichen" },
+  "pocs.publish.named": { en: "Publish {title}", de: "{title} veröffentlichen" }, // 2026-12-10-8f86: names the PoC
   "pocs.publish.busy": { en: "Publishing…", de: "Wird veröffentlicht…" },
-  "pocs.publish.running": { en: "A run is under way; Publish waits for it.", de: "Ein Run läuft; Veröffentlichen wartet auf ihn." },
   "pocs.publish.refused": { en: "Publish did not start: {reason}", de: "Veröffentlichen ist nicht gestartet: {reason}" },
   "pocs.publish.noPoc": { en: "You can publish once the app has a name.", de: "Veröffentlichen geht, sobald die App einen Namen hat." },
   // --- PoC import (2026-11-23-933db) ---
@@ -1502,6 +1501,8 @@ export const coreMessages = {
   "pocs.deployments.why": { en: "Why", de: "Warum" },
   "pocs.audit.others": { en: "Other activity", de: "Weitere Aktivität" },
   "pocs.header.open": { en: "Open", de: "Öffnen" },
+  "pocs.header.notPublished": { en: "Not published yet", de: "Noch nicht veröffentlicht" }, // 2026-12-10-8f86
+  "pocs.header.notDeployed": { en: "Not deployed", de: "Nicht bereitgestellt" },
   "pocs.running.address": { en: "Address", de: "Adresse" },
   "pocs.running.source": { en: "Source", de: "Quelle" },
   "pocs.running.lastAct": { en: "Last act", de: "Letzte Aktion" },

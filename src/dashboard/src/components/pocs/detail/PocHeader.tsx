@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useT } from "@/hooks/useT";
 import type { PocDetail } from "@/lib/pocsApi";
-import { pocNewVersionPath } from "@/lib/pocRevisionPath";
+import { pocChatPagePath, pocNewVersionPath } from "@/lib/pocRevisionPath";
 import { pocDot } from "../pocStates";
 import { PocStateLabel } from "../PocStateLabel";
 import { PocPicture } from "../PocPicture";
@@ -13,6 +13,8 @@ import { PocPicture } from "../PocPicture";
 // 2026-12-02-765fd: the header every tab shares — picture, title, state with the running revision, address, owner and the
 // days left; Open ↗ beside the primary. The edits (title, address, picture) moved to Settings, the technical name with
 // them; the project to People; the last-run link to the Running tab's last act.
+// 2026-12-10-8f86: without an address the header says why (not published yet while drafting, not deployed otherwise),
+// and whoever may act gets the PoC's chat — Continue chat while drafting, as the primary; Chat about it otherwise.
 
 const POCS_LIST_PATH = "/pocs";
 
@@ -31,6 +33,7 @@ export function mayEditHeader(poc: PocDetail): boolean {
 export function PocHeader({ poc }: { poc: PocDetail }) {
   const t = useT();
   const days = poc.lifetime && !poc.lifetime.expired ? poc.lifetime.daysLeft : null;
+  const drafting = poc.state === "drafting";
   return (
     <>
       <div className="poc-crumb"><Link href={POCS_LIST_PATH}>{t("pocs.title")}</Link> / {poc.title}</div>
@@ -57,7 +60,9 @@ export function PocHeader({ poc }: { poc: PocDetail }) {
             )}
           </h1>
           <div className="poc-meta poc-detail-host" data-testid="poc-detail-host">
-            <span className="mono">{poc.host ?? t("pocs.card.noHost")}</span>
+            {poc.url
+              ? <span className="mono">{poc.host ?? t("pocs.card.noHost")}</span>
+              : <span data-testid="poc-detail-unpublished">{t(drafting ? "pocs.header.notPublished" : "pocs.header.notDeployed")}</span>}
             {" · "}{t("pocs.card.owner", { owner: poc.ownerName })}
             {days !== null && <>{" · "}<span data-testid="poc-detail-days-left">{t("pocs.detail.lifetime.daysLeft", { count: days })}</span></>}
           </div>
@@ -66,9 +71,14 @@ export function PocHeader({ poc }: { poc: PocDetail }) {
           {poc.url && (
             <a className="btn" href={poc.url} target="_blank" rel="noreferrer" data-testid="poc-detail-url">{t("pocs.header.open")} ↗</a>
           )}
-          {/* 2026-12-01-7adea: the next version of THIS PoC — the import flow bound to it; the page's one primary. */}
+          {poc.mayAct && (
+            <Link className={drafting ? "btn primary" : "btn"} href={pocChatPagePath(poc.id)} data-testid="poc-detail-chat">
+              {t(drafting ? "pocs.card.continueChat" : "pocs.card.chatAbout")}
+            </Link>
+          )}
+          {/* 2026-12-01-7adea: the next version of THIS PoC — the import flow bound to it; the primary unless it is drafting. */}
           {mayUploadVersion(poc) && (
-            <Link className="btn primary" href={pocNewVersionPath(poc.id)} data-testid="poc-detail-new-version">{t("pocs.detail.newVersion")}</Link>
+            <Link className={drafting ? "btn" : "btn primary"} href={pocNewVersionPath(poc.id)} data-testid="poc-detail-new-version">{t("pocs.detail.newVersion")}</Link>
           )}
         </div>
       </div>

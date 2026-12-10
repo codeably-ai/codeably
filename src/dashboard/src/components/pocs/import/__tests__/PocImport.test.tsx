@@ -12,7 +12,9 @@ const importUpload = vi.fn();
 
 const checkAddress = vi.fn();
 
-vi.mock("@/lib/pocsApi", () => ({
+// 2026-12-10-8f86: the rest of the module stays real — the PoC list's chat API reads its paths at load.
+vi.mock("@/lib/pocsApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/pocsApi")>()),
   uploadPocZip: (...args: unknown[]) => upload(...args),
   importPocUpload: (...args: unknown[]) => importUpload(...args),
   checkPocAddress: (...args: unknown[]) => checkAddress(...args),

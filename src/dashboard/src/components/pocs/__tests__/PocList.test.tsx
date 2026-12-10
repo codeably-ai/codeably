@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PocLifetime, PocList as PocListAnswer, PocRow } from "@/lib/pocsApi";
 import { PocList } from "../PocList";
 import { PocCard } from "../PocCard";
@@ -14,6 +14,16 @@ vi.mock("@/lib/pocsApi", async (importOriginal) => ({
   downloadTemplateApp: (version: string | null | undefined) => downloadTemplateApp(version),
   downloadInstallationTemplate: (fileName: string) => downloadInstallationTemplate(fileName),
 }));
+
+// 2026-12-10-8f86: the caller's open chats without a PoC come from the PoC chat API; none unless a test says so.
+const listOpenPocChats = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/pocChatApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/pocChatApi")>()),
+  listOpenPocChats: () => listOpenPocChats(),
+}));
+beforeEach(() => {
+  listOpenPocChats.mockReset().mockResolvedValue([]);
+});
 
 const OURS = { id: "v2", fileName: "acme-template.zip", bytes: 2048, at: "2026-12-09T10:00:00Z" };
 
@@ -125,6 +135,40 @@ describe("PocList", () => {
     render(<PocList list={list([], false)} showSettings />);
     expect(screen.queryByTestId("pocs-chat-start")).not.toBeInTheDocument();
     expect(screen.getByTestId("pocs-template-download")).toBeInTheDocument();
+  });
+
+  // 2026-12-10-8f86: a chat left before its PoC exists is a card, and Chat a PoC resumes the newest one.
+  it("PocList_AnOpenChatWithoutAPoc_IsACard_AndChatAPocResumesTheNewest", async () => {
+    listOpenPocChats.mockResolvedValue([
+      { dialogId: "poc-chat-b", firstMessage: "A board of site visits per region", startedAt: "2026-12-10T09:00:00Z" },
+      { dialogId: "poc-chat-a", firstMessage: "A tool library", startedAt: "2026-12-09T09:00:00Z" },
+    ]);
+    render(<PocList list={list([poc(1, "todo", "ready")])} showSettings />);
+
+    const card = await screen.findByTestId("poc-chat-card-poc-chat-b");
+    expect(card).toHaveTextContent("Chat in progress");
+    expect(screen.getByTestId("poc-chat-card-poc-chat-b-first")).toHaveTextContent("A board of site visits per region");
+    expect(screen.getByTestId("poc-chat-card-poc-chat-b-continue")).toHaveTextContent("Continue chat");
+    expect(screen.getByTestId("poc-chat-card-poc-chat-b-continue")).toHaveAttribute("href", "/pocs/chat?dialog=poc-chat-b");
+    expect(screen.getByTestId("poc-chat-card-poc-chat-a")).toBeInTheDocument();
+    expect(screen.getByTestId("pocs-chat-start")).toHaveAttribute("href", "/pocs/chat?dialog=poc-chat-b");
+    // A state pill narrows to PoCs; the chats have no state.
+    fireEvent.click(screen.getByTestId("pocs-pill-ready"));
+    expect(screen.queryByTestId("poc-chat-card-poc-chat-b")).not.toBeInTheDocument();
+  });
+
+  it("PocList_OnlyOpenChats_ShowTheirCardsInPlaceOfTheEmptyState", async () => {
+    listOpenPocChats.mockResolvedValue([{ dialogId: "poc-chat-a", firstMessage: "A tool library", startedAt: "2026-12-09T09:00:00Z" }]);
+    render(<PocList list={list([])} showSettings />);
+
+    expect(await screen.findByTestId("poc-chat-card-poc-chat-a")).toBeInTheDocument();
+    expect(screen.queryByTestId("pocs-empty")).not.toBeInTheDocument();
+  });
+
+  it("PocList_WhoMayNotImport_ReadsNoChats", () => {
+    render(<PocList list={list([], false)} showSettings />);
+
+    expect(listOpenPocChats).not.toHaveBeenCalled();
   });
 
   it("PocCard_ChatAboutIt_OnlyWhereTheCallerMayChangeThePoc_ContinueChatWhileInChat", () => {

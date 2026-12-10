@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-10-8f86
+goal: "A chat PoC is reachable from everywhere: its detail page says it is not published and continues its chat, an unfinished chat stays on the list, and Publish is one quiet click."
+
+applies_to: "default (dashboard PoC detail header, PoC list, chat workspace PublishPopover; Server PoC chat listing)"
+
+requires: [2026-12-07-77d3g, 2026-12-10-1df7]
+
+facts:
+  - claim: "Operator 2026-12-10: the PoC detail page offers no way back into the chat, and a PoC without an address shows no hint why there is no link."
+    evidence: "src/dashboard/src/components/pocs/detail/PocHeader.tsx:58-66 (Open only with poc.url); the card already has both: PocCard.tsx:39,70-73"
+  - claim: "A chat left before shape_poc created its PoC is reachable only by the browser's back button: it lives only in /pocs/chat?dialog=…, and Chat a PoC opens a new one."
+    evidence: "src/dashboard/src/components/pocs/chat/PocChatWorkspace.tsx:48-52; PocList.tsx:47-50"
+  - claim: "Live 2026-12-10: two PoCs were published 51 s apart by two manual poc-publish runs from one person; the operator remembered one click. The popover stays open with the stage list while the conversation goes on."
+    evidence: "runs 2026-12-10T13-33-06-f2a2, 2026-12-10T13-33-56-ee09; PublishPopover.tsx:30-45,86-88"
+
+steps:
+  - id: header
+    action: "PocHeader: without an address it says 'Not published yet' (drafting) or 'Not deployed' (otherwise) where the address stands; who may act gets 'Continue chat' (drafting) or 'Chat about it' linking pocChatPagePath(id); for a drafting PoC that link is the primary and Upload new version a plain button."
+  - id: open-chats
+    action: "Server: list the caller's own open PoC conversations that have no PoC yet (dialog id, first message, started at); reuse the existing PoC-chat dialog store, no new storage."
+  - id: list-card
+    action: "PocList: each such conversation shows as a card 'Chat in progress' with its first message and Continue chat; Chat a PoC opens the newest open one instead of a new one, and the workspace offers 'Start a new chat'."
+  - id: popover
+    action: "PublishPopover: drop the stage list and the running note; it holds the address, the time hint and 'Publish <title>'; it closes after a successful publish and when the person sends a chat message. Progress stays where it is shown today outside the popover."
+  - id: verify
+    action: "Tests: header (no address both states, chat link, primary), open-chats endpoint (own only, without PoC only), list card and resume, popover closes on publish and on send, button names the PoC."
+
+done:
+  - "The detail page of a PoC without an address says it is not published or not deployed, and offers its chat to whoever may change it."
+  - "A chat left before its PoC exists is on the PoC list for its author and Chat a PoC resumes it; a new chat is one click away."
+  - "The Publish popover shows no stages, names the PoC on its button, and closes after publishing and after a chat message."
+
+decisions:
+  - open-chats-on-list: "Operator chose (a): an unfinished chat shows on the list; the PoC is still created by shape_poc, never at the first message."
+  - popover-without-progress: "Operator: the popover needs no progress; one keeps working while it publishes."

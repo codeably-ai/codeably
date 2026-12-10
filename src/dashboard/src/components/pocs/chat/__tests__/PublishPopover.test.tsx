@@ -1,20 +1,18 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiResponseError } from "@/lib/apiResponse";
-import type { ChainStage } from "@/lib/pocChain";
+import { useState } from "react";
 import type { PocDetail } from "@/lib/pocsApi";
 import { PublishPopover } from "../PublishPopover";
-import { publishStages } from "../publishStages";
 
-// 2026-12-07-77d3g: Publish — it posts to /publish and names the next revision, waits while a run is under way and then
-// follows that run's stages, and the address is checked while it may change and fixed after the first publish.
+// 2026-12-07-77d3g: Publish — it posts to /publish, waits while a run is under way, and the address is checked while it
+// may change and fixed after the first publish.
+// 2026-12-10-8f86: no stages; the button names the PoC, and the popover closes after a successful publish.
 
 const api = vi.hoisted(() => ({
   publishPoc: vi.fn(),
   checkPocAddress: vi.fn(),
   putPocAddress: vi.fn(),
-  getPocRevisions: vi.fn(),
-  fetchRunSteps: vi.fn(),
 }));
 
 vi.mock("@/lib/pocChatApi", async (original) => ({
@@ -23,11 +21,7 @@ vi.mock("@/lib/pocChatApi", async (original) => ({
 }));
 vi.mock("@/lib/pocsApi", async (original) => ({
   ...(await original<typeof import("@/lib/pocsApi")>()),
-  checkPocAddress: api.checkPocAddress, putPocAddress: api.putPocAddress, getPocRevisions: api.getPocRevisions,
-}));
-vi.mock("@/lib/runStepsApi", async (original) => ({
-  ...(await original<typeof import("@/lib/runStepsApi")>()),
-  fetchRunSteps: api.fetchRunSteps,
+  checkPocAddress: api.checkPocAddress, putPocAddress: api.putPocAddress,
 }));
 
 function poc(over: Partial<PocDetail> = {}): PocDetail {
@@ -41,46 +35,44 @@ function poc(over: Partial<PocDetail> = {}): PocDetail {
   };
 }
 
+/** The popover as the workspace holds it: open state lifted, closed by onOpenChange. */
+function Held({ detail, onPublished }: { detail: PocDetail | null; onPublished: () => void }) {
+  const [open, setOpen] = useState(false);
+  return <PublishPopover poc={detail} open={open} onOpenChange={setOpen} onPublished={onPublished} />;
+}
+
 function openWith(detail: PocDetail | null, onPublished = vi.fn()) {
-  render(<PublishPopover poc={detail} onPublished={onPublished} />);
+  render(<Held detail={detail} onPublished={onPublished} />);
   fireEvent.click(screen.getByTestId("poc-publish-open"));
   return onPublished;
 }
 
 beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset();
-  api.getPocRevisions.mockResolvedValue({ revisions: [] });
-  api.fetchRunSteps.mockResolvedValue([]);
 });
 
 describe("PublishPopover", () => {
-  it("PublishPopover_PostsToPublish_NamingTheFirstRevision_AndSaysHowLongTheFirstTakes", async () => {
+  it("PublishPopover_PostsToPublish_NamingThePoc_AndClosesOnceItStarted", async () => {
     api.publishPoc.mockResolvedValue({ pocId: 7, revision: 1, runId: "r-1" });
     const onPublished = openWith(poc());
 
     expect(screen.getByTestId("poc-publish")).toHaveTextContent("About 6 minutes the first time");
-    expect(screen.getByTestId("poc-publish-stages")).toHaveTextContent("Code and secret scan");
-    expect(screen.getByTestId("poc-publish-stages")).toHaveTextContent("Build and image scan");
-    expect(screen.getByTestId("poc-publish-stages")).toHaveTextContent("Rollout");
+    expect(screen.queryByTestId("poc-publish-stages")).not.toBeInTheDocument();
+    expect(screen.getByTestId("poc-publish-go")).toHaveTextContent("Publish Field visits");
     fireEvent.click(screen.getByTestId("poc-publish-go"));
 
-    expect(screen.getByTestId("poc-publish-go")).toHaveTextContent(/Publish revision 1|Publishing/);
     await waitFor(() => expect(api.publishPoc).toHaveBeenCalledWith(7));
     await waitFor(() => expect(onPublished).toHaveBeenCalled());
+    expect(screen.queryByTestId("poc-publish")).not.toBeInTheDocument();
     expect(api.putPocAddress).not.toHaveBeenCalled();
   });
 
-  it("PublishPopover_DisabledWhileARunIsUnderWay_FollowingItsStages", async () => {
-    api.getPocRevisions.mockResolvedValue({ revisions: [{
-      number: 2, state: "validated", digest: null, rolloutState: null, rolloutAt: null, runId: "r-2", commitSha: null,
-      mayRollBack: false, current: false, uploadedAt: "2026-12-07T10:00:00Z", blockedStage: null,
-    }] });
+  it("PublishPopover_DisabledWhileARunIsUnderWay_WithoutANote", () => {
     openWith(poc({ liveRunId: "r-2", latestRevision: 2 }));
 
     expect(screen.getByTestId("poc-publish-go")).toBeDisabled();
-    expect(screen.getByTestId("poc-publish-go")).toHaveTextContent("Publish revision 3");
-    expect(screen.getByTestId("poc-publish-running")).toHaveTextContent("A run is under way");
-    await waitFor(() => expect(api.fetchRunSteps).toHaveBeenCalledWith("r-2", undefined, 7));
+    expect(screen.getByTestId("poc-publish-go")).toHaveTextContent("Publish Field visits");
+    expect(screen.queryByTestId("poc-publish-running")).not.toBeInTheDocument();
   });
 
   it("PublishPopover_AddressFixedAfterTheFirstPublish", () => {
@@ -115,6 +107,7 @@ describe("PublishPopover", () => {
     fireEvent.click(screen.getByTestId("poc-publish-go"));
 
     expect(await screen.findByTestId("poc-publish-refused")).toHaveTextContent("Publish did not start: Revision 1 is unchanged.");
+    expect(screen.getByTestId("poc-publish")).toBeInTheDocument();
   });
 
   it("PublishPopover_WithoutAPoc_SaysPublishComesOnceTheAppHasAName", () => {
@@ -122,24 +115,5 @@ describe("PublishPopover", () => {
 
     expect(screen.getByTestId("poc-publish-no-poc")).toHaveTextContent("once the app has a name");
     expect(screen.queryByTestId("poc-publish-go")).not.toBeInTheDocument();
-  });
-});
-
-describe("publishStages", () => {
-  const stage = (id: ChainStage["id"], look: ChainStage["look"]): ChainStage => ({ id, look, sentence: "pocs.story.blocked" });
-
-  it("publishStages_GroupsTheChainIntoScanBuildRollout", () => {
-    const chain = [
-      stage("upload", "done"), stage("codeScan", "done"), stage("sourceCommit", "done"),
-      stage("build", "done"), stage("imageScan", "running"), stage("push", "pending"),
-      stage("seal", "pending"), stage("gitops", "pending"), stage("rollout", "pending"), stage("live", "pending"),
-    ];
-
-    expect(publishStages(chain).map((s) => [s.id, s.look])).toEqual([["scan", "done"], ["build", "running"], ["rollout", "pending"]]);
-  });
-
-  it("publishStages_ABadStageMakesItsGroupBad_WithoutAChainAllArePending", () => {
-    expect(publishStages([stage("codeScan", "bad"), stage("upload", "done")])[0]!.look).toBe("bad");
-    expect(publishStages(null).every((s) => s.look === "pending")).toBe(true);
   });
 });

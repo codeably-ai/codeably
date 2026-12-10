@@ -81,6 +81,7 @@ GET	/api/mcp/work-it-out/manifest	dialog.write	tool-calls
 GET	/api/openapi.json	anonymous	-
 GET	/api/pocs	pocs.read	-
 GET	/api/pocs/address-check	pocs.write	-
+GET	/api/pocs/chat	pocs.write	-
 GET	/api/pocs/chat/{dialogId}	pocs.write	-
 GET	/api/pocs/chat/{dialogId}/images/{imageId:long}	pocs.write	-
 GET	/api/pocs/installation-template	pocs.read	-

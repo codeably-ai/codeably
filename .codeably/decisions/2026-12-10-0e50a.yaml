@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-10-0e50a
+
+decisions:
+  - category: Architecture
+    chose: "The scan scope is the target the operator named (ScanScope.Of(--target)); every server a description names is put on it"
+    over: "A configured allowlist of hosts, or keeping a description's own absolute server URL as before"
+    reason: "The operator already states the one origin a scan may touch; a second list is a second path that can disagree with it. A description written for another host sent ZAP there — scanning a host nobody named is the defect, whatever the description's author wrote."
+  - category: Architecture
+    chose: "ScanScope stays out of the ScanContract record"
+    over: "Writing the scope into the contract as a criterion line"
+    reason: "ScanContract holds criteria, read by the coverage accountant and acceptance criteria, and security-scan has no target; the scope is derived where it is needed from ContextKeys.ApiTarget."
+  - category: Architecture
+    chose: "Exposure, misconfig and config templates run in a second Nuclei pass against the target alone (nuclei.yaml origin_tags)"
+    over: "Adding the tags to the endpoint pass, or filtering the endpoint target list"
+    reason: "The library holds 1153 exposure, 884 misconfig and 223 config templates against 132 for the default tags; most request a path under {{BaseURL}}, so per endpoint they multiply by the endpoint count far past the 180 s container limit and probe paths such as /api/role/.env. The endpoint list is built from the target itself, so a filter of it would refuse nothing."
+  - category: Architecture
+    chose: "Nuclei follows redirects on the same host only (-follow-host-redirects)"
+    over: "-follow-redirects (any host) or no redirects"
+    reason: "A redirect to another host is a host the operator did not name; same-host redirects keep login and trailing-slash redirects working."
+  - category: Scope
+    chose: "Swagger 2.0 descriptions get the target's host, schemes and base path"
+    over: "Declaring Swagger 2.0 out of scope"
+    reason: "ZAP reads host/basePath/schemes from a 2.0 description and ignores servers, so without it a 2.0 description still sent the scan to its own host."
+  - category: Architecture
+    chose: "The master's Nuclei summary lists one line per matched template (severity, id, name, count, first URL, tags)"
+    over: "A count per severity, as before, or one line per finding"
+    reason: "A live run showed the master's prompt held 'LOW: 10' and nothing it could act on; it quoted no scanner finding. One line per template keeps the prompt bounded by the number of templates that matched, not by the number of URLs, without a new cap."

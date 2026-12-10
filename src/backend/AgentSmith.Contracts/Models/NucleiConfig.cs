@@ -6,6 +6,11 @@ namespace AgentSmith.Contracts.Models;
 public sealed class NucleiConfig
 {
     public string Tags { get; set; } = "api,auth,token,cors,ssl";
+
+    /// <summary>2026-12-10-0e50a: the tags of a second pass against the target's origin alone — exposed files,
+    /// misconfiguration and configuration templates request paths under the URL they are given, so they run
+    /// once against the origin, not once per endpoint. Empty = no second pass.</summary>
+    public string OriginTags { get; set; } = "exposure,misconfig,config";
     public string ExcludeTags { get; set; } = "dos,fuzz";
     public string Severity { get; set; } = "critical,high,medium,low";
     public int Timeout { get; set; } = 10;

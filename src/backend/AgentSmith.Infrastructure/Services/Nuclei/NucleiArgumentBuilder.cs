@@ -9,15 +9,20 @@ namespace AgentSmith.Infrastructure.Services.Nuclei;
 /// </summary>
 internal static class NucleiArgumentBuilder
 {
-    internal static List<string> BuildArguments(NucleiConfig config) =>
+    /// <summary>The endpoint pass, over the configured tags.</summary>
+    internal static List<string> BuildArguments(NucleiConfig config) => BuildArguments(config, config.Tags);
+
+    /// <summary>One pass over <paramref name="tags"/>. 2026-12-10-0e50a: redirects are followed on the same
+    /// host only — a redirect to another host is a host the operator did not name.</summary>
+    internal static List<string> BuildArguments(NucleiConfig config, string tags) =>
     [
         "-list", "{work}/targets.txt",
         "-jsonl",
         "-output", "{work}/results.jsonl",
         "-severity", config.Severity,
-        "-tags", config.Tags,
+        "-tags", tags,
         "-exclude-tags", config.ExcludeTags,
-        "-follow-redirects",
+        "-follow-host-redirects",
         "-no-interactsh",
         "-timeout", config.Timeout.ToString(),
         "-retries", config.Retries.ToString(),

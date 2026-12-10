@@ -14,8 +14,12 @@ codeably's **api-scan** pipeline uses external security tools running in contain
 ```yaml
 # config/nuclei.yaml
 
-# Template tags to include (comma-separated)
+# Template tags to include (comma-separated), run against the target and every path of the description
 tags: "api,auth,token,cors,ssl"
+
+# Template tags of a second pass against the target alone (exposed files, misconfiguration,
+# configuration). They request paths under the URL they are given, so they run once. "" = no second pass.
+origin_tags: "exposure,misconfig,config"
 
 # Template tags to exclude (comma-separated)
 exclude_tags: "dos,fuzz"

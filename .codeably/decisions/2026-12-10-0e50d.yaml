@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-10-0e50d
+
+decisions:
+  - category: Architecture
+    chose: "Age and token lifetime are facts in the finding's description and rationale; severity is unchanged"
+    over: "Raising severity above an age or lifetime threshold"
+    reason: "A threshold is a new limit with no operator-stated reason behind it; the security-master already weighs every finding and now sees the age."
+  - category: Implementation
+    chose: "Walk the parsed commits oldest first in one pass"
+    over: "A git log --reverse call, or a second git call per found secret"
+    reason: "Reversing the parsed list gives 'first added' for free; --reverse with --max-count would read the newest 500 commits backwards, the same set, and a call per secret costs a sandbox round trip each."
+  - category: Implementation
+    chose: "'At least N days' once the walk returned as many commits as its bound"
+    over: "Counting the repository's commits to know whether the walk was cut"
+    reason: "A repository with exactly 500 commits then says 'at least', which is still true; an extra count is a sandbox call for a word."
+  - category: Implementation
+    chose: "Decode any JWT-shaped match, not only the jwt-token pattern's"
+    over: "Keying the decode on the pattern id"
+    reason: "A JWT also trips generic assignment patterns; the shape (three dot-separated parts, header starting eyJ) is the fact, the pattern id is not."
+  - category: Implementation
+    chose: "The facts go into the observation description, not only the rationale"
+    over: "Rationale only"
+    reason: "Observed on the live scan: the delivered reports print an observation's description and details, never its rationale, so facts kept there reached no reader."
+  - category: Implementation
+    chose: "Move SyncProgress from Application to Contracts.Sandbox and use it in the history scanner"
+    over: "A second synchronous progress type in Infrastructure, or leaving Progress<T>"
+    reason: "Infrastructure does not reference Application, and a copy would be a fourth hand-rolled one (p0419 named three). Progress<T> lost lines on live runs (498 and 496 of 500 commits), which also made the 'at least' fact wrong. AuditProcessRunner has the same Progress<T> pattern and is left as it is: it is outside this spec."

@@ -4,6 +4,11 @@
 # Template tags to include (comma-separated)
 tags: "api,auth,token,cors,ssl"
 
+# Template tags of a second pass against the target's origin alone: exposed files,
+# misconfiguration and configuration templates request paths under the URL they are
+# given, so they run once against the origin, not once per endpoint. Empty = no second pass.
+origin_tags: "exposure,misconfig,config"
+
 # Template tags to exclude (comma-separated)
 exclude_tags: "dos,fuzz"
 

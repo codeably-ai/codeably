@@ -96,12 +96,9 @@ internal static class ApiScanFindingsFormatter
 
     internal static void AppendNucleiSummary(StringBuilder sb, NucleiResult nuclei)
     {
-        var bySev = nuclei.Findings
-            .GroupBy(f => f.Severity, StringComparer.OrdinalIgnoreCase)
-            .OrderByDescending(g => SeverityOrder(g.Key));
         sb.AppendLine($"### Nuclei ({nuclei.Findings.Count} findings)");
-        foreach (var g in bySev)
-            sb.AppendLine($"- {g.Key.ToUpperInvariant()}: {g.Count()}");
+        foreach (var line in NucleiTemplateLines.Of(nuclei.Findings, SeverityOrder)) // 2026-12-10-0e50a
+            sb.AppendLine(line);
         sb.AppendLine();
     }
 

@@ -22,7 +22,8 @@ internal static class SecurityFindingsFormatter
             foreach (var f in sorted)
             {
                 var matched = TruncateMatch(f.MatchedText);
-                sb.AppendLine($"- **{f.Severity.ToUpperInvariant()}** `{f.File}:{f.Line}` — {f.Title} [{matched}]");
+                var token = f.Token is null ? string.Empty : $" ({f.Token.Describe()})"; // 2026-12-10-0e50d
+                sb.AppendLine($"- **{f.Severity.ToUpperInvariant()}** `{f.File}:{f.Line}` — {f.Title} [{matched}]{token}");
             }
         }
         else
@@ -43,7 +44,8 @@ internal static class SecurityFindingsFormatter
         foreach (var f in findings.OrderByDescending(x => x.StillInWorkingTree ? 0 : 1))
         {
             var status = f.StillInWorkingTree ? "still in code" : "DELETED but in history";
-            sb.AppendLine($"- **{f.Severity.ToUpperInvariant()}** `{f.File}` (commit {f.CommitHash[..7]}) — {f.Title} [{status}]");
+            var facts = string.Concat(new[] { f.Age?.Describe(), f.Token?.Describe() }.OfType<string>().Select(x => "; " + x));
+            sb.AppendLine($"- **{f.Severity.ToUpperInvariant()}** `{f.File}` (commit {f.CommitHash[..7]}) — {f.Title} [{status}{facts}]");
         }
 
         return sb.ToString();

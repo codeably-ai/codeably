@@ -39,7 +39,7 @@ internal static class NucleiFindingReader
 
                 findings.Add(new NucleiFinding(
                     templateId, name, severity, matchedUrl, Text(info, "description"), reference,
-                    Exchange(root, matchedUrl)));
+                    Exchange(root, matchedUrl), Tags(info)));
             }
             catch (JsonException)
             {
@@ -58,6 +58,20 @@ internal static class NucleiFindingReader
         return new HttpExchange(
             Text(root, "type") is "http" or null ? Method(request) : "GET",
             url, Request: request, Response: response);
+    }
+
+    /// <summary>2026-12-10-0e50a: info.tags is an array in current Nuclei and a comma list in older templates.</summary>
+    private static IReadOnlyList<string>? Tags(JsonElement info)
+    {
+        if (info.ValueKind != JsonValueKind.Object || !info.TryGetProperty("tags", out var tags)) return null;
+        var list = tags.ValueKind switch
+        {
+            JsonValueKind.Array => tags.EnumerateArray()
+                .Where(t => t.ValueKind == JsonValueKind.String).Select(t => t.GetString()!).ToList(),
+            JsonValueKind.String => tags.GetString()!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
+            _ => [],
+        };
+        return list.Count > 0 ? list : null;
     }
 
     /// <summary>Nuclei's raw request starts with its request line: "GET /x HTTP/1.1".</summary>

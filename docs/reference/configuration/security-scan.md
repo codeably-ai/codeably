@@ -36,6 +36,7 @@ Nuclei, Spectral and OWASP ZAP run in the api-security-scan pipeline. Each reads
 
 ```yaml
 tags: "api,auth,token,cors,ssl"
+origin_tags: "exposure,misconfig,config"
 exclude_tags: "dos,fuzz"
 severity: "critical,high,medium,low"
 timeout: 10

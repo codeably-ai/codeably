@@ -42,6 +42,22 @@ public sealed class GitHistoryScanHandlerTests
             .Which.Severity.Should().Be(ObservationSeverity.High);
     }
 
+    [Fact]
+    public async Task Execute_SecretWithAge_DescriptionAndRationaleCarryTheAge()
+    {
+        var aged = Finding("old-token", stillInTree: false) with
+        {
+            Age = new SecretAge(new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero), 400, AtLeast: true),
+        };
+
+        var pipeline = await RunWith(aged);
+
+        var observation = Observations(pipeline).Single();
+        observation.Description.Should()
+            .Be("Secret in commit abcdef1 [removed; first committed 2024-01-01, at least 400 days ago]: old-token");
+        observation.Rationale.Should().Be("matched a key-shaped token; first committed 2024-01-01, at least 400 days ago");
+    }
+
     private static HistoryFinding Finding(string title, bool stillInTree) =>
         new(PatternId: "generic-api-key", Severity: "high", CommitHash: "abcdef1234567",
             File: "src/App/secrets.cs", Line: 3, Title: title, Description: "matched a key-shaped token",

@@ -45,6 +45,18 @@ public sealed class PatternFileMatcherTests
         findings.Should().ContainSingle("hand-written code keeps full pattern coverage");
     }
 
+    [Fact]
+    public async Task ScanFile_LongJwt_LifetimeReadBeforeTheTextIsShortened()
+    {
+        var jwt = TestHelpers.FakeJwt.With("{\"iat\":1704067200}", signatureLength: 300);
+
+        var finding = (await Scan($"const t = \"{jwt}\";\n",
+            SecretPattern("jwt-token", "eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}"))).Single();
+
+        finding.MatchedText.Should().EndWith("...", "the recorded text is shortened to 200 characters");
+        finding.Facts().Should().EndWith("JWT issued 2024-01-01, expires never");
+    }
+
     private Task<List<PatternFinding>> Scan(string content, CompiledPattern pattern) =>
         _matcher.ScanFileAsync(
             new SingleFileReader(content), "/work/File.cs", "File.cs", [pattern], CancellationToken.None);

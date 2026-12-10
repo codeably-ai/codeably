@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-10-0bcec
+
+decisions:
+  - category: Architecture
+    chose: "PoC upload routes run Work it out's own upload, serve and delete bodies behind a PoC admission check (PocChatAdmission.MayReadAsync)"
+    over: "A second upload store for PoC conversations, or giving PoC makers dialog.write"
+    reason: "One ReferenceFile store, one cap and one deletion rule; the resolver already reaches an open PoC conversation by the PoC rule, so only the route and its session check are new."
+  - category: Security
+    chose: "A dialog id with no open PoC conversation, or one the caller may not reach, answers the empty 404"
+    over: "403 for no reach, as the spec's draft said"
+    reason: "The PoC conversation's read and message routes answer 404 for the same case; a PoC maker is not told which conversations exist. No upload opens a conversation on these routes."
+  - category: Product
+    chose: "A refused or failed wake says one plain sentence with Try again; no separate 'no preview slot free' wording"
+    over: "A server-side refusal kind for max_awake"
+    reason: "PocRefusal is plain text; a kind would need a contract change for one sentence. The server's reason stays in the run."
+  - category: Architecture
+    chose: "usePaneWidth takes its storage key and DialogPaneHandle what lies beside the pane; the 50% start is the PoC grid's CSS default"
+    over: "A start-share parameter on the hook, or a wrapper component"
+    reason: "Work it out's 40% start is already the CSS default of its grid; the hook stores only a dragged width, so the start belongs where the grid is."
+  - category: Architecture
+    chose: "Every set and image of the conversation is copied under /work/uploads/<set> at each turn's checkout, skipped when its marker is there; read_file reads there, the write tools do not"
+    over: "Copying uploads into /work/poc with an exclusion from the push"
+    reason: "Outside the PoC folder nothing can publish them by accident; run_command remains a shell and can still write anywhere in the sandbox."
+  - category: Product
+    chose: "Waiting shows 'Starting the preview', 'Transferring your files' (the wake run's sync step running under syncing), 'Building the app' (syncing)"
+    over: "A step list of the wake run"
+    reason: "The person needs to see that work goes on, not the pipeline; 'syncing' is 2026-12-10-0bcea's state and reads as waiting before that spec ships."

@@ -20,6 +20,7 @@ public sealed class PocBuildCheckoutTests
     private readonly Mock<IPocBuildSandboxes> _sandboxes = new();
     private readonly Mock<ISandboxFileReader> _files = new();
     private readonly Mock<IPocPreviewWakes> _wakes = new();
+    private readonly Mock<IReferenceSetReader> _sets = new();
     private readonly PocBuildTurn _turn = new("conv-1", "ann-person", 7) { Project = new ResolvedProject { Name = "poc-ann" } };
 
     public PocBuildCheckoutTests()
@@ -27,6 +28,8 @@ public sealed class PocBuildCheckoutTests
         _sandboxes.Setup(s => s.GetOrCreateAsync("conv-1", It.IsAny<string>(), It.IsAny<ResolvedProject>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((new PocBuildSandbox("key", "conv-1", _sandbox), (string?)null));
         _wakes.Setup(w => w.WakeAsync(7, "ann-person", It.IsAny<CancellationToken>())).ReturnsAsync("The preview is waking (run w-1).");
+        _sets.Setup(r => r.SetIdsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        _sets.Setup(r => r.ImageSetIdsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
     }
 
     [Fact]
@@ -67,6 +70,37 @@ public sealed class PocBuildCheckoutTests
         _wakes.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task Open_CopiesTheConversationsUploads_UnderWorkUploads_OutsideThePocFolder()
+    {
+        _sets.Setup(r => r.SetIdsAsync("conv-1", It.IsAny<CancellationToken>())).ReturnsAsync(["set-1"]);
+        _sets.Setup(r => r.FilesAsync("conv-1", "set-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new ReferenceSetFile("data/cities.csv", Encoding.UTF8.GetBytes("Berlin;15"))]);
+        _sets.Setup(r => r.ImageSetIdsAsync("conv-1", It.IsAny<CancellationToken>())).ReturnsAsync(["img-1"]);
+        _sets.Setup(r => r.ImageAsync("conv-1", "img-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReferenceImageFile("image/jpeg", Encoding.UTF8.GetBytes("shot")));
+
+        await Checkout().OpenAsync(_turn, CancellationToken.None);
+
+        var written = _files.Invocations.Where(i => i.Method.Name == nameof(ISandboxFileReader.WriteAsync)).Select(i => (string)i.Arguments[0]).ToList();
+        written.Should().Contain(["/work/uploads/set-1/data/cities.csv", "/work/uploads/img-1/image.jpg"]);
+        _turn.Uploads.Should().BeEquivalentTo(new[]
+        {
+            new PocBuildUpload("/work/uploads/set-1", false, ["data/cities.csv"]),
+            new PocBuildUpload("/work/uploads/img-1", true, ["image.jpg"]),
+        });
+    }
+
+    [Fact]
+    public async Task Open_AnUploadThatCannotBeCopied_IsNamedWithWhy_AndTheTurnGoesOn()
+    {
+        _sets.Setup(r => r.SetIdsAsync("conv-1", It.IsAny<CancellationToken>())).ReturnsAsync(["set-1"]);
+        _sets.Setup(r => r.FilesAsync("conv-1", "set-1", It.IsAny<CancellationToken>())).ThrowsAsync(new IOException("gone"));
+
+        (await Checkout().OpenAsync(_turn, CancellationToken.None)).Should().Contain("waking");
+        _turn.Uploads.Should().ContainSingle(u => u.Failure == "gone");
+    }
+
     private PocBuildCheckout Checkout()
     {
         var subject = new PocPreviewSubject(7, "shop", "shop", "main", "poc/main/shop", "pocs/shop", null, PocPreviewStates.Asleep, null, null);
@@ -77,6 +111,8 @@ public sealed class PocBuildCheckoutTests
         var readers = Mock.Of<ISandboxFileReaderFactory>(f => f.Create(It.IsAny<ISandbox>()) == _files.Object);
         return new PocBuildCheckout(_sandboxes.Object, Mock.Of<IPocPreviewStore>(p => p.ReadAsync(7, It.IsAny<CancellationToken>()) == Task.FromResult<PocPreviewSubject?>(subject)),
             branches.Object, new PocTemplateAppFiles(), new ReferenceSetMaterialiser(Mock.Of<IReferenceSetReader>(), readers, new SandboxBinaryFileWriter()),
-            readers, new PocBuildManifest(), _wakes.Object, new PocsConfigSource());
+            readers, new PocBuildManifest(), _wakes.Object, new PocsConfigSource(),
+            new PocBuildUploads(_sets.Object, new ReferenceSetMaterialiser(_sets.Object, readers, new SandboxBinaryFileWriter()), readers,
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<PocBuildUploads>.Instance));
     }
 }

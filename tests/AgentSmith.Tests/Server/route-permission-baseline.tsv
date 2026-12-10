@@ -13,6 +13,8 @@ DELETE	/api/config/secret-values/{name}	secrets.write	-
 DELETE	/api/config/secrets/{id}	secrets.write	-
 DELETE	/api/config/trackers/{id}	config.write	-
 DELETE	/api/identity/tokens/{id}	identity.read	-
+DELETE	/api/pocs/chat/{dialogId}/images/{imageId:long}	pocs.write	-
+DELETE	/api/pocs/chat/{dialogId}/references/{setId}	pocs.write	-
 DELETE	/api/pocs/{pocId:long}/image	pocs.write	poc
 DELETE	/api/pocs/{pocId:long}/makers/{makerId:long}	pocs.write	poc
 DELETE	/api/projects/{name}/memories/{slug}	runs.control	route:name
@@ -80,6 +82,7 @@ GET	/api/openapi.json	anonymous	-
 GET	/api/pocs	pocs.read	-
 GET	/api/pocs/address-check	pocs.write	-
 GET	/api/pocs/chat/{dialogId}	pocs.write	-
+GET	/api/pocs/chat/{dialogId}/images/{imageId:long}	pocs.write	-
 GET	/api/pocs/installation-template	pocs.read	-
 GET	/api/pocs/template-app	pocs.read	-
 GET	/api/pocs/{pocId:long}	pocs.read	poc
@@ -193,6 +196,8 @@ POST	/api/mcp/admin/	admin.assistant	-
 POST	/api/mcp/work-it-out/	dialog.write	tool-calls
 POST	/api/pocs/chat	pocs.write	-
 POST	/api/pocs/chat/{dialogId}	pocs.write	-
+POST	/api/pocs/chat/{dialogId}/images	pocs.write	-
+POST	/api/pocs/chat/{dialogId}/references	pocs.write	-
 POST	/api/pocs/targets/{name}/install	pocs.admin	-
 POST	/api/pocs/uploads	pocs.write	-
 POST	/api/pocs/uploads/{uploadId}/import	pocs.write	-

@@ -3,14 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/hooks/useT";
 import { ApiResponseError } from "@/lib/apiResponse";
+import type { TextKey } from "@/lib/i18n/translate";
 import { getPocPreviewUrl, touchPocPreview, wakePocPreview } from "@/lib/pocChatApi";
 import { getPocDetail } from "@/lib/pocsApi";
+import { fetchRunSteps, type RunStepRow } from "@/lib/runStepsApi";
 
 // 2026-12-07-77d3g: the live preview beside the conversation. Opening the workspace wakes the preview (an awake one is
 // only marked active); while it wakes, the PoC is re-read until its preview is up, and then the iframe gets its short-lived
 // address. While the page is visible a heartbeat touches the preview every minute, so the sleeper leaves it alone; coming
 // back to the page wakes it again, since it may have slept meanwhile. A refused wake (max_awake, no dev image recorded)
 // shows the server's sentence. A PoC from a ZIP, or no PoC yet, has no preview and says so.
+// 2026-12-10-0bcec: waiting is a spinner and the step the wake is at — starting the preview, transferring the files,
+// building the app — read from the preview's state and the wake run's steps. A refused or failed wake says one plain
+// sentence; the server's reason stays in the run, never on this page.
 
 export const HEARTBEAT_MS = 60_000;
 export const WAKING_POLL_MS = 5_000;
@@ -21,8 +26,10 @@ export interface PocPreview {
   status: PreviewStatus;
   /** The iframe's address while the preview is up. */
   url: string | null;
-  /** The server's sentence for a refused wake. */
+  /** The server's sentence for a refused wake; kept for the run, never rendered (2026-12-10-0bcec). */
   refusal: string | null;
+  /** 2026-12-10-0bcec: while waking, what the wake is doing now. */
+  stage: TextKey;
   /** Bumped by reload, so the iframe loads again. */
   generation: number;
   wake: () => void;
@@ -30,13 +37,24 @@ export interface PocPreview {
 }
 
 const UP = new Set(["awake", "unsynced"]);
+/** 2026-12-10-0bcec: "syncing" (2026-12-10-0bcea) is a wake still at work — the app is not up before its files are built. */
+const WAITING = new Set(["waking", "syncing"]);
+export const SYNC_STEP = "PocPreviewSyncCommand";
 
 /** The status a preview state reads as. */
 export function statusOf(state: string | null | undefined): PreviewStatus {
   if (state && UP.has(state)) return "up";
-  if (state === "waking") return "waking";
+  if (state && WAITING.has(state)) return "waking";
   if (state === "failed") return "failed";
   return "asleep";
+}
+
+/** 2026-12-10-0bcec: the word for what a waking preview does now — its state, and the wake run's sync step. */
+export function waitWord(state: string | null | undefined, steps: readonly RunStepRow[] | null | undefined): TextKey {
+  if (state !== "syncing") return "pocs.preview.stage.starting";
+  return steps?.some((step) => step.commandName === SYNC_STEP && step.status === "running")
+    ? "pocs.preview.stage.transferring"
+    : "pocs.preview.stage.building";
 }
 
 /** Wakes, follows and keeps alive the preview of `pocId`; off when there is none to show. */
@@ -45,6 +63,9 @@ export function usePocPreview(pocId: number | null, enabled: boolean): PocPrevie
   const [url, setUrl] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [generation, setGeneration] = useState(0);
+  const [state, setState] = useState<string | null>(null);
+  const [runId, setRunId] = useState<string | null>(null);
+  const [steps, setSteps] = useState<RunStepRow[] | null>(null);
   const live = useRef(true);
   useEffect(() => {
     live.current = true;
@@ -69,6 +90,9 @@ export function usePocPreview(pocId: number | null, enabled: boolean): PocPrevie
     void wakePocPreview(pocId)
       .then((answer) => {
         if (!live.current) return;
+        setState(answer.state);
+        setRunId(answer.runId);
+        setSteps(null);
         const next = statusOf(answer.state);
         if (next === "up") void address(pocId);
         else setStatus(next === "asleep" ? "waking" : next);
@@ -90,21 +114,26 @@ export function usePocPreview(pocId: number | null, enabled: boolean): PocPrevie
     wake();
   }, [pocId, enabled, wake]);
 
-  // While it wakes, the PoC is re-read until its preview settles.
+  // While it wakes, the PoC is re-read until its preview settles, and the wake run's steps say which step it is at.
   useEffect(() => {
     if (status !== "waking" || pocId === null) return;
     const timer = setInterval(() => {
       void getPocDetail(pocId)
         .then((detail) => {
           if (!live.current || !detail) return;
+          setState(detail.previewState ?? null);
           const next = statusOf(detail.previewState);
           if (next === "up") void address(pocId);
           else if (next !== "waking") setStatus(next);
         })
         .catch(() => {});
+      if (runId)
+        void fetchRunSteps(runId, undefined, pocId)
+          .then((rows) => { if (live.current) setSteps(rows); })
+          .catch(() => {});
     }, WAKING_POLL_MS);
     return () => clearInterval(timer);
-  }, [status, pocId, address]);
+  }, [status, pocId, runId, address]);
 
   // The heartbeat: a touch each minute while the page is visible; back on the page, a wake, since it may have slept.
   useEffect(() => {
@@ -127,7 +156,7 @@ export function usePocPreview(pocId: number | null, enabled: boolean): PocPrevie
     void address(pocId).then(() => setGeneration((n) => n + 1));
   }, [pocId, status, address]);
 
-  return { status, url, refusal, generation, wake, reload };
+  return { status, url, refusal, stage: waitWord(state, steps), generation, wake, reload };
 }
 
 /** The address bar's text: the preview's host and path, without its view token. */
@@ -151,12 +180,10 @@ export function PreviewFrame({ preview, title, hasPoc, fromZip }: {
   const t = useT();
   if (!hasPoc) return <Quiet testId="poc-preview-none">{t("pocs.preview.none")}</Quiet>;
   if (fromZip) return <Quiet testId="poc-preview-zip">{t("pocs.preview.zip")}</Quiet>;
-  if (preview.status === "refused")
-    return <Quiet testId="poc-preview-refused" alert>{t("pocs.preview.refused", { reason: preview.refusal ?? "" })}</Quiet>;
-  if (preview.status === "asleep" || preview.status === "failed")
+  if (preview.status === "asleep" || preview.status === "failed" || preview.status === "refused")
     return (
-      <Quiet testId={`poc-preview-${preview.status}`}>
-        {t(preview.status === "asleep" ? "pocs.preview.asleep" : "pocs.preview.failed")}{" "}
+      <Quiet testId={`poc-preview-${preview.status}`} alert={preview.status === "refused"}>
+        {t(preview.status === "asleep" ? "pocs.preview.asleep" : preview.status === "failed" ? "pocs.preview.failed" : "pocs.preview.refused")}{" "}
         <button type="button" className="btn" onClick={preview.wake} data-testid="poc-preview-wake">
           {t(preview.status === "asleep" ? "pocs.preview.wake" : "pocs.preview.retry")}
         </button>
@@ -173,12 +200,18 @@ export function PreviewFrame({ preview, title, hasPoc, fromZip }: {
         sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads allow-modals"
       />
     );
-  return <Quiet testId="poc-preview-waking" busy>{t("pocs.preview.waking")}</Quiet>;
+  return (
+    <Quiet testId="poc-preview-waking" busy>
+      <span className="pcw-spinner" aria-hidden="true" />
+      <span className="pcw-stage" data-testid="poc-preview-stage">{t(preview.stage)}</span>
+      <span className="pcw-stage-note">{t("pocs.preview.waking")}</span>
+    </Quiet>
+  );
 }
 
 function Quiet({ testId, alert, busy, children }: { testId: string; alert?: boolean; busy?: boolean; children: React.ReactNode }) {
   return (
-    <div className="pcw-quiet" data-testid={testId} role={alert ? "alert" : "status"} aria-busy={busy || undefined}>
+    <div className={`pcw-quiet${busy ? " busy" : ""}`} data-testid={testId} role={alert ? "alert" : "status"} aria-busy={busy || undefined}>
       <p>{children}</p>
     </div>
   );

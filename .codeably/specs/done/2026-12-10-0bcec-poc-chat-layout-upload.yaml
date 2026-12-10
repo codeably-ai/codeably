@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-10-0bcec
+goal: "Chat a PoC shows a spinner with the wake's current step, splits chat and preview with a remembered draggable divider, and takes screenshots and sample data."
+
+applies_to: "default (dashboard pocs/chat + dialog, Server Pocs/Chat, Application Pocs/Chat + Tools)"
+
+requires: [2026-12-07-77d3e, 2026-12-07-77d3f, 2026-12-07-77d3g]
+
+facts:
+  - claim: "Waiting shows one static sentence and the address bar 'No preview yet'; no step is shown."
+    evidence: "src/dashboard/src/components/pocs/chat/PreviewFrame.tsx:176; src/dashboard/src/lib/i18n/messages.ts:1357,1378; src/dashboard/src/components/pocs/chat/PocChatWorkspace.tsx:79"
+  - claim: "The wake answer carries the wake run's id while one is under way; the page reads only its state and polls the PoC detail every 5 s."
+    evidence: "src/dashboard/src/lib/pocChatApi.ts:53-57; src/backend/AgentSmith.Server/Services/Pocs/Preview/PocPreviewAnswer.cs:3; src/dashboard/src/components/pocs/chat/PreviewFrame.tsx:69-75,94-107"
+  - claim: "A PoC's run steps (commandName, status, planned) are readable through the PoC; the wake run is Render, Seal, Commit, Follow, Sync."
+    evidence: "src/dashboard/src/lib/runStepsApi.ts:10-31,74-82; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.PocPreview.cs:10-14"
+  - claim: "A refusal is plain text with a status, no kind a page could tell apart; a refused wake renders that text verbatim, a failed turn its raw message."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Import/PocRefusal.cs:13-15; src/dashboard/src/components/pocs/chat/PreviewFrame.tsx:78,154-155; src/dashboard/src/lib/i18n/messages.ts:1370,1383"
+  - claim: "The chat pane is capped at 440 px; the preview takes the rest."
+    evidence: "src/dashboard/src/styles/pocs.css:427,433"
+  - claim: "A remembered draggable width exists: usePaneWidth/DialogPaneHandle (localStorage, clamp, double-click reset, arrow keys); its key and 40% start are fixed."
+    evidence: "src/dashboard/src/components/dialog/DialogPaneHandle.tsx:13,25-28,46-48,56-77,92"
+  - claim: "The composer offers attachments only when given onAttach/onAttachSite; the PoC workspace passes neither."
+    evidence: "src/dashboard/src/components/dialog/DialogComposer.tsx:67-72; src/dashboard/src/components/pocs/chat/PocChatWorkspace.tsx:127-131"
+  - claim: "The spec dialog stores images as ReferenceFile rows on the session; an image is a set of one; its upload, serve and delete routes need dialog.write, which a PoC maker lacks (pocs.write only)."
+    evidence: "src/backend/AgentSmith.Server/Services/References/SpecDialogImageUpload.cs:34-57; src/backend/AgentSmith.Server/Extensions/SpecDialogImageEndpoints.cs:35-38; src/backend/AgentSmith.Server/Extensions/SpecDialogUploadDeletionEndpoints.cs:36-40; src/backend/AgentSmith.Server/Extensions/SpecDialogReferenceEndpoints.cs:23-24; src/dashboard/src/lib/pocChatApi.ts:1-3; src/backend/AgentSmith.Server/Extensions/PocChatEndpoints.cs:26-29"
+  - claim: "A poc-build turn already reads the session's recent images and attaches them as image parts when the model SupportsVision (default true); the poc prompt does not mention them."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Chat/PocChatTurnRunner.cs:61; src/backend/AgentSmith.Application/Services/Handlers/AgenticMasterHandler.cs:92,340-342,391; src/backend/AgentSmith.Application/Services/Prompts/DialogImageParts.cs:37-51; src/backend/AgentSmith.Contracts/Models/Configuration/AgentConfig.cs:48; src/backend/AgentSmith.Application/Services/SpecDialog/SpecDialogTurnFlow.cs:28"
+  - claim: "Sets (an image is one too) are stored by ReferenceSetUpload or SpecDialogImageUpload and copied into a sandbox by ReferenceSetMaterialiser.PrepareUnderAsync."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogReferenceEndpoints.cs:30-37; src/backend/AgentSmith.Application/Services/Sandbox/ReferenceSetMaterialiser.cs:21-40"
+
+  - claim: "The PoC agent's read_file reads only under /work/poc; any other path is refused."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/PocBuildToolHost.cs:27-33,74-78; src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildPaths.cs:9,12-16"
+
+  - claim: "run_command runs any shell command in the sandbox, so it can write anywhere there; read-only binds only the file tools."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/PocBuildToolHost.cs:62-72"
+  - claim: "PocChatAdmission.MayReadAsync answers whether a user reaches a PoC conversation (owner or co-maker) without claiming it; AdmitAsync claims and answers 403 for no reach."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Chat/PocChatAdmission.cs:18-40"
+  - claim: "Every route's permission is pinned in a baseline; the PoC chat routes are there under pocs.write."
+    evidence: "tests/AgentSmith.Tests/Server/route-permission-baseline.tsv:23-25,82,133"
+
+decisions:
+  - states: "Waiting reads 0bcea's states: Waking → 'Starting the preview', Syncing → 'Building the app', Syncing with the run's Sync step running → 'Transferring files'. statusOf('syncing') is 0bcea's."
+  - refusals: "One generic plain sentence, plus 'no preview slot free' only if a kind for max_awake is cheap to add server-side; a missing dev image is a failed wake and gets the generic one. The raw reason stays in the run."
+  - divider: "usePaneWidth takes key, start share and beside instead of a wrapper; the PoC page uses codeably.poc-chat-split at 50%."
+  - admission: "Upload routes use MayReadAsync (403 without reach), never AdmitAsync: an upload must not take the writer claim."
+  - uploads-place: "All sets, images included, land under /work/uploads/<set>, outside /work/poc, so they are never pushed; read_file reads there, write/edit/delete do not; run_command is unbounded as today."
+  - images: "Images also ride the turn as image input, as today; vision support stays installation config."
+  - prompt-names: "The poc turn prompt lists the uploads (name, path), so the agent knows them with or without vision."
+  - one-store: "Uploads go through the existing ReferenceFile store; only PoC routes (upload, image GET, set and image DELETE) and their session check are new."
+
+scope:
+  in: >-
+    Spinner + word from 0bcea's states and the wake run's Sync step; failed and refused as a plain sentence; a draggable
+    divider, 50/50 start, width in localStorage; image and file upload in the PoC composer through the ReferenceFile store,
+    with PoC routes to serve and delete them; images as image input; every set under /work/uploads, readable by read_file,
+    named in the prompt.
+  out: >-
+    The states and the build-done signal (sibling 2026-12-10-0bcea); error pages inside the frame (2026-12-10-0bceb);
+    a second upload store; refusal kinds beyond max_awake.
+
+steps:
+  - id: steps-word
+    action: >-
+      usePocPreview keeps the wake's runId; a pure waitWord(state, steps): Waking → 'Starting the preview'; Syncing →
+      'Building the app', or 'Transferring files' while the run's PocPreviewSync step runs. The waiting view gets a spinner
+      and the word; the address bar shows the word instead of 'No preview yet'.
+  - id: plain-failure
+    action: >-
+      failed and refused show one generic plain sentence; 'no preview slot free' when the wake answer carries a max_awake
+      kind (added only if cheap). The server's reason is not rendered.
+  - id: divider
+    action: >-
+      usePaneWidth(key, startShare, beside) parametrised; PocChatWorkspace: .pcw-body as a two-track grid with
+      DialogPaneHandle, key codeably.poc-chat-split, start 50%, the 440px cap removed; the handle hides below two columns.
+  - id: upload-route
+    action: >-
+      POST /api/pocs/chat/{dialogId}/images and /references, GET /api/pocs/chat/{dialogId}/images/{imageId}, DELETE
+      .../references/{setId} and .../images/{imageId}, all pocs.write, the session checked by PocChatAdmission.MayReadAsync;
+      storing, serving and deleting call the spec dialog's existing bodies, extracted so both routes share them. Rows added
+      to route-permission-baseline.tsv.
+  - id: upload-ui
+    action: "PocChatWorkspace passes onAttach and onAttachSite to DialogComposer over the PoC routes; note and held files as in Work it out."
+  - id: to-sandbox
+    action: "PocBuildCheckout materialises every set of the session, images included, under /work/uploads/<set> (ReferenceSetMaterialiser.PrepareUnderAsync)."
+  - id: read-uploads
+    action: "PocBuildToolHost.read_file also accepts paths under /work/uploads; write/edit/delete stay on /work/poc."
+  - id: prompt
+    action: "PocBuildPromptFactory lists the conversation's uploads (name, path under /work/uploads, image or file)."
+
+tests:
+  - "vitest waitWord: Waking, Syncing, Syncing with PocPreviewSync running map to their words; unknown → 'Starting the preview'"
+  - "vitest PreviewFrame: waiting shows spinner + word; failed/refused render the plain sentence, never the server reason"
+  - "vitest usePaneWidth: key and start share are honoured; PocChatWorkspace drag stores codeably.poc-chat-split; default 50%"
+  - "vitest PocChatWorkspace: the composer offers attach and posts to the PoC routes"
+  - "PocChatEndpointsTests: owner and co-maker can upload; a user without reach gets 403; a held writer claim does not block an upload"
+  - "PocChatEndpointsTests: image GET and set/image DELETE on the PoC routes under the same check"
+  - "Route permission baseline: the new PoC routes' rows"
+  - "PocBuildCheckoutTests: a session's sets, images included, land under /work/uploads and not in the manifest"
+  - "PocBuildToolHostTests: read_file reads /work/uploads/<set>/x; write_file there is refused"
+  - "PocBuildPromptFactoryTests: the prompt names each upload with its path, also when the model has no vision"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Live: a screenshot attached in Chat a PoC is described back by the agent in its next reply"

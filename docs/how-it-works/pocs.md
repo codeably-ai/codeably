@@ -1,6 +1,6 @@
 # PoCs
 
-A PoC is a small app a person uploads as a ZIP to have it hosted for a while. codeably checks the archive, scans the code, commits it to the PoC's own branch of a source repository, has that repository's host pipeline build and scan the image there, and rolls it out to a Kubernetes cluster through GitOps and Argo CD. The PoC then answers at its own address, behind your auth proxy when the target sets one, until it expires.
+A PoC is a small app a person builds in a chat with codeably, or uploads as a ZIP, to have it hosted for a while. codeably checks the archive, scans the code, commits it to the PoC's own branch of a source repository, has that repository's host pipeline build and scan the image there, and rolls it out to a Kubernetes cluster through GitOps and Argo CD. The PoC then answers at its own address, behind your auth proxy when the target sets one, until it expires.
 
 Use it for a demo or a prototype that someone built outside a project and wants to show. A PoC is not a product: it has no tickets, no specs and no review, and its deployment is deleted when its lifetime ends.
 
@@ -47,6 +47,33 @@ Then say which app this is: **Update** one of your PoCs, or **New app** with a t
 
 You can add variables on the import page and later on the PoC. A secret variable is stored encrypted and never shown again; a plain variable is committed in plain text, so never put a secret there. Both reach the container as environment variables.
 
+## Chat a PoC
+
+Chat a PoC is for people who have an idea for an app but don't write code. They describe the app, an agent builds it on codeably's template, and the app shows up beside the chat while it is being built. Publishing it later takes it through the same line as an upload.
+
+On **PoCs**, choose **Chat a PoC**:
+
+1. **Describe the app.** One or two sentences are enough. The agent then asks a few things at once as option lists: the app's name, whether it keeps data and where, whether people sign in, and the look (your installation's design or a neutral one). Pick an option or write your own answer.
+2. **Watch it appear.** The agent creates the PoC as a draft and builds a first version. The right half of the page shows it. While the preview starts, a spinner says what is happening: starting the preview, transferring your files, building the app. The first start takes a minute or two.
+3. **Ask for changes.** Write what should be different. To show what you mean, attach a screenshot or a file with sample data; the agent reads both. Each change appears in the preview once the agent has finished it.
+4. **Publish.** **Publish** gives the app its fixed address for everyone you share it with. It runs the code and secret scan, the build and image scan and the rollout, the same stages as an upload, and takes about six minutes the first time. You can keep chatting meanwhile. The preview stays yours alone.
+
+Drag the line between chat and preview to give either side more room; your browser remembers the width.
+
+**What you never see.** The agent checks every change before it reaches the preview. If the code does not compile, the agent gets the error and repairs it. If it still fails, the preview keeps the last working version and the chat says in one sentence that the change is not shown yet. A preview that is restarting shows an "Updating the app" page, not an error.
+
+**Sleep and wake.** A preview that nobody looks at goes to sleep after a few minutes (`pocs.preview.idle_seconds`). Opening the PoC's chat again wakes it. A PoC that came from a ZIP has no live preview: changes to it show at its address after Publish.
+
+One person writes in a PoC's chat at a time. Someone else who opens it reads along and can take over once the writer has been quiet for a while. A draft that is never published is removed when its lifetime ends.
+
+## The PoC template
+
+**Download template app** on the PoCs page gives people who build on their own machine a starting point. It is a ZIP that passes the upload checks as it is.
+
+- **codeably's template** is a React and Vite app with a NestJS API and one Dockerfile. Its `DESIGN.md` describes your installation's look, so an AI tool that reads it builds in your style. Chat a PoC builds on this template, always.
+- **Your installation's template.** An admin can upload your own template in Settings > **PoCs** > **PoC template**: a ZIP with a Dockerfile at its root, checked like a PoC upload. Each upload is a new version, the newest is offered, and old ones can be deleted. Its `DESIGN.md` is replaced by your theme's too.
+- **Which ones are offered.** Once your own template exists, the switch **Also offer codeably's template** (`pocs.template.offer_codeably`, on by default) decides whether the download offers both. Turning it off does not change Chat a PoC, which keeps using codeably's template: its live preview needs that template's dev image. Apps built from your template are uploaded as ZIPs and have no chat and no live preview.
+
 ## What the run does
 
 The run is a `poc-deploy` run in your `poc-` project. Its steps:
@@ -85,7 +112,7 @@ A PoC expires its target's lifetime (90 days by default) after it was created. F
 
 ## Next
 
-- [Set up the PoC platform](../host-it/pocs-platform.md): the walkthrough for the platform team, with a sample PoC.
+- [Set up the PoC platform](../host-it/pocs-platform.md): the walkthrough for the platform team, with a sample PoC, the live preview and the template upload.
 - [Settings: PoCs](../configure-it/settings.md#pocs): every key of a target.
 - [Deployment templates](../configure-it/deployment-templates.md): delivering a project's own contexts, and the Deployments page.
 - [Access control](../reference/security/access-control.md): the `poc` role and the `pocs.*` permissions.

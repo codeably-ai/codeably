@@ -13,7 +13,7 @@ description: "People across your company build small apps with AI tools. codeabl
     <p class="lede">Picture someone in sales building a pricing calculator over a weekend, or someone in finance with a dashboard on their laptop that half the team ends up using. AI tools make that easy, and you can't switch it off by not wanting it.</p>
     <p class="lede">codeably gives these apps a place on your own platform. They run there safely, their makers keep improving them there, and each one ends one of two ways: it expires, or it becomes a real project.</p>
     <ol class="cycle" aria-label="The lifecycle of a PoC">
-      <li><span class="cycle-n">1</span><b>Built anywhere</b><span>with whatever AI tool the maker likes</span></li>
+      <li><span class="cycle-n">1</span><b>Built anywhere</b><span>with any AI tool, or in a chat right here</span></li>
       <li><span class="cycle-n">2</span><b>Hosted</b><span>one upload, one line, your cluster</span></li>
       <li><span class="cycle-n">3</span><b>New versions</b><span>upload again, deploy is solved</span></li>
       <li class="fork"><span class="cycle-n">4</span><b>Expires <i>or</i> graduates</b><span>its time runs out, or an admin transfers it to a project</span></li>
@@ -89,10 +89,39 @@ description: "People across your company build small apps with AI tools. codeabl
   </div>
 </section>
 
-<section class="prose" id="platform">
+<section class="prose" id="chat">
   <div class="wrap">
     <div class="ch-head">
       <div class="num" aria-hidden="true">03</div>
+      <h2>Or build it <em>in a chat</em></h2>
+      <p>Not everyone with an idea wants to set up an AI tool on their laptop. With Chat a PoC they describe the app in a few sentences, answer a handful of questions, and watch it appear next to the chat. An agent writes the code on codeably's template, React and Vite with a NestJS API, styled after your installation's design.</p>
+    </div>
+    <div class="prose-grid">
+      <div>
+        <h3>The app beside the conversation</h3>
+        <p>Each change shows up in a live preview while they keep talking. A screenshot or a file with sample data explains what is still wrong faster than a paragraph does.</p>
+      </div>
+      <div>
+        <h3>No error pages</h3>
+        <p>Every change is type-checked before it reaches the preview. When the code doesn't compile, the agent fixes it. The maker never sees a stack trace.</p>
+      </div>
+      <div>
+        <h3>The preview runs on your cluster</h3>
+        <p>It is deployed like every PoC: through your GitOps repository and Argo CD, in its own namespace, visible only to the maker. When nobody looks at it, it goes to sleep.</p>
+      </div>
+      <div>
+        <h3>Publish takes the same line</h3>
+        <p>When the maker is happy, Publish sends the app through the ten stages above, scans included. From then on it is a PoC like any other.</p>
+      </div>
+    </div>
+    <p class="more"><a href="{{ site.docsUrl }}/how-it-works/pocs/#chat-a-poc">How Chat a PoC works</a></p>
+  </div>
+</section>
+
+<section class="prose" id="platform">
+  <div class="wrap">
+    <div class="ch-head">
+      <div class="num" aria-hidden="true">04</div>
       <h2>What the platform team <em>keeps</em></h2>
       <p>Nothing on this line runs on codeably's infrastructure. It runs on yours, under the rules your platform team already set.</p>
     </div>
@@ -120,7 +149,7 @@ description: "People across your company build small apps with AI tools. codeabl
 <section class="ch" id="maker">
   <div class="wrap">
     <div class="ch-head">
-      <div class="num" aria-hidden="true">04</div>
+      <div class="num" aria-hidden="true">05</div>
       <h2>Keep building it, <em>deploy is solved</em></h2>
       <p>The maker goes on working with their AI tool and uploads the next version whenever it's ready. The page they see shows their own PoCs and nothing else of the product: no tickets, no runs, no settings. Each version takes the same line to the same address.</p>
     </div>
@@ -166,7 +195,7 @@ description: "People across your company build small apps with AI tools. codeabl
 <section class="prose" id="control">
   <div class="wrap">
     <div class="ch-head">
-      <div class="num" aria-hidden="true">05</div>
+      <div class="num" aria-hidden="true">06</div>
       <h2>Hosted for <em>a while</em></h2>
       <p>The question in the headline has an answer for every app on the line: who owns it, where it runs, how long it stays.</p>
     </div>
@@ -194,7 +223,7 @@ description: "People across your company build small apps with AI tools. codeabl
 <section class="ch" id="transfer">
   <div class="wrap">
     <div class="ch-head">
-      <div class="num" aria-hidden="true">06</div>
+      <div class="num" aria-hidden="true">07</div>
       <h2>Or it <em>graduates</em></h2>
       <p>Some PoCs turn out to be worth keeping. An admin opens the PoC and transfers it to a project with one button. codeably takes its files and starts a Work it out conversation in that project, and from there developers take over: specs, tickets and the software factory that builds the rest of your code.</p>
     </div>
@@ -222,7 +251,7 @@ description: "People across your company build small apps with AI tools. codeabl
 <section class="end">
   <div class="wrap">
     <h2>Give it <span class="g">a line.</span></h2>
-    <p>Built anywhere, hosted on your platform, then expired or handed to developers. PoCs are part of codeably, open source and on your infrastructure. Switch them on in the settings, point a target at your repositories and your cluster, and grant the people who build. Professional services through <a href="{{ site.partnerUrl }}">45level</a> if you want help setting it up.</p>
+    <p>Built anywhere or in a chat, hosted on your platform, then expired or handed to developers. PoCs are part of codeably, open source and on your infrastructure. Switch them on in the settings, point a target at your repositories and your cluster, and grant the people who build. Professional services through <a href="{{ site.partnerUrl }}">45level</a> if you want help setting it up.</p>
     <div class="cta-row">
       <a href="{{ site.docsUrl }}/get-it-running/install/" class="btn btn-go">Get started</a>
       <a href="{{ site.docsUrl }}/how-it-works/pocs/" class="btn btn-ghost">How PoCs work</a>

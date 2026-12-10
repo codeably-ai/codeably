@@ -1,6 +1,7 @@
 {
   "repository": "ghcr.io/codeably-ai/poc-template-dev",
   "digests": {
-    "1.0.0": "sha256:459eed3c20aff5ba6c2969b54a728b3afeee65876e44f2a8458b72b41e9be0df"
+    "1.0.0": "sha256:459eed3c20aff5ba6c2969b54a728b3afeee65876e44f2a8458b72b41e9be0df",
+    "1.1.0": "sha256:8e24186da21020e26e5fc00944778ae112c71534dcff28ced5d0b1f038d80120"
   }
 }

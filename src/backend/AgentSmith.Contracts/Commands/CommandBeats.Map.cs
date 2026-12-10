@@ -42,7 +42,7 @@ public static partial class CommandBeats
             [CommandNames.RatifyScanContract] = RunBeat.Plan, // p0429
             [CommandNames.AcquireSource] = RunBeat.Ticket,
             [CommandNames.BootstrapDocument] = RunBeat.Ticket,
-            [CommandNames.SessionSetup] = RunBeat.Ticket,
+            [CommandNames.SessionSetup] = RunBeat.Ticket, [CommandNames.AuthEnforcementProbe] = RunBeat.Building, // 0e50c
             [CommandNames.PublishProjectLanguage] = RunBeat.Ticket,
 
             // ---- plan: agree the WHAT before the work ----------------------------

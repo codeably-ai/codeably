@@ -73,6 +73,7 @@ public static class ContextBuildersExtensions
         AddBuilder<DeliverOutputContextBuilder>(services, CommandNames.DeliverOutput);
         AddBuilder<SessionSetupContextBuilder>(services, CommandNames.SessionSetup);
         AddBuilder<LoadSwaggerContextBuilder>(services, CommandNames.LoadSwagger);
+        AddBuilder<AuthEnforcementProbeContextBuilder>(services, CommandNames.AuthEnforcementProbe); // 2026-12-10-0e50c
         AddBuilder<SpawnNucleiContextBuilder>(services, CommandNames.SpawnNuclei);
         AddBuilder<SpawnSpectralContextBuilder>(services, CommandNames.SpawnSpectral);
         AddBuilder<SpawnZapContextBuilder>(services, CommandNames.SpawnZap);

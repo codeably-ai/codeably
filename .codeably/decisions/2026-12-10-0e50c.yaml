@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-10-0e50c
+
+decisions:
+  - category: Security
+    chose: "api_request takes a path and joins it to the scan scope's origin (ScanScope.Join), then re-checks ScanScope.Contains; a full URL or a //host path is refused, and the probe client follows no redirect"
+    over: "Taking a URL and checking it against an allowlist"
+    reason: "Scope holds by construction: there is no URL argument a check could get wrong. The Contains re-check and AllowAutoRedirect=false close the two remaining ways out (a path that parses as authority, a 3xx to another host)."
+  - category: Security
+    chose: "GET, HEAD and OPTIONS always; every other method only with --allow-writes, refused naming the flag otherwise"
+    over: "All methods, or a per-persona write switch"
+    reason: "A scan of a live system must not change its data unless the operator said it is a test system; one run-wide switch is the operator's single statement of that."
+  - category: Security
+    chose: "Host and Authorization headers are refused in api_request"
+    over: "Passing any header the master names"
+    reason: "Host would re-point the request at another virtual host behind the same origin; Authorization would bypass the persona model and put an unmasked credential into the record."
+  - category: Architecture
+    chose: "A token persona (--persona-token name=env:VAR or name=token) kept under ContextKeys.PersonaTokens; SessionSetup merges handed tokens with signed-in ones into ContextKeys.PersonaSessions and leaves ContextKeys.Personas holding credentials"
+    over: "A browser sign-in flow, or overwriting Personas with tokens as SessionSetup did"
+    reason: "An identity-provider sign-in is the operator's to perform; a token is the one shape every provider can serve. Overwriting Personas meant the same key held credentials before SessionSetup and tokens after it."
+  - category: TradeOff
+    chose: "api_scan.max_probe_requests (200, 0 = none) caps a run's requests, the anonymous probe's included; the refusal names count, value, reason and key"
+    over: "No cap, or a hard-coded one"
+    reason: "Its reason is load on the operator's system; it lives in config with a Config Studio field, per the limits rule."
+  - category: Security
+    chose: "Masking happens in ApiProbe: each exchange is passed through the one SecretMasker inside a nested RunMaskFrame holding the run's session tokens and credential passwords, before it is recorded or returned"
+    over: "A nested frame begun in the master handler around the whole loop, as the spec first said, or a second masker"
+    reason: "The probe is the only place a token enters an HTTP exchange, so masking there covers the record, the tool result and everything downstream; a frame around the master loop would have to be begun in a handler that does not know whether the run probes at all."
+  - category: TradeOff
+    chose: "The path-parameter stand-in '1' is a constant marked 'not a limit'; body cap and request timeout are config (probe_body_chars, probe_timeout_seconds)"
+    over: "A config key api_scan.path_placeholder, as the spec first said"
+    reason: "The stand-in bounds nothing, so it is not a limit under the limits rule; a key nobody has a reason to change is configuration surface without a purpose."
+  - category: Scope
+    chose: "Credential personas are not re-authenticated on 401 by api_request (HttpProbeRunner's reauthenticate callback is passed null)"
+    over: "Wiring a sign-in callback into ApiProbe"
+    reason: "Re-authentication needs the sign-in flow SessionSetup owns; a token expiring inside one scan is rare, and the 401 is recorded and visible to the master."
+  - category: Architecture
+    chose: "AuthEnforcementProbe's anonymous 2xx answers reach the master as HIGH lines in its input; the master decides what becomes a finding, and the probe exchanges become evidence through ScanEvidenceFactory"
+    over: "Promoting each 2xx directly as a delivered finding"
+    reason: "Only the master's triage reaches delivery (p0267); a public-by-design operation the description wrongly secures must be judged, not delivered blind."
+  - category: Implementation
+    chose: "ApiEndpoint.RequiresAuth honours the document's global security, and security: [] or an empty requirement {} makes an operation public (OpenApiSecurity.Secures)"
+    over: "Only the operation's own security key, present or not"
+    reason: "Most descriptions declare security once at the root; the old reading called every such operation public and the probe would have had nothing to call."
+  - category: Architecture
+    chose: "The six credential options, --persona-token and --allow-writes move from ApiScanCommand into ApiScanPersonaOptions"
+    over: "Growing ApiScanCommand"
+    reason: "ApiScanCommand was a baselined 156-line file; the extraction brings it to 120 and clears its baseline row."
+  - category: Testing
+    chose: "ConnectionDiscoveryReader takes an optional first-discovery wait (default FirstDiscoveryWait, 30 s); AdminConnectionToolsTests passes TestWaits.Hang"
+    over: "Retrying the spec gate, or raising the 30 s production window"
+    reason: "ReadConnectionRepos_TwoUndiscoveredConnections_AreDiscoveredSideBySide failed three gates in a row (33-38 s, 'two' still discovering) and passed alone: the test leaned on the production wall-clock window, which the suite's TestWaits rule forbids. Production keeps 30 s."

@@ -181,7 +181,8 @@ internal static class MasterHandlerFixture
             AgentSmith.Tests.TestHelpers.TestTreeSync.GateStage(),
             AgentSmith.Tests.TestHelpers.TestSanity.Wrapper(),
             new AgentSmith.Application.Services.Persistence.InMemoryRunArtifactStore(),
-            NullLogger<MasterToolComposition>.Instance);
+            NullLogger<MasterToolComposition>.Instance,
+            apiProbe: AgentSmith.Tests.Scans.Probes.ApiProbeDoubles.Create().Probe); // 2026-12-10-0e50c
 
     /// <summary>The series verification a design master's verify_series runs — no scope opened, no review taken,
     /// unless a test hands in its own.</summary>

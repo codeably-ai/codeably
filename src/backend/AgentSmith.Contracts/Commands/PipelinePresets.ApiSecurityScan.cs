@@ -25,6 +25,7 @@ public static partial class PipelinePresets
         CommandNames.LoadSwagger,
         CommandNames.AccountSurfaceDifference, // 2026-08-30-c6ec: what the served interface offers that no client exercises
         CommandNames.SessionSetup,          // p79: authenticate personas before scan
+        CommandNames.AuthEnforcementProbe,  // 2026-12-10-0e50c: a secured read operation must refuse an anonymous caller
         CommandNames.SpawnNuclei,
         CommandNames.SpawnSpectral,
         CommandNames.SpawnZap,              // p60: DAST via OWASP ZAP

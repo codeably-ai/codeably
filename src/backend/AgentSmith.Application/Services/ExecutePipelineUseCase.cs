@@ -291,6 +291,7 @@ public sealed class ExecutePipelineUseCase(
         pipeline.Set(ContextKeys.ConfigDir, Path.GetDirectoryName(Path.GetFullPath(configPath)) ?? ".");
         // p0327: hybrid-wait tuning + the identity facts a checkpoint event needs (a spawned
         // orchestrator cannot read them from the DB); 0e79a adds the tracker CONNECTION.
+        pipeline.Set(ContextKeys.ApiScanConfig, config.ApiScan); // 2026-12-10-0e50c: the probes' bounds
         pipeline.Set(ContextKeys.DialogueHotWaitSeconds, config.Dialogue.HotWaitSeconds);
         pipeline.Set(ContextKeys.DialogueApprovalTimeoutSeconds, config.Dialogue.ApprovalTimeoutSeconds);
         pipeline.Set(ContextKeys.ProjectName, projectConfig.Name);

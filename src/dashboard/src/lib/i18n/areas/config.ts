@@ -437,6 +437,7 @@ export const configMessages = {
   "config.setting.branchCleanup": { en: "Branch cleanup", de: "Branch-Bereinigung" },
   "config.setting.tickets": { en: "Ticket limits", de: "Ticket-Limits" },
   "config.setting.holds": { en: "Holds", de: "Holds" },
+  "config.setting.apiScan": { en: "API scan probes", de: "API-Scan-Anfragen" }, // 2026-12-10-0e50c
   "config.setting.pocs": { en: "PoCs", de: "PoCs" },
   "config.setting.skills": { en: "Skills", de: "Skills" },
   "config.setting.pipelineDataFlow": { en: "Pipeline data flow", de: "Datenfluss der Pipeline" },
@@ -503,6 +504,10 @@ export const configMessages = {
   "config.setting.preconditions.sub": {
     en: "how often a ticket stuck on a precondition is checked again, and how far back an interrupted run is restarted by itself",
     de: "wie oft ein Ticket, das an einer Vorbedingung hängt, erneut geprüft wird, und wie weit zurück ein unterbrochener Run von selbst neu startet",
+  },
+  "config.setting.apiScan.sub": {
+    en: "the requests an API scan sends to the target itself, and how many it may send",
+    de: "die Anfragen, die ein API-Scan selbst an das Ziel schickt, und wie viele es sein dürfen",
   },
   "config.setting.branchCleanup.sub": {
     en: "the sweep that deletes finished codeably branches, and how often it runs",
@@ -1695,6 +1700,23 @@ export const configMessages = {
   "config.registries.token.help": { en: "the secret reference for the feed token", de: "der Secret-Verweis für das Feed-Token" },
   "config.registries.remove": { en: "Remove feed", de: "Feed entfernen" },
   "config.registries.add": { en: "Add a feed", de: "Feed hinzufügen" },
+
+  // --- settings: api scan probes (2026-12-10-0e50c) ---
+  "config.apiScan.maxRequests.label": { en: "Most probe requests per scan", de: "Höchstzahl Anfragen pro Scan" },
+  "config.apiScan.maxRequests.help": {
+    en: "requests one scan sends itself (anonymous-access probe and the master's api_request); each is load on the target",
+    de: "Anfragen, die ein Scan selbst sendet (Prüfung ohne Anmeldung und api_request des Masters); jede belastet das Ziel",
+  },
+  "config.apiScan.bodyChars.label": { en: "Response characters kept", de: "Behaltene Zeichen der Antwort" },
+  "config.apiScan.bodyChars.help": {
+    en: "characters of a response body kept for the master and the evidence",
+    de: "Zeichen einer Antwort, die für den Master und als Beleg behalten werden",
+  },
+  "config.apiScan.timeout.label": { en: "Request timeout (seconds)", de: "Zeitlimit je Anfrage (Sekunden)" },
+  "config.apiScan.timeout.help": {
+    en: "seconds one probe request may take before it is recorded as failed",
+    de: "Sekunden, die eine Anfrage dauern darf, bevor sie als fehlgeschlagen gilt",
+  },
 
   // --- settings: branch cleanup ---
   "config.branchCleanup.enabled": { en: "Run branch cleanup", de: "Branch-Bereinigung ausführen" },

@@ -37,7 +37,8 @@ public sealed partial class MasterToolComposition(
     Loop.Sanity.ToolResultSanityWrapper sanity,
     Contracts.Persistence.IRunArtifactStore artifacts, // 2026-11-28-db88b: record_plan
     ILogger<MasterToolComposition> logger,
-    Pocs.Chat.PocBuildSurface? pocBuild = null) // 2026-12-07-77d3f: registered with the PoC steps
+    Pocs.Chat.PocBuildSurface? pocBuild = null, // 2026-12-07-77d3f: registered with the PoC steps
+    Scans.Probes.ApiProbe? apiProbe = null) // 2026-12-10-0e50c: api_request, on a scan of a live target
 {
     // 2026-11-18-9c1cd: the surfaces are built in MasterToolComposition.Surfaces.cs, over these.
     private readonly AgenticToolSurface _surface = toolSurface;
@@ -84,7 +85,7 @@ public sealed partial class MasterToolComposition(
                     recall: records.Recall, remember: records.Remember);
 
         var master = isSpecDialog ? DialogMaster(fs, records, web, withdraw, context, Ticket)
-            : isScanMaster ? ScanMaster(BaseSurface(), records)
+            : isScanMaster ? [.. ScanMaster(BaseSurface(), records), .. ApiRequest(context.Pipeline)]
             : CodingMaster(BaseSurface(), fs, records, web, progress, context);
         // A design turn gates on ITS OWN count, so it fans out with the run-wide number at 0.
         var fanOut = isSpecDialog ? loopLimits.MaxSubAgentsPerDialogTurn : loopLimits.MaxSubAgentsPerRun;
@@ -109,4 +110,11 @@ public sealed partial class MasterToolComposition(
         var spawn = new SpawnAgentToolHost(subAgentRunner, budget, subAgentNameValidator, decisionLogger, subCtx).GetTools(null, null);
         return sanity.Wrap([.. master, .. spawn, .. new SubAgentTeamToolHost(team, subAgentRunner, subCtx, decisionLogger, subAgentEvents).GetTools(null, null)], context.Pipeline);
     }
+
+    // 2026-12-10-0e50c: the master of a scan with a live target proves its suspicions against that target — the master
+    // only: children fanning out would multiply requests against the operator's system and the run's one bound.
+    private IEnumerable<AITool> ApiRequest(PipelineContext pipeline) =>
+        apiProbe is not null && ApiProbeToolHost.Applies(pipeline)
+            ? new ApiProbeToolHost(apiProbe, pipeline).GetTools(null, null)
+            : [];
 }

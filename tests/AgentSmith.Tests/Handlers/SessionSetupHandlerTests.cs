@@ -97,4 +97,20 @@ public sealed class SessionSetupHandlerTests
         result.Message.Should().Contain("Passive mode");
         result.Message.Should().Contain("failed: user1");
     }
+
+    [Fact]
+    public async Task ExecuteAsync_AHandedToken_JoinsThePersonaSessionsWithoutASignIn()
+    {
+        var sessionProvider = new Mock<ISessionProvider>(MockBehavior.Strict);
+        var handler = new SessionSetupHandler(sessionProvider.Object, NullLogger<SessionSetupHandler>.Instance);
+        var pipeline = new PipelineContext();
+        pipeline.Set(ContextKeys.PersonaTokens, new Dictionary<string, string> { ["admin"] = "abc" });
+
+        var result = await handler.ExecuteAsync(new SessionSetupContext(pipeline), CancellationToken.None);
+
+        result.Message.Should().Contain("Active mode");
+        pipeline.Get<Dictionary<string, string>>(ContextKeys.PersonaSessions).Should()
+            .BeEquivalentTo(new Dictionary<string, string> { ["admin"] = "abc" });
+        pipeline.Has(ContextKeys.Personas).Should().BeFalse();
+    }
 }

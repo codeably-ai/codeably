@@ -36,7 +36,7 @@ describe("settings groups", () => {
       "/config/settings/diagnostics",
     ]);
     expect(groupOf("queue")?.members).toEqual([
-      "orchestrator", "primary_provider", "limits", "pipeline_cost_cap", "queue", "deployment",
+      "orchestrator", "primary_provider", "limits", "pipeline_cost_cap", "queue", "deployment", "api_scan",
     ]);
     expect(groupOf("holds")?.members).toEqual(["dialogue", "spec_review", "preconditions", "holds", "branch_cleanup"]);
     expect(groupOf("trace")?.members).toEqual(["pipeline_data_flow", "trace"]);

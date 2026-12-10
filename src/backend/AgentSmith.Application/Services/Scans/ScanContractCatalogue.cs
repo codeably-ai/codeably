@@ -28,6 +28,8 @@ public sealed class ScanContractCatalogue : IScanContractCatalogue
                 "The finding set is compared against the previous snapshot",
             [CommandNames.LoadSwagger] =
                 "The API surface under test is enumerated from its specification",
+            [CommandNames.AuthEnforcementProbe] =
+                "Every read operation the specification secures is called without credentials",
             [CommandNames.SpawnNuclei] =
                 "Known vulnerability templates are executed against the live API",
             [CommandNames.SpawnSpectral] =

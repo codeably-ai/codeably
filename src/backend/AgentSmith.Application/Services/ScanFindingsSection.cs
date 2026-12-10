@@ -42,7 +42,7 @@ public static class ScanFindingsSection
             pipeline.TryGet<NucleiResult>(ContextKeys.NucleiResult, out var nuclei);
             pipeline.TryGet<SpectralResult>(ContextKeys.SpectralResult, out var spectral);
             pipeline.TryGet<ZapResult>(ContextKeys.ZapResult, out var zap);
-            return ApiScanFindingsCompressor.BuildSummary(nuclei, spectral, zap);
+            return ApiScanFindingsCompressor.BuildSummary(nuclei, spectral, zap) + AuthEnforcementSection(pipeline);
         }
         var findings = RepoFindings(pipeline);
         return findings is null
@@ -56,6 +56,22 @@ public static class ScanFindingsSection
         foreach (var observation in observations)
             builder.AppendLine(
                 $"- [{observation.Severity}] {observation.Role} {observation.DisplayLocation} — {observation.Description}");
+        return builder.ToString();
+    }
+
+    // 2026-12-10-0e50c: what the anonymous-access probe found, beside the scanner reports the master triages.
+    internal static string AuthEnforcementSection(PipelineContext pipeline)
+    {
+        if (!pipeline.TryGet<AuthEnforcementReport>(ContextKeys.AuthEnforcement, out var report) || report is null)
+            return string.Empty;
+        var builder = new StringBuilder("\n## Anonymous-access probe\n\n")
+            .AppendLine($"{report.Entries.Count} read operation(s) the specification secures were called without credentials; "
+                + $"{report.Answered.Count} answered 2xx.");
+        foreach (var entry in report.Answered)
+            builder.AppendLine($"- [HIGH] {entry.Method} {entry.Path} answered {entry.Status} without credentials ({entry.Url})");
+        foreach (var group in report.Entries.Where(e => !e.AnsweredAnonymously).GroupBy(e => e.Status).OrderBy(g => g.Key))
+            builder.AppendLine($"- {group.Count()} answered {(group.Key == 0 ? "nothing (no response)" : group.Key.ToString())}");
+        if (report.NotProbed is not null) builder.AppendLine($"- {report.NotProbed}");
         return builder.ToString();
     }
 }

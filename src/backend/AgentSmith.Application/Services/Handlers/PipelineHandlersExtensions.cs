@@ -18,6 +18,7 @@ using AgentSmith.Contracts.Services;
 using AgentSmith.Contracts.Specs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace AgentSmith.Application.Services.Handlers;
 
@@ -187,7 +188,10 @@ public static class PipelineHandlersExtensions
         services.AddMasterQuestionParking(); // p0453 checkpoint + 2026-09-03-3c07 answer intake
         services.AddTransient<ICommandHandler<MasterOpenQuestionsContext>, MasterOpenQuestionsHandler>();
         services.AddSpecExecution(); // 2026-08-26-31e5
-        services.AddSingleton<HttpProbeRunner>();
+        // 2026-12-10-0e50c: its own client — no redirect followed, the target's certificate accepted.
+        services.AddSingleton(sp => new HttpProbeRunner(HttpProbeRunner.CreateClient(), sp.GetRequiredService<ILogger<HttpProbeRunner>>()));
+        services.AddSingleton<Scans.Probes.ApiProbe>();
+        services.AddTransient<ICommandHandler<AuthEnforcementProbeContext>, AuthEnforcementProbeHandler>();
         return services.AddScanPipelines(); // p0429
     }
 

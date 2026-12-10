@@ -75,7 +75,7 @@ public static partial class CommandModelUse
         CommandNames.LoadDesignSystem,
         CommandNames.LoadSkills, CommandNames.LoadSwagger, CommandNames.LoadCachedCodeMap,
         CommandNames.GroundSpecDialog,
-        CommandNames.PublishProjectLanguage, CommandNames.SessionSetup,
+        CommandNames.PublishProjectLanguage, CommandNames.SessionSetup, CommandNames.AuthEnforcementProbe,
         CommandNames.SpecHandback, CommandNames.SpecGate, CommandNames.SpecSequence,
         CommandNames.MasterOpenQuestions, CommandNames.CommitSpecWork,
         CommandNames.WriteSpecRecord, CommandNames.BootstrapDispatch,

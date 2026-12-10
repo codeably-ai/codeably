@@ -16,7 +16,7 @@ public static class PocChatExtensions
         services.TryAddScoped<IPocShaper, NoPocShaper>();
         services.TryAddScoped<IPocPreviewWakes, NoPocPreviewWakes>();
         services.TryAddSingleton<IPocChatStore, NoPocChatStore>();
-        return services.AddTransient<IPocBuildSandboxes, PocBuildSandboxes>().AddSingleton<PocBuildManifest>()
+        return services.AddTransient<IPocBuildSandboxes, PocBuildSandboxes>().AddSingleton<PocBuildManifest>().AddSingleton<PocChangeCheck>()
             .AddTransient<PocBuildBranchWrite>().AddTransient<PocBuildCheckout>().AddTransient<PocBuildUploads>().AddTransient<PocBuildPublisher>()
             .AddTransient<PocBuildSeed>().AddTransient<PocBuildSurface>().AddTransient<PocChatRemoval>()
             .AddTransient<ICommandHandler<PocBuildCheckoutContext>, PocBuildCheckoutHandler>()

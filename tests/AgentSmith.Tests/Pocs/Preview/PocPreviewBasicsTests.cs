@@ -55,10 +55,12 @@ public sealed class PocPreviewBasicsTests
         var wrong = new PocPreviewConfig
         {
             IdleSeconds = 10, WakeDeadlineSeconds = 5000, MaxAwake = 0, SyncMaxBytes = 10, MemoryLimit = "lots", StorageLimit = "2 Gi",
+            CheckTimeoutSeconds = 5,
         };
 
         wrong.Problems().Select(p => p.Split(' ')[0]).Should().Equal(PocPreviewConfig.IdleSecondsKey, PocPreviewConfig.WakeDeadlineSecondsKey,
-            PocPreviewConfig.MaxAwakeKey, PocPreviewConfig.SyncMaxBytesKey, PocPreviewConfig.MemoryLimitKey, PocPreviewConfig.StorageLimitKey);
+            PocPreviewConfig.MaxAwakeKey, PocPreviewConfig.SyncMaxBytesKey, PocPreviewConfig.CheckTimeoutSecondsKey,
+            PocPreviewConfig.MemoryLimitKey, PocPreviewConfig.StorageLimitKey);
     }
 
     [Fact]

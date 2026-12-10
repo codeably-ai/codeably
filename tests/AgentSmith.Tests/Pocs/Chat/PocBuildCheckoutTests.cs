@@ -101,6 +101,17 @@ public sealed class PocBuildCheckoutTests
         _turn.Uploads.Should().ContainSingle(u => u.Failure == "gone");
     }
 
+    // 2026-12-10-0bceb: the dev image's packages are linked in, never over a node_modules the folder has.
+    [Fact]
+    public async Task Open_LinksTheDevImagesPackages_OnlyWhereTheFolderHasNone()
+    {
+        await Checkout().OpenAsync(_turn, CancellationToken.None);
+
+        var link = _sandbox.Steps.Select(s => s.Args?.LastOrDefault() ?? string.Empty).Single(a => a.Contains("ln -s", StringComparison.Ordinal));
+        link.Should().Contain("ln -s /opt/poc-app/node_modules /work/poc/node_modules")
+            .And.Contain("[ -e /work/poc/node_modules ] || [ -L /work/poc/node_modules ] ||", "an existing node_modules stays");
+    }
+
     private PocBuildCheckout Checkout()
     {
         var subject = new PocPreviewSubject(7, "shop", "shop", "main", "poc/main/shop", "pocs/shop", null, PocPreviewStates.Asleep, null, null);
@@ -113,6 +124,7 @@ public sealed class PocBuildCheckoutTests
             branches.Object, new PocTemplateAppFiles(), new ReferenceSetMaterialiser(Mock.Of<IReferenceSetReader>(), readers, new SandboxBinaryFileWriter()),
             readers, new PocBuildManifest(), _wakes.Object, new PocsConfigSource(),
             new PocBuildUploads(_sets.Object, new ReferenceSetMaterialiser(_sets.Object, readers, new SandboxBinaryFileWriter()), readers,
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<PocBuildUploads>.Instance));
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<PocBuildUploads>.Instance),
+            new PocChangeCheck(new PocsConfigSource()));
     }
 }

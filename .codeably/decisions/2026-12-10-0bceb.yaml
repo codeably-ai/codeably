@@ -1,0 +1,30 @@
+spec: 2026-12-10-0bceb
+decisions:
+  - what: "A chat change is pushed only once the template's 'npm run check' (tsc --noEmit for web and api) is green in the build sandbox; red writes and syncs nothing and keeps the snapshot."
+    alternatives: ["Push every change and hide errors in the frame only", "Run 'vite build' as the check"]
+    why: "The operator: the person in the chat never sees an error. A type check catches what breaks the app in seconds; vite build is slower and writes dist/."
+    decider: operator
+  - what: "The check class is PocChangeCheck, not PocBuildCheck."
+    alternatives: ["PocBuildCheck (spec text)"]
+    why: "Pipeline.PocBuildCheck exists already (the PoC image build's check); one name, one meaning."
+    decider: agent
+  - what: "The dev image's root-owned /opt/poc-app/node_modules is linked into /work/poc only when it has none; package files that differ from the dev image's push unchecked (logged), as does a template without a check script (before 1.2.0)."
+    alternatives: ["NODE_PATH", "npm ci in every build sandbox"]
+    why: "A symlink resolves tsc and @types without a download; changed dependencies may not be in the linked packages, so a red check there would block every push and no repair could fix it."
+    decider: operator
+  - what: "A red check at the turn's end sends the master back once (OkAndContinueWith AgenticMaster + PocBuildPublishChanges, as StageRepair); its prompt gets a 'Fix the check' section; the first pass's answer is the reply; still red, the reply gets one plain sentence, never compiler output."
+    alternatives: ["No repair, only the sentence", "Repair until green"]
+    why: "One pass fixes a typo-class error without a second message; a bound of one keeps a hopeless turn from looping."
+    decider: operator
+  - what: "Vite's overlay is off in the preview's server options and overruled in configResolved, and off in the template's vite.config.ts; a document request that would get a 5xx (or none, while the app restarts) gets a 200 'Updating the app' page that reloads itself every 2 s; other requests and 401/403 keep their status."
+    alternatives: ["Serve the last good built bundle", "A compile-state signal from Vite to the guard"]
+    why: "No second build to keep; Vite does not type-check and reports transform errors per module, so a guard-side compile state would not be reliable."
+    decider: operator
+  - what: "New key pocs.preview.check_timeout_seconds, default 120, 15 to 900; a check past it is red and names the key."
+    alternatives: ["Reuse the run_command step cap"]
+    why: "The check holds the person's turn; the operator sets how long, and the message names the value and the key (CLAUDE.md, a new limit earns its place)."
+    decider: agent
+  - what: "Template 1.2.0; the release waits for CI's dev-images PR of 1.2.0."
+    alternatives: ["Ship with 0bcea's 1.1.0"]
+    why: "Changing the template tree without a version bump fails CI on main; 0bcea took 1.1.0."
+    decider: agent

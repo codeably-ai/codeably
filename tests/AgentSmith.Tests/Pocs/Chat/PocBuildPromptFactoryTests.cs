@@ -1,4 +1,6 @@
+using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Pocs.Chat;
+using AgentSmith.Contracts.Commands;
 using AgentSmith.Application.Services.SpecDialog;
 using FluentAssertions;
 
@@ -37,4 +39,16 @@ public sealed class PocBuildPromptFactoryTests
     [Fact]
     public void Uploads_None_AddNothing() =>
         PocBuildPromptFactory.Uploads(new PocBuildTurn("conv-1", "ann-person", 7)).Should().BeEmpty();
+
+    // 2026-12-10-0bceb: the repair pass carries the red check's output; an ordinary turn carries none.
+    [Fact]
+    public void Repair_OnTheRepairPass_CarriesTheChecksOutput_AndNotOtherwise()
+    {
+        var pipeline = new PipelineContext();
+        PocBuildPromptFactory.Repair(pipeline).Should().BeEmpty();
+
+        pipeline.Set(ContextKeys.PocBuildCheckRed, "web/src/App.tsx(3,7): error TS2322");
+
+        PocBuildPromptFactory.Repair(pipeline).Should().Contain("## Fix the check").And.Contain("error TS2322").And.Contain("npm run check");
+    }
 }

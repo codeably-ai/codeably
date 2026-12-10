@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-10-0bceb
+goal: "The PoC preview never shows an error: only a green type check is pushed, Vite's overlay is off, and a failing or restarting dev server serves a neutral page."
+
+applies_to: "default (Application Pocs/Chat, PocTemplateApp devserver, dashboard config)"
+
+requires: [2026-12-07-77d3a, 2026-12-07-77d3e, 2026-12-07-77d3f, 2026-12-10-0bcea, 2026-12-10-0bcec]
+
+facts:
+  - claim: "Operator saw an error in the iframe during one turn in which the agent edited web/src/App.tsx six times in 20 s; which page it was (Vite overlay, proxy 502 text, blank) is not recorded."
+    evidence: "operator report 2026-12-10"
+  - claim: "File tools write only into the sandbox; files reach the preview only through PocBuildPublisher, called by show_changes (mid-turn, when the agent chooses) and by PocBuildPublishChanges after the master ends."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/PocBuildToolHost.cs:35,42-56; src/backend/AgentSmith.Application/Services/Tools/ShowChangesToolHost.cs:19-21; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.PocBuild.cs:10-17; src/backend/AgentSmith.Application/Services/Handlers/PocBuildPublishChangesHandler.cs:19"
+  - claim: "PublishAsync diffs, writes the branch and syncs the preview with no build or type check in between."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildPublisher.cs:29-43"
+  - claim: "The skill asks for show_changes after each coherent change and a build 'after a change that could break it' — advice only, not enforced."
+    evidence: "agent-smith-skills origin/main skills/_masters/poc-builder-master/SKILL.md:62-66"
+  - claim: "The template's only check is web's build 'tsc --noEmit && vite build'; api has 'nest build'; the root has no check script."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocTemplateApp/web/package.json:8; src/backend/AgentSmith.Application/Resources/PocTemplateApp/api/package.json:6; src/backend/AgentSmith.Application/Resources/PocTemplateApp/package.json:11-16"
+  - claim: "node_modules live in the dev image at /opt/poc-app, not under /work/poc, so a check in the build sandbox must resolve them there; they are root-owned, /work belongs to user 10001."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocTemplateApp/Dockerfile.dev:13-22; src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildManifest.cs:15"
+  - claim: "Neither the preview's Vite server nor the app's config sets hmr.overlay, so Vite's error overlay is on."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocTemplateApp/devserver/src/vite-child.js:38-44; src/backend/AgentSmith.Application/Resources/PocTemplateApp/web/vite.config.ts:8-11"
+  - claim: "While the app restarts the guard answers every request with a plain-text 502 'The app is starting or restarting'; a restart kills both children."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocTemplateApp/devserver/src/proxy.js:37-40; src/backend/AgentSmith.Application/Resources/PocTemplateApp/devserver/src/children.js:36"
+  - claim: "dev-images.json records one dev image per template version; the template is 1.1.0 (0bcea), its digest not yet recorded."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocTemplateDevImages/dev-images.json:3-5; src/backend/AgentSmith.Application/Resources/PocTemplateApp/TEMPLATE_VERSION:1; src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildSandboxes.cs:26-27"
+
+  - claim: "A step can queue the master and itself again; the coding path's stage repair does so with the gate's output."
+    evidence: "src/backend/AgentSmith.Domain/Models/CommandResult.cs:60; src/backend/AgentSmith.Application/Services/Specs/StageRepair.cs:44-46"
+  - claim: "The poc turn prompt has no section for a failed check; the turn-end step keeps the master's answer and appends what the turn said."
+    evidence: "src/backend/AgentSmith.Application/Services/SpecDialog/PocBuildPromptFactory.cs:18-31; src/backend/AgentSmith.Application/Services/Handlers/PocBuildPublishChangesHandler.cs:20-24"
+
+decisions:
+  - which-error: "Overlay, 502 text and blank page are covered alike — which one the operator saw is not recorded."
+  - node-modules: "Link /work/poc/node_modules to the dev image's root-owned /opt/poc-app/node_modules only when none exists; a package.json or lockfile that differs from /opt/poc-app's pushes unchecked (logged), since the linked packages may not match."
+  - template-bump: "Template 1.2.0 (0bcea takes 1.1.0) with the root check script; a PoC on an older version pushes unchecked and logs it, never fails. The release waits for CI's dev-images PR of 1.2.0."
+  - one-repair: "A red check at turn end queues AgenticMaster + PocBuildPublishChanges once (OkAndContinueWith, as StageRepair); a pipeline flag stops a second re-entry; still red pushes nothing and the reply says in one plain sentence the change is not shown yet. Mid-turn show_changes returns the red output as its tool result."
+  - neutral-page: "A neutral self-reloading page for a document request that would get a 5xx, instead of keeping the last good bundle; the view guard's 401/403 stay as they are."
+  - overlay-twice: "overlay false in both vite-child.js server.hmr and the template's vite.config.ts."
+  - states: "Dev-server status names are 0bcea's (building|ready|failed); this spec adds none."
+  - skill-pr: "The skill change is its own PR in agent-smith-skills (poc-builder-master: check before push)."
+
+scope:
+  in: >-
+    A check (type check of web and api) runs in the build sandbox before every push; red mid-turn goes back to the agent as
+    the tool result, red at turn end gets one repair pass; nothing red is pushed; overlay off; a document request that would
+    get a 5xx gets a neutral self-reloading page; no stack trace in the frame.
+  out: >-
+    Keeping a built copy of the last good bundle; a compile-state signal from Vite to the guard; runtime errors inside the
+    app's own code (a white page, no debug page); wake speed and sync status (sibling 2026-12-10-0bcea); chat spinner,
+    divider, upload (2026-12-10-0bcec).
+
+steps:
+  - id: check-script
+    action: "Template: root script \"check\" = tsc --noEmit -p web && tsc --noEmit -p api; TEMPLATE_VERSION 1.2.0."
+  - id: node-modules
+    action: >-
+      PocChangeCheck.LinkAsync (called by PocBuildCheckout, and repeated by the check itself): when /work/poc/node_modules does not exist, ln -s /opt/poc-app/node_modules there. The publisher
+      pushes unchecked (logged) when /work/poc's package.json or package-lock.json differ from /opt/poc-app's.
+  - id: gate
+    action: >-
+      PocBuildPublisher runs PocChangeCheck ('npm run check' in /work/poc) before the branch write when the PoC's template has it (else logs
+      'unchecked: template <v>' and pushes); red → nothing written or synced, snapshot kept, answer 'Not pushed: the check
+      failed' + the first lines of output (show_changes hands it to the agent).
+  - id: config
+    action: >-
+      pocs.preview.check_timeout_seconds in PocPreviewConfig with Problems() validation, the timeout's message naming it;
+      a field in PocPreviewFields.tsx; a line under '## Unreleased' in docs/host-it/upgrading.md.
+  - id: repair-pass
+    action: >-
+      PocBuildPublishChangesHandler on red without the repair flag: sets the flag and the check output in the pipeline,
+      keeps the first pass's MasterAnswer, returns OkAndContinueWith(AgenticMaster, PocBuildPublishChanges). The user turn
+      is not recorded again. With the flag and still red: nothing pushed, one plain sentence appended, no re-entry.
+  - id: repair-prompt
+    action: "PocBuildPromptFactory: a 'Fix the check' section with the check output when the pipeline carries it."
+  - id: skill
+    action: "agent-smith-skills PR: poc-builder-master — show_changes checks before it pushes; fix a red answer before replying."
+  - id: overlay
+    action: "server.hmr.overlay false in vite-child.js (the preview's own, over the app's config) and in web/vite.config.ts."
+  - id: neutral-page
+    action: >-
+      Guard: a GET with Accept text/html that would get a 502 or another 5xx answers 200 with a small 'being updated' page
+      that reloads itself; non-document requests keep their status; the view guard's 401/403 are untouched.
+
+tests:
+  - "PocBuildCheckoutTests: links node_modules when none exists; no link when /work/poc/node_modules exists"
+  - "PocBuildPublishChangesTests: a red check pushes nothing, keeps the snapshot, answers with the check's output"
+  - "PocBuildPublishChangesTests: green pushes; a template without 'check' pushes unchecked and logs; a changed package.json pushes unchecked"
+  - "PocBuildPublishChangesHandler tests: red → OkAndContinueWith(AgenticMaster, PocBuildPublishChanges) once; red again → plain sentence, no compiler output, no re-entry; the first MasterAnswer is kept; the user turn is recorded once"
+  - "PocBuildPromptFactoryTests: the prompt carries the check output on re-entry, and not otherwise"
+  - "PocPreviewConfig tests: check_timeout_seconds out of range is a Problem naming the key"
+  - "devserver test/proxy.test.js: a document request to a dead upstream gets the neutral page (200, no error text); an XHR gets 502; the view guard's 401/403 are unchanged"
+  - "devserver test: the preview's Vite config has hmr.overlay false"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Live, after the 1.2.0 dev image: an agent edit that breaks App.tsx never shows anything but the last good app or the neutral page"

@@ -44,6 +44,34 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
         (row.PreviewState, row.PreviewRunId).Should().Be((PocPreviewStates.Waking, runId));
     }
 
+    // 2026-12-10-1df7: a chat's PoC never woken has no branch until its seed writes one, and the seed wakes it then; the
+    // workspace's wake before that queues nothing, answers no state, and still remembers the dashboard origin.
+    [Fact]
+    public async Task Wake_ADraftingPocNeverWoken_QueuesNothing_AndRemembersTheOrigin()
+    {
+        var poc = await SeedAsync("pv-first");
+        await _client.ReadAsync(db => db.Set<Poc>().Where(p => p.Id == poc.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, PocStates.Drafting)));
+
+        var answer = await _client.CallFromAsync(Ann, HttpMethod.Post, $"/api/pocs/{poc.Id}/preview/wake", "https://dashboard.example.internal");
+
+        answer.StatusCode.Should().Be(HttpStatusCode.OK, await answer.Content.ReadAsStringAsync());
+        Json(await answer.Content.ReadAsStringAsync()).GetProperty("state").ValueKind.Should().Be(JsonValueKind.Null);
+        Queued(poc.Id).Should().BeEmpty();
+        var row = await RowAsync(poc.Id);
+        (row.PreviewState, row.PreviewOrigin).Should().Be(((string?)null, "https://dashboard.example.internal"));
+    }
+
+    [Fact]
+    public void AwaitsFirstVersion_OnlyADraftingPocWithNoPreviewState()
+    {
+        Poc Row(string state, string? preview) => new() { State = state, PreviewState = preview };
+
+        PocPreviewWakeLauncher.AwaitsFirstVersion(Row(PocStates.Drafting, null)).Should().BeTrue();
+        PocPreviewWakeLauncher.AwaitsFirstVersion(Row(PocStates.Drafting, PocPreviewStates.Failed)).Should().BeFalse();
+        PocPreviewWakeLauncher.AwaitsFirstVersion(Row(PocStates.Ready, null)).Should().BeFalse();
+    }
+
     [Fact]
     public async Task Wake_AnAwakePreview_IsOnlyMarkedActive()
     {

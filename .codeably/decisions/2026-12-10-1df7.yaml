@@ -1,0 +1,10 @@
+spec: 2026-12-10-1df7
+decisions:
+  - what: "A drafting PoC with no preview state is not woken by the workspace; its chat's seed wakes it after writing the branch, and every later turn's checkout wakes it too."
+    alternatives: ["Check the branch head at the provider before queuing", "Retry the wake run until the branch appears"]
+    why: "The seed already wakes it at the right moment; the PoC row says whether that happened (PreviewState null), so no provider call and no retry is needed."
+    decider: agent
+  - what: "The workspace re-reads a failed preview at the waking interval and follows it when it wakes or comes up."
+    alternatives: ["Re-read only after a chat turn ends", "Keep failed terminal until a reload"]
+    why: "Wakes start server-side (seed, checkout) without the workspace knowing; one detail GET per interval is cheap, and the sleeper turns a failed preview asleep."
+    decider: agent

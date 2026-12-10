@@ -26,9 +26,6 @@ function Harness({ seen }: { seen: PocTemplateSetting[] }) {
   return <PocAppTemplateFields template={template} onChange={(next) => { seen.push(next); setTemplate(next); }} />;
 }
 
-function open() {
-  fireEvent.click(screen.getByTestId("setting-pocs-app-template-toggle"));
-}
 
 describe("PocAppTemplateFields", () => {
   beforeEach(() => {
@@ -40,7 +37,6 @@ describe("PocAppTemplateFields", () => {
   it("PocAppTemplateFields_NothingUploaded_SaysSo_AndHidesTheSwitch", async () => {
     fetchInstallationTemplates.mockResolvedValue([]);
     render(<Harness seen={[]} />);
-    open();
 
     expect(await screen.findByTestId("setting-pocs-app-template-none")).toHaveTextContent("No template uploaded");
     expect(screen.queryByTestId("setting-pocs-app-template-offer-codeably")).not.toBeInTheDocument();
@@ -50,7 +46,6 @@ describe("PocAppTemplateFields", () => {
     fetchInstallationTemplates.mockResolvedValue([V2, V1]);
     const seen: PocTemplateSetting[] = [];
     render(<Harness seen={seen} />);
-    open();
 
     expect(await screen.findByTestId("setting-pocs-app-template-version-v2")).toHaveTextContent("second.zip");
     expect(screen.getByTestId("setting-pocs-app-template-version-v2")).toHaveTextContent("offered");
@@ -65,7 +60,6 @@ describe("PocAppTemplateFields", () => {
     fetchInstallationTemplates.mockResolvedValue([]);
     uploadInstallationTemplate.mockRejectedValue(new Error("HTTP 422 — This ZIP can't be a PoC template: no Dockerfile at its root."));
     render(<Harness seen={[]} />);
-    open();
     await screen.findByTestId("setting-pocs-app-template-none");
 
     const file = new File(["zip"], "ours.zip", { type: "application/zip" });
@@ -79,7 +73,6 @@ describe("PocAppTemplateFields", () => {
     fetchInstallationTemplates.mockResolvedValueOnce([V2, V1]).mockResolvedValueOnce([V1]);
     deleteInstallationTemplate.mockResolvedValue(undefined);
     render(<Harness seen={[]} />);
-    open();
 
     fireEvent.click(await screen.findByTestId("setting-pocs-app-template-delete-v2"));
 

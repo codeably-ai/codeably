@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-10-110b
+goal: "The PoC settings read as three tabs; a target is a checklist of areas with one open, and Argo CD's repo is picked from discovered repos, beside what the preview will read."
+
+applies_to: "dashboard (components/config PoCs form), default (discovery view, template check report)"
+
+requires: [2026-12-07-77d3c, 2026-12-07-77d3e, 2026-12-10-0bcea]
+
+facts:
+  - claim: "PocsSettingsForm stacks the switch, agent, tracker, every target and every limit block as DrawerSections on one page."
+    evidence: "src/dashboard/src/components/config/PocsSettingsForm.tsx:137-228"
+  - claim: "A target's fields are one flat list ending in the registry, build, secrets, template check, Argo and database sections."
+    evidence: "src/dashboard/src/components/config/PocsSettingsForm.tsx:306-367"
+  - claim: "argo.repo_url is a typed text field."
+    evidence: "src/dashboard/src/components/config/PocArgoFields.tsx:52-53"
+  - claim: "The preview Application reads REPO_URL = argo.repo_url trimmed, else the GitOps repo's URL, and TARGET_REVISION = the branch the checkout opened."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewTemplate.cs:39-46; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewCommit.cs:28-29"
+  - claim: "A connection/name GitOps repo's URL is built without '.git' on GitLab and GitHub."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/ConnectionRepoUrlBuilder.cs:47-57"
+  - claim: "Discovery stores each repo's host-reported clone URL, but the studio's view drops it."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/DiscoveredRepo.cs:11; src/backend/AgentSmith.Infrastructure/Services/Providers/Discovery/GitLabRepoDiscoveryProvider.cs:75; src/backend/AgentSmith.Server/Services/Config/ConnectionDiscoveryReader.cs:59-62; src/backend/AgentSmith.Contracts/Models/ConfigStudio/ConnectionRepoView.cs:4"
+  - claim: "An Azure DevOps discovered URL carries a user part (RemoteUrl)."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Providers/Discovery/AzureDevOpsRepoDiscoveryProvider.cs:58"
+  - claim: "Check template and the preview commit resolve the GitOps repo the same way and open it at its default branch; the report has files and items only."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocTemplateCheck.cs:28-52; src/backend/AgentSmith.Contracts/Models/ConfigStudio/PocTemplateCheckReport.cs:6"
+  - claim: "After a commit a connected Argo CD refreshes the app-of-apps: an Application over argo.repo_url or the GitOps URL at deploy_root."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Rollout/PocArgoParents.cs:13-19; src/backend/AgentSmith.Application/Services/Pocs/Rollout/PocRolloutWatch.cs:37-41; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewFollow.cs:31"
+  - claim: "Install and the build check take a target NAME (the saved target); template, Argo CD and database checks take the draft. All checks need config.write + diagnostics.probe."
+    evidence: "src/dashboard/src/lib/pocsApi.ts:378; src/dashboard/src/lib/configApi.ts:407-432; src/backend/AgentSmith.Server/Extensions/ConfigDraftCheckEndpoints.cs:31-53"
+  - claim: "SettingsForm receives the persisted value, PocsSettings drops it."
+    evidence: "src/dashboard/src/components/config/SettingsForm.tsx:120-131"
+
+decisions:
+  - tabs: "Targets / Chat a PoC / Limits and defaults. The switch, agent and tracker stay above the tabs: every tab depends on them. Chat a PoC: preview, chat, app template. Limits and defaults: machine identity, archive, scan, variables, GitOps commits, rollout and run, lifetime."
+  - areas: "Per target 8 areas, one more than the mock (Lifetime: lifetime_days, reminder_days, per_person_limit had no home). Repositories: name, source, GitOps repo; more: push secret, root, deploy root. Address and gateway: domain pattern, gateway; more: sign-in proxy. Image build: registry, agent pool, install, build status. Kubernetes template: template path, template check. Argo CD, Secrets, Database as today."
+  - targets: "Several targets: a row of target pills above the status bar, with Add target; Remove target sits in the Repositories area. The required hints still gate on the switch."
+  - other-tabs: "Chat a PoC and Limits and defaults use the same list-plus-one-open layout without status dots."
+  - status: "ready / needs attention / not set from the draft, the save problems placed by key (unplaced ones at the target's top, no dot) and the last check of the same draft. A refused check (401/403) is shown once on the status bar and sets no area. Status bar: 'N of M areas ready' and the first area not ready."
+  - buttons: "Install pipeline and charts = installPocTarget; Check everything = the existing template, build, Argo CD and database checks. Per-area Check/Test buttons call the same hook (one path). Install and the build check run on the saved target: offered only when the draft target equals the persisted one, else 'Save first'. PocsSettingsForm gets persisted."
+  - check-state: "usePocTargetChecks lives at form level, keyed by target index and draft JSON, so switching area or tab keeps the results. PocTemplateCheckPanel and DraftCheckPanel's poc kinds are retired."
+  - picker-source: "The picker lists the discovery of the GitOps repo's connection (gitops_repo, else source_repo; the source SourceRepoPicker reads), each repo now with its clone URL; the GitOps repo is marked by name. A pick writes that URL into argo.repo_url. A catalog GitOps repo has no connection: no list, the typed field shows. A hand-typed URL stays under More options."
+  - user-part: "ConnectionRepoView.Url drops the URL's user part (org@ on Azure DevOps): Argo CD matches repo credentials by URL, and the user is not part of the repo's address."
+  - exact-display: "The read box shows argo.repo_url and the chart path from the draft; the URL the backend falls back to and the branch come from Check template's Preview, computed by PocPreviewTemplate.Source, the one place that builds PocStarterSource. The check reads the saved repos and connections. Refreshed after commit: states what codeably looks for (Application over that repo at deploy_root) when Argo CD is connected, else that nothing is refreshed; it does not claim one exists."
+  - save: "One Save for the page as today; no per-area save."
+  - no-config-change: "No config key changes; nothing for upgrading.md."
+  - copy: "The picker says the repos come from the GitOps repo's connection discovery, not from Argo CD."
+
+scope:
+  in: "Dashboard PoCs settings layout, area status, repo picker, read-only preview box, i18n en+de; ConnectionRepoView.Url; PocTemplateCheckReport.Preview."
+  out: "Argo CD's own repository list (a second source); per-area saving; new backend actions; changes to how the preview resolves its URL."
+
+steps:
+  - id: backend-url
+    action: "ConnectionRepoView gains Url (discovered clone URL without user part); ConnectionDiscoveryReader fills it; TS DiscoveredRepo.url optional."
+  - id: backend-preview
+    action: "PocPreviewTemplate.Source(target, repoUrl, branch) gives repo URL, chart path and branch; Render and PocPreviewCommit use it. PocTemplateCheckReport gains Preview (null until the tree is open); every return after the open carries it."
+  - id: persisted
+    action: "SettingsForm passes persisted to PocsSettingsForm."
+  - id: layout
+    action: "PocAreaLayout (area list with dots + one open panel) and PocArea (title, help, More options); tabs in PocsSettingsForm; target pills."
+  - id: target-areas
+    action: "Split PocTargetFields into the eight areas; sub-forms lose their DrawerSection; pocTargetAreas computes each area's status and summary."
+  - id: checks
+    action: "usePocTargetChecks runs the four existing checks; status bar with Install and Check everything; check results shown in their areas."
+  - id: argo-picker
+    action: "PocArgoRepoPicker over useConnectionDiscovery; read box 'What the preview app will read'."
+  - id: copy
+    action: "en+de keys for every new text, plain wording; neutral example hosts."
+
+tests:
+  - "pocTargetAreas.test: each area's status for unset, problem, failed check, refused check and ready drafts"
+  - "PocsSettingsForm.test, PocsSourceAndProblems.test, PocFieldHelp.test, PocArgoFields.test, PocDatabaseFields.test, PocAppTemplateFields.test: moved from drawer toggles to tabs and areas"
+  - "PocTemplateCheckPanel.test retired; DraftCheckPanel.test loses its poc cases; their behaviour is covered in the new status-bar and area tests"
+  - "PocArgoRepoPicker.test: lists discovered URLs, a pick writes argo.repoUrl, the GitOps repo is marked, a catalog repo shows the typed field"
+  - "PocPreviewReadBox.test: shows argo.repoUrl and chart path; fallback URL and branch after a check"
+  - "PocTargetStatusBar test: Check everything calls the four checks; Install calls installPocTarget; both wait for a save when the draft differs"
+  - "ConnectionDiscoveryEndpointsTests: a repo carries its url without user part"
+  - "PocTemplateCheckTests and PocPreviewRenderTests: Preview names argo.repo_url or the GitOps URL, the chart path and the branch"
+
+done_when:
+  - "Dashboard tests and build green; backend tests green; full gate green at the spec commit"
+  - "PR open against main"

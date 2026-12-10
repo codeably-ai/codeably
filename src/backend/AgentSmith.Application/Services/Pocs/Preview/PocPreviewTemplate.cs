@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AgentSmith.Application.Services.Pocs.GitOps;
 using AgentSmith.Application.Services.Pocs.Pipeline;
+using AgentSmith.Contracts.Models.ConfigStudio;
 using AgentSmith.Contracts.Models.Configuration;
 
 namespace AgentSmith.Application.Services.Pocs.Preview;
@@ -30,18 +31,29 @@ public sealed class PocPreviewTemplate(PocYamlFill fill)
 
     public static string Chart(PocTargetConfig target) => $"{target.TemplatePath.TrimEnd('/')}/{ChartFolder}";
 
+    /// <summary>2026-12-10-110b: what the preview Application of <paramref name="target"/> reads when its chart is at
+    /// <paramref name="source"/> — argo.repo_url, else the GitOps repository's URL; the chart folder; the branch. The one
+    /// place this is decided: <see cref="Render"/> fills it, Check template shows it.</summary>
+    public static PocPreviewSourceView Source(PocTargetConfig target, PocStarterSource source)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(source);
+        return new PocPreviewSourceView(Or(target.Argo?.RepoUrl, source.RepoUrl), Chart(target), source.Branch);
+    }
+
     /// <summary>The preview's file template for <paramref name="target"/>, the chart read at <paramref name="source"/>.</summary>
     public PocTemplateFile Render(PocTargetConfig target, PocStarterSource source, PocPreviewConfig preview)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(preview);
+        var read = Source(target, source);
         var scalars = new Dictionary<string, string>
         {
             ["ARGO_NAMESPACE"] = Json(Or(target.Argo?.Namespace, DefaultArgoNamespace)),
             ["ARGO_PROJECT"] = Json(Or(target.Argo?.Project, DefaultArgoProject)),
-            ["REPO_URL"] = Json(Or(target.Argo?.RepoUrl, source.RepoUrl)), ["CHART_PATH"] = Json(Chart(target)),
-            ["TARGET_REVISION"] = Json(source.Branch), ["SYNC_WAVE"] = Json(PocManifestNames.DeploymentWave),
+            ["REPO_URL"] = Json(read.RepoUrl), ["CHART_PATH"] = Json(read.ChartPath),
+            ["TARGET_REVISION"] = Json(read.Branch), ["SYNC_WAVE"] = Json(PocManifestNames.DeploymentWave),
             ["MEMORY_LIMIT"] = Json(preview.MemoryLimit), ["STORAGE_LIMIT"] = Json(preview.StorageLimit),
         };
         return new PocTemplateFile(FileName, fill.Fill(Text("PocPreviewTemplate." + FileName), scalars, Empty));

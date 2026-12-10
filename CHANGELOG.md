@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.266.0](https://github.com/codeably-ai/codeably/compare/v0.265.0...v0.266.0) (2026-12-10)
+
+
+### Features
+
+* PoC settings as tabs and a checklist of areas per target (2026-12-10-110b) ([ea65c72](https://github.com/codeably-ai/codeably/commit/ea65c7246bf3e222d991128aa708f34f224ba87f))
+* PoC settings as tabs and a checklist of areas per target, Argo CD repo picked from discovery (2026-12-10-110b) ([e68ebce](https://github.com/codeably-ai/codeably/commit/e68ebce5c8679fa5ee2a3e3fc9e5c289a91c4dfd))
+
 ## [0.265.0](https://github.com/codeably-ai/codeably/compare/v0.264.1...v0.265.0) (2026-12-10)
 
 

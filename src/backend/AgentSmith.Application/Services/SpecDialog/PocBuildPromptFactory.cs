@@ -8,7 +8,8 @@ namespace AgentSmith.Application.Services.SpecDialog;
 /// <summary>
 /// 2026-12-07-77d3f: the PoC builder's prompt — the conversation so far, whether the PoC exists yet, which answers shape_poc
 /// takes on this installation (company sign-in only on a target whose proxy signs people in), and what this turn opened.
-/// 2026-12-10-0bcec: and the conversation's uploads, each with its path under /work/uploads.
+/// 2026-12-10-0bcec: and the conversation's uploads, each with its path under /work/uploads. 2026-12-10-0bceb: on the
+/// repair pass, the red check's output and what to do about it.
 /// </summary>
 public sealed class PocBuildPromptFactory(PocsConfigSource config)
 {
@@ -25,7 +26,7 @@ public sealed class PocBuildPromptFactory(PocsConfigSource config)
             ## This PoC
             {State(turn)}
             {Targets()}
-            {Uploads(turn)}
+            {Uploads(turn)}{Repair(pipeline)}
             ## Your reply
             Write the reply text now — it is delivered verbatim to the conversation. Keep it short: what you built or changed,
             and what the person sees in the preview. What changed in {PocBuildPaths.Root} is pushed when the turn ends.
@@ -57,6 +58,21 @@ public sealed class PocBuildPromptFactory(PocsConfigSource config)
             The person attached these; read them with read_file (absolute path). They are not part of the PoC: copy what the
             app needs into {PocBuildPaths.Root} yourself.
             {string.Join("\n", lines)}
+
+            """;
+    }
+
+    /// <summary>2026-12-10-0bceb: the repair pass — the check that kept the turn's change out of the preview.</summary>
+    internal static string Repair(PipelineContext pipeline)
+    {
+        if (!pipeline.TryGet<string>(ContextKeys.PocBuildCheckRed, out var red) || string.IsNullOrWhiteSpace(red)) return string.Empty;
+        return $"""
+
+            ## Fix the check
+            Your change does not pass the check (npm run check: the type check of web and api), so nothing reached the
+            preview. Fix these errors in {PocBuildPaths.Root} and run npm run check until it is green; change nothing else.
+            Your earlier reply stands, so answer here in one short sentence.
+            {red}
 
             """;
     }

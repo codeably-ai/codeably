@@ -17,6 +17,7 @@ public sealed partial class PocPreviewConfig
     public const string SyncMaxBytesKey = Key + ".sync_max_bytes";
     public const string MemoryLimitKey = Key + ".memory_limit";
     public const string StorageLimitKey = Key + ".storage_limit";
+    public const string CheckTimeoutSecondsKey = Key + ".check_timeout_seconds";
 
     /// <summary>Seconds without a message, a sync or a visible workspace after which a preview is put to sleep.</summary>
     public int IdleSeconds { get; set; } = 300;
@@ -36,6 +37,10 @@ public sealed partial class PocPreviewConfig
     /// <summary>The size of the dev container's /work volume and its ephemeral-storage limit, a Kubernetes quantity.</summary>
     public string StorageLimit { get; set; } = "2Gi";
 
+    /// <summary>2026-12-10-0bceb: seconds the type check before a PoC change is pushed may take; a check that runs longer
+    /// counts as failed and pushes nothing.</summary>
+    public int CheckTimeoutSeconds { get; set; } = 120;
+
     public IReadOnlyList<string> Problems()
     {
         var problems = new List<string>();
@@ -50,6 +55,9 @@ public sealed partial class PocPreviewConfig
         if (SyncMaxBytes is < 1_048_576 or > 268_435_456)
             problems.Add($"{SyncMaxBytesKey} is {SyncMaxBytes}; it must be 1048576 to 268435456 (1 to 256 MB), because a sync carries "
                 + "the whole app folder after a wake and the dev server holds it in memory");
+        if (CheckTimeoutSeconds is < 15 or > 900)
+            problems.Add($"{CheckTimeoutSecondsKey} is {CheckTimeoutSeconds}; it must be 15 to 900, because the type check of web and "
+                + "api takes seconds on a warm sandbox, and a longer wait holds the person's turn before anything reaches the preview");
         problems.AddRange(QuantityProblems(MemoryLimitKey, MemoryLimit, "the dev container's memory limit"));
         problems.AddRange(QuantityProblems(StorageLimitKey, StorageLimit, "the size of the dev container's /work volume"));
         return problems;

@@ -1314,6 +1314,8 @@ export interface PocPreviewSetting {
   syncMaxBytes: number;
   memoryLimit: string;
   storageLimit: string;
+  /** 2026-12-10-0bceb: seconds the type check before a push may take. */
+  checkTimeoutSeconds: number;
 }
 
 /** 2026-12-01-ebf3c: codeably.yml pocs.targets[].gateway — the Gateway API Gateway, a DNS subdomain in a namespace. */

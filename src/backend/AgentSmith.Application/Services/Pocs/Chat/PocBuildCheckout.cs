@@ -11,12 +11,13 @@ namespace AgentSmith.Application.Services.Pocs.Chat;
 /// (the plain template's before a PoC exists, and for a ZIP PoC without one), the folder at the branch head written into
 /// /work/poc when the sandbox holds none (files only: no .git, no credential), the snapshot a publish diffs against, and
 /// the preview woken. What cannot be opened is said, never thrown: the tools answer it. 2026-12-10-0bcec: and the
-/// conversation's uploads copied under /work/uploads (<see cref="PocBuildUploads"/>).
+/// conversation's uploads copied under /work/uploads (<see cref="PocBuildUploads"/>). 2026-12-10-0bceb: and the dev
+/// image's packages linked into /work/poc when it has none (<see cref="PocChangeCheck.LinkAsync"/>), so a build resolves.
 /// </summary>
 public sealed class PocBuildCheckout(
     IPocBuildSandboxes sandboxes, IPocPreviewStore previews, IPocBranchFiles branches, PocTemplateAppFiles template,
     ReferenceSetMaterialiser materialiser, ISandboxFileReaderFactory readers, PocBuildManifest manifest, IPocPreviewWakes wakes,
-    PocsConfigSource config, PocBuildUploads uploads)
+    PocsConfigSource config, PocBuildUploads uploads, PocChangeCheck check)
 {
     public async Task<string> OpenAsync(PocBuildTurn turn, CancellationToken ct)
     {
@@ -32,6 +33,7 @@ public sealed class PocBuildCheckout(
         turn.Use(sandbox, sandboxes);
         if (read is not null && !await readers.Create(sandbox.Sandbox).ExistsAsync(Marker, ct))
             await materialiser.WriteUnderAsync(sandbox.Sandbox, read.Files, PocBuildPaths.Root, ct);
+        await check.LinkAsync(sandbox.Sandbox, ct); // 2026-12-10-0bceb
         turn.Snapshot = await manifest.ReadAsync(sandbox.Sandbox, ct);
         turn.Uploads = await uploads.CopyAsync(sandbox.Sandbox, turn.ConversationId, ct); // 2026-12-10-0bcec
         if (poc is null) return "No PoC yet: the build sandbox is open on the plain template's dev image.";
@@ -45,6 +47,7 @@ public sealed class PocBuildCheckout(
         ArgumentNullException.ThrowIfNull(turn);
         if (turn.Sandbox is not { } sandbox) return;
         await materialiser.WriteUnderAsync(sandbox.Sandbox, files, PocBuildPaths.Root, ct);
+        await check.LinkAsync(sandbox.Sandbox, ct); // 2026-12-10-0bceb
         turn.Snapshot = await manifest.ReadAsync(sandbox.Sandbox, ct);
     }
 

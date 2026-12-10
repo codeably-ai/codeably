@@ -29,8 +29,16 @@ const fileRules = {
     config.server.fs.strict = true;
     config.server.fs.allow = [workDir];
     config.server.allowedHosts = true;
+    // 2026-12-10-0bceb: Vite's error overlay never shows, whatever the app's own config says.
+    if (config.server.hmr && typeof config.server.hmr === "object") config.server.hmr.overlay = false;
   },
 };
+
+/** The preview's server options over the app's: middleware mode, hot reload on `server` without the error overlay
+ * (2026-12-10-0bceb: a broken edit must not show a debug page in the chat), only the working tree served. */
+function serverOptions(server) {
+  return { middlewareMode: true, hmr: { server, overlay: false }, allowedHosts: true, fs: { strict: true, allow: [workDir], deny: DENY } };
+}
 
 async function main() {
   const { createServer } = await import(viteEntry());
@@ -40,13 +48,17 @@ async function main() {
     cacheDir: path.join(workDir, "node_modules", ".vite"),
     appType: "spa",
     plugins: [fileRules],
-    server: { middlewareMode: true, hmr: { server }, allowedHosts: true, fs: { strict: true, allow: [workDir], deny: DENY } },
+    server: serverOptions(server),
   });
   server.on("request", vite.middlewares);
   server.listen(port, "127.0.0.1");
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}
+
+module.exports = { serverOptions, fileRules };

@@ -383,6 +383,7 @@
             "wake_deadline_seconds": { "type": "integer", "minimum": 30, "maximum": 1800, "description": "Seconds a wake may take until the preview answers; after them the wake fails. Default 120." },
             "max_awake": { "type": ["integer", "null"], "minimum": 1, "description": "The most previews awake or waking at once on this installation, all targets together; a wake beyond it is refused. Empty bounds nothing." },
             "sync_max_bytes": { "type": "integer", "minimum": 1048576, "maximum": 268435456, "description": "The largest sync body the preview's dev server takes (POC_SYNC_MAX_BYTES). Default 26214400 (25 MB)." },
+            "check_timeout_seconds": { "type": "integer", "minimum": 15, "maximum": 900, "description": "Seconds the type check before a PoC change is pushed into its preview may take; longer counts as failed and pushes nothing. Default 120." },
             "memory_limit": { "type": "string", "pattern": "^[1-9][0-9]{0,5}(Ki|Mi|Gi|K|M|G)$", "description": "The dev container's memory limit, a Kubernetes quantity. Default 1Gi." },
             "storage_limit": { "type": "string", "pattern": "^[1-9][0-9]{0,5}(Ki|Mi|Gi|K|M|G)$", "description": "The size of the dev container's /work volume and its ephemeral-storage limit, a Kubernetes quantity. Default 2Gi." }
           }

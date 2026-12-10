@@ -13,10 +13,13 @@ namespace AgentSmith.Application.Services.Pocs.Chat;
 /// wake that reads the head after this push's diff landed pushes the turn's changes too (PocPreviewSyncHandler). The folder
 /// is held to pocs.archive's bounds from the listing's sizes before a byte is read. Nothing changed pushes nothing. Every
 /// failure is a sentence for the reply; the turn never fails on it, and a push that did not reach git keeps the old snapshot.
+/// 2026-12-10-0bceb: a change is pushed only once <see cref="PocChangeCheck"/> is green (or cannot run: unchecked, logged);
+/// a red check writes and syncs nothing, keeps the snapshot and answers with the check's output, so show_changes hands it
+/// to the agent and the turn's end sends the master back once (PocBuildPublishChangesHandler).
 /// </summary>
 public sealed class PocBuildPublisher(
     PocBuildManifest manifest, PocBranchBytes bytes, PocPreviewSync sync, PocBuildBranchWrite branch, IPocPreviewStore previews,
-    PocsConfigSource config, ILogger<PocBuildPublisher> logger)
+    PocsConfigSource config, PocChangeCheck check, ILogger<PocBuildPublisher> logger)
 {
     public async Task<string> PublishAsync(PocBuildTurn turn, CancellationToken ct)
     {
@@ -28,12 +31,17 @@ public sealed class PocBuildPublisher(
         {
             var now = await manifest.ReadAsync(sandbox.Sandbox, ct);
             var (changed, deleted) = Diff(turn.Snapshot, now);
-            if (changed.Count == 0 && deleted.Count == 0) return "Nothing changed since the last push.";
+            if (changed.Count == 0 && deleted.Count == 0)
+            {
+                turn.CheckRed = null;
+                return "Nothing changed since the last push.";
+            }
             if (Oversize(now, config.Current().Archive) is { } tooLarge)
             {
                 turn.Say(tooLarge);
                 return tooLarge;
             }
+            if (await CheckAsync(turn, sandbox, pocId, ct) is { } red) return red;
             var files = await ReadAsync(sandbox, now, ct);
             var sha = await branch.WriteAsync(turn, poc, files, "chat change", ct);
             var paths = changed.Select(e => e.Path).ToHashSet(StringComparer.Ordinal);
@@ -49,6 +57,22 @@ public sealed class PocBuildPublisher(
             turn.Say(said);
             return said;
         }
+    }
+
+    /// <summary>2026-12-10-0bceb: null when the change may be pushed; the refusal, with the check's output, when it is red.</summary>
+    private async Task<string?> CheckAsync(PocBuildTurn turn, PocBuildSandbox sandbox, long pocId, CancellationToken ct)
+    {
+        var checkedNow = await check.RunAsync(sandbox.Sandbox, ct);
+        if (checkedNow.Outcome == PocChangeCheckOutcome.Unchecked)
+            logger.LogInformation("PoC {PocId} pushes {Said}", pocId, checkedNow.Said);
+        if (checkedNow.Outcome != PocChangeCheckOutcome.Red)
+        {
+            turn.CheckRed = null;
+            return null;
+        }
+        turn.CheckRed = checkedNow.Said;
+        return "Not pushed: the check (npm run check, the type check of web and api) failed, so the preview keeps its last "
+            + $"state. Fix this in {PocBuildPaths.Root}, then push again:\n{checkedNow.Said}";
     }
 
     /// <summary>Why the folder is not pushed, from the listing's sizes alone: more files or bytes than an upload may hold

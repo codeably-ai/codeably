@@ -2354,6 +2354,11 @@ export const coreMessages = {
     en: "the largest body the dev server takes in one sync; after a wake the whole app folder is sent at once (1048576 to 268435456)",
     de: "der größte Inhalt, den der Dev-Server in einem Sync annimmt; nach einem Start wird der ganze App-Ordner auf einmal gesendet (1048576 bis 268435456)",
   },
+  "config.pocs.preview.checkTimeoutSeconds": { en: "Check time limit (seconds)", de: "Zeitlimit der Prüfung (Sekunden)" },
+  "config.pocs.preview.checkTimeoutSeconds.help": {
+    en: "how long the type check may take before a change goes into the preview; a check that takes longer pushes nothing (15 to 900)",
+    de: "wie lange die Typprüfung dauern darf, bevor eine Änderung in die Vorschau geht; dauert sie länger, wird nichts übertragen (15 bis 900)",
+  },
   "config.pocs.preview.memoryLimit": { en: "Memory limit", de: "Speicherlimit" },
   "config.pocs.preview.memoryLimit.help": {
     en: "the dev container's memory limit, a Kubernetes quantity such as 1Gi",

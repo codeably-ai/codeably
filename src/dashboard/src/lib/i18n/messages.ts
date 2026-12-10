@@ -1951,13 +1951,8 @@ export const coreMessages = {
     en: "A pipeline of the source repo's host builds, scans and pushes each PoC image on the PoC's branch; codeably starts it and reads the outcome back. Its names and timeouts are fixed; install again after a new codeably version or a changed push credential.",
     de: "Eine Pipeline des Hosts des Quell-Repos baut, scannt und pusht jedes PoC-Image auf dem Branch des PoCs; codeably startet sie und liest das Ergebnis zurück. Ihre Namen und Timeouts sind fest; nach einer neuen codeably-Version oder geänderten Push-Zugangsdaten erneut installieren.",
   },
-  "config.pocs.build.install": { en: "Install the build pipeline", de: "Build-Pipeline installieren" },
   "config.pocs.build.installing": { en: "Installing…", de: "Wird installiert…" },
   "config.pocs.build.installOff": { en: "Turn PoCs on to install.", de: "Schalte PoCs ein, um zu installieren." },
-  "config.pocs.build.installHelp": {
-    en: "Writes the pipeline into the source repo's default branch, from the saved settings: save first.",
-    de: "Schreibt die Pipeline in den Default-Branch des Quell-Repos, aus den gespeicherten Einstellungen: zuerst speichern.",
-  },
   "config.pocs.build.azureNothing": {
     en: "Nothing to set up in Azure DevOps: Install creates the pipeline and stores the push credential in it.",
     de: "In Azure DevOps ist nichts einzurichten: Install legt die Pipeline an und speichert die Push-Zugangsdaten darin.",
@@ -2237,7 +2232,6 @@ export const coreMessages = {
     en: "The namespace Argo CD reads Applications from. Install writes it into the starter template once; an installed template keeps what it holds. Example: argocd",
     de: "Der Namespace, aus dem Argo CD Applications liest. Install schreibt ihn einmal in die Startvorlage; eine installierte Vorlage behält, was darin steht. Beispiel: argocd",
   },
-  "config.pocs.argo.repoUrl": { en: "GitOps repo URL for Argo CD", de: "GitOps-Repo-URL für Argo CD" },
   "config.pocs.argo.repoUrl.help": {
     en: "the GitOps repo as Argo CD knows it; empty uses the GitOps repo's clone URL",
     de: "das GitOps-Repo, wie Argo CD es kennt; leer nimmt die Clone-URL des GitOps-Repos",
@@ -2252,10 +2246,6 @@ export const coreMessages = {
     de: "ein Rollen-Token läuft still ab und jeder PoC-Run scheitert danach; zwei Wochen lassen Zeit, ein neues zu erzeugen und zu speichern",
   },
   "config.pocs.argo.test": { en: "Test connection", de: "Verbindung testen" },
-  "config.pocs.argo.test.help": {
-    en: "checks the values in this form: the token's secret and expiry, the host, and whether Argo CD takes the token; over http off the cluster it says the token travels unencrypted. Nothing is saved",
-    de: "prüft die Werte in diesem Formular: Secret und Ablauf des Tokens, den Host und ob Argo CD das Token annimmt; über http außerhalb des Clusters sagt es, dass das Token unverschlüsselt geht. Nichts wird gespeichert",
-  },
   // --- PoC database (2026-12-07-77d3b) ---
   "config.pocs.database.title": { en: "Database (optional)", de: "Datenbank (optional)" },
   "config.pocs.database.help": {

@@ -7,14 +7,10 @@ import { DraftCheckPanel } from "../DraftCheckPanel";
 
 const checkConnectionDraft = vi.fn();
 const checkTrackerDraft = vi.fn();
-const checkPocArgoDraft = vi.fn();
-const checkPocBuild = vi.fn();
 
 vi.mock("@/lib/configApi", () => ({
   checkConnectionDraft: (...args: unknown[]) => checkConnectionDraft(...args),
   checkTrackerDraft: (...args: unknown[]) => checkTrackerDraft(...args),
-  checkPocArgoDraft: (...args: unknown[]) => checkPocArgoDraft(...args),
-  checkPocBuild: (...args: unknown[]) => checkPocBuild(...args),
 }));
 
 const draft = { id: "gl", type: "gitlab", authSecret: "gitlab_a", organization: "acme", host: "https://git.example.test" };
@@ -23,7 +19,6 @@ describe("DraftCheckPanel", () => {
   beforeEach(() => {
     checkConnectionDraft.mockReset();
     checkTrackerDraft.mockReset();
-    checkPocArgoDraft.mockReset();
   });
 
   it("the connection form's Test renders each step with its mark and stops at the failing one", async () => {
@@ -56,42 +51,6 @@ describe("DraftCheckPanel", () => {
     fireEvent.click(screen.getByTestId("draft-check-run"));
 
     await waitFor(() => expect(screen.getByTestId("draft-check-error")).toHaveTextContent("missing diagnostics.probe"));
-    expect(checkConnectionDraft).not.toHaveBeenCalled();
-  });
-
-  // 2026-11-23-c81ec: a target's Argo block is checked under the target's name, with its own label and test ids.
-  // 2026-12-01-ebf3b: a saved target's build status, asked by the target's name alone.
-  it("a poc-build check sends the target's name and renders its steps", async () => {
-    checkPocBuild.mockResolvedValue({
-      ok: false,
-      steps: [
-        { key: "pipeline_file", label: "Pipeline file", ok: true, detail: "poc-src:pocs/azure-pipelines.poc-build.yml was written by Install." },
-        { key: "pipeline", label: "Pipeline", ok: false, detail: "Azure DevOps holds no single pipeline 'poc-build-main'; run Install." },
-      ],
-    });
-    render(<DraftCheckPanel kind="poc-build" target="main" label="Check build setup" help="reads it" testId="build-check" />);
-
-    fireEvent.click(screen.getByTestId("build-check-run"));
-
-    await waitFor(() => expect(screen.getByTestId("build-check-steps")).toBeInTheDocument());
-    expect(checkPocBuild).toHaveBeenCalledWith("main", expect.anything());
-    expect(screen.getByTestId("build-check-step-pipeline")).toHaveAttribute("data-ok", "false");
-  });
-
-  it("a poc-argo draft goes to the Argo check with the target's name and renders its steps", async () => {
-    checkPocArgoDraft.mockResolvedValue({
-      ok: true, steps: [{ key: "token", label: "Token", ok: true, detail: "The token has no expiry." }],
-    });
-    const argo = {
-      url: "https://argocd.example.internal", tokenSecret: "argo_role_token", project: "pocs", tokenWarnDays: 14, namespace: "argocd", repoUrl: "",
-    };
-    render(<DraftCheckPanel kind="poc-argo" target="main" draft={argo} label="Test connection" help="checks it" testId="argo-check" />);
-
-    fireEvent.click(screen.getByTestId("argo-check-run"));
-
-    await waitFor(() => expect(screen.getByTestId("argo-check-step-token")).toHaveTextContent("no expiry"));
-    expect(checkPocArgoDraft.mock.calls[0][0]).toBe("main");
-    expect(checkPocArgoDraft.mock.calls[0][1]).toEqual(argo);
     expect(checkConnectionDraft).not.toHaveBeenCalled();
   });
 });

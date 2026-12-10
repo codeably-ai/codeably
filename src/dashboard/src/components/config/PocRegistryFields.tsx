@@ -2,7 +2,7 @@
 
 import type { PocRegistrySetting, StudioEntity } from "@/lib/configApi";
 import { useT } from "@/hooks/useT";
-import { DrawerSection, SelectField, TextField } from "./formFields";
+import { SelectField, TextField } from "./formFields";
 import type { PocSourceHost } from "./pocSourceHost";
 
 // 2026-11-23-933de: a PoC target's container registry — where its images live. 2026-12-01-3515a: codeably holds no
@@ -25,7 +25,8 @@ export function PocRegistryFields({ registry, host, secrets, testId, onChange }:
   const value = registry ?? newPocRegistry();
   const set = (patch: Partial<PocRegistrySetting>) => onChange({ ...value, ...patch });
   return (
-    <DrawerSection title={t("config.pocs.registry.title")} defaultOpen testId={testId}>
+    <div className="pset-group" data-testid={testId}>
+      <h4>{t("config.pocs.registry.title")}</h4>
       <span className="help">{t("config.pocs.registry.help")}</span>
       <TextField label={t("config.pocs.registry.loginServer")} info={t("config.pocs.registry.loginServer.info")} value={value.loginServer} mono testId={`${testId}-login-server`}
         placeholder={LOGIN_SERVER_PLACEHOLDER} help={t("config.pocs.registry.loginServer.help")}
@@ -41,6 +42,6 @@ export function PocRegistryFields({ registry, host, secrets, testId, onChange }:
             help={t("config.pocs.registry.pushPassword.help")} onChange={(v) => set({ pushPassword: v || null })} />
         </>
       )}
-    </DrawerSection>
+    </div>
   );
 }

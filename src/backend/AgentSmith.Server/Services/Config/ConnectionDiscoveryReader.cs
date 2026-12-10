@@ -58,6 +58,6 @@ public sealed class ConnectionDiscoveryReader(
 
     private static ConnectionReposView View(ConnectionDiscoveryStatus status) => new(
         status.DiscoveredAt,
-        [.. status.Repos.Select(r => new ConnectionRepoView(r.Name, r.DefaultBranch))],
+        [.. status.Repos.Select(r => new ConnectionRepoView(r.Name, r.DefaultBranch, ConnectionRepoView.WithoutUser(r.Url)))],
         status.LastAttemptAt, status.LastError, status.RepoCount);
 }

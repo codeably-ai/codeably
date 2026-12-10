@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { ApiResponseError } from "@/lib/apiResponse";
 import { fetchSealedSecretsCert, type PocSecretsSetting, type SealedSecretsCert } from "@/lib/configApi";
 import { useT } from "@/hooks/useT";
+import { PocArea } from "./PocAreaLayout";
 import type { T } from "@/lib/i18n/translate";
-import { DrawerSection, SelectField, TextField } from "./formFields";
+import { SelectField, TextField } from "./formFields";
 import { InfoTip } from "./InfoTip";
 
 // 2026-11-23-933dg: how a PoC target seals its PoCs' secret variables and pull secret — the provider (Sealed Secrets
@@ -74,7 +75,7 @@ export function PocSecretsFields({ secrets, testId, onChange }: {
   };
 
   return (
-    <DrawerSection title={t("config.pocs.secrets.title")} testId={testId}>
+    <PocArea title={t("config.pocs.secrets.title")} testId={testId}>
       <span className="help">{t("config.pocs.secrets.help")}</span>
       <SelectField label={t("config.pocs.secrets.provider")} info={t("config.pocs.secrets.provider.info")} value={value.provider || POC_SECRETS_PROVIDER}
         options={[{ value: POC_SECRETS_PROVIDER, label: "Sealed Secrets" }]} testId={`${testId}-provider`}
@@ -103,7 +104,7 @@ export function PocSecretsFields({ secrets, testId, onChange }: {
       </div>
       {read.status === "failed" && <span className="help" role="alert" data-testid={`${testId}-fetch-error`}>{read.message}</span>}
       {read.status === "read" && <CertFacts cert={read.cert} testId={testId} />}
-    </DrawerSection>
+    </PocArea>
   );
 }
 

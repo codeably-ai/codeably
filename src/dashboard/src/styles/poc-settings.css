@@ -1,0 +1,77 @@
+/* 2026-12-10-110b: the PoC settings — tabs, a target's status bar, the area list with its state dots and one open area.
+   Every colour is a DESIGN.md app-* token. Labels and values use app-text and running text app-text-soft (both pass
+   4.5:1 on every ground used here), so nothing reads grey on black; the doubled class wins over the studio's .field rules.
+   Bright is the neutral accent for the selected tab and Install; the page's one brand button stays Save. */
+.poc-settings { display: flex; flex-direction: column; gap: 20px; color: var(--color-app-text); font-size: 14px; line-height: 1.5; }
+.poc-settings.poc-settings .field > label { color: var(--color-app-text); font-size: 14px; font-weight: 600; }
+.poc-settings.poc-settings .help { color: var(--color-app-text-soft); font-size: 13px; }
+.poc-settings .mono { font-family: var(--font-mono, ui-monospace, monospace); }
+
+.poc-settings .pset-general { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border-radius: 10px; background: var(--color-app-raised); border: 1px solid var(--color-app-line-strong); }
+.poc-settings .pset-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 20px; }
+
+.poc-settings .pset-tabs, .poc-settings .pset-targets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.poc-settings .pset-tab { min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--color-app-line-strong); background: transparent; color: var(--color-app-text); font: inherit; cursor: pointer; }
+.poc-settings .pset-tab:hover { background: var(--color-app-hover); }
+.poc-settings .pset-tab[aria-selected="true"], .poc-settings .pset-tab[aria-pressed="true"] { background: var(--color-app-bright); border-color: var(--color-app-bright); color: var(--color-app-on-bright); font-weight: 600; }
+.poc-settings .pset-tab.small { min-height: 36px; padding: 6px 12px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 13px; }
+.poc-settings .pset-tabpanel, .poc-settings .pset-target { display: flex; flex-direction: column; gap: 20px; }
+
+.poc-settings .pset-btn { min-height: 44px; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--color-app-line-strong); background: transparent; color: var(--color-app-text); font: inherit; cursor: pointer; white-space: nowrap; }
+.poc-settings .pset-btn:hover:not(:disabled) { background: var(--color-app-hover); }
+.poc-settings .pset-btn.bright { background: var(--color-app-bright); border-color: var(--color-app-bright); color: var(--color-app-on-bright); font-weight: 600; }
+.poc-settings .pset-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.poc-settings :is(.pset-btn, .pset-tab, .pset-nav-item, summary):focus-visible { outline: 2px solid var(--color-app-brand); outline-offset: 2px; }
+
+.poc-settings .pset-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 20px; border-radius: 10px; background: var(--color-app-raised); border: 1px solid var(--color-app-line-strong); }
+.poc-settings .pset-bar-text { flex: 1 1 360px; display: flex; gap: 10px; align-items: flex-start; font-weight: 500; }
+.poc-settings .pset-bar-said { flex: 1 0 100%; }
+
+.poc-settings .pset-split { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.poc-settings .pset-nav { flex: 1 1 260px; max-width: 320px; display: flex; flex-direction: column; gap: 4px; }
+.poc-settings .pset-nav-item { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 12px 14px; min-height: 44px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--color-app-text); font: inherit; text-align: left; cursor: pointer; }
+.poc-settings .pset-nav-item:hover { background: var(--color-app-hover); }
+.poc-settings .pset-nav-item[aria-current="true"] { background: var(--color-app-raised); border-color: var(--color-app-line-strong); box-shadow: inset 2px 0 0 var(--color-app-bright); }
+.poc-settings .pset-nav-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.poc-settings .pset-nav-name { font-weight: 600; }
+.poc-settings .pset-nav-sum { font-size: 13px; color: var(--color-app-text-soft); overflow-wrap: anywhere; }
+.poc-settings .pset-dot { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-top: 7px; }
+.poc-settings .pset-dot.ready { background: var(--color-app-proven); }
+.poc-settings .pset-dot.attention { background: var(--color-app-needs); }
+.poc-settings .pset-dot.unset { background: transparent; box-shadow: inset 0 0 0 2px var(--color-app-faint); }
+
+.poc-settings .pset-panel { flex: 999 1 520px; min-width: 0; padding: 24px; border-radius: 12px; background: var(--color-app-panel); border: 1px solid var(--color-app-line); }
+.poc-settings .pset-area { display: flex; flex-direction: column; gap: 20px; }
+.poc-settings .pset-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.poc-settings .pset-head h3 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.poc-settings .pset-head p { margin: 4px 0 0; max-width: 680px; color: var(--color-app-text-soft); }
+.poc-settings .pset-fields, .poc-settings .pset-group { display: flex; flex-direction: column; gap: 16px; }
+.poc-settings .pset-group + .pset-group { border-top: 1px solid var(--color-app-line); padding-top: 16px; }
+.poc-settings .pset-group h4 { margin: 0; font-size: 15px; font-weight: 600; }
+.poc-settings .pset-more { border-top: 1px solid var(--color-app-line); padding-top: 14px; }
+.poc-settings .pset-more > summary { cursor: pointer; font-weight: 600; color: var(--color-app-text); }
+.poc-settings .pset-more > .pset-fields { margin-top: 14px; }
+.poc-settings .pset-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; border-top: 1px solid var(--color-app-line); padding-top: 16px; }
+
+.poc-settings .pset-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.poc-settings .pset-badge.ok { color: var(--color-app-proven); background: color-mix(in srgb, var(--color-app-proven) 12%, transparent); }
+.poc-settings .pset-badge.bad { color: var(--color-app-stopped); background: color-mix(in srgb, var(--color-app-stopped) 12%, transparent); }
+.poc-settings .pset-bad { color: var(--color-app-stopped); }
+.poc-settings .pset-warn { color: var(--color-app-needs); }
+.poc-settings .pset-check { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-left: 18px; }
+.poc-settings .pset-file pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; padding: 12px; border-radius: 8px; background: var(--color-app-ground); }
+
+.poc-settings .pset-repos { display: flex; flex-direction: column; border: 1px solid var(--color-app-line-strong); border-radius: 10px; overflow: hidden; }
+.poc-settings .pset-repo { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 12px 14px; border-top: 1px solid var(--color-app-line); cursor: pointer; }
+.poc-settings .pset-repo:first-child { border-top: 0; }
+.poc-settings .pset-repo:hover { background: var(--color-app-hover); }
+.poc-settings .pset-repo.on { background: var(--color-app-raised); }
+.poc-settings .pset-repo input[type="radio"] { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--color-app-brand); }
+.poc-settings .pset-repo-url { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.poc-settings .pset-repo-note { font-size: 13px; color: var(--color-app-text-soft); }
+
+.poc-settings .pset-readbox { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border-radius: 10px; background: var(--color-app-ground); border: 1px dashed var(--color-app-line-strong); }
+.poc-settings .pset-readbox-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.poc-settings .pset-readbox dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+.poc-settings .pset-readbox dt { color: var(--color-app-text-soft); }
+.poc-settings .pset-readbox dd { margin: 0; overflow-wrap: anywhere; }

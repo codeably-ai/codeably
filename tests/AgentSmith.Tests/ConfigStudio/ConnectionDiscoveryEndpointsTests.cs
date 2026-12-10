@@ -34,6 +34,29 @@ public sealed class ConnectionDiscoveryEndpointsTests : IDisposable
         view.Discovering.Should().BeFalse();
     }
 
+    // 2026-12-10-110b: a repo carries its clone URL, without the user part Azure DevOps reports.
+    [Fact]
+    public async Task ConnectionDiscovery_ARepo_CarriesItsCloneUrl_WithoutTheUserPart()
+    {
+        _answer = () =>
+        [
+            new DiscoveredRepo { Name = "api", Url = "https://git.example.com/acme/api.git" },
+            new DiscoveredRepo { Name = "ops", Url = "https://org@dev.example.com/org/proj/_git/ops" },
+        ];
+
+        // Refresh now waits for the discovery however long it takes, so a busy machine cannot answer "discovering".
+        var view = await Reader().RefreshNowAsync("conn", CancellationToken.None);
+
+        view!.Repos.Select(r => r.Url).Should().Equal("https://git.example.com/acme/api.git", "https://dev.example.com/org/proj/_git/ops");
+    }
+
+    [Theory]
+    [InlineData("https://user:pw@git.example.com/a/b.git", "https://git.example.com/a/b.git")]
+    [InlineData("git@git.example.com:a/b.git", "git@git.example.com:a/b.git")]
+    [InlineData(null, "")]
+    public void WithoutUser_DropsOnlyTheUserPart(string? url, string expected) =>
+        ConnectionRepoView.WithoutUser(url).Should().Be(expected);
+
     [Fact]
     public async Task ConnectionDiscovery_KeyPresent_IsServedWithoutDiscovering()
     {

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.268.0](https://github.com/codeably-ai/codeably/compare/v0.267.0...v0.268.0) (2026-12-10)
+
+
+### Features
+
+* **api-scan:** probe the target — anonymous access to secured reads, the master's api_request (2026-12-10-0e50c) ([cc254eb](https://github.com/codeably-ai/codeably/commit/cc254eb6ea51d984b6dfc4b13ea67b56bb103800))
+* **api-scan:** probe the target — anonymous access to secured reads, the master's api_request (2026-12-10-0e50c) ([b985910](https://github.com/codeably-ai/codeably/commit/b98591066f867d397b5cb72936eecc17b3fa44a6))
+* PoC chat entry points — detail chat link, open chats on the list, quiet publish (2026-12-10-8f86) ([813a885](https://github.com/codeably-ai/codeably/commit/813a8850641aa0588d883a33a0e95ce4a15e2c99))
+* PoC chat entry points — detail chat link, open chats on the list, quiet publish (2026-12-10-8f86) ([0dfb114](https://github.com/codeably-ai/codeably/commit/0dfb11435540f3b49b98b3f24f9bb11ac6a8737f))
+
 ## [0.267.0](https://github.com/codeably-ai/codeably/compare/v0.266.0...v0.267.0) (2026-12-10)
 
 

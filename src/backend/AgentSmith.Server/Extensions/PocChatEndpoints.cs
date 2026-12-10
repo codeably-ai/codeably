@@ -16,6 +16,7 @@ namespace AgentSmith.Server.Extensions;
 /// holds no dialog.write, so Work it out's view and message routes and its hub group are not theirs. GET pocs/chat/{dialogId}
 /// answers the conversation's view (Work it out's own reader); POST pocs/chat/{dialogId} sends a message into it under the
 /// same admission and writer claim. Anyone the conversation is not for gets the empty 404.
+/// 2026-12-10-8f86: GET pocs/chat lists the caller's own open conversations that have shaped no PoC yet, for the PoC list.
 /// </summary>
 internal static class PocChatEndpoints
 {
@@ -24,11 +25,15 @@ internal static class PocChatEndpoints
     internal static RouteGroupBuilder MapPocChatEndpoints(this RouteGroupBuilder pocs)
     {
         pocs.MapPost("/pocs/chat", OpenAsync).Needs(Permissions.PocsWrite);
+        pocs.MapGet("/pocs/chat", ListOpenAsync).Needs(Permissions.PocsWrite); // 2026-12-10-8f86
         pocs.MapPost("/pocs/{pocId:long}/chat", OpenOfPocAsync).Needs(Permissions.PocsWrite).InProject(ProjectFrom.Poc);
         pocs.MapGet("/pocs/chat/{dialogId}", ReadAsync).Needs(Permissions.PocsWrite); // 2026-12-07-77d3g
         pocs.MapPost("/pocs/chat/{dialogId}", SendAsync).Needs(Permissions.PocsWrite);
         return pocs;
     }
+
+    internal static async Task<IResult> ListOpenAsync(ClaimsPrincipal user, PocOpenChats open, CancellationToken cancellationToken) =>
+        Results.Ok(await open.ListAsync(user, cancellationToken));
 
     internal static async Task<IResult> ReadAsync(
         string dialogId, ClaimsPrincipal user, SpecDialogSessionRepository sessions, PocChatAdmission admission, SpecDialogViewReader reader,

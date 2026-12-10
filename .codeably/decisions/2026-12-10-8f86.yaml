@@ -1,0 +1,30 @@
+spec: 2026-12-10-8f86
+decisions:
+  - what: "An unfinished chat shows on the PoC list as a card; the PoC is still created by shape_poc, never at the first message."
+    alternatives: ["Create the PoC as a draft at the first message", "Keep the chat reachable only by its address"]
+    why: "A PoC row before the agent has a name and an address would be a placeholder; listing the open conversation reaches it without one."
+    decider: operator
+  - what: "The Publish popover shows no progress: the address, the time hint and Publish <title>; one keeps working while it publishes."
+    alternatives: ["Keep the three stages in the popover", "Keep the 'a run is under way' note"]
+    why: "Progress is shown on the PoC page and in the workspace; a popover that stays open beside the conversation invited a second click."
+    decider: operator
+  - what: "GET pocs/chat lists the caller's own open PoC conversations without a PoC from the conversation table (Origin poc, PocId null, UserId = principal); no new storage."
+    alternatives: ["A table of drafts", "Reuse Work it out's conversation list, which excludes PoC conversations"]
+    why: "The workspace already keys these conversations by opener and PoC; the same rule the admission uses (an unshaped one is its opener's) decides who sees it."
+    decider: claude
+  - what: "A conversation in which the person has written nothing is left off the list."
+    alternatives: ["List it with an empty first line"]
+    why: "It has nothing to resume, and the workspace opens a new chat by its first message anyway."
+    decider: claude
+  - what: "Start a new chat clears the workspace's conversation in place and replaces the address with /pocs/chat; the left conversation stays open and listed."
+    alternatives: ["Key the page on a query parameter", "Close the left conversation"]
+    why: "The page keeps its workspace across the ?dialog= replace by design; a reset in the chat hook needs no key, and closing would throw away a chat the person may come back to."
+    decider: claude
+  - what: "The workspace holds the popover's open state; sending a message (composer or question card) and a successful publish close it."
+    alternatives: ["A close signal counter passed to the popover"]
+    why: "Lifted state is one boolean with one owner; a counter would be a second source of truth."
+    decider: claude
+  - what: "The header says 'Not published yet' or 'Not deployed' with keys of its own; the chat links reuse the card's Continue chat and Chat about it."
+    alternatives: ["Reuse pocs.card.notPublished (lower case) and pocs.state.undeployed"]
+    why: "The header line starts with it, and the state label beside the dot already says 'Not deployed' for that state's own meaning."
+    decider: claude

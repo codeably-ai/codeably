@@ -15,6 +15,13 @@ public sealed class PocChatSessionRepository(IUnitOfWork unitOfWork)
         unitOfWork.Set<SpecDialogSession>().AsNoTracking()
             .Where(s => s.PocId == pocId && s.IsOpen).OrderByDescending(s => s.Id).FirstOrDefaultAsync(ct);
 
+    /// <summary>2026-12-10-8f86: <paramref name="userId"/>'s open PoC conversations on <paramref name="platform"/> that have
+    /// shaped no PoC yet, newest first — another person's are never loaded.</summary>
+    public async Task<IReadOnlyList<SpecDialogSession>> OpenUnshapedOfAsync(string platform, string userId, CancellationToken ct) =>
+        await unitOfWork.Set<SpecDialogSession>().AsNoTracking()
+            .Where(s => s.Platform == platform && s.UserId == userId && s.Origin == SpecDialogOrigin.Poc && s.PocId == null && s.IsOpen)
+            .OrderByDescending(s => s.Id).ToListAsync(ct);
+
     /// <summary>Binds the PoC chat <paramref name="sessionId"/> to the PoC it shaped; false when it is bound already.</summary>
     public async Task<bool> BindAsync(string sessionId, long pocId, CancellationToken ct) =>
         await unitOfWork.Set<SpecDialogSession>()

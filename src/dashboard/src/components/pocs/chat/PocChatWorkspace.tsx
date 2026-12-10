@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "@/hooks/useT";
 import type { TextKey } from "@/lib/i18n/translate";
-import { pocChatPagePath } from "@/lib/pocRevisionPath";
+import { pocChatPagePath, pocChatResumePath } from "@/lib/pocRevisionPath";
 import { getPocDetail, type PocDetail } from "@/lib/pocsApi";
 import { DialogComposer } from "@/components/dialog/DialogComposer";
 import { DialogTranscript } from "@/components/dialog/DialogTranscript";
@@ -28,9 +28,10 @@ import { usePocChat } from "./usePocChat";
 // (the writer claim's 409) leaves the page reading along, naming them.
 // 2026-12-10-0bcec: the conversation and the preview split the page at a handle the person drags — half and half at
 // first, the width remembered in this browser under a key of its own — and the composer takes screenshots and files.
+// 2026-12-10-8f86: the workspace holds the Publish popover open and closes it when the person sends a message; a
+// conversation without a PoC offers Start a new chat, which leaves it (it stays on the PoC list) for a fresh one.
 
 export const DETAIL_POLL_MS = 10_000;
-export const DIALOG_PARAM = "dialog";
 /** 2026-12-10-0bcec: where this browser keeps the preview's width. */
 export const SPLIT_KEY = "codeably.poc-chat-split";
 /** The handle's track: the shell has no conversations' bar beside the preview. */
@@ -45,7 +46,7 @@ const SANDBOX_DOTS: Partial<Record<PreviewStatus, string>> = { waking: "run", up
 export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: number | null; dialogId?: string | null }) {
   const t = useT();
   const router = useRouter();
-  const chat = usePocChat(pocId, dialogId, (opened) => router.replace(`${pocChatPagePath()}?${DIALOG_PARAM}=${encodeURIComponent(opened)}`));
+  const chat = usePocChat(pocId, dialogId, (opened) => router.replace(pocChatResumePath(opened)));
   const shaped = chat.view?.session?.pocId ?? null;
   // A new conversation that shaped its PoC moves to the PoC's own address, where the PoC routes serve it.
   useEffect(() => {
@@ -63,6 +64,15 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
   const [split, setSplit] = usePaneWidth(SPLIT_KEY);
   const dialog = chat.dialogId;
   const sandbox = pocId !== null && !fromZip ? SANDBOX_WORDS[preview.status] : undefined;
+  const [publishOpen, setPublishOpen] = useState(false);
+  const send = (text: string) => {
+    setPublishOpen(false);
+    void chat.send(text);
+  };
+  const startNew = () => {
+    chat.startNew();
+    router.replace(pocChatPagePath());
+  };
 
   return (
     <div className="pcw mock-dialog" data-testid="poc-chat-workspace">
@@ -104,7 +114,10 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
             )}
           </div>
         </div>
-        <PublishPopover poc={poc} onPublished={detail.refresh} />
+        {pocId === null && dialog && (
+          <button type="button" className="btn" onClick={startNew} data-testid="poc-chat-start-new">{t("pocs.chat.startNew")}</button>
+        )}
+        <PublishPopover poc={poc} open={publishOpen} onOpenChange={setPublishOpen} onPublished={detail.refresh} />
       </header>
       <div className="pcw-body" style={paneWidthStyle(split)}>
         <section className="pcw-chat" aria-label={t("pocs.chat.conversation")}>
@@ -119,7 +132,7 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
                 <DialogTranscript entries={chat.entries}
                   imagePath={dialog ? (imageId) => pocChatImagePath(dialog, imageId) : undefined} />
                 {asked && !chat.readAlong && (
-                  <QuestionBatchCard key={asked.questionId} question={asked} onSend={(answer) => void chat.send(answer)} />
+                  <QuestionBatchCard key={asked.questionId} question={asked} onSend={send} />
                 )}
                 {chat.working && (
                   <DialogWorking readings={[]} activity={chat.view?.turn?.steps ?? []} since={null} />
@@ -139,7 +152,7 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
           ) : !chat.gone && (
             <DialogComposer
               disabled={pocId !== null && !chat.dialogId}
-              onSend={(text) => void chat.send(text)}
+              onSend={send}
               onAttach={dialog ? chat.attach : undefined}
               onAttachSite={dialog ? chat.attachSite : undefined}
               note={chat.uploadNote}

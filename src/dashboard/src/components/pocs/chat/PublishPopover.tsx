@@ -1,44 +1,42 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "@/hooks/useT";
-import type { TextKey } from "@/lib/i18n/translate";
 import { ApiResponseError } from "@/lib/apiResponse";
-import { pocChain } from "@/lib/pocChain";
 import { publishPoc } from "@/lib/pocChatApi";
-import { checkPocAddress, getPocRevisions, putPocAddress, type PocAddressCheck, type PocDetail } from "@/lib/pocsApi";
-import { fetchRunSteps } from "@/lib/runStepsApi";
-import { StageList } from "../story/StageList";
-import { publishStages, type PublishStage } from "./publishStages";
+import { checkPocAddress, putPocAddress, type PocAddressCheck, type PocDetail } from "@/lib/pocsApi";
 
 // 2026-12-07-77d3g: Publish, top right of the workspace — a popover with the address (checked as the import checks it,
 // and fixed once the PoC was published), the three stages, how long the first time takes, and Publish revision N, which
 // publishes the branch head. While a run of the PoC is under way the button waits and the stages follow that run's chain;
 // the conversation stays usable beside it.
+// 2026-12-10-8f86: the popover holds no progress — the address, the time hint and Publish <title>; the run's progress
+// stays where the workspace and the PoC page show it. The workspace holds it open: it closes after a publish and when the
+// person sends a message, and the button still waits while a run of the PoC is under way.
 
-export const STAGES_POLL_MS = 5_000;
 const CHECK_DELAY_MS = 400;
-
-const STAGE_WORDS: Record<PublishStage["id"], TextKey> = {
-  scan: "pocs.publish.stage.scan", build: "pocs.publish.stage.build", rollout: "pocs.publish.stage.rollout",
-};
 
 function reasonOf(thrown: unknown): string {
   return thrown instanceof ApiResponseError ? thrown.reason ?? thrown.message : thrown instanceof Error ? thrown.message : String(thrown);
 }
 
-export function PublishPopover({ poc, onPublished }: { poc: PocDetail | null; onPublished: () => void }) {
+export function PublishPopover({ poc, open, onOpenChange, onPublished }: {
+  poc: PocDetail | null; open: boolean; onOpenChange: (open: boolean) => void; onPublished: () => void;
+}) {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const published = () => {
+    onOpenChange(false);
+    onPublished();
+  };
   return (
     <div className="pcw-publish">
       <button type="button" className="btn primary" aria-expanded={open} aria-haspopup="dialog"
-        onClick={() => setOpen((held) => !held)} data-testid="poc-publish-open">
+        onClick={() => onOpenChange(!open)} data-testid="poc-publish-open">
         {t("pocs.publish.open")}
       </button>
       {open && (
         <div role="dialog" aria-label={t("pocs.publish.title")} className="pcw-popover" data-testid="poc-publish">
-          {poc ? <PublishBody poc={poc} onPublished={onPublished} />
+          {poc ? <PublishBody poc={poc} onPublished={published} />
             : <p className="pcw-muted" data-testid="poc-publish-no-poc">{t("pocs.publish.noPoc")}</p>}
         </div>
       )}
@@ -54,8 +52,6 @@ function PublishBody({ poc, onPublished }: { poc: PocDetail; onPublished: () => 
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const running = !!poc.liveRunId;
-  const stages = useRunStages(poc, running);
-  const next = (poc.latestRevision ?? 0) + 1;
   const suffix = poc.host && poc.host.startsWith(`${poc.address}.`) ? poc.host.slice(poc.address.length) : "";
   const addressBlocked = !published && address.trim() !== poc.address && check?.available !== true;
 
@@ -91,15 +87,11 @@ function PublishBody({ poc, onPublished }: { poc: PocDetail; onPublished: () => 
           {check === null ? t("pocs.publish.checking") : check.available ? t("pocs.publish.free") : check.reason}
         </p>
       )}
-      <StageList testId="poc-publish-stages" rows={stages.map((stage) => ({
-        id: stage.id, look: stage.look, label: t(STAGE_WORDS[stage.id]), time: "", line: null,
-      }))} />
       <p className="pcw-note">{t(published ? "pocs.publish.later" : "pocs.publish.first")}</p>
-      {running && <p className="pcw-note" role="status" data-testid="poc-publish-running">{t("pocs.publish.running")}</p>}
       {refusal && <p className="pcw-refusal" role="alert" data-testid="poc-publish-refused">{t("pocs.publish.refused", { reason: refusal })}</p>}
       <button type="button" className="btn primary" disabled={busy || running || addressBlocked}
         onClick={() => void go()} data-testid="poc-publish-go">
-        {busy ? t("pocs.publish.busy") : t("pocs.publish.go", { revision: next })}
+        {busy ? t("pocs.publish.busy") : t("pocs.publish.named", { title: poc.title })}
       </button>
     </>
   );
@@ -126,37 +118,4 @@ function useAddressCheck(poc: PocDetail, address: string, editable: boolean): Po
     };
   }, [poc.target, poc.id, poc.address, address, editable]);
   return check;
-}
-
-/** The three stages of the run under way, read from its revision and steps every few seconds; pending without one. */
-function useRunStages(poc: PocDetail, running: boolean): PublishStage[] {
-  const [stages, setStages] = useState<PublishStage[]>(() => publishStages(null));
-  const runId = poc.liveRunId ?? null;
-  const url = useRef(poc.url);
-  url.current = poc.url;
-  useEffect(() => {
-    if (!running || !runId) {
-      setStages(publishStages(null));
-      return;
-    }
-    let stopped = false;
-    const read = async () => {
-      try {
-        const revisions = await getPocRevisions(poc.id);
-        const row = revisions?.revisions.find((revision) => revision.runId === runId);
-        if (!row || stopped) return;
-        const steps = await fetchRunSteps(runId, undefined, poc.id);
-        if (!stopped) setStages(publishStages(pocChain(row, steps, url.current)));
-      } catch {
-        // A read that failed leaves the stages as they were; the next one tries again.
-      }
-    };
-    void read();
-    const timer = setInterval(() => void read(), STAGES_POLL_MS);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-    };
-  }, [poc.id, runId, running]);
-  return stages;
 }

@@ -302,6 +302,51 @@ describe("PocChatWorkspace", () => {
     expect(screen.getByTestId("dialog-composer-text")).toBeInTheDocument();
   });
 
+  // 2026-12-10-8f86: the Publish popover closes when the person sends a message.
+  it("PocChatWorkspace_SendingAMessage_ClosesThePublishPopover", async () => {
+    api.getPocDetail.mockResolvedValue(detail());
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "awake", runId: null });
+    api.sendPocChat.mockResolvedValue(undefined);
+    render(<PocChatWorkspace pocId={7} />);
+    await waitFor(() => expect(screen.getByTestId("dialog-composer-send")).not.toBeDisabled());
+    fireEvent.click(screen.getByTestId("poc-publish-open"));
+    expect(screen.getByTestId("poc-publish")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId("dialog-composer-text"), { target: { value: "make the header blue" } });
+    fireEvent.click(screen.getByTestId("dialog-composer-send"));
+
+    expect(screen.queryByTestId("poc-publish")).not.toBeInTheDocument();
+    await waitFor(() => expect(api.sendPocChat).toHaveBeenCalledWith("poc-chat-1", "make the header blue"));
+  });
+
+  // 2026-12-10-8f86: a resumed conversation without a PoC offers a fresh one; a PoC's own conversation does not.
+  it("PocChatWorkspace_AConversationWithoutAPoc_StartANewChat_LeavesItForAFreshOne", async () => {
+    api.readPocChat.mockResolvedValue(view({
+      session: { ...view().session!, pocId: null, transcript: [{ role: "user", text: "A log of site visits", at: "2026-12-07T10:00:00Z" }] as never },
+    }));
+    render(<PocChatWorkspace dialogId="poc-chat-old" />);
+    await waitFor(() => expect(api.readPocChat).toHaveBeenCalledWith("poc-chat-old"));
+
+    fireEvent.click(screen.getByTestId("poc-chat-start-new"));
+
+    expect(api.replace).toHaveBeenCalledWith("/pocs/chat");
+    expect(screen.queryByTestId("poc-chat-start-new")).not.toBeInTheDocument();
+    expect(screen.getByTestId("poc-chat-greeting")).toHaveTextContent("Describe what the app should do");
+    api.openPocChat.mockResolvedValue({ dialogId: "poc-chat-fresh", sessionId: "s-3", project: "poc-ann", pocId: null });
+    fireEvent.change(screen.getByTestId("dialog-composer-text"), { target: { value: "A tool library" } });
+    fireEvent.click(screen.getByTestId("dialog-composer-send"));
+    await waitFor(() => expect(api.openPocChat).toHaveBeenCalledWith(null, "A tool library"));
+  });
+
+  it("PocChatWorkspace_APocsOwnConversation_OffersNoNewChat", async () => {
+    api.getPocDetail.mockResolvedValue(detail());
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "awake", runId: null });
+    render(<PocChatWorkspace pocId={7} />);
+    await waitFor(() => expect(api.readPocChat).toHaveBeenCalled());
+
+    expect(screen.queryByTestId("poc-chat-start-new")).not.toBeInTheDocument();
+  });
+
   it("PocChatWorkspace_AQuestionBatch_IsAskedWithItsOptions_AndAnsweredInOneMessage", async () => {
     api.getPocDetail.mockResolvedValue(detail());
     api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "awake", runId: null });

@@ -281,6 +281,37 @@ describe("PocDetailPage", () => {
     expect(screen.queryByTestId("poc-detail-new-version")).not.toBeInTheDocument();
   });
 
+  // 2026-12-10-8f86: a PoC without an address says why, and its chat is offered to whoever may act on it.
+  it("PocDetailPage_Header_DraftingWithoutAddress_SaysNotPublished_ContinueChatIsThePrimary", async () => {
+    getDetail.mockResolvedValue(detail({ state: "drafting", url: null }));
+    await shown();
+    expect(screen.getByTestId("poc-detail-unpublished")).toHaveTextContent("Not published yet");
+    expect(screen.queryByTestId("poc-detail-url")).not.toBeInTheDocument();
+    const chat = screen.getByTestId("poc-detail-chat");
+    expect(chat).toHaveAttribute("href", "/pocs/4/chat");
+    expect(chat).toHaveTextContent("Continue chat");
+    expect(chat).toHaveClass("btn", "primary");
+    expect(screen.getByTestId("poc-detail-new-version")).not.toHaveClass("primary");
+    expect(screen.getByTestId("poc-detail-header").querySelectorAll(".btn.primary")).toHaveLength(1);
+  });
+
+  it("PocDetailPage_Header_DeployedWithoutAddress_SaysNotDeployed_ChatAboutItIsPlain", async () => {
+    getDetail.mockResolvedValue(detail({ state: "undeployed", url: null }));
+    await shown();
+    expect(screen.getByTestId("poc-detail-unpublished")).toHaveTextContent("Not deployed");
+    const chat = screen.getByTestId("poc-detail-chat");
+    expect(chat).toHaveTextContent("Chat about it");
+    expect(chat).not.toHaveClass("primary");
+    expect(screen.getByTestId("poc-detail-new-version")).toHaveClass("btn", "primary");
+  });
+
+  it("PocDetailPage_Header_Chat_OnlyForWhoMayAct", async () => {
+    getDetail.mockResolvedValue(detail({ mayAct: false }));
+    await shown();
+    expect(screen.queryByTestId("poc-detail-chat")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("poc-detail-unpublished")).not.toBeInTheDocument();
+  });
+
   // 2026-12-01-b518d: the header names the title, shows the key with its (i), and who may act renames and moves it.
   it("PocDetailPage_Naming_TitleKey_RenameAndMove", async () => {
     getDetail.mockResolvedValue(detail({ name: "4-todo", title: "To-do", address: "todo" }));

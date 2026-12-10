@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using AgentSmith.Infrastructure.Persistence.Entities;
+using AgentSmith.Server.Models;
 using AgentSmith.Server.Services.Pocs.Chat;
+using AgentSmith.Server.Services.SpecDialog;
 using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -63,6 +65,39 @@ public sealed class PocChatEndpointsTests(PocImportFixture fixture) : IClassFixt
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.Content.ReadAsStringAsync()).Should().Contain("ann-person");
     }
+
+    // 2026-12-10-8f86: the caller's own open conversations without a PoC, for the PoC list.
+    [Fact]
+    public async Task ListOpen_ShowsOnlyTheCallersOwnOpenChatsWithoutAPoc_NewestFirst()
+    {
+        var poc = await SeedPocAsync("chat-open-list");
+        await fixture.SeedAsync(async db =>
+        {
+            db.AddRange(
+                Session("open-older", "ann-person", "a todo app\nwith lists"),
+                Session("open-newer", "ann-person", "a weather board"),
+                Session("open-shaped", "ann-person", "shaped already", pocId: poc.Id),
+                Session("open-closed", "ann-person", "closed one", isOpen: false),
+                Session("open-silent", "ann-person", null),
+                Session("open-bobs", "bob-person", "bob's own"));
+            await db.SaveChangesAsync();
+        });
+
+        var response = await _client.CallAsync(Ann, HttpMethod.Get, "/api/pocs/chat");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var listed = (await response.Content.ReadFromJsonAsync<List<PocOpenChat>>())!.Where(c => c.DialogId.StartsWith("open-", StringComparison.Ordinal)).ToList();
+        listed.Select(c => (c.DialogId, c.FirstMessage)).Should().Equal(("open-newer", "a weather board"), ("open-older", "a todo app"));
+        var bobs = await (await _client.CallAsync(Bob, HttpMethod.Get, "/api/pocs/chat")).Content.ReadFromJsonAsync<List<PocOpenChat>>();
+        bobs!.Select(c => c.DialogId).Where(id => id.StartsWith("open-", StringComparison.Ordinal)).Should().Equal("open-bobs");
+    }
+
+    private static SpecDialogSession Session(string dialogId, string userId, string? first, long? pocId = null, bool isOpen = true) => new()
+    {
+        SessionId = $"s-{dialogId}", Platform = "dashboard", ChannelId = dialogId, ThreadId = dialogId, UserId = userId, Project = "poc-ann",
+        Origin = SpecDialogOrigin.Poc, PocId = pocId, IsOpen = isOpen, LastActivityAt = DateTimeOffset.UtcNow,
+        TranscriptJson = SpecDialogSessionMapper.WriteTranscript(first is null ? [] : [new TranscriptTurn(TranscriptRole.User, first, DateTimeOffset.UtcNow)]),
+    };
 
     // 2026-12-10-0bcec: screenshots and files into a PoC conversation, on the PoC routes.
     private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1];

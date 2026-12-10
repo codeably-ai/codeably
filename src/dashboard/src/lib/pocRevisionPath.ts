@@ -19,6 +19,11 @@ export function pocChatPagePath(pocId?: number | null): string {
   return pocId ? `${pocDetailPagePath(pocId)}/chat` : "/pocs/chat";
 }
 
+/** 2026-12-10-8f86: the workspace on a conversation that has no PoC yet, by its dialog id (?dialog=). */
+export function pocChatResumePath(dialogId: string): string {
+  return `${pocChatPagePath()}?dialog=${encodeURIComponent(dialogId)}`;
+}
+
 /** 2026-12-02-29a3a: the sections of a PoC's page in the order its section nav lists them, each with its own address
  *  (765fd's four tabs before). */
 export type PocSection = "overview" | "deployments" | "general" | "variables" | "readiness" | "people" | "danger";

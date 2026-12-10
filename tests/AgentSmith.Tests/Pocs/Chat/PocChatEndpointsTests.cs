@@ -64,6 +64,85 @@ public sealed class PocChatEndpointsTests(PocImportFixture fixture) : IClassFixt
         (await response.Content.ReadAsStringAsync()).Should().Contain("ann-person");
     }
 
+    // 2026-12-10-0bcec: screenshots and files into a PoC conversation, on the PoC routes.
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1];
+
+    [Fact]
+    public async Task UploadImage_ByItsOwner_IsStored_ServedBack_AndRemoved()
+    {
+        var opened = await OpenAsync(Ann, (await SeedPocAsync("chat-upload")).Id);
+
+        var stored = await UploadImageAsync(Ann, opened.DialogId);
+        stored.StatusCode.Should().Be(HttpStatusCode.OK);
+        var imageId = (await stored.Content.ReadFromJsonAsync<StoredImage>())!.Id;
+
+        var served = await _client.CallAsync(Ann, HttpMethod.Get, $"/api/pocs/chat/{opened.DialogId}/images/{imageId}");
+        served.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await served.Content.ReadAsByteArrayAsync()).Should().Equal(Png);
+        (await _client.CallAsync(Ann, HttpMethod.Delete, $"/api/pocs/chat/{opened.DialogId}/images/{imageId}")).StatusCode
+            .Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task UploadImage_ByAUserWhoDoesNotReachThePoc_IsTheEmpty404_AndServesNothing()
+    {
+        var opened = await OpenAsync(Ann, (await SeedPocAsync("chat-upload-foreign")).Id);
+        var imageId = (await (await UploadImageAsync(Ann, opened.DialogId)).Content.ReadFromJsonAsync<StoredImage>())!.Id;
+
+        (await UploadImageAsync(Bob, opened.DialogId)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _client.CallAsync(Bob, HttpMethod.Get, $"/api/pocs/chat/{opened.DialogId}/images/{imageId}")).StatusCode
+            .Should().Be(HttpStatusCode.NotFound);
+        (await _client.CallAsync(Bob, HttpMethod.Delete, $"/api/pocs/chat/{opened.DialogId}/images/{imageId}")).StatusCode
+            .Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task UploadImage_ByACoMaker_WhileTheOwnerHoldsTheWriterClaim_IsStored()
+    {
+        var poc = await SeedPocAsync("chat-upload-co");
+        await fixture.SeedAsync(async db =>
+        {
+            db.Add(new PocMaker { PocId = poc.Id, Principal = "bob-person", Name = "Bob" });
+            await db.SaveChangesAsync();
+        });
+        var opened = await OpenAsync(Ann, poc.Id);
+        await fixture.SeedAsync(async db =>
+        {
+            var session = await db.Set<SpecDialogSession>().SingleAsync(s => s.SessionId == opened.SessionId);
+            (session.HolderId, session.HeldAtTicks) = ("ann-person", DateTimeOffset.UtcNow.UtcTicks);
+            await db.SaveChangesAsync();
+        });
+
+        (await UploadImageAsync(Bob, opened.DialogId)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task UploadFiles_ByItsOwner_AreStoredAsOneSet()
+    {
+        var opened = await OpenAsync(Ann, (await SeedPocAsync("chat-upload-set")).Id);
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent("city;temp\nBerlin;15\n"u8.ToArray()), "file", "cities.csv");
+
+        var stored = await _client.SendContentAsync(Ann, HttpMethod.Post, $"/api/pocs/chat/{opened.DialogId}/references", form);
+
+        stored.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task UploadImage_OnADialogIdWithNoOpenConversation_IsTheEmpty404_AndOpensNone()
+    {
+        (await UploadImageAsync(Ann, "no-such-dialog")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    private sealed record StoredImage(long Id);
+
+    private Task<HttpResponseMessage> UploadImageAsync(string group, string dialogId)
+    {
+        var content = new ByteArrayContent(Png);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+        return _client.SendContentAsync(group, HttpMethod.Post, $"/api/pocs/chat/{dialogId}/images", content);
+    }
+
     private async Task<PocChatAnswer> OpenAsync(string group, long pocId)
     {
         var response = await _client.CallAsync(group, HttpMethod.Post, $"/api/pocs/{pocId}/chat", new { });

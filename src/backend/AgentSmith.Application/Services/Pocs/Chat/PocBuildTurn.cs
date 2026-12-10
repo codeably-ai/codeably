@@ -27,6 +27,9 @@ public sealed class PocBuildTurn(string conversationId, string actor, long? pocI
 
     public IReadOnlyList<PocBuildEntry> Snapshot { get; set; } = [];
 
+    /// <summary>2026-12-10-0bcec: the conversation's uploads, copied under /work/uploads when the turn opened.</summary>
+    public IReadOnlyList<PocBuildUpload> Uploads { get; set; } = [];
+
     /// <summary>What the turn's steps said that the reply carries — a failed publish, a preview that did not sync.</summary>
     public IReadOnlyList<string> Said => _said;
 

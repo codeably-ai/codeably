@@ -1,0 +1,40 @@
+using AgentSmith.Application.Services.Pocs.Chat;
+using AgentSmith.Application.Services.SpecDialog;
+using FluentAssertions;
+
+namespace AgentSmith.Tests.Pocs.Chat;
+
+/// <summary>2026-12-10-0bcec: the PoC builder's prompt names the person's uploads with their paths, so the agent knows them
+/// whether or not its model sees images.</summary>
+public sealed class PocBuildPromptFactoryTests
+{
+    [Fact]
+    public void Uploads_NameEachUploadWithItsPath_ImagesAndFilesAlike()
+    {
+        var turn = new PocBuildTurn("conv-1", "ann-person", 7)
+        {
+            Uploads =
+            [
+                new PocBuildUpload("/work/uploads/img-1", true, ["image.png"]),
+                new PocBuildUpload("/work/uploads/set-1", false, ["data/cities.csv", "notes.md"]),
+            ],
+        };
+
+        var said = PocBuildPromptFactory.Uploads(turn);
+
+        said.Should().Contain("## Uploads").And.Contain("/work/uploads/img-1/image.png")
+            .And.Contain("/work/uploads/set-1/ (files the person attached): data/cities.csv, notes.md").And.Contain("read_file");
+    }
+
+    [Fact]
+    public void Uploads_AnUploadThatWasNotCopied_SaysWhy()
+    {
+        var turn = new PocBuildTurn("conv-1", "ann-person", 7) { Uploads = [new PocBuildUpload("/work/uploads/set-1", false, [], "gone")] };
+
+        PocBuildPromptFactory.Uploads(turn).Should().Contain("could not be copied — gone");
+    }
+
+    [Fact]
+    public void Uploads_None_AddNothing() =>
+        PocBuildPromptFactory.Uploads(new PocBuildTurn("conv-1", "ann-person", 7)).Should().BeEmpty();
+}

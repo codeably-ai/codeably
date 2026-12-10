@@ -10,6 +10,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Keyb
 // breakpoint the pane sits under the exchange and the handle hides.
 // 2026-12-07-0861: the same handle sizes the conversations' bar at its right edge (edge "bar"), remembered under a
 // key of its own. The pane's share is then taken from what the bar actually leaves, not from a fixed 236px.
+// 2026-12-10-0bcec: the hook takes its storage key and the handle what lies beside the pane, so Chat a PoC splits its
+// conversation and preview with the same handle under a key of its own and no conversations' bar.
 
 const KEY = "codeably.dialog-pane-width";
 const BAR_KEY = "codeably.dialog-bar-width";
@@ -30,10 +32,11 @@ export function clampPaneWidth(width: number, shellWidth: number, beside = PANE_
 /** The handle's own track in the shell's grid. */
 const HANDLE_TRACK_PX = PANE_BESIDE_PX - 236;
 
-/** 2026-12-07-0861: what the pane's share is not taken from — the bar as wide as it is now, and the handle. */
-function besideOf(handle: HTMLElement): number {
+/** 2026-12-07-0861: what the pane's share is not taken from — the bar as wide as it is now, and the handle; a shell
+ *  without the bar (2026-12-10-0bcec) takes `fallback`. */
+function besideOf(handle: HTMLElement, fallback: number): number {
   const bar = handle.parentElement?.querySelector(":scope > .dl-bar");
-  return bar ? bar.getBoundingClientRect().width + HANDLE_TRACK_PX : PANE_BESIDE_PX;
+  return bar ? bar.getBoundingClientRect().width + HANDLE_TRACK_PX : fallback;
 }
 
 /** 2026-12-07-0861: the bar's width clamped to its bounds. */
@@ -43,9 +46,10 @@ export function clampBarWidth(width: number): number {
 
 type WidthChoice = [number | null, (width: number | null, remember?: boolean) => void];
 
-/** The pane width in pixels the operator chose, null for the 40% start; `remember` keeps it for the next visit. */
-export function usePaneWidth(): WidthChoice {
-  return useStoredWidth(KEY);
+/** The pane width in pixels the operator chose, null for the start share; `remember` keeps it for the next visit.
+ *  2026-12-10-0bcec: `key` names where it is kept — Work it out's pane by default. */
+export function usePaneWidth(key: string = KEY): WidthChoice {
+  return useStoredWidth(key);
 }
 
 /** 2026-12-07-0861: the bar width the operator chose, null for the 236px start. */
@@ -92,9 +96,12 @@ export function paneWidthStyle(width: number | null, bar: number | null = null):
 export function DialogPaneHandle({
   onResize,
   edge = "pane",
+  beside = PANE_BESIDE_PX,
 }: {
   onResize: (width: number | null, remember?: boolean) => void;
   edge?: "pane" | "bar";
+  /** 2026-12-10-0bcec: what the pane's share is not taken from when the shell has no conversations' bar. */
+  beside?: number;
 }) {
   const t = useT();
   const dragged = useRef<{ moved: boolean; width: number } | null>(null);
@@ -104,7 +111,7 @@ export function DialogPaneHandle({
     const box = shellOf(handle);
     if (!box) return null;
     if (bar) return clampBarWidth(clientX - box.left);
-    return clampPaneWidth(box.right - clientX, box.width, besideOf(handle));
+    return clampPaneWidth(box.right - clientX, box.width, besideOf(handle, beside));
   };
   // The pane's track — everything right of the handle, its margins included — which is what --dl-pane-w sets; the
   // bar's is the bar itself.
@@ -140,7 +147,7 @@ export function DialogPaneHandle({
     if (!box) return;
     // Left widens the pane and narrows the bar.
     if (bar) onResize(clampBarWidth(paneWidth(handle) - left * KEY_STEP_PX), true);
-    else onResize(clampPaneWidth(paneWidth(handle) + left * KEY_STEP_PX, box.width, besideOf(handle)), true);
+    else onResize(clampPaneWidth(paneWidth(handle) + left * KEY_STEP_PX, box.width, besideOf(handle, beside)), true);
   };
   return (
     <div

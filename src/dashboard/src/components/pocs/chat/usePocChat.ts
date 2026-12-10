@@ -1,15 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useT } from "@/hooks/useT";
 import { transcriptEntries, type DialogEntry } from "@/hooks/useSpecDialog";
+import { refusedNote, storedNote, type UploadNote } from "@/components/dialog/uploadNote";
+import type { PickLeftOut } from "@/components/dialog/referenceSelection";
 import { ApiResponseError } from "@/lib/apiResponse";
-import { openPocChat, readPocChat, sendPocChat } from "@/lib/pocChatApi";
+import { openPocChat, readPocChat, sendPocChat, uploadPocChatImage, uploadPocChatReferences } from "@/lib/pocChatApi";
 import type { SpecDialogView } from "@/types/spec-dialog";
 
 // 2026-12-07-77d3g: a PoC conversation as the workspace holds it. It is opened on the PoCs group (the PoC's own, or a new
 // one by its first message), read again every few seconds — often while a turn runs, rarely otherwise, since a PoC maker
 // has no hub group to be told by — and written by its dialog id. What the person sent shows at once and gives way to
 // the transcript once a read holds it. A 409 is the writer claim: someone else writes, and the page reads along.
+// 2026-12-10-0bcec: a screenshot or files go into the conversation the moment they are picked, as in Work it out; the
+// read that follows puts them in the transcript, and the next turn copies them into the build sandbox.
 
 export const WORKING_POLL_MS = 3_000;
 export const IDLE_POLL_MS = 10_000;
@@ -26,6 +31,12 @@ export interface PocChat {
   gone: boolean;
   send: (text: string) => Promise<void>;
   writeAgain: () => void;
+  /** 2026-12-10-0bcec: a screenshot into the conversation; nothing until the conversation is open. */
+  attach: (file: File) => Promise<void>;
+  /** 2026-12-10-0bcec: files into the conversation, stored as one set. */
+  attachSite: (files: File[], leftOut?: PickLeftOut) => Promise<void>;
+  /** What the last upload left: its refusal, or what a stored set went without. */
+  uploadNote: UploadNote | null;
 }
 
 /** `pocId` opens the PoC's own conversation; without it the first message opens a new one (or `dialogId` resumes it). */
@@ -37,6 +48,8 @@ export function usePocChat(pocId: number | null, initialDialogId: string | null,
   const [readAlong, setReadAlong] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
+  const [uploadNote, setUploadNote] = useState<UploadNote | null>(null);
+  const t = useT();
   const opened = useRef(onOpened);
   opened.current = onOpened;
 
@@ -101,11 +114,35 @@ export function usePocChat(pocId: number | null, initialDialogId: string | null,
 
   const writeAgain = useCallback(() => setReadAlong(null), []);
 
+  const attach = useCallback(async (file: File) => {
+    if (!dialogId) return;
+    setUploadNote(null);
+    try {
+      await uploadPocChatImage(dialogId, file);
+    } catch (thrown) {
+      setUploadNote(refusedNote(t, thrown));
+      return;
+    }
+    await read(dialogId);
+  }, [dialogId, read, t]);
+
+  const attachSite = useCallback(async (files: File[], leftOut?: PickLeftOut) => {
+    if (!dialogId || files.length === 0) return;
+    setUploadNote(null);
+    try {
+      setUploadNote(storedNote(t, await uploadPocChatReferences(dialogId, files), leftOut));
+    } catch (thrown) {
+      setUploadNote(refusedNote(t, thrown));
+      return;
+    }
+    await read(dialogId);
+  }, [dialogId, read, t]);
+
   return {
     dialogId, view,
     entries: said ? [...held, said.entry] : held,
     working: sending || said !== null || computing,
-    readAlong, failure, gone, send, writeAgain,
+    readAlong, failure, gone, send, writeAgain, attach, attachSite, uploadNote,
   };
 }
 

@@ -37,7 +37,10 @@ public sealed class GitHistoryScanHandler(
         var observations = result.Findings.Select(f => new SkillObservation(
             Id: 0, Role: "git-history-scanner",
             Concern: ObservationConcern.Security,
-            Description: $"Secret in commit {(f.CommitHash.Length >= 7 ? f.CommitHash[..7] : f.CommitHash)} [{(f.StillInWorkingTree ? "still in working tree" : "removed")}]: {f.Title}",
+            // 2026-12-10-0e50d: the age and a JWT's lifetime ride in the description, the text reports and the master show
+            Description: $"Secret in commit {(f.CommitHash.Length >= 7 ? f.CommitHash[..7] : f.CommitHash)} [{string.Join("; ",
+                new[] { f.StillInWorkingTree ? "still in working tree" : "removed", f.Age?.Describe(), f.Token?.Describe() }
+                    .OfType<string>())}]: {f.Title}",
             Suggestion: f.RevokeUrl is null ? "" : $"Rotate the credential and revoke it via {f.RevokeUrl}.",
             Blocking: false,
             // p0333b: a secret that ever entered git history is a leak requiring rotation.
@@ -47,7 +50,7 @@ public sealed class GitHistoryScanHandler(
             // (the old Medium for history-only fell off that cliff and lost the finding).
             Severity: f.StillInWorkingTree ? ObservationSeverity.High : ObservationSeverity.Critical,
             Confidence: 90,
-            Rationale: f.Description,
+            Rationale: f.Facts(), // 2026-12-10-0e50d: age and token lifetime reach the master
             File: f.File, StartLine: f.Line,
             EvidenceMode: EvidenceMode.AnalyzedFromSource,
             Category: "secrets")).ToList();

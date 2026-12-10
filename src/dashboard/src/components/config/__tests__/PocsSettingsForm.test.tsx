@@ -11,6 +11,7 @@ import {
 } from "../PocsSettingsForm";
 import { newPocArgo } from "../PocArgoFields";
 import { newPocSecrets } from "../PocSecretsFields";
+import { openPocsArea, openTargetArea } from "./pocsNav";
 
 // 2026-11-23-933da: the PoCs settings form edits the switch, the poc- projects' agent and tracker, and the targets,
 // and what it hands back is the wire shape the settings route saves.
@@ -26,10 +27,10 @@ const OFF: PocsSetting = {
   rollout: POC_ROLLOUT_DEFAULTS, runWallTimeSeconds: 2700, readinessPathMaxChars: 256, lifetime: POC_LIFETIME_DEFAULTS,
 };
 
-function Harness({ seen, start = OFF }: { seen: SettingValue[]; start?: PocsSetting }) {
+function Harness({ seen, start = OFF, persisted = null }: { seen: SettingValue[]; start?: PocsSetting; persisted?: PocsSetting | null }) {
   const [value, setValue] = useState<PocsSetting>(start);
   return (
-    <PocsSettingsForm value={value} catalog={CATALOG}
+    <PocsSettingsForm value={value} catalog={CATALOG} persisted={persisted}
       onChange={(next) => {
         seen.push(next);
         setValue(next as PocsSetting);
@@ -73,7 +74,7 @@ describe("PocsSettingsForm", () => {
     render(<Harness seen={seen} />);
 
     fireEvent.click(screen.getByTestId("setting-pocs-target-add"));
-    fireEvent.click(screen.getByTestId("setting-pocs-target-0-build-toggle"));
+    openTargetArea("build");
     expect(screen.getByText("Agent pool")).toBeInTheDocument();
     fireEvent.change(screen.getByTestId("setting-pocs-target-0-build-agent-pool"), { target: { value: "k8s-build-pool" } });
     expect((JSON.parse(JSON.stringify(seen[seen.length - 1])) as PocsSetting).targets![0].agentPool).toBe("k8s-build-pool");
@@ -92,7 +93,9 @@ describe("PocsSettingsForm", () => {
     fireEvent.click(screen.getByTestId("setting-pocs-target-add"));
     fireEvent.change(screen.getByTestId("setting-pocs-target-0-name"), { target: { value: "main" } });
     fireEvent.change(screen.getByTestId("setting-pocs-target-0-source-catalog"), { target: { value: "poc-source" } });
+    openTargetArea("address");
     fireEvent.change(screen.getByTestId("setting-pocs-target-0-domain"), { target: { value: "{app}.poc.example.internal" } });
+    openTargetArea("lifetime");
     fireEvent.change(screen.getByTestId("setting-pocs-target-0-reminders"), { target: { value: "10, 2" } });
 
     const saved = JSON.parse(JSON.stringify(seen[seen.length - 1])) as PocsSetting;
@@ -126,7 +129,7 @@ describe("PocsSettingsForm", () => {
   it("PocsSettingsForm_ChatClaimIdleSeconds_SavesTheValue", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-chat-toggle"));
+    openPocsArea("chat", "chat");
     expect(screen.getByTestId("setting-pocs-chat-claimIdleSeconds")).toHaveValue(300);
     fireEvent.change(screen.getByTestId("setting-pocs-chat-claimIdleSeconds"), { target: { value: "600" } });
     expect((seen[seen.length - 1] as PocsSetting).chat).toEqual({ claimIdleSeconds: 600 });
@@ -136,7 +139,7 @@ describe("PocsSettingsForm", () => {
   it("PocsSettingsForm_Preview_SavesItsBounds_AndAnEmptyMaxAwakeIsNull", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-preview-toggle"));
+    openPocsArea("chat", "preview");
     fireEvent.change(screen.getByTestId("setting-pocs-preview-maxAwake"), { target: { value: "4" } });
     fireEvent.change(screen.getByTestId("setting-pocs-preview-memoryLimit"), { target: { value: "768Mi" } });
     expect((seen[seen.length - 1] as PocsSetting).preview).toMatchObject({ maxAwake: 4, memoryLimit: "768Mi", idleSeconds: 300 });
@@ -148,7 +151,7 @@ describe("PocsSettingsForm", () => {
   it("PocsSettingsForm_Preview_CheckTimeoutSeconds_SavesTheValue", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-preview-toggle"));
+    openPocsArea("chat", "preview");
     expect(screen.getByTestId("setting-pocs-preview-checkTimeoutSeconds")).toHaveValue(120);
     fireEvent.change(screen.getByTestId("setting-pocs-preview-checkTimeoutSeconds"), { target: { value: "240" } });
     expect((seen[seen.length - 1] as PocsSetting).preview?.checkTimeoutSeconds).toBe(240);
@@ -158,7 +161,7 @@ describe("PocsSettingsForm", () => {
   it("PocsSettingsForm_DisplayImageMaxKb_SavesTheBound", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-rollout-toggle"));
+    openPocsArea("limits", "rollout");
     expect(screen.getByTestId("setting-pocs-display-imageMaxKb")).toHaveValue(512);
     fireEvent.change(screen.getByTestId("setting-pocs-display-imageMaxKb"), { target: { value: "256" } });
     expect((seen[seen.length - 1] as PocsSetting).display).toEqual({ imageMaxKb: 256, titleMaxChars: 80 });
@@ -168,10 +171,12 @@ describe("PocsSettingsForm", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
     fireEvent.click(screen.getByTestId("setting-pocs-target-add"));
+    openTargetArea("address");
 
     expect(screen.getByTestId("setting-pocs-target-0-domain")).toHaveValue("");
     expect(screen.getByTestId("setting-pocs-target-0-domain")).toHaveAttribute("placeholder", "{app}.poc.example.internal");
 
+    openTargetArea("repos");
     fireEvent.click(screen.getByTestId("setting-pocs-target-0-remove"));
     expect((seen[seen.length - 1] as PocsSetting).targets).toEqual([]);
     expect(screen.getByTestId("setting-pocs-no-target")).toBeInTheDocument();
@@ -183,7 +188,7 @@ describe("PocsSettingsForm", () => {
   it("PocsSettingsForm_MachineIdentity_EditsAndRoundTrips_AndClearingItSendsNull", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-machine-toggle"));
+    openPocsArea("limits", "machine");
     fireEvent.change(screen.getByTestId("setting-pocs-machine-name"), { target: { value: "agent-smith-bot" } });
     fireEvent.change(screen.getByTestId("setting-pocs-machine-github-auth"), { target: { value: "poc_pull_token" } });
 
@@ -198,7 +203,7 @@ describe("PocsSettingsForm", () => {
   it("PocsSettingsForm_ArchiveFields_EditAndRoundTrip", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-archive-toggle"));
+    openPocsArea("limits", "archive");
 
     expect(screen.getByTestId("setting-pocs-archive-maxZipMb")).toHaveValue(25);
     expect(screen.getByTestId("setting-pocs-archive-mismatchFileLimit")).toHaveValue(100);
@@ -224,7 +229,7 @@ describe("PocsSettingsForm", () => {
   it("PocsSettingsForm_ScanFields_EditAndRoundTrip_WithTheFixedSecretLine", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-scan-toggle"));
+    openPocsArea("limits", "scan");
 
     expect(screen.getByTestId("setting-pocs-scan-secret-fixed")).toHaveTextContent("A blocking secret cannot be overruled.");
     expect(screen.getByTestId("setting-pocs-scan-osvImage")).toHaveValue("");
@@ -265,6 +270,7 @@ describe("PocsSettingsForm", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
     fireEvent.click(screen.getByTestId("setting-pocs-target-add"));
+    openTargetArea("build");
     const id = "setting-pocs-target-0-registry";
 
     fireEvent.change(screen.getByTestId(`${id}-login-server`), { target: { value: "registry.example.internal:5000" } });
@@ -281,14 +287,14 @@ describe("PocsSettingsForm", () => {
   it("PocsSettingsForm_TrivyImageAndPushCredential_EditAndRoundTrip", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-scan-toggle"));
     fireEvent.click(screen.getByTestId("setting-pocs-target-add"));
-    fireEvent.click(screen.getByTestId("setting-pocs-target-0-build-toggle"));
+    openTargetArea("build");
     expect(screen.queryByTestId("setting-pocs-target-0-build-buildTimeoutMinutes")).toBeNull();
+    fireEvent.change(screen.getByTestId("setting-pocs-target-0-registry-push-user"), { target: { value: "pusher" } });
 
     const trivy = "aquasec/trivy@sha256:" + "b".repeat(64);
+    openPocsArea("limits", "scan");
     fireEvent.change(screen.getByTestId("setting-pocs-scan-trivyImage"), { target: { value: trivy } });
-    fireEvent.change(screen.getByTestId("setting-pocs-target-0-registry-push-user"), { target: { value: "pusher" } });
 
     const saved = JSON.parse(JSON.stringify(seen[seen.length - 1])) as PocsSetting;
     expect(saved.scan.trivyImage).toBe(trivy);
@@ -303,14 +309,13 @@ describe("PocsSettingsForm", () => {
     const target = { name: "main", sourceRepo: "poc-source", root: "pocs", deployRoot: "deploy", templatePath: "poc-template",
       domainPattern: null, lifetimeDays: 90, reminderDays: [14, 7, 1], perPersonLimit: 3, registry: null };
     const { unmount } = render(<Harness seen={[]} start={{ ...OFF, targets: [target] }} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-target-0-build-toggle"));
-    expect(screen.getByTestId("setting-pocs-target-0-build-install")).toBeDisabled();
-    expect(screen.getByTestId("setting-pocs-target-0-build-install-said")).toHaveTextContent("Turn PoCs on to install.");
+    expect(screen.getByTestId("setting-pocs-target-0-bar-install")).toBeDisabled();
+    expect(screen.getByTestId("setting-pocs-target-0-bar-said")).toHaveTextContent("Turn PoCs on to install.");
     unmount();
 
-    render(<Harness seen={[]} start={{ ...OFF, enabled: true, targets: [target] }} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-target-0-build-toggle"));
-    fireEvent.click(screen.getByTestId("setting-pocs-target-0-build-install"));
+    const on = { ...OFF, enabled: true, targets: [target] };
+    render(<Harness seen={[]} start={on} persisted={on} />);
+    fireEvent.click(screen.getByTestId("setting-pocs-target-0-bar-install"));
 
     expect(install).toHaveBeenCalledWith("main");
     expect(await screen.findByText("The build pipeline of target 'main' is commit abc123.")).toBeInTheDocument();
@@ -333,7 +338,7 @@ describe("PocsSettingsForm", () => {
     expect(saved.variables).toEqual({ maxNames: 64, maxValueKb: 4 });
     expect(saved.targets[0].secrets).toEqual(newPocSecrets());
 
-    fireEvent.click(screen.getByTestId("setting-pocs-variables-toggle"));
+    openPocsArea("limits", "variables");
     expect(screen.getByTestId("setting-pocs-variables-maxNames")).toHaveValue(64);
     fireEvent.change(screen.getByTestId("setting-pocs-variables-maxNames"), { target: { value: "32" } });
     fireEvent.change(screen.getByTestId("setting-pocs-variables-maxValueKb"), { target: { value: "8" } });
@@ -344,7 +349,7 @@ describe("PocsSettingsForm", () => {
 
   it("PocsSettingsForm_ScanImages_ShowTheServerDefaultsAsPlaceholders", () => {
     render(<Harness seen={[]} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-scan-toggle"));
+    openPocsArea("limits", "scan");
 
     expect(screen.getByTestId("setting-pocs-scan-osvImage")).toHaveAttribute("placeholder",
       "ghcr.io/google/osv-scanner:v2.2.4@sha256:f7ba4be68bac8086b1f88fd598fdca1ca67239c79ad2c2b5c78e03a82e5187c4");
@@ -363,7 +368,7 @@ describe("PocsSettingsForm", () => {
     render(<Harness seen={seen} />);
     fireEvent.click(screen.getByTestId("setting-pocs-target-add"));
     const id = "setting-pocs-target-0-secrets";
-    fireEvent.click(screen.getByTestId(`${id}-toggle`));
+    openTargetArea("secrets");
     expect(screen.getByTestId(`${id}-provider`)).toHaveValue("sealed_secrets");
 
     const pem = "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----";
@@ -383,7 +388,7 @@ describe("PocsSettingsForm", () => {
     render(<Harness seen={seen} />);
     fireEvent.click(screen.getByTestId("setting-pocs-target-add"));
     const id = "setting-pocs-target-0-secrets";
-    fireEvent.click(screen.getByTestId(`${id}-toggle`));
+    openTargetArea("secrets");
     expect(screen.getByTestId(`${id}-scope`)).toHaveValue("strict");
     expect(screen.getByRole("button", { name: /Seal scope/ })).toHaveAccessibleDescription(/any namespace|whoever can create/);
 
@@ -403,7 +408,7 @@ describe("PocsSettingsForm", () => {
     render(<Harness seen={seen} />);
     fireEvent.click(screen.getByTestId("setting-pocs-target-add"));
     const id = "setting-pocs-target-0-secrets";
-    fireEvent.click(screen.getByTestId(`${id}-toggle`));
+    openTargetArea("secrets");
     expect(screen.getByTestId(`${id}-fetch`)).toBeDisabled();
 
     const url = "https://certs.example.internal/v1/cert.pem";
@@ -423,7 +428,7 @@ describe("PocsSettingsForm", () => {
   it("PocsSettingsForm_GitOpsFields_EditAndRoundTrip", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-gitops-toggle"));
+    openPocsArea("limits", "gitops");
 
     expect(screen.getByTestId("setting-pocs-gitops-commitAttempts")).toHaveValue(3);
     expect(screen.getByTestId("setting-pocs-gitops-maxFolderFiles")).toHaveValue(500);
@@ -441,6 +446,7 @@ describe("PocsSettingsForm", () => {
     render(<Harness seen={seen} />);
     fireEvent.click(screen.getByTestId("setting-pocs-target-add"));
     const id = "setting-pocs-target-0";
+    openTargetArea("address");
     fireEvent.change(screen.getByTestId(`${id}-gateway-name`), { target: { value: "poc-gateway" } });
     fireEvent.change(screen.getByTestId(`${id}-gateway-namespace`), { target: { value: "gateway-system" } });
 
@@ -450,10 +456,12 @@ describe("PocsSettingsForm", () => {
       expect(screen.queryByTestId(`${id}-${gone}-toggle`)).toBeNull();
       expect(saved.targets[0]).not.toHaveProperty(gone);
     }
+    openTargetArea("repos");
     expect(screen.getByText("Code folder (source repo)")).toBeInTheDocument();
-    expect(screen.getByText("Kubernetes template folder (GitOps repo)")).toBeInTheDocument();
     // 2026-12-01-f674: one file per PoC, at the GitOps repo root by default.
     expect(screen.getByText("Deploy location in the GitOps repo (empty = root)")).toBeInTheDocument();
+    openTargetArea("template");
+    expect(screen.getByText("Kubernetes template folder (GitOps repo)")).toBeInTheDocument();
   });
 
   it("PocsSettingsForm_UntouchedLegacyValue_SendsGitOpsAndNoArgoBlock", () => {
@@ -482,7 +490,7 @@ describe("PocsSettingsForm", () => {
   it("PocsSettingsForm_RolloutAndWallTime_EditAndRoundTrip", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-rollout-toggle"));
+    openPocsArea("limits", "rollout");
 
     expect(screen.getByTestId("setting-pocs-rollout-deadlineSeconds")).toHaveValue(600);
     expect(screen.getByTestId("setting-pocs-runWallTimeSeconds")).toHaveValue(2700);
@@ -500,7 +508,7 @@ describe("PocsSettingsForm", () => {
   it("PocsSettingsForm_ReadinessPathMaxChars_EditAndRoundTrip", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-rollout-toggle"));
+    openPocsArea("limits", "rollout");
 
     expect(screen.getByTestId("setting-pocs-readinessPathMaxChars")).toHaveValue(256);
     fireEvent.change(screen.getByTestId("setting-pocs-readinessPathMaxChars"), { target: { value: "128" } });
@@ -515,7 +523,7 @@ describe("PocsSettingsForm", () => {
   it("PocsSettingsForm_Lifetime_EditsAndRoundTrips_WithoutAnUnseenDelete", () => {
     const seen: SettingValue[] = [];
     render(<Harness seen={seen} />);
-    fireEvent.click(screen.getByTestId("setting-pocs-lifetime-toggle"));
+    openPocsArea("limits", "lifetime");
 
     expect(screen.getByTestId("setting-pocs-lifetime-intervalSeconds")).toHaveValue(3600);
     expect(screen.getByTestId("setting-pocs-lifetime-extendDays")).toHaveValue(90);
@@ -546,7 +554,7 @@ describe("PocsSettingsForm", () => {
     render(<Harness seen={seen} />);
     fireEvent.click(screen.getByTestId("setting-pocs-target-add"));
     fireEvent.change(screen.getByTestId("setting-pocs-target-0-name"), { target: { value: "main" } });
-    fireEvent.click(screen.getByTestId("setting-pocs-target-0-argo-toggle"));
+    openTargetArea("argo");
     fireEvent.change(screen.getByTestId("setting-pocs-target-0-argo-token-secret"), { target: { value: "poc_pull_token" } });
     fireEvent.change(screen.getByTestId("setting-pocs-target-0-argo-token-warn-days"), { target: { value: "21" } });
 

@@ -36,20 +36,22 @@ public sealed class PocTemplateCheck(
             var (repo, unresolved) = repos.GitOps(all, target);
             if (repo is null) return Broken(unresolved!);
             await using var tree = await checkout.OpenAsync(repo, target, [PocTemplateRead.Pattern(target), PocPreviewChartFiles.Pattern(target)], cancellationToken);
+            // 2026-12-10-110b: what the preview Application reads, from the repo and branch just opened.
+            var preview = PocPreviewTemplate.Source(target, new PocStarterSource(repo.Url ?? string.Empty, tree.Branch));
             var (template, unreadable) = await read.ReadAsync(tree, target, all.Pocs.Gitops.MaxFolderFiles, cancellationToken);
-            if (template is null) return Broken(unreadable!);
+            if (template is null) return Broken(unreadable!, preview);
             var input = example.For(target);
             var (rendered, refused) = render.Render(template, input);
-            if (rendered is null) return Broken(refused!);
+            if (rendered is null) return Broken(refused!, preview);
             var text = file.Compose(input.Name, rendered.Documents, Sealed(input, rendered));
             IReadOnlyList<PocTemplateCheckItem> items = [.. checklist.Check(template, rendered, input, text), await previewChart.CheckAsync(tree, target, cancellationToken)];
             var bare = example.WithoutVariables(target);
             var (renderedBare, refusedBare) = render.Render(template, bare);
             List<PocTemplateCheckFile> files = [new(target.DeployFile(input.Name), text)];
             if (renderedBare is null)
-                return new(files, [.. items, new PocTemplateCheckItem(WithoutVariablesKey, false, $"A PoC without variables cannot be filled: {refusedBare}")]);
+                return new(files, [.. items, new PocTemplateCheckItem(WithoutVariablesKey, false, $"A PoC without variables cannot be filled: {refusedBare}")], preview);
             files.Add(new($"{target.DeployFile(bare.Name)} {WithoutVariablesSuffix}", file.Compose(bare.Name, renderedBare.Documents, [])));
-            return new(files, items);
+            return new(files, items, preview);
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or YamlException or ArgumentException or IOException)
         {
@@ -66,6 +68,6 @@ public sealed class PocTemplateCheck(
         return [];
     }
 
-    private static PocTemplateCheckReport Broken(string why) =>
-        new([], [new PocTemplateCheckItem("template", false, $"The template could not be filled: {why}")]);
+    private static PocTemplateCheckReport Broken(string why, PocPreviewSourceView? preview = null) =>
+        new([], [new PocTemplateCheckItem("template", false, $"The template could not be filled: {why}")], preview);
 }

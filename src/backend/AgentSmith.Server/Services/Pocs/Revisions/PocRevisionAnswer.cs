@@ -14,6 +14,9 @@ internal sealed record PocRevisionAnswer(
     /// <summary>2026-11-23-933dd: the image scan's verdict — its blocks, or the notes of a pushed image.</summary>
     public PocScanVerdict? ImageVerdict { get; init; }
 
+    /// <summary>2026-12-10-0e50b: the live check's verdict after the rollout (notes only), null before one ran.</summary>
+    public PocScanVerdict? LiveVerdict { get; init; }
+
     public string? Digest { get; init; }
 
     /// <summary>2026-11-23-933dd: the host pipeline run that built (or is building) the revision.</summary>

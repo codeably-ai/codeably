@@ -24,6 +24,7 @@ public sealed class PocScanRepository(IUnitOfWork unitOfWork)
             Target = poc.Target, Project = poc.Project, Branch = poc.Branch, BlockedStage = row.BlockedStage, ImageVerdictJson = row.ImageVerdictJson, Digest = row.Digest,
             PipelineRunId = row.PipelineRunId, PipelineUrl = row.PipelineUrl,
             Source = row.Source, // 2026-12-07-77d3c
+            RolloutState = row.RolloutState, LiveUrl = row.LiveUrl, // 2026-12-10-0e50b
         };
     }
 
@@ -53,6 +54,15 @@ public sealed class PocScanRepository(IUnitOfWork unitOfWork)
         var (from, to) = blocked ? (new[] { PocStates.Importing, PocStates.Blocked }, PocStates.Blocked) : ([PocStates.Blocked], PocStates.Importing);
         await unitOfWork.Set<Poc>().Where(p => p.Id == outcome.PocId && from.Contains(p.State))
             .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, to), ct);
+    }
+
+    /// <summary>2026-12-10-0e50b: the live check's verdict and time — notes only, so no state changes.</summary>
+    public Task RecordLiveAsync(PocLiveOutcome outcome, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(outcome);
+        return unitOfWork.Set<PocRevision>().Where(r => r.PocId == outcome.PocId && r.Number == outcome.Revision)
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.LiveVerdictJson, outcome.VerdictJson)
+                .SetProperty(r => r.LiveScannedAtTicks, outcome.ScannedAt.UtcTicks), ct);
     }
 
     public Task RecordCommitAsync(long pocId, int revision, string commitSha, CancellationToken ct) =>

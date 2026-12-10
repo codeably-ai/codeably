@@ -1,0 +1,73 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-10-0e50b
+goal: "After a PoC's rollout settles, its live address is checked for exposed files and unauthenticated reach, recorded as the revision's live scan stage, without blocking the deploy."
+
+applies_to: "default (poc-deploy and poc-publish pipelines, PoC revision page)"
+
+requires: []
+
+upgrade_impact: >
+  poc-deploy and poc-publish gain a step after the rollout: a few GETs from the server to the PoC's own address. Nothing it
+  finds stops the deploy. Migration AddPocRevisionLiveCheck adds LiveVerdictJson and LiveScannedAtTicks to PocRevisions.
+
+facts:
+  - claim: "poc-deploy and poc-publish both end in PocRolloutFollow; nothing checks the live address for exposure."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Poc.cs:20,38"
+  - claim: "A revision's scan verdicts are columns of PocRevisions — VerdictJson (code) and ImageVerdictJson (image), PocScanVerdict JSON of blocks and notes — written through IPocScanStore and the build store."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/PocRevision.cs:47,67; src/backend/AgentSmith.Contracts/Pocs/IPocScanStore.cs:15"
+  - claim: "PocAddressWatch already GETs the PoC host after a follow without Argo CD and records LiveUrl, through HttpPocAddressProbe, which never follows redirects and dials through PocAddressDial, refusing loopback and link-local addresses."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Rollout/PocNotFollowedRecord.cs:24,29; src/backend/AgentSmith.Infrastructure/Services/Pocs/HttpPocAddressProbe.cs:7,16; src/backend/AgentSmith.Infrastructure/Services/Pocs/PocAddressDial.cs:20,35"
+  - claim: "The server has no Kubernetes tool runner and its image installs only curl, so a Nuclei spawn from poc-deploy cannot run in production."
+    evidence: "src/backend/AgentSmith.Infrastructure/Extensions/ToolRunnerSetup.cs:14; src/backend/AgentSmith.Server/Dockerfile:51-52"
+  - claim: "The target's auth block was retired in 2026-12-01-ebf3c; the starter template adds no sign-in."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/PocTargetConfig.cs:50"
+  - claim: "A PoC's host is the target's domain_pattern with {app} replaced by its address."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/PocTargetHosts.cs:8"
+
+scope:
+  in: >
+    PocLiveCheck step right after PocRolloutFollow in poc-deploy and poc-publish. It reads the revision's rollout state through
+    IPocScanStore (PocScanSubject gains RolloutState and LiveUrl); unless PocRolloutStates.IsDeployed it is skipped with the
+    reason. Through IPocAddressProbe (PocAddressAnswer gains ContentType and ContentLength, read from the headers, never the
+    body) it GETs the root and each path of Resources/PocLiveCheck/exposure-paths.txt (embedded), at the LiveUrl when one
+    answered, else https://<host>. Notes: 'answers without sign-in' when the root answers 2xx; each path that answers 2xx with a
+    content type or length other than the root's (a single-page app's fallback is not one). The verdict (notes only) goes to
+    IPocScanStore.RecordLiveAsync as PocScanStages.Live (PocRevisions.LiveVerdictJson, LiveScannedAtTicks; migration for the
+    three providers). Always Ok: skipped, degraded (no answer, nothing recorded) or the sentence. Server: PocScanFacts.Live
+    (passed with notes once recorded, not-run before), PocRevisionAnswer.LiveVerdict. Dashboard: a third ScanSection 'Live
+    check' on the revision page, the chain's live stage reads as a note while live notes exist, runSections maps the step.
+    Maps: CommandNames, step class, beat outcome map, model use, progress label, display name, context builder; control-flow
+    diagram regenerated. DOCS how-it-works/pocs.md; upgrading.md Unreleased.
+  out: >
+    Nuclei against PoCs (no tool runner on Kubernetes; a sandbox-pod runner is its own spec); blocking a deploy; auth or
+    rate-limit defaults for PoCs (an operator decision, asked separately); drift of the deploy folder against live PoCs;
+    actRunWords (act runs never carry the step); a live stage in the History row marks.
+
+decisions:
+  - "In-process GETs instead of Nuclei: the server can dial the PoC address today; Nuclei would need a Kubernetes tool runner that does not exist."
+  - "Report, never block: a scanner's false positive must not stop a maker's deploy."
+  - "A third verdict column beside the code and image verdicts, read by the same fact rule and page: PoC scan results keep one home."
+  - "No requires: the step reuses the PoC address probe and nothing of 2026-12-10-0e50a."
+
+steps:
+  - id: step
+    action: "Command, handler, context, builder, both preset slots, maps, diagram."
+  - id: check
+    action: "Path list resource; content headers on the probe answer; fallback rule; result and sentence."
+  - id: store
+    action: "LiveVerdictJson + LiveScannedAtTicks, migration, RecordLiveAsync; server facts and answer; dashboard section and chain."
+  - id: docs
+    action: "how-it-works/pocs.md + upgrading.md."
+  - id: tests
+    action: "Tests below."
+
+tests:
+  - "Settled healthy, /.env answers 200 with a type unlike the root: the live verdict notes it and the anonymous reach; step Ok."
+  - "Every path answers the root's type and length: nothing is noted."
+  - "Root redirects to a sign-in: not anonymous, no note, the sentence names the redirect."
+  - "Rollout failed: skipped with the reason, nothing probed. No answer: Ok, degraded, nothing recorded. A settled act: nothing checked."
+  - "PocDeploy and PocPublish have PocLiveCheck right after PocRolloutFollow."
+  - "PocScanFactRule: live not-run before, passed with its note count after."
+  - "Revision page: a live fact renders the Live check section with its notes; the chain's live stage reads as a note."
+done:
+  - "Tests above pass; dashboard tests pass; spec gate green. No PoC target is reachable from this machine: the check is proven by handler tests, stated in the PR."

@@ -47,6 +47,7 @@
     <EmbeddedResource Include="Prompts/Resources/**/*.md" />
     <!-- 2026-09-30-62baa: the bundled model price list (refreshed by
          tools/update-model-prices.py) and the hand-kept supplement for ids it lacks. -->
+    <EmbeddedResource Include="Resources/PocLiveCheck/*" LogicalName="AgentSmith.Application.Resources.PocLiveCheck.%(Filename)%(Extension)" /> <!-- 2026-12-10-0e50b -->
     <EmbeddedResource Include="Resources/PocPipeline/*" LogicalName="AgentSmith.Application.Resources.PocPipeline.%(Filename)%(Extension)" /> <!-- 2026-11-23-933dd -->
     <EmbeddedResource Include="Resources/PocAppTemplate/*" LogicalName="AgentSmith.Application.Resources.PocAppTemplate.%(Filename)%(Extension)" /> <!-- 2026-11-23-c81eb -->
     <EmbeddedResource Include="Resources/PocAppChart/*" LogicalName="AgentSmith.Application.Resources.PocAppChart.%(Filename)%(Extension)" /> <!-- 2026-12-07-77d3c -->

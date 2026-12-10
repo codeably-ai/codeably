@@ -401,6 +401,16 @@ export async function checkTrackerDraft(
 export interface PocTemplateCheckReport {
   files: { name: string; text: string }[];
   items: { key: string; ok: boolean; sentence: string }[];
+  /** 2026-12-10-110b: what the preview Application reads, from the GitOps repo and branch the check opened; null when the
+   *  repo did not open. */
+  preview?: PocPreviewSource | null;
+}
+
+/** 2026-12-10-110b: the source of a chat-built PoC's preview Application (PocPreviewTemplate.Source on the server). */
+export interface PocPreviewSource {
+  repoUrl: string;
+  chartPath: string;
+  branch: string;
 }
 
 /** 2026-12-01-ebf3c: fills the UNSAVED target's template (as the GitOps repo's default branch holds it) for an example PoC. */
@@ -464,6 +474,8 @@ export async function fetchSealedSecretsCert(
 export interface DiscoveredRepo {
   name: string;
   defaultBranch: string | null;
+  /** 2026-12-10-110b: the clone URL the host reports, without a user part; empty when discovery recorded none. */
+  url?: string;
 }
 
 /** The discovery snapshot for one connection — discoveredAt null means no discovery has

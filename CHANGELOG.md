@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.267.0](https://github.com/codeably-ai/codeably/compare/v0.266.0...v0.267.0) (2026-12-10)
+
+
+### Features
+
+* a new chat PoC's preview waits for its first version (2026-12-10-1df7) ([b606cd9](https://github.com/codeably-ai/codeably/commit/b606cd919a8148e4d0757d284123660fb392080f))
+* a new chat PoC's preview waits for its first version (2026-12-10-1df7) ([bd85e84](https://github.com/codeably-ai/codeably/commit/bd85e843a496150bac47891b4c2e681e14655f0a))
+* **api-scan:** scan only the named target, Nuclei exposure templates, tags for the master (2026-12-10-0e50a) ([62cb85c](https://github.com/codeably-ai/codeably/commit/62cb85c32c2ae5c9548cb55be8168b5878e9876c))
+* **api-scan:** scan only the named target, run Nuclei's exposure templates, hand tags to the master (2026-12-10-0e50a) ([089d8d6](https://github.com/codeably-ai/codeably/commit/089d8d696c804d3e8789ed8e43ce6ed727106329))
+* **pocs:** a live check after the rollout notes anonymous reach and exposed paths (2026-12-10-0e50b) ([b8057dd](https://github.com/codeably-ai/codeably/commit/b8057ddc2df9764dbdfa868933dee63a76a5e38d))
+* **pocs:** a live check after the rollout notes anonymous reach and exposed paths on the PoC's address (2026-12-10-0e50b) ([c322469](https://github.com/codeably-ai/codeably/commit/c32246978134001be53a8a52b6a4e85f280b0f04))
+* **security-scan:** a secret finding carries its age and a JWT its lifetime (2026-12-10-0e50d) ([469a9a0](https://github.com/codeably-ai/codeably/commit/469a9a0fa4d04ef4d37f0d2b75baebd820d20d2e))
+* **security-scan:** a secret finding carries its age and a JWT its lifetime (2026-12-10-0e50d) ([c8162a2](https://github.com/codeably-ai/codeably/commit/c8162a2a07c99efc31f88340a66ec988ae05c0e5))
+
+## [0.266.0](https://github.com/codeably-ai/codeably/compare/v0.265.0...v0.266.0) (2026-12-10)
+
+
+### Features
+
+* PoC settings as tabs and a checklist of areas per target (2026-12-10-110b) ([ea65c72](https://github.com/codeably-ai/codeably/commit/ea65c7246bf3e222d991128aa708f34f224ba87f))
+* PoC settings as tabs and a checklist of areas per target, Argo CD repo picked from discovery (2026-12-10-110b) ([e68ebce](https://github.com/codeably-ai/codeably/commit/e68ebce5c8679fa5ee2a3e3fc9e5c289a91c4dfd))
+
 ## [0.265.0](https://github.com/codeably-ai/codeably/compare/v0.264.1...v0.265.0) (2026-12-10)
 
 

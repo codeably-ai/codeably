@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AgentSmith.Application.Services.Pocs.Rollout;
 
-/// <summary>2026-11-23-c81ec: the rollout follow of a PoC run, with the no-database default of its store
+/// <summary>2026-11-23-c81ec: the rollout follow of a PoC run (2026-12-10-0e50b: and the live check after it), with the no-database default of its store
 /// (2026-12-01-f674: the ApplicationSet part of poc-target-install is retired).</summary>
 public static class PocRolloutExtensions
 {
@@ -18,6 +18,8 @@ public static class PocRolloutExtensions
         return services.AddSingleton<PocRolloutVerdict>().AddSingleton<PocRolloutExpectation>().AddSingleton<PocArgoParents>().AddTransient<PocRolloutLines>()
             .AddTransient<PocRolloutDeadline>().AddTransient<PocRolloutWatch>().AddTransient<PocRolloutRecord>()
             .AddTransient<PocAddressWatch>().AddTransient<PocNotFollowedRecord>() // 2026-12-02-d5ff
-            .AddTransient<ICommandHandler<PocRolloutFollowContext>, PocRolloutFollowHandler>();
+            .AddTransient<ICommandHandler<PocRolloutFollowContext>, PocRolloutFollowHandler>()
+            .AddSingleton<Live.PocExposurePaths>().AddTransient<Live.PocLiveCheck>() // 2026-12-10-0e50b
+            .AddTransient<ICommandHandler<PocLiveCheckContext>, PocLiveCheckHandler>();
     }
 }

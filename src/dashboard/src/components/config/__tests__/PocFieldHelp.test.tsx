@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { PocsSetting, PocTargetSetting, StudioEntity } from "@/lib/configApi";
 import {
   POC_ARCHIVE_DEFAULTS, POC_GITOPS_DEFAULTS, POC_LIFETIME_DEFAULTS, POC_ROLLOUT_DEFAULTS, POC_SCAN_DEFAULTS, POC_VARIABLES_DEFAULTS, PocsSettingsForm,
@@ -34,27 +34,34 @@ describe("pocSourceHost", () => {
 describe("PocBuildFields", () => {
   const target = (sourceRepo: string): PocTargetSetting => ({ ...newPocTarget(), name: "main", sourceRepo });
 
-  // 2026-12-01-ebf3b: no names or numbers any more — Install, the status check, and on Azure DevOps the one sentence.
-  it("PocBuildFields_AzureDevOps_SaysNothingIsToSetUp_AndOffersInstallAndTheCheck", () => {
-    render(<PocBuildFields target={target("azdo/poc-source")} host="azuredevops" enabled testId="b" onChange={() => {}} />);
-    fireEvent.click(screen.getByTestId("b-toggle"));
+  // 2026-12-01-ebf3b: no names or numbers any more — the status check, and on Azure DevOps the one sentence.
+  // 2026-12-10-110b: Install is on the target's status bar; the check waits for a save.
+  it("PocBuildFields_AzureDevOps_SaysNothingIsToSetUp_AndOffersTheCheck", () => {
+    const onCheck = vi.fn();
+    render(<PocBuildFields target={target("azdo/poc-source")} host="azuredevops" testId="b" check={null} saved onCheck={onCheck} onChange={() => {}} />);
 
     expect(screen.getByTestId("b-intro")).toHaveTextContent("azure-pipelines.poc-build.yml");
     expect(screen.getByTestId("b-nothing")).toHaveTextContent(
       "Nothing to set up in Azure DevOps: Install creates the pipeline and stores the push credential in it.");
-    expect(screen.getByTestId("b-install")).toBeInTheDocument();
-    expect(screen.getByTestId("b-check-run")).toHaveTextContent("Check build setup");
+    expect(screen.queryByTestId("b-install")).toBeNull();
+    fireEvent.click(screen.getByTestId("b-check-run"));
+    expect(onCheck).toHaveBeenCalled();
     expect(screen.queryByTestId("b-pipeline")).toBeNull();
   });
 
+  it("PocBuildFields_AnUnsavedTarget_WaitsForASaveBeforeTheCheck", () => {
+    render(<PocBuildFields target={target("gh/x")} host="github" testId="b" check={null} saved={false} onCheck={() => {}} onChange={() => {}} />);
+
+    expect(screen.getByTestId("b-check-run")).toBeDisabled();
+    expect(screen.getByTestId("b-check-save-first")).toHaveTextContent("Save first");
+  });
+
   it("PocBuildFields_GitHubOrUnknown_NamesTheHostSteps_WithoutTheAzureSentence", () => {
-    const { unmount } = render(<PocBuildFields target={target("gh/x")} host="github" enabled testId="b" onChange={() => {}} />);
-    fireEvent.click(screen.getByTestId("b-toggle"));
+    const { unmount } = render(<PocBuildFields target={target("gh/x")} host="github" testId="b" check={null} saved onCheck={() => {}} onChange={() => {}} />);
     expect(screen.getByTestId("b-intro")).toHaveTextContent("POC_REGISTRY_PASSWORD");
     expect(screen.queryByTestId("b-nothing")).toBeNull();
     unmount();
-    render(<PocBuildFields target={target("poc-source")} host={null} enabled testId="b" onChange={() => {}} />);
-    fireEvent.click(screen.getByTestId("b-toggle"));
+    render(<PocBuildFields target={target("poc-source")} host={null} testId="b" check={null} saved onCheck={() => {}} onChange={() => {}} />);
     expect(screen.getByTestId("b-unknown-host")).toBeInTheDocument();
   });
 });
@@ -95,19 +102,20 @@ describe("PocsSettingsForm field help", () => {
   it("PocsSettingsForm_EveryPocTargetField_CarriesAnInfoTip", () => {
     render(<Harness />);
     const id = "setting-pocs-target-0";
-    for (const section of ["registry", "build", "template", "secrets", "argo"]) {
-      const toggle = screen.getByTestId(`${id}-${section}-toggle`);
-      if (toggle.closest("[data-open]")?.getAttribute("data-open") !== "true") fireEvent.click(toggle);
+    // 2026-12-10-110b: one area is open at a time, so every area is opened in turn.
+    let count = 0;
+    for (const area of ["repos", "address", "build", "template", "argo", "secrets", "database", "lifetime"]) {
+      fireEvent.click(screen.getByTestId(`${id}-nav-${area}`));
+      const target = screen.getByTestId(id);
+      const fields = [...target.querySelectorAll<HTMLElement>(".field")]
+        .filter((field) => !field.parentElement?.closest(".field") && !field.dataset.testid?.endsWith("-check"))
+        .filter((field) => field.querySelector(":scope > label"));
+      count += fields.length;
+      for (const field of fields) {
+        const label = field.querySelector(":scope > label")!;
+        expect(within(label as HTMLElement).queryByTestId("infotip"), label.textContent ?? "").not.toBeNull();
+      }
     }
-    const target = screen.getByTestId(id);
-    const fields = [...target.querySelectorAll<HTMLElement>(".field")]
-      .filter((field) => !field.parentElement?.closest(".field") && !field.dataset.testid?.endsWith("-check"))
-      .filter((field) => field.querySelector(":scope > label"));
-
-    expect(fields.length).toBeGreaterThan(20);
-    for (const field of fields) {
-      const label = field.querySelector(":scope > label")!;
-      expect(within(label as HTMLElement).queryByTestId("infotip"), label.textContent ?? "").not.toBeNull();
-    }
+    expect(count).toBeGreaterThan(20);
   });
 });

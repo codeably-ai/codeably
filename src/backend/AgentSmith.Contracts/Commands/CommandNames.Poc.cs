@@ -40,6 +40,10 @@ public static partial class CommandNames
     /// Argo reports it Synced and Healthy, or fails naming why; writes the revision's rollout state and the PoC state.</summary>
     public const string PocRolloutFollow = "PocRolloutFollowCommand";
 
+    /// <summary>2026-12-10-0e50b: after a settled rollout, GETs the PoC's live address for exposed files and unauthenticated
+    /// reach and records the notes as the revision's live scan stage — never blocks.</summary>
+    public const string PocLiveCheck = "PocLiveCheckCommand";
+
     /// <summary>2026-11-23-c81ed: re-checks a lifecycle act's precondition against the Poc row and puts the desired state it
     /// wants (or the PoC's absence) into the run for the GitOps commit; it writes nothing.</summary>
     public const string PocAct = "PocActCommand";

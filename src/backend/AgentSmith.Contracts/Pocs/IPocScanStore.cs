@@ -15,4 +15,7 @@ public interface IPocScanStore
     Task RecordVerdictAsync(PocScanOutcome outcome, CancellationToken ct);
 
     Task RecordCommitAsync(long pocId, int revision, string commitSha, CancellationToken ct);
+
+    /// <summary>2026-12-10-0e50b: the live check's verdict (notes only) and when it ran; it never changes a state.</summary>
+    Task RecordLiveAsync(PocLiveOutcome outcome, CancellationToken ct);
 }

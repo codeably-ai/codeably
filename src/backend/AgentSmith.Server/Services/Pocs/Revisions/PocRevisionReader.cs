@@ -30,6 +30,7 @@ internal sealed class PocRevisionReader(
             PocScanVerdict.FromJson(row.VerdictJson), row.Explanation, whyNot is null, whyNot)
         {
             BlockedStage = row.BlockedStage, ImageVerdict = PocScanVerdict.FromJson(row.ImageVerdictJson), Digest = row.Digest,
+            LiveVerdict = PocScanVerdict.FromJson(row.LiveVerdictJson), // 2026-12-10-0e50b
             PipelineUrl = row.PipelineUrl, UploadedAt = row.CreatedAt, RolloutState = row.RolloutState, // 2026-12-01-7cfbc
             RolloutAt = row.RolloutAtTicks is { } at ? new DateTimeOffset(at, TimeSpan.Zero) : null, LiveRunId = await gate.LiveRunAsync(poc, ct),
             Title = poc.Title, // 2026-12-01-b518d

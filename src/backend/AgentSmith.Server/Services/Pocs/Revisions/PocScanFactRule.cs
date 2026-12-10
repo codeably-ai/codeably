@@ -8,7 +8,7 @@ namespace AgentSmith.Server.Services.Pocs.Revisions;
 /// runs in the revision's run is running (an overrule's rescan included: its ids are stored before it scans), one blocked
 /// at that stage is blocked, then overruled when an overrule lifted its ids, passed with a verdict. Code without a verdict:
 /// its step failed, or it did not run. Image: no report when built without a verdict; a build that failed before an
-/// image existed did not run the scan.
+/// image existed did not run the scan. 2026-12-10-0e50b: Live is passed once the live check recorded its notes, else not run.
 /// </summary>
 internal sealed class PocScanFactRule
 {
@@ -18,11 +18,15 @@ internal sealed class PocScanFactRule
         var lifted = PocOverruledIds.FromJson(row.OverruledIdsJson);
         var code = PocScanVerdict.FromJson(row.VerdictJson);
         var image = PocScanVerdict.FromJson(row.ImageVerdictJson);
+        var live = PocScanVerdict.FromJson(row.LiveVerdictJson); // 2026-12-10-0e50b: notes only, never blocks
         return new PocScanFacts(
             Fact(CodeStatus(row, code, lifted.Of(PocScanStages.Code).Count, codeStep), code, Ticks(row.CodeScannedAtTicks),
                 row.CodeScanMs is { } ms ? (int)Math.Round(ms / 1000.0) : null, lifted.Of(PocScanStages.Code).Count),
             Fact(ImageStatus(row, image, lifted.Of(PocScanStages.Image).Count, buildStep), image, Ticks(row.ImageScannedAtTicks), null,
-                lifted.Of(PocScanStages.Image).Count));
+                lifted.Of(PocScanStages.Image).Count))
+        {
+            Live = Fact(live is null ? PocScanStatuses.NotRun : PocScanStatuses.Passed, live, Ticks(row.LiveScannedAtTicks), null, 0),
+        };
     }
 
     private static string CodeStatus(PocRevision row, PocScanVerdict? verdict, int lifted, PocScanStep? step)

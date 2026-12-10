@@ -6,7 +6,8 @@ namespace AgentSmith.Infrastructure.Services.Pocs;
 /// <summary>
 /// 2026-12-02-d5ff: GETs a PoC's address on its own HTTP client (<see cref="ClientName"/>: no redirects, dialled through
 /// <see cref="PocAddressDial"/>, which refuses loopback and link-local addresses) and returns the status, or none with
-/// the reason. Only the status and a redirect's Location (2026-12-02-ceb4) are read — never the body.
+/// the reason. Only the status, a redirect's Location (2026-12-02-ceb4) and the content headers (2026-12-10-0e50b) are read — never
+/// the body.
 /// </summary>
 public sealed class HttpPocAddressProbe(IHttpClientFactory clients, ILogger<HttpPocAddressProbe> logger) : IPocAddressProbe
 {
@@ -22,7 +23,10 @@ public sealed class HttpPocAddressProbe(IHttpClientFactory clients, ILogger<Http
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             using var response = await clients.CreateClient(ClientName)
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token);
-            return new PocAddressAnswer(url, (int)response.StatusCode, Location: Target(url, response.Headers.Location));
+            return new PocAddressAnswer(url, (int)response.StatusCode, Location: Target(url, response.Headers.Location))
+            {
+                ContentType = response.Content.Headers.ContentType?.MediaType, ContentLength = response.Content.Headers.ContentLength, // 0e50b
+            };
         }
         catch (HttpRequestException ex)
         {

@@ -122,16 +122,16 @@ export function SettingsForm({
     case "api_scan":
       return <ApiScanForm value={value as ApiScanSetting} onChange={onChange} />;
     case "pocs":
-      return <PocsSettings value={value as PocsSetting} onChange={onChange} saveError={saveError} />;
+      return <PocsSettings value={value as PocsSetting} onChange={onChange} saveError={saveError} persisted={persisted as PocsSetting | null} />;
   }
 }
 
 // 2026-11-23-933da: the PoCs form picks its agent, tracker and source repository from the shared catalog.
-function PocsSettings({ value, onChange, saveError }: {
-  value: PocsSetting; onChange: (v: SettingValue) => void; saveError: string | null;
+function PocsSettings({ value, onChange, saveError, persisted }: {
+  value: PocsSetting; onChange: (v: SettingValue) => void; saveError: string | null; persisted: PocsSetting | null;
 }) {
   const { catalog } = useConfigCatalogContext();
-  return <PocsSettingsForm value={value} onChange={onChange} catalog={catalog} saveError={saveError} />;
+  return <PocsSettingsForm value={value} onChange={onChange} catalog={catalog} saveError={saveError} persisted={persisted} />;
 }
 
 function OrchestratorForm({

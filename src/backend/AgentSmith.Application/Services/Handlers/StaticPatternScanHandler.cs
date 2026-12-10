@@ -38,12 +38,12 @@ public sealed class StaticPatternScanHandler(
         var observations = result.Findings.Select(f => new SkillObservation(
             Id: 0, Role: "static-pattern-scanner",
             Concern: ObservationConcern.Security,
-            Description: f.Title,
+            Description: f.Token is null ? f.Title : $"{f.Title} ({f.Token.Describe()})", // 2026-12-10-0e50d
             Suggestion: "",
             Blocking: false,
             Severity: observationFactory.ParseSeverity(f.Severity),
             Confidence: f.Confidence * 10,
-            Rationale: f.Description,
+            Rationale: f.Facts(), // 2026-12-10-0e50d: a JWT's lifetime reaches the master
             File: f.File, StartLine: f.Line,
             EvidenceMode: EvidenceMode.AnalyzedFromSource,
             Category: f.Category)).ToList();

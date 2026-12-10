@@ -372,7 +372,7 @@
   <rect x="475" y="1886" width="11" height="18" rx="3" class="cf-surface"/>
   <line x1="40" y1="1928" x2="880" y2="1928" class="cf-rule"/>
   <text x="40" y="1946" class="cf-mono" font-size="12" font-weight="600" text-anchor="start">poc-deploy</text>
-  <text x="40" y="1962" class="cf-mute" font-size="9.5" font-weight="400" text-anchor="start"> · 9 steps · 1 with a model</text>
+  <text x="40" y="1962" class="cf-mute" font-size="9.5" font-weight="400" text-anchor="start"> · 10 steps · 1 with a model</text>
   <rect x="430" y="1934" width="11" height="18" rx="3" class="cf-surface"/>
   <rect x="445" y="1934" width="11" height="18" rx="3" class="cf-surface"/>
   <rect x="460" y="1934" width="11" height="18" rx="3" class="cf-model"/>
@@ -382,6 +382,7 @@
   <rect x="520" y="1934" width="11" height="18" rx="3" class="cf-surface"/>
   <rect x="535" y="1934" width="11" height="18" rx="3" class="cf-surface"/>
   <rect x="550" y="1934" width="11" height="18" rx="3" class="cf-surface"/>
+  <rect x="565" y="1934" width="11" height="18" rx="3" class="cf-surface"/>
   <line x1="40" y1="1976" x2="880" y2="1976" class="cf-rule"/>
   <text x="40" y="1994" class="cf-mono" font-size="12" font-weight="600" text-anchor="start">poc-draft-remove</text>
   <text x="40" y="2010" class="cf-mute" font-size="9.5" font-weight="400" text-anchor="start"> · 5 steps · 0 with a model</text>
@@ -411,7 +412,7 @@
   <rect x="505" y="2126" width="11" height="18" rx="3" class="cf-surface"/>
   <line x1="40" y1="2168" x2="880" y2="2168" class="cf-rule"/>
   <text x="40" y="2186" class="cf-mono" font-size="12" font-weight="600" text-anchor="start">poc-publish</text>
-  <text x="40" y="2202" class="cf-mute" font-size="9.5" font-weight="400" text-anchor="start"> · 8 steps · 1 with a model</text>
+  <text x="40" y="2202" class="cf-mute" font-size="9.5" font-weight="400" text-anchor="start"> · 9 steps · 1 with a model</text>
   <rect x="430" y="2174" width="11" height="18" rx="3" class="cf-surface"/>
   <rect x="445" y="2174" width="11" height="18" rx="3" class="cf-surface"/>
   <rect x="460" y="2174" width="11" height="18" rx="3" class="cf-model"/>
@@ -420,6 +421,7 @@
   <rect x="505" y="2174" width="11" height="18" rx="3" class="cf-surface"/>
   <rect x="520" y="2174" width="11" height="18" rx="3" class="cf-surface"/>
   <rect x="535" y="2174" width="11" height="18" rx="3" class="cf-surface"/>
+  <rect x="550" y="2174" width="11" height="18" rx="3" class="cf-surface"/>
   <line x1="40" y1="2216" x2="880" y2="2216" class="cf-rule"/>
   <text x="40" y="2234" class="cf-mono" font-size="12" font-weight="600" text-anchor="start">poc-remove</text>
   <text x="40" y="2250" class="cf-mute" font-size="9.5" font-weight="400" text-anchor="start"> · 5 steps · 0 with a model</text>

@@ -12,10 +12,17 @@ internal sealed class FakeAddressProbe : IPocAddressProbe
 
     public List<Uri> Probed { get; } = [];
 
+    /// <summary>2026-12-10-0e50b: the content type and length an answer carries, per url.</summary>
+    public Func<Uri, (string? Type, long? Length)> Content { get; set; } = _ => ("text/html", 512);
+
     public Task<PocAddressAnswer> ProbeAsync(Uri url, TimeSpan timeout, CancellationToken ct)
     {
         Probed.Add(url);
         var status = Status(url);
-        return Task.FromResult(new PocAddressAnswer(url, status, status is null ? "ConnectionError" : null, Location(url)));
+        var (type, length) = Content(url);
+        return Task.FromResult(new PocAddressAnswer(url, status, status is null ? "ConnectionError" : null, Location(url))
+        {
+            ContentType = type, ContentLength = length,
+        });
     }
 }

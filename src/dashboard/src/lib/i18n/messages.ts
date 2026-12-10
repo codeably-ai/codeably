@@ -1428,6 +1428,11 @@ export const coreMessages = {
   // 2026-12-02-765fe: a revision's code scan and image scan, told apart.
   "pocs.scan.code": { en: "Code scan", de: "Code-Scan" },
   "pocs.scan.image": { en: "Image scan", de: "Image-Scan" },
+  "pocs.scan.live": { en: "Live check", de: "Live-Prüfung" },
+  "pocs.scan.live.why": {
+    en: "After the rollout the server opens the live address without signing in and tries paths that should never be served. It only notes what it finds and never blocks.",
+    de: "Nach dem Rollout ruft der Server die Live-Adresse ohne Anmeldung auf und probiert Pfade, die nie ausgeliefert werden sollten. Er notiert nur, was er findet, und blockiert nie.",
+  },
   "pocs.scan.mark.code": { en: "Code", de: "Code" },
   "pocs.scan.mark.image": { en: "Image", de: "Image" },
   "pocs.scan.status.passed": { en: "Passed", de: "Bestanden" },
@@ -2483,6 +2488,10 @@ export const coreMessages = {
     de: "Nicht bestätigt: Die Adresse hat nicht geantwortet, oder geantwortet, dass dorthin noch nichts geroutet ist (404), solange der Run gewartet hat. Sie kann noch kommen; ein erneuter Versuch prüft wieder.",
   },
   "pocs.story.live.done": { en: "Open it, share it.", de: "Öffnen und teilen." },
+  "pocs.story.live.checked": {
+    en: "It answers at its address. The live check left notes worth a look on the revision page.",
+    de: "Sie antwortet unter ihrer Adresse. Die Live-Prüfung hat auf der Revisionsseite Hinweise hinterlassen.",
+  },
   "pocs.story.live.pending": { en: "The address opens once the rollout is healthy.", de: "Die Adresse geht auf, sobald der Rollout gesund ist." },
   "pocs.story.live.past": { en: "Was live until a newer revision took over.", de: "War live, bis eine neuere Revision übernommen hat." },
   "pocs.story.live.notServing": { en: "Healthy, but not serving right now.", de: "Gesund, aber gerade nicht erreichbar." },

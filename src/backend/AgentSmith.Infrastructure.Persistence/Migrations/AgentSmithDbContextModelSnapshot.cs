@@ -1411,8 +1411,14 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                     b.Property<string>("ImageVerdictJson")
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("LiveScannedAtTicks")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("LiveUrl")
                         .HasMaxLength(512)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LiveVerdictJson")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ManifestJson")

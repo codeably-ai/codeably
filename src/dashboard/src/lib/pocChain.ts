@@ -119,7 +119,7 @@ export function pocChain(revision: ChainRevision, steps: RunStepRow[] | null, ur
       at: id === "upload" ? revision.uploadedAt ?? null : id === "rollout" && look === "done" ? revision.rolloutAt ?? null : null,
     };
   });
-  stages.push(liveStage(revision, looks.rollout, url));
+  stages.push(withLiveNotes(liveStage(revision, looks.rollout, url), revision.scans));
   return notReachedAfterTheFirstBad(stages);
 }
 
@@ -156,6 +156,11 @@ function answeredStage(revision: ChainRevision, url: string | null): ChainStage 
   if (!revision.liveUrl) return { id: "live", look: "pending", sentence: "pocs.story.live.unconfirmed" };
   if (!revision.current) return { id: "live", look: "done", sentence: "pocs.story.live.past" };
   return { id: "live", look: "done", sentence: "pocs.story.live.answered", url: url ?? revision.liveUrl };
+}
+
+// 2026-12-10-0e50b: a live address the live check left notes on reads as a note — it serves, and something is worth a look.
+function withLiveNotes(stage: ChainStage, scans: PocScanFacts | null | undefined): ChainStage {
+  return stage.look === "done" && (scans?.live?.notes ?? 0) > 0 ? { ...stage, look: "note", sentence: "pocs.story.live.checked" } : stage;
 }
 
 function notReachedAfterTheFirstBad(stages: ChainStage[]): ChainStage[] {

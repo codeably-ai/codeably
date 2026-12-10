@@ -1,0 +1,23 @@
+# 2026-12-10-0e50b: the paths the live check GETs on a PoC's address after its rollout. A path that answers 2xx with a
+# content type or length other than the root's is noted as exposed. One path per line; '#' starts a comment.
+/.env
+/.env.local
+/.env.production
+/.git/HEAD
+/.git/config
+/.svn/entries
+/.DS_Store
+/config.json
+/config.yml
+/appsettings.json
+/appsettings.Development.json
+/web.config
+/docker-compose.yml
+/backup.zip
+/backup.sql
+/dump.sql
+/db.sqlite
+/server-status
+/actuator/env
+/actuator/heapdump
+/phpinfo.php

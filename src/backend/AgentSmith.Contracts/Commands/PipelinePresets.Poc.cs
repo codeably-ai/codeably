@@ -18,6 +18,7 @@ public static partial class PipelinePresets
         CommandNames.SealPocVariables, // 2026-11-23-933dg: the secret variables, sealed for the commit
         CommandNames.GitOpsCommit, // 2026-11-23-c81eb: the manifests and the sealed files, committed to the deploy folder
         CommandNames.PocRolloutFollow, // 2026-11-23-c81ec: Argo CD's rollout of this render, followed until it settles
+        CommandNames.PocLiveCheck, // 2026-12-10-0e50b: the live address checked for exposed files; notes only
     ];
 
     /// <summary>2026-12-07-77d3c: the run that publishes a commit on a PoC's own branch — poc-deploy without the source
@@ -35,6 +36,7 @@ public static partial class PipelinePresets
         CommandNames.SealPocVariables,
         CommandNames.GitOpsCommit,
         CommandNames.PocRolloutFollow,
+        CommandNames.PocLiveCheck, // 2026-12-10-0e50b
     ];
 
     /// <summary>2026-11-23-933dg: the run that writes a PoC's variables for its owner, in the PoC's poc- project, started

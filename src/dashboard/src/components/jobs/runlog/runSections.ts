@@ -36,6 +36,7 @@ const SECTION_OF: Record<string, StepSectionId> = {
   EnsurePocDatabase: "deliver", // 2026-12-07-77d3b: the PoC's schema and login, before its variables are sealed
   SealPocVariables: "deliver", GitOpsCommit: "deliver", // 2026-11-23-933dg / c81eb: sealed variables, the deploy folder committed
   PocRolloutFollow: "deliver", // 2026-11-23-c81ec: Argo CD followed until the live Deployment matches the commit
+  PocLiveCheck: "verify", // 2026-12-10-0e50b: the live address checked for exposed files after the rollout
 };
 
 /** 2026-11-17-6d9eb: the step section a command belongs to, or undefined for a command the table does not name. */

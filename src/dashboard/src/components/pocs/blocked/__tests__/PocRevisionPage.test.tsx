@@ -149,6 +149,29 @@ describe("PocRevisionDetail", () => {
     expect(screen.getByTestId("poc-scan-code")).not.toContainElement(screen.getByTestId("poc-note-note:1"));
   });
 
+  // 2026-12-10-0e50b: the live check after the rollout is a third section — notes only, never blocking — and the chain's
+  // live stage reads as a note while it holds any.
+  it("PocRevisionDetail_LiveCheckNotes_AThirdSection_AndTheLiveStageANote", () => {
+    const fact = (status: string, over = {}) => ({ status, at: "2026-12-10T10:00:00Z", seconds: null, blocks: 0, notes: 0, lifted: 0, ...over });
+    const EXPOSED = finding({ id: "live:/.env", kind: "note", ruleId: "live-exposed-path", file: "/.env", line: null, title: "/.env is served", fix: null, aliases: [] });
+    render(<PocRevisionDetail view={view({
+      state: "built", commitSha: "a".repeat(40), digest: "sha256:" + "1".repeat(64), rolloutState: "healthy", current: true,
+      verdict: { blocks: [], notes: [], isBlocked: false, overrulable: false },
+      liveVerdict: { blocks: [], notes: [EXPOSED], isBlocked: false, overrulable: false },
+      scans: { code: fact("passed"), image: fact("passed"), live: fact("passed", { notes: 1 }) },
+    })} />);
+
+    expect(screen.getByTestId("poc-scan-live-status")).toHaveTextContent("Passed");
+    expect(screen.getByTestId("poc-scan-live-when")).toHaveTextContent("never blocks");
+    expect(screen.getByTestId("poc-scan-live")).toContainElement(screen.getByTestId("poc-note-live:/.env"));
+    expect(screen.getByTestId("poc-revision-chain-live")).toHaveAttribute("data-look", "note");
+  });
+
+  it("PocRevisionDetail_NoLiveFact_NoLiveSection", () => {
+    render(<PocRevisionDetail view={view()} />);
+    expect(screen.queryByTestId("poc-scan-live")).toBeNull();
+  });
+
   it("PocRevisionDetail_ChainStoppedBeforeTheImageScan_SaysNotRun", () => {
     const fact = (status: string, blocks = 0) => ({ status, at: null, seconds: null, blocks, notes: 0, lifted: 0 });
     render(<PocRevisionDetail view={view({

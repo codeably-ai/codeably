@@ -1452,9 +1452,15 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                     b.Property<string>("ImageVerdictJson")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<long?>("LiveScannedAtTicks")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("LiveUrl")
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("LiveVerdictJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ManifestJson")
                         .HasColumnType("nvarchar(max)");

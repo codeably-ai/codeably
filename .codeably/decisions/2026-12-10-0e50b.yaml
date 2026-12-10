@@ -1,0 +1,26 @@
+spec: 2026-12-10-0e50b
+decisions:
+  - what: "The live check GETs from the server process through the existing PoC address probe, not Nuclei."
+    alternatives: ["Nuclei with exposure tags from poc-deploy", "a new Kubernetes tool runner that runs Nuclei as a pod"]
+    why: "The server has no Kubernetes tool runner and its image carries no nuclei binary, so a Nuclei spawn would come out degraded on every production run. The address probe already dials the PoC with loopback and link-local refused and redirects not followed."
+    decider: agent
+  - what: "A path counts as exposed only on a 2xx whose Content-Type or Content-Length differs from the root's; the body is never read."
+    alternatives: ["read and hash the body (needs a byte cap: a new limit)", "every 2xx counts"]
+    why: "A single-page app answers every path with its index, so every 2xx would flag every SPA; comparing the headers tells them apart without reading bodies or adding a limit."
+    decider: agent
+  - what: "The step only notes and always returns Ok; no answer from the address is 'degraded' and records nothing."
+    alternatives: ["block the deploy on an exposed path", "fail the step when the address is unreachable from the server"]
+    why: "The PoC platform goes live 2026-12-11; a false positive or a server that cannot route to the ingress must not stop a maker's deploy. The finding is shown and a person decides."
+    decider: agent
+  - what: "The result is stored as a third verdict column (LiveVerdictJson, LiveScannedAtTicks) beside the code and image verdicts, and PocScanStages gains Live."
+    alternatives: ["only the step's result message", "a new table of live findings"]
+    why: "PoC scan results already have one home — the revision row read by PocScanFactRule and the revision page; a step message alone would be a second place nobody reads after the run."
+    decider: agent
+  - what: "No requires on 2026-12-10-0e50a."
+    alternatives: ["build on 0e50a's ScanScope"]
+    why: "After the review cut Nuclei, the step uses nothing of 0e50a; the target origin is the PoC's own address."
+    decider: agent
+  - what: "Exposure paths live in an embedded resource file, not a C# list."
+    alternatives: ["a config key listing paths"]
+    why: "A shipped list is reviewable as data and needs no operator setting; nobody asked to tune it."
+    decider: agent

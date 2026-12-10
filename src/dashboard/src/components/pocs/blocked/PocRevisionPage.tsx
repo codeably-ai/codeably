@@ -138,6 +138,8 @@ export function PocRevisionDetail({ view, steps = null }: { view: PocRevisionVie
           <ScanSection stage="code" fact={scans.code} blocks={view.verdict?.blocks ?? []} notes={view.verdict?.notes ?? []} />
           <ScanSection stage="image" fact={scans.image} blocks={view.blockedStage === "image" ? view.imageVerdict?.blocks ?? [] : []}
             notes={view.imageVerdict?.notes ?? []} pipelineUrl={full ? view.pipelineUrl : null} />
+          {/* 2026-12-10-0e50b: the live check after the rollout — notes only, it never blocks. */}
+          {scans.live && <ScanSection stage="live" fact={scans.live} blocks={[]} notes={view.liveVerdict?.notes ?? []} />}
           {/* 2026-12-02-29a3b: who imported, deployed or overruled this revision, and the acts whose commit named it. */}
           <AuditList pocId={view.pocId} audit={view.audit ?? []} />
         </div>

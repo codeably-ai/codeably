@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.265.0](https://github.com/codeably-ai/codeably/compare/v0.264.1...v0.265.0) (2026-12-10)
+
+
+### Features
+
+* chat a PoC layout and upload (2026-12-10-0bcec) ([85d35cc](https://github.com/codeably-ai/codeably/commit/85d35cced56114f01745cd159fd8c479792f5a58))
+* chat a PoC layout and upload (2026-12-10-0bcec) ([124ea87](https://github.com/codeably-ai/codeably/commit/124ea8785e1c03cb2ae07f0bf60f43700fb61ac7))
+* preview never shows an error (2026-12-10-0bceb) ([0ebfc43](https://github.com/codeably-ai/codeably/commit/0ebfc4383bcd286cabb3baea64cccbb3cc6fe019))
+* preview never shows an error (2026-12-10-0bceb) ([313acf6](https://github.com/codeably-ai/codeably/commit/313acf6d36f5443c8b25e9939ee55832c58286a1))
+* preview wake speed (2026-12-10-0bcea) ([5baaaf0](https://github.com/codeably-ai/codeably/commit/5baaaf06d47e1bb510f952458bdb58d4457d50b0))
+* preview wake speed (2026-12-10-0bcea) ([e69b6ef](https://github.com/codeably-ai/codeably/commit/e69b6efd4fcff79a7fdf7fdf86b617dbe832b993))
+
 ## [0.264.1](https://github.com/codeably-ai/codeably/compare/v0.264.0...v0.264.1) (2026-12-09)
 
 

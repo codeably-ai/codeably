@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-11-470dd: talk progress — IMcpToolHandler gets the SDK request context; while talk waits, each new milestone goes to a client that sent a progressToken as notifications/progress on the call's own stream (stateless endpoint, proven over HTTP); no token, no change -> .codeably/specs/done/2026-12-11-470dd-talk-progress-notifications.yaml
 - 2026-12-11-470db: Work it out writer claim — the PoC chat's claim held by surface (page or MCP agent); the other surface gets 409, the page reads along with Take over (POST /api/spec-dialog/{dialogId}/take-over), talk answers 'taken over' on a page-led conversation -> .codeably/specs/done/2026-12-11-470db-dialog-writer-claim.yaml
 - 2026-12-11-470da: Work it out decision bar — while a turn runs the page shows the composer instead of the pending draft's bar; the bar returns when the turn settles, the draft stays pending on the server -> .codeably/specs/done/2026-12-11-470da-dialog-bar-while-working.yaml
 - 2026-12-11-4f08: chat images — the PoC chat places its images and uploads among the turns; an attached image opens full size in one overlay (transcript and uploads panel) and carries Remove in both chats (PoC route, Work it out's delete; none when an approval cites it) -> .codeably/specs/done/2026-12-11-4f08-chat-image-view-remove.yaml

@@ -2,6 +2,7 @@ using System.Text.Json;
 using AgentSmith.Contracts.Models.Configuration;
 using Microsoft.Net.Http.Headers;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 
 namespace AgentSmith.Server.Mcp.Talk;
 
@@ -18,17 +19,21 @@ internal sealed class TalkCaller(
 {
     internal const string ToolName = "talk";
 
+    private static readonly IReadOnlyDictionary<string, JsonElement> Empty = new Dictionary<string, JsonElement>();
+
     public string Name => ToolName;
 
     public async Task<CallToolResult> CallAsync(
-        HttpContext caller, IReadOnlyDictionary<string, JsonElement> arguments, CancellationToken cancellationToken)
+        HttpContext caller, RequestContext<CallToolRequestParams> context, CancellationToken cancellationToken)
     {
-        var (request, refusal) = requests.Read(arguments);
+        ArgumentNullException.ThrowIfNull(context);
+        var (request, refusal) = requests.Read(context.Params?.Arguments?.AsReadOnly() ?? Empty);
         if (request is null) return renderer.Refusal(refusal!);
         try
         {
+            var progress = new TalkProgress(context, milestones, request.Since); // 2026-12-11-470dd
             return await TalkAsync(request, caller.Request.Headers[HeaderNames.Authorization].ToString(),
-                WaitSecondsOf(caller), cancellationToken);
+                WaitSecondsOf(caller), progress, cancellationToken);
         }
         catch (TalkRouteRefusedException refused)
         {
@@ -36,7 +41,8 @@ internal sealed class TalkCaller(
         }
     }
 
-    private async Task<CallToolResult> TalkAsync(TalkRequest request, string authorization, int seconds, CancellationToken ct)
+    private async Task<CallToolResult> TalkAsync(
+        TalkRequest request, string authorization, int seconds, TalkProgress progress, CancellationToken ct)
     {
         var conversation = request.Conversation ?? Mint();
         var before = await routes.ReadAsync(conversation, authorization, ct);
@@ -48,7 +54,7 @@ internal sealed class TalkCaller(
             sent = before.Mark();
             await routes.SayAsync(conversation, text, ProjectOf(request, before), request.Decide?.ProposalId, authorization, ct);
         }
-        var last = await CollectAsync(conversation, sent, authorization, seconds, ct);
+        var last = await CollectAsync(conversation, sent, authorization, seconds, progress, ct);
         return renderer.Plain(last switch
         {
             { } view when view.Closed(sent) => answers.Closed(conversation),
@@ -62,12 +68,16 @@ internal sealed class TalkCaller(
 
     // Once the message is accepted, a failed read is not an error: the caller would send it again and start a second turn.
     private async Task<TalkView?> CollectAsync(
-        string conversation, TalkMark? sent, string authorization, int seconds, CancellationToken ct)
+        string conversation, TalkMark? sent, string authorization, int seconds, TalkProgress progress, CancellationToken ct)
     {
         try
         {
-            return await wait.UntilSettledAsync(
-                token => routes.ReadAsync(conversation, authorization, token), sent, TimeSpan.FromSeconds(seconds), ct);
+            return await wait.UntilSettledAsync(async token =>
+            {
+                var view = await routes.ReadAsync(conversation, authorization, token);
+                await progress.ReportAsync(view, token); // each read tells a client with a progressToken what is new
+                return view;
+            }, sent, TimeSpan.FromSeconds(seconds), ct);
         }
         catch (Exception unread) when (sent is not null && unread is HttpRequestException or JsonException or TalkRouteRefusedException)
         {

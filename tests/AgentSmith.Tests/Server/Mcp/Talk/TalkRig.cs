@@ -6,6 +6,7 @@ using AgentSmith.Server.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 
 namespace AgentSmith.Tests.Server.Mcp.Talk;
 
@@ -20,7 +21,7 @@ internal sealed class TalkRig
 
     public async Task<(string Text, bool IsError)> TalkAsync(object arguments)
     {
-        var result = await Tool().CallAsync(Caller(), Arguments(arguments), CancellationToken.None);
+        var result = await Tool().CallAsync(Caller(), Context(arguments), CancellationToken.None);
         return (string.Join("", result.Content.OfType<TextContentBlock>().Select(c => c.Text)), result.IsError == true);
     }
 
@@ -40,8 +41,20 @@ internal sealed class TalkRig
         return http;
     }
 
-    private static IReadOnlyDictionary<string, JsonElement> Arguments(object arguments) =>
-        JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(arguments))!;
+    // 2026-12-11-470dd: the SDK's request context, as tools/call hands it — over a server with nowhere to send, and no
+    // progressToken, so nothing is notified; the real endpoint's progress is McpTalkProgressTests'.
+    private static RequestContext<CallToolRequestParams> Context(object arguments)
+    {
+        var server = McpServer.Create(new StreamServerTransport(Stream.Null, Stream.Null), new McpServerOptions());
+        return new RequestContext<CallToolRequestParams>(server, new JsonRpcRequest { Method = RequestMethods.ToolsCall })
+        {
+            Params = new CallToolRequestParams
+            {
+                Name = TalkCaller.ToolName,
+                Arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(arguments))!,
+            },
+        };
+    }
 
     private sealed class OneClient(HttpMessageHandler handler) : IHttpClientFactory
     {

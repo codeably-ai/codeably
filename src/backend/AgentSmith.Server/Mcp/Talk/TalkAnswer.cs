@@ -34,7 +34,7 @@ internal sealed class TalkAnswer
         if (!done.IsEmpty) text.Append(done.Earlier > 0 ? $"\nWhat it did ({done.Earlier} earlier not listed):" : "\nWhat it did:")
             .AppendJoin("", done.Lines.Select(line => $"\n- {line}"))
             .Append(done.Tally is { } tally ? $"\n- {tally}" : string.Empty);
-        return text.Append($"\n\nconversation: {conversation}\nsince: {done.Cursor}").ToString();
+        return text.Append($"\n\nsince: {done.Cursor}\nconversation: {conversation}").ToString();
     }
 
     /// <summary>2026-12-07-b471b: the conversation was open and is not any more — closed, deleted or continued under

@@ -344,7 +344,7 @@ public sealed class TalkToolTests
 
         text.Should().Contain("The turn has worked for 600 seconds.")
             .And.Contain("- reviewer started\n- reviewer review verdict: BUILD WITH CUTS\n- 2 reads · 1 search")
-            .And.EndWith("conversation: d-1\nsince: 5");
+            .And.EndWith("since: 5\nconversation: d-1");
         text.Should().NotContain("Draft file written", "the write was before the cursor");
     }
 

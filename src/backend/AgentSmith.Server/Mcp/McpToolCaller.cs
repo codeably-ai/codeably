@@ -3,6 +3,7 @@ using AgentSmith.Contracts.Dialogue;
 using AgentSmith.Server.Security;
 using Microsoft.Net.Http.Headers;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 
 namespace AgentSmith.Server.Mcp;
 
@@ -19,15 +20,14 @@ internal sealed class McpToolCaller(
     /// <summary>A call that never reached a route answers with this status and the reason.</summary>
     internal const int Unresolved = StatusCodes.Status400BadRequest; // not a limit: an HTTP status code
 
-    private static readonly IReadOnlyDictionary<string, System.Text.Json.JsonElement> Empty =
-        new Dictionary<string, System.Text.Json.JsonElement>();
-
     public async Task<CallToolResult> CallAsync(
-        HttpContext caller, McpToolCatalog catalog, CallToolRequestParams request, CancellationToken cancellationToken)
+        HttpContext caller, McpToolCatalog catalog, RequestContext<CallToolRequestParams> context, CancellationToken cancellationToken)
     {
-        // 2026-12-06-9801c: a tool that answers a call itself (talk) gets the arguments as they came.
+        ArgumentNullException.ThrowIfNull(context);
+        var request = context.Params ?? throw new InvalidOperationException("tools/call came without its parameters.");
+        // 2026-12-06-9801c: a tool that answers a call itself (talk) gets the call as it came; 2026-12-11-470dd: with its context.
         if (catalog.Find(request.Name) is { } tool && catalog.HandlerOf(tool.Name) is { } handler)
-            return await handler.CallAsync(caller, request.Arguments?.AsReadOnly() ?? Empty, cancellationToken);
+            return await handler.CallAsync(caller, context, cancellationToken);
         var (call, refusal) = Prepare(catalog, request);
         if (call is null) return renderer.Refusal(refusal!);
         // 2026-12-06-9801a: the operator and admin catalogs speak for the person who holds the credential.

@@ -113,7 +113,8 @@ A turn can take a few minutes; past the wait, `talk` says the turn still runs an
 conversation id alone. That answer says how long the turn has worked and lists what it did: agents that started,
 an agent's conclusion, a review verdict, draft files written or edited, a question to you, with reads and searches
 counted on one line. It ends with `since: <n>`; pass it back as `since` to hear only what is new. Five milestones
-are listed at most; older ones are counted. A refusal, such as a project you hold no `dialog.write` in, comes back as an error result.
+are listed at most; older ones are counted. A client that sends a `progressToken` with the call also gets each
+new milestone as a progress notification while `talk` waits. A refusal, such as a project you hold no `dialog.write` in, comes back as an error result.
 
 `talk` says "still running" only while the conversation is open and nothing has answered the message yet. Every
 other ending is answered as text, with the line the dashboard shows: a turn that failed, ran out of its cost cap

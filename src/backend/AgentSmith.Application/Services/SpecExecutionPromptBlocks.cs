@@ -54,13 +54,19 @@ public static class SpecExecutionPromptBlocks
             : string.Empty;
 
     /// <summary>Every declared stage and the tool that runs it, read through the tool's own
-    /// predicate: empty exactly when run_gate_stage is not offered.</summary>
+    /// predicate: empty exactly when run_gate_stage is not offered. 2026-12-11-f9c6a: the master runs what
+    /// verification will run — the stages of the repositories it changed — not every stage of every repository.</summary>
     public static string DeclaredGate(PipelineContext pipeline) =>
         GateStageToolHost.Declared(pipeline) is not { Count: > 0 } declared
             ? string.Empty
             : "\n**Declared gate stages (repository context/label):**\n"
-              + string.Join("\n", declared.Select(d => $"- {d.Repository} {d.Context}/{d.Label}"))
-              + $"\nRun each of these with {GateStageToolHost.Name} before your report; verification runs exactly these.";
+              + string.Join("\n", declared.Select(d => $"- {d.Repository} {d.Context}/{d.Label}"
+                  + (d.WhenChanged is null ? string.Empty : $" (only when {d.WhenChanged} changed)")))
+              + $"\nBefore your report, run with {GateStageToolHost.Name} the stages of each repository whose branch "
+              + "changes anything outside .codeably/ — all this run changed, not only your last edits. A stage marked "
+              + "'only when … changed' runs when the branch changed a path those globs name (relative to the repository "
+              + "root; '*' stays within one folder); when unsure, run it. Verification does not build or test a "
+              + "repository whose branch changes nothing.";
 
     /// <summary>2026-10-13-8762n: the entered spec's citations whose lines changed and whose text was found
     /// nowhere — no reviewer runs after entry, so the master is where they are told.</summary>

@@ -47,8 +47,30 @@ public sealed class StageRepairPromptTests
 
         var prompt = Build(pipeline);
 
-        prompt.Should().Contain(GateStageToolHost.Name).And.Contain("verification runs exactly these")
+        prompt.Should().Contain(GateStageToolHost.Name).And.Contain("the stages of each repository whose branch")
+            .And.Contain("not only your last edits").And.Contain("when unsure, run it")
             .And.Contain("- shop default/build").And.Contain("- shop default/test").And.Contain("- shop dashboard/test");
+        prompt.Should().NotContain("verification runs exactly these", "verification skips a repository left unchanged");
+    }
+
+    /// <summary>2026-12-11-f9c6a: a guarded stage is listed with its globs, as verification reads them.</summary>
+    [Fact]
+    public void SpecExecutionPrompt_GuardedStage_IsListedWithItsGlobs()
+    {
+        var pipeline = Pipeline();
+        pipeline.Set<IReadOnlyDictionary<string, string>>(ContextKeys.SandboxRepos,
+            new Dictionary<string, string> { ["shop-node"] = "shop" });
+        pipeline.Set<IReadOnlyDictionary<string, IReadOnlyList<RemoteContextDiscovery>>>(ContextKeys.SandboxContexts,
+            new Dictionary<string, IReadOnlyList<RemoteContextDiscovery>>
+            {
+                ["shop-node"] = [new("dashboard", "web", "typescript", Verify:
+                    [new("build", "pnpm build"), new("test", "pnpm test", WhenChanged: ["web/**", "package.json"])])],
+            });
+
+        var block = SpecExecutionPromptBlocks.DeclaredGate(pipeline);
+
+        block.Should().Contain("- shop dashboard/build\n")
+            .And.Contain("- shop dashboard/test (only when web/**, package.json changed)");
     }
 
     [Fact]

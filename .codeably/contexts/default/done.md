@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-11-f9c6a: STAGE SCOPE (spec execution prompt, run_gate_stage listing). The coding master runs the declared stages of each repository its branch changes, guarded stages listed with their globs, instead of every stage of every repository; verification unchanged. -> .codeably/specs/done/2026-12-11-f9c6a-stage-scope-changed-repos.yaml
 - 2026-12-11-a033: DESIGN REVIEW ROUNDS (surface prompts, edit_file text, golden pins; skills spec-review-brief, design-partner 3.10.0, coding-agent 3.9.0). One review per draft; a follow-up of only what changed after a REFUSE or a recut; an operator-asked change needs none. Pin bump follows the skills release. -> .codeably/specs/done/2026-12-11-a033-design-review-rounds.yaml
 - 2026-12-11-470dd: talk progress — IMcpToolHandler gets the SDK request context; while talk waits, each new milestone goes to a client that sent a progressToken as notifications/progress on the call's own stream (stateless endpoint, proven over HTTP); no token, no change -> .codeably/specs/done/2026-12-11-470dd-talk-progress-notifications.yaml
 - 2026-12-11-470db: Work it out writer claim — the PoC chat's claim held by surface (page or MCP agent); the other surface gets 409, the page reads along with Take over (POST /api/spec-dialog/{dialogId}/take-over), talk answers 'taken over' on a page-led conversation -> .codeably/specs/done/2026-12-11-470db-dialog-writer-claim.yaml

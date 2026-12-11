@@ -27,9 +27,10 @@ public sealed class GateStageToolHost(
         + "context when two contexts declare the label. A stage of a repository's first toolchain can "
         + "also be run with run_command.";
 
-    /// <summary>Every declared stage of the run as (repository, context, label), in sandbox order.
-    /// Empty exactly when the tool is not offered, so the prompt block and the tool agree.</summary>
-    public static IReadOnlyList<(string Repository, string Context, string Label)> Declared(PipelineContext pipeline)
+    /// <summary>Every declared stage as (repository, context, label, when_changed globs or null), in sandbox order; empty
+    /// exactly when the tool is not offered. 2026-12-11-f9c6a: the globs tell the prompt which stages are guarded.</summary>
+    public static IReadOnlyList<(string Repository, string Context, string Label, string? WhenChanged)> Declared(
+        PipelineContext pipeline)
     {
         ArgumentNullException.ThrowIfNull(pipeline);
         if (!pipeline.TryGet<IReadOnlyDictionary<string, string>>(ContextKeys.SandboxRepos, out var owners)
@@ -38,7 +39,8 @@ public sealed class GateStageToolHost(
         return [.. owners
             .SelectMany(owner => SandboxContextList.In(pipeline, owner.Key)
                 .SelectMany(context => (context.Verify ?? [])
-                    .Select(stage => (owner.Value, context.ContextName, stage.Label))))
+                    .Select(stage => (owner.Value, context.ContextName, stage.Label,
+                        stage.WhenChanged is { Count: > 0 } globs ? string.Join(", ", globs) : null))))
             .Distinct()];
     }
 

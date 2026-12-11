@@ -8,6 +8,12 @@ public static class RedisKeys
     public static string EventsKey(string jobId) => $"{Prefix}:{jobId}:events";
     public static string ResultsKey(string jobId) => $"{Prefix}:{jobId}:results";
 
+    /// <summary>2026-12-11-f9c6b: published after a step is pushed onto <see cref="InputKey"/>; wakes the agent.</summary>
+    public static string StepPushedChannel(string jobId) => $"{Prefix}:{jobId}:in:pushed";
+
+    /// <summary>2026-12-11-f9c6b: published after a result is pushed onto <see cref="ResultsKey"/>; wakes the server.</summary>
+    public static string ResultPushedChannel(string jobId) => $"{Prefix}:{jobId}:results:pushed";
+
     /// <summary>
     /// 2026-10-02-5ab2f: the sliding expiry of a job's in, results and events keys. Every
     /// write refreshes it, so a live job never loses them; a job whose server or agent died

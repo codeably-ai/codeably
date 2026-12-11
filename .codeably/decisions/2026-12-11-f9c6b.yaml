@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-11-f9c6b
+
+decisions:
+  - category: Architecture
+    chose: "A pub/sub wake beside the existing lists, the 250 ms poll kept as fallback"
+    over: "BLPOP/BRPOP; a shorter poll interval"
+    reason: "decider: claude. StackExchange.Redis does not support blocking commands on a shared multiplexer (heartbeat and events would stall); a shorter interval only shrinks the wait. With the wake, any failure (no pub/sub, an older peer, a lost message) costs the interval, as today."
+  - category: Architecture
+    chose: "RedisWake lives in Sandbox.Agent and is linked into the server (Compile Include), like SkillDescriptionRule"
+    over: "Sandbox.Wire referencing StackExchange.Redis; a new shared project"
+    reason: "decider: claude, from the spec review. Contracts references Wire, so Redis would reach Contracts and Application; the agent image copies only Agent and Wire, the server image all of src/."
+  - category: Implementation
+    chose: "Subscribe before the first pop and latch the signal (a one-slot semaphore); publish fire-and-forget; a refused subscription is dropped, not re-sent on reconnect; dispose removes only its own handler"
+    over: "Awaiting the next message; awaited publishes"
+    reason: "decider: claude, from the spec review. A publish between an empty pop and the wait must not be lost; a fire-and-forget publish adds no round trip and an older per-job user's refusal costs nothing; the server's multiplexer is shared by every job."
+  - category: Implementation
+    chose: "The per-job ACL allows publish, subscribe and unsubscribe on &sandbox:{jobId}:* only"
+    over: "allchannels; leaving pub/sub to the shared credential"
+    reason: "decider: claude. Same boundary as the keys: a sandbox can wake only its own job, which the real-Redis test proves."
+  - category: Scope
+    chose: "No cache for feed re-staging or recall"
+    over: "Hash-keyed skips of the feed staging; a per-run recall cache"
+    reason: "decider: operator (2026-12-11): a cache only where it is measured to pay. Their measured cost was the per-operation wait this removes; re-measure first."

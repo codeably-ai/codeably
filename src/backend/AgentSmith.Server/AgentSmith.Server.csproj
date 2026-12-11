@@ -1,6 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <!-- 2026-12-11-f9c6b: the sandbox bus wake, one source for both sides of the bus. Sandbox.Wire carries no
+         Redis dependency (Contracts references it), and the agent image copies only Agent and Wire. -->
+    <Compile Include="..\AgentSmith.Sandbox.Agent\Services\RedisWake.cs" Link="Services\Sandbox\RedisWake.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\AgentSmith.Contracts\AgentSmith.Contracts.csproj" />
     <ProjectReference Include="..\AgentSmith.Application\AgentSmith.Application.csproj" />
     <ProjectReference Include="..\AgentSmith.Infrastructure\AgentSmith.Infrastructure.csproj" />

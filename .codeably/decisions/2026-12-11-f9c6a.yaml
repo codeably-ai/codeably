@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-11-f9c6a
+
+decisions:
+  - category: Implementation
+    chose: "Prompt text: the master runs the stages of each repository whose branch changes anything outside .codeably/, guarded stages listed with their globs"
+    over: "Filtering the run_gate_stage tool to changed repositories; leaving 'run each of these'"
+    reason: "decider: claude. 41 of 46 stage minutes went to untouched repositories; verification already skips them, so it stays the safety net, and the tool stays callable for a stage the master chooses to run."
+  - category: Implementation
+    chose: "The unit is the branch, not the turn; globs are relative to the repository root; an unsure guard runs"
+    over: "'the repositories your work changed' and 'verification runs the same selection'"
+    reason: "decider: claude, from the spec review. A repair turn could read 'your work' as its own edits, and an undetermined diff makes verification run every stage, so the claim would be false; a wrong skip is the one way this change could cost time."
+  - category: Scope
+    chose: "max_concurrent_runs stays 1; no npm ci reuse in this series"
+    over: "More parallel runs; skipping npm ci when the lockfile is unchanged"
+    reason: "decider: operator (2026-12-11). Parallel runs need far more than a million tokens per minute; the npm ci repeats come largely from untouched repositories, so re-measure after this series before adding a cache."

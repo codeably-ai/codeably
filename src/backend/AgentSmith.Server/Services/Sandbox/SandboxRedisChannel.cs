@@ -14,6 +14,7 @@ public sealed class SandboxRedisChannel : IAsyncDisposable
 {
     private static readonly TimeSpan ResultPollTick = TimeSpan.FromMilliseconds(250);
 
+    private readonly IConnectionMultiplexer _multiplexer;
     private readonly IDatabase _database;
     private readonly string _jobId;
     private readonly ILogger _logger;
@@ -28,10 +29,11 @@ public sealed class SandboxRedisChannel : IAsyncDisposable
         IConnectionMultiplexer multiplexer, string jobId, ILogger logger,
         IWireProtocolWatcher protocol)
     {
+        _multiplexer = multiplexer;
         _database = multiplexer.GetDatabase();
         _jobId = jobId;
         _logger = logger;
-        _results = new SandboxResultList(_database, jobId, logger, protocol);
+        _results = new SandboxResultList(multiplexer, jobId, logger, protocol);
         _drain = new SandboxEventDrain(_database, RedisKeys.EventsKey(jobId), logger);
     }
 
@@ -61,6 +63,7 @@ public sealed class SandboxRedisChannel : IAsyncDisposable
         var json = JsonSerializer.Serialize(step, WireFormat.Json);
         await _database.ListLeftPushAsync(RedisKeys.InputKey(_jobId), json);
         await ExpireJobKeysAsync();
+        RedisWake.Publish(_multiplexer, RedisKeys.StepPushedChannel(_jobId)); // 2026-12-11-f9c6b
     }
 
     // 2026-10-02-5ab2f: dispose deletes the keys, but a server that crashed never disposes;
@@ -79,6 +82,7 @@ public sealed class SandboxRedisChannel : IAsyncDisposable
         CancellationToken cancellationToken)
     {
         var deadline = DateTimeOffset.UtcNow + timeout;
+        await _results.SubscribeAsync(); // 2026-12-11-f9c6b: before the first pop
         while (DateTimeOffset.UtcNow < deadline)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -86,13 +90,12 @@ public sealed class SandboxRedisChannel : IAsyncDisposable
             var result = await _results.TryPopAsync(stepId);
             if (result is not null)
             {
-                // p0491: the agent writes its last output lines just before pushing the
-                // result, so returning here without a second drain leaves them for a later
-                // step to discard — which is how a command's whole output disappeared.
+                // p0491: the agent writes its last output lines just before pushing the result, so returning
+                // without a second drain left them for a later step to discard — a command's whole output vanished.
                 await _drain.DrainAsync(stepId, progress);
                 return result;
             }
-            await Task.Delay(ResultPollTick, cancellationToken);
+            await _results.WaitAsync(ResultPollTick, cancellationToken);
         }
         throw new TimeoutException(
             $"Sandbox step {stepId} did not produce a result within {timeout.TotalSeconds:F0}s");
@@ -100,6 +103,7 @@ public sealed class SandboxRedisChannel : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        await _results.DisposeAsync();
         try
         {
             await _database.KeyDeleteAsync([

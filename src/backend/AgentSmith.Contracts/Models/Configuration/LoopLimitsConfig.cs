@@ -30,7 +30,7 @@ public sealed class LoopLimitsConfig
     /// spawn across all spawn_agents calls within one run. SubAgentBudget
     /// enforces this via thread-safe TryReserve; once exhausted, surplus
     /// tasks return Failed without an LLM call. Defaults to 40. 2026-11-19-55ec: every spec now has a builder and a
-    /// fresh reviewer, and a re-review after a larger change, all from one run-wide budget.
+    /// fresh reviewer, and a re-review after a REFUSE or a recut (2026-12-11-a033), all from one run-wide budget.
     /// </summary>
     public int MaxSubAgentsPerRun { get; set; } = 40;
 
@@ -39,7 +39,7 @@ public sealed class LoopLimitsConfig
     /// is a run of its own, so the run-wide number above would let a single conversation
     /// turn open twenty children; this is the number the design surface gates on and the
     /// capacity of the budget it constructs for itself. Defaults to 8 — two waves at
-    /// <see cref="MaxConcurrentSubAgents"/>: readers, then the reviewer and one re-review (2026-11-19-55ec). Set to 0 to take the spawn tool off the design
+    /// <see cref="MaxConcurrentSubAgents"/>: readers, then the reviewer and a re-review after a REFUSE or a recut (2026-11-19-55ec, 2026-12-11-a033). Set to 0 to take the spawn tool off the design
     /// surface entirely.
     /// </summary>
     public int MaxSubAgentsPerDialogTurn { get; set; } = 8;

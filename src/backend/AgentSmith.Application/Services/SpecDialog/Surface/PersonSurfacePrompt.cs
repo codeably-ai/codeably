@@ -22,10 +22,10 @@ public static class PersonSurfacePrompt
         + "your proposals. The offer belongs to the draft as it stood; if you change\n"
         + "the draft afterwards, the offer is withdrawn and you can offer the new\n"
         + "version. When the operator says 'file it', this is how you answer: offer\n"
-        + "the draft once a fresh reviewer has read it as it stands, or with only\n"
-        + "cuts applied exactly as a review named them — review it first if not;\n"
-        + "leave it unoffered only for an open question your proposal cannot stand\n"
-        + "in for, and name it.";
+        + "the draft once a reviewer has read it — the findings you applied since\n"
+        + "and a change the operator asked for need no new review, a REFUSE or a\n"
+        + "recut does; review it first if not; leave it unoffered only for an open\n"
+        + "question your proposal cannot stand in for, and name it.";
 
     public const string Questions =
         "The operator may write while you work. Their message reaches you as it\n"
@@ -55,10 +55,9 @@ public static class PersonSurfacePrompt
         + "to them where the analysis needs them and leaves the listing to the\n"
         + "card. On a later turn that changed little, the analysis is as short as\n"
         + "the change. The turn ends when you judge it done and stop calling tools.\n"
-        + "A turn that leaves items in the draft is done when the draft as it\n"
-        + "stands, or with only cuts applied exactly as a review named them, has\n"
-        + "been read by a fresh reviewer and, with no open question blocking it,\n"
-        + "offered.\n"
+        + "A turn that leaves items in the draft is done when a reviewer has read\n"
+        + "the draft, its findings are applied and, with no open question blocking\n"
+        + "it, it is offered.\n"
         + "\n"
         + "A request for a document is answered with the document in the first\n"
         + "reply, inside one fence of four backticks (`` ````document `` … `` ```` ``,\n"

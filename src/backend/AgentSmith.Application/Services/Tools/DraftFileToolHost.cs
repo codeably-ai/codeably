@@ -48,7 +48,7 @@ public sealed class DraftFileToolHost(
     [Description(
         "Replaces an exact string in one file of your draft: old_string appears exactly once in it, or every "
         + "occurrence is replaced with replace_all. Revising a file in place keeps its id and every other file as it "
-        + "is, so the review looks again only at what changed. The answer is the check of the draft with the edit.")]
+        + "is, so a follow-up review reads only what changed. The answer is the check of the draft with the edit.")]
     private Task<string> EditFile(
         [Description("The file's draft path, such as draft:specs/server-foundation.yaml.")] string path,
         [Description("The exact text to replace, with enough around it to be unique.")] string old_string,

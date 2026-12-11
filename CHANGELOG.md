@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.270.0](https://github.com/codeably-ai/codeably/compare/v0.269.0...v0.270.0) (2026-12-11)
+
+
+### Features
+
+* decision bar waits while a Work it out turn runs (2026-12-11-470da) ([a4cfb07](https://github.com/codeably-ai/codeably/commit/a4cfb0770b6cfc8731efc924fb74e095cfb6e128))
+* faster coding runs — stages of changed repos only, sandbox bus wake (2026-12-11-f9c6a, f9c6b) ([#1172](https://github.com/codeably-ai/codeably/issues/1172)) ([3a67b73](https://github.com/codeably-ai/codeably/commit/3a67b731dc3d751e28b7bc30e20d834c9e813690))
+* one design review per draft (2026-12-11-a033) ([4930c51](https://github.com/codeably-ai/codeably/commit/4930c51069f1aea4784e1b98fc85a83ca74a1119))
+* one design review per draft (2026-12-11-a033) ([3f8f6f4](https://github.com/codeably-ai/codeably/commit/3f8f6f47ce4c2bcf6acc16b4a4259b786bf68f50))
+* one writer per Work it out conversation, with Take over (2026-12-11-470db) ([ef0b6f2](https://github.com/codeably-ai/codeably/commit/ef0b6f21eefa7b3083d4ff276aa9d8fc65da2bbd))
+* **scans:** the api-scan master knows its run, and worker masters keep working (2026-12-10-5c2e) ([#1171](https://github.com/codeably-ai/codeably/issues/1171)) ([f382189](https://github.com/codeably-ai/codeably/commit/f382189ff22197ed759a4e458b2fed89834116d5))
+* talk and read_conversation answer a running turn's milestones since a cursor (2026-12-11-470dc) ([c37acc6](https://github.com/codeably-ai/codeably/commit/c37acc615bdd58547f3f6b2eb8e0a2037c401f9e))
+* talk streams a running turn's milestones as MCP progress (2026-12-11-470dd) ([564a29a](https://github.com/codeably-ai/codeably/commit/564a29a39e873c3779a9d339a5cc24038f0710f9))
+* Work it out over MCP — one writer, milestones, progress (2026-12-11-470da–470dd) ([14ee8c8](https://github.com/codeably-ai/codeably/commit/14ee8c8a01fe29ed315624e595ae508234abdf06))
+
 ## [0.269.0](https://github.com/codeably-ai/codeably/compare/v0.268.0...v0.269.0) (2026-12-11)
 
 

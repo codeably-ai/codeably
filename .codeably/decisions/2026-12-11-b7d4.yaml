@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-11-b7d4
+
+decisions:
+  - category: Observability
+    chose: "Log a rejected master answer whole at Warning in MasterAnswerReader"
+    over: "Quoting it in the rejection text that reaches result.md and the scan account, or cutting it to a length"
+    reason: "The answer can quote code the master read; the run log already carries tool calls and paths, while result.md is delivered outward. A cut would be a new limit without a reason the operator would accept."
+  - category: Observability
+    chose: "Leave how worker mode treats a reply without the JSON envelope to its own spec"
+    over: "Changing the reply parser here"
+    reason: "The logged answer was needed first: the 2026-12-11 replay showed the Claude CLI answering in its native <invoke> tool-call syntax, which the parser takes for a final answer — a fact, not the narration that was guessed."

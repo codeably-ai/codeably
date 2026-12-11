@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-11-470da: Work it out decision bar — while a turn runs the page shows the composer instead of the pending draft's bar; the bar returns when the turn settles, the draft stays pending on the server -> .codeably/specs/done/2026-12-11-470da-dialog-bar-while-working.yaml
 - 2026-12-11-4f08: chat images — the PoC chat places its images and uploads among the turns; an attached image opens full size in one overlay (transcript and uploads panel) and carries Remove in both chats (PoC route, Work it out's delete; none when an approval cites it) -> .codeably/specs/done/2026-12-11-4f08-chat-image-view-remove.yaml
 - 2026-12-10-8f86: PoC chat entry points — detail header says not published/not deployed and links the chat; GET pocs/chat lists the caller's own open chats without a PoC as cards on the PoC list, Chat a PoC resumes the newest, Start a new chat; Publish popover without stages, names the PoC, closes on publish and send -> .codeably/specs/done/2026-12-10-8f86-poc-chat-entry-points.yaml
 - 2026-12-10-0e50c: api-scan probes its target — AuthEnforcementProbe calls each secured GET without credentials; the master's api_request (path on the target, read-only unless --allow-writes, api_scan.max_probe_requests, exchanges recorded masked); --persona-token; RequiresAuth honours global security -> .codeably/specs/done/2026-12-10-0e50c-api-scan-live-probe.yaml

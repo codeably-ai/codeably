@@ -654,12 +654,35 @@ describe("SpecDialogSurface", () => {
     act(() => questions.emit(question()));
     expect(screen.queryByTestId("dialog-decision")).toBeNull();
 
+    fetchSpecDialog.mockResolvedValue(view());
     act(() => messages.emit({ dialogId: heldDialogId(), title: "Spec dialog", text: "Answered.", at: new Date().toISOString() }));
     // The same proposal, same id, still awaiting after that turn.
     act(() => proposals.emit(proposal()));
     act(() => questions.emit(question()));
 
     expect(await screen.findByTestId("dialog-decision")).toBeInTheDocument();
+  });
+
+  // 2026-12-11-470da: a pending draft does not stand over a running turn; the bar returns when the turn settles.
+  it("DialogDecisionBar_WhileATurnRuns_ShowsTheComposer", async () => {
+    fetchSpecDialog.mockResolvedValue(view({
+      turn: { computing: true, elapsedSeconds: 5, steps: [], turnStartedAt: "2026-09-15T10:00:00Z" },
+    }));
+    await renderSurface();
+    act(() => proposals.emit(proposal()));
+    act(() => questions.emit(question()));
+
+    expect(await screen.findByTestId("dialog-working")).toBeInTheDocument();
+    expect(screen.getByTestId("dialog-composer-text")).toBeInTheDocument();
+    expect(screen.queryByTestId("dialog-decision")).toBeNull();
+
+    fetchSpecDialog.mockResolvedValue(view());
+    act(() => messages.emit({ dialogId: heldDialogId(), title: "Spec dialog", text: "Answered.", at: new Date().toISOString() }));
+    act(() => proposals.emit(proposal()));
+    act(() => questions.emit(question()));
+
+    expect(await screen.findByTestId("dialog-decision")).toBeInTheDocument();
+    expect(screen.queryByTestId("dialog-composer-text")).toBeNull();
   });
 
   it("DialogDecisionBar_Unoffered_RendersNothing", async () => {

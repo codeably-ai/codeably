@@ -353,7 +353,8 @@ export function SpecDialogSurface() {
   // 2026-11-19-7c42b: an offered draft is put as a decision in the composer's place; Keep chatting sets it aside for
   // this proposal only, on this page, and decides nothing. Discard is said in words (7c42a).
   const awaitingId = awaitingCard?.proposalId ?? null;
-  const deciding = decides(decision, chattingOn, awaitingId);
+  // 2026-12-11-470da: while a turn runs the composer stands; the pending draft's bar returns once it settles.
+  const deciding = !dialog.working && decides(decision, chattingOn, awaitingId);
   const decisionBar = deciding && decision ? (
     <DialogDecisionBar
       decision={decision}

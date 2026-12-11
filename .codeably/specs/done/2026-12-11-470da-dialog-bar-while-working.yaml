@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-11-470da
+goal: "While a Work it out turn runs, the page shows the composer, not the pending draft's decision bar; the bar returns when the turn settles."
+
+applies_to: "default (dashboard SpecDialogSurface)"
+
+requires: []
+
+facts:
+  - claim: "Live 2026-12-11: three talk turns each drafted 5 tickets; the bar 'Create 5 tickets' stood through every ~17-minute turn, so the operator saw one card that never went away. No decision was ever made."
+    evidence: "conversation read via read_conversation; src/dashboard/src/components/dialog/SpecDialogSurface.tsx:348-363,506; DialogDecisionBar.tsx:41-43"
+  - claim: "A message does not withdraw a pending draft; that stays (nothing waits, nothing expires)."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOutcomeFlow.cs:7-20"
+
+steps:
+  - id: hide
+    action: "SpecDialogSurface: the decision bar shows only while no turn runs (useSpecDialog's working); the composer shows meanwhile."
+  - id: verify
+    action: "Test: a pending draft with a turn running shows the composer and no bar; once the turn settles the bar is back."
+
+done:
+  - "During a running turn the page shows the composer; after it the newest pending draft's bar."
+
+decisions:
+  - keep-pending-draft: "The server keeps the pending draft across messages (d153c unchanged); only the page stops showing its bar while a turn runs."

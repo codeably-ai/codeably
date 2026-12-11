@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-11-a033: DESIGN REVIEW ROUNDS (surface prompts, edit_file text, golden pins; skills spec-review-brief, design-partner 3.10.0, coding-agent 3.9.0). One review per draft; a follow-up of only what changed after a REFUSE or a recut; an operator-asked change needs none. Pin bump follows the skills release. -> .codeably/specs/done/2026-12-11-a033-design-review-rounds.yaml
 - 2026-12-11-470dd: talk progress — IMcpToolHandler gets the SDK request context; while talk waits, each new milestone goes to a client that sent a progressToken as notifications/progress on the call's own stream (stateless endpoint, proven over HTTP); no token, no change -> .codeably/specs/done/2026-12-11-470dd-talk-progress-notifications.yaml
 - 2026-12-11-470db: Work it out writer claim — the PoC chat's claim held by surface (page or MCP agent); the other surface gets 409, the page reads along with Take over (POST /api/spec-dialog/{dialogId}/take-over), talk answers 'taken over' on a page-led conversation -> .codeably/specs/done/2026-12-11-470db-dialog-writer-claim.yaml
 - 2026-12-11-470da: Work it out decision bar — while a turn runs the page shows the composer instead of the pending draft's bar; the bar returns when the turn settles, the draft stays pending on the server -> .codeably/specs/done/2026-12-11-470da-dialog-bar-while-working.yaml

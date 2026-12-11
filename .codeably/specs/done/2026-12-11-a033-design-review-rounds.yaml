@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-11-a033
+goal: "A design draft gets one review: the master applies the findings itself, and a follow-up review of only what changed runs after a REFUSE or a recut, never for an operator-requested change."
+
+applies_to: "default (design-turn surface prompts, draft edit tool text, golden pins) and the skills catalog (spec-review-brief, design-partner-master, coding-agent-master)"
+
+upgrade_impact: >
+  None to configure. Design turns stop re-reviewing the whole draft after every change; the skills half arrives with
+  the catalog pin bump after the skills release.
+
+facts:
+  - claim: "Measured 2026-12-11 on a live Work it out conversation: two design turns took 18 and 17 minutes, about 9.5 minutes of each in five serial full re-reviews; a one-line operator change still cost two full rounds; each reviewer took 100-140 s."
+    evidence: "live conversation transcript (operator measurement, 2026-12-11)"
+  - claim: "The skills brief sends any change beyond an exactly applied cut to a new fresh reviewer over the whole draft, and stops only when a review leaves nothing to change."
+    evidence: "codeably-skills references/spec-review-brief.md:20-33 (at a9488f0)"
+  - claim: "The coding master re-reviews whenever the change was more than small."
+    evidence: "codeably-skills skills/_masters/coding-agent-master/SKILL.md:108 (at a9488f0)"
+  - claim: "The surface prompts restate the loop: the draft is offered or the turn done only once a fresh reviewer read it as it stands or with only cuts applied exactly."
+    evidence: "src/backend/AgentSmith.Application/Services/SpecDialog/Surface/PersonSurfacePrompt.cs:24-27,58-61, src/backend/AgentSmith.Application/Services/SpecDialog/Surface/AgentSurfacePrompt.cs:31-34,66-69"
+  - claim: "The edit tool already promises that the review looks again only at what changed."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/DraftFileToolHost.cs:48-51"
+  - claim: "The design turn's first model call is pinned byte for byte, brief text from the embedded catalog included."
+    evidence: "tests/AgentSmith.PipelineHarness/Presets/DesignTurnGoldenPinTests.cs:10-31, src/backend/AgentSmith.Infrastructure.Core/AgentSmith.Infrastructure.Core.csproj:54"
+  - claim: "In this repository's own Claude Code workflow 126 spec reviews took a median 199 s, usually one round per draft; a second only when the approach was refused."
+    evidence: "operator measurement over session transcripts (2026-12-11)"
+
+scope:
+  in: >
+    SKILLS (codeably-skills PR, feat/review-one-round): spec-review-brief closing paragraph — one review per draft,
+    the master applies findings and decides what is open, a new review only after REFUSE or a recut, handed the
+    previous findings and the changed draft: paths; design-partner-master 3.10.0 (an operator-requested change is
+    applied without a review); coding-agent-master 3.9.0 (same rule for the diff review). MAIN: the FilingOffer and
+    Reply texts of both surface prompts, the edit_file description, the sub-agent budget comments, golden pins
+    regenerated.
+  out: >
+    Caps or round limits of any kind; how the model writes files (one write or several edits); the catalog pin bump,
+    which follows the skills release.
+
+decisions:
+  - "One review per draft, the model decides what is open; re-review only after REFUSE or a recut (decider: operator)."
+  - "Instruction text only, no caps or round limits (decider: operator)."
+
+steps:
+  - id: skills
+    action: "Rewrite the spec-review-brief closing paragraph and align design-partner-master and coding-agent-master; validate-skills; open the skills PR."
+  - id: surface
+    action: "Align PersonSurfacePrompt and AgentSurfacePrompt (FilingOffer, Reply), DraftFileToolHost edit_file text and LoopLimitsConfig comments."
+  - id: pins
+    action: "Regenerate the design-turn golden pins with CODEABLY_WRITE_DESIGN_TURN_PINS=1 and read the diff."
+  - id: catalog-pin
+    action: "FOLLOW-UP after the skills release: bump SkillsCatalogVersion and its SHA256 in AgentSmith.Infrastructure.Core.csproj and regenerate the golden pins."
+
+tests:
+  - "DesignTurnGoldenPinTests pass against the regenerated goldens."
+  - "Surface prompt tests pass."
+done:
+  - "No text in the main repo or the skills catalog asks for a whole-draft re-review after every change or until a review leaves nothing."
+  - "Skills PR open with a feat: title; spec gate green."

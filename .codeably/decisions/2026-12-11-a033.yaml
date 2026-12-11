@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-11-a033
+
+decisions:
+  - category: Architecture
+    chose: "One review per draft; the model applies the findings and decides itself whether anything is open"
+    over: "A new fresh reviewer over the whole draft after any change beyond an exactly applied cut, until a review leaves nothing to change"
+    reason: "decider: operator (2026-12-11). A fresh reviewer nearly always finds something, so the loop ran five rounds and about 9.5 of 18 minutes per turn; one round per draft, with the build's gate catching the rest, is what this repository's own workflow does."
+  - category: Architecture
+    chose: "A new review only after a REFUSE or when the cut changed (item added, removed or recut); that reviewer gets the previous findings and the changed draft: paths and reads those and what they touch"
+    over: "A full re-review on any rewrite; no re-review at all"
+    reason: "decider: operator (2026-12-11). A refused approach or a new cut is new work no reviewer has read; anything else is the reviewed draft with its findings applied."
+  - category: Architecture
+    chose: "A change the operator asked for in a reviewed draft is applied without a new review round"
+    over: "Treating an operator edit like any other rewrite"
+    reason: "decider: operator (2026-12-11). A one-line operator change cost two full rounds; the operator is the reviewer of the change they asked for."
+  - category: Scope
+    chose: "Instruction text only: no caps, no round limits, no instruction on how files are written (one write or several edits)"
+    over: "A configured round cap; telling the model to prefer edit_file"
+    reason: "decider: operator (2026-12-11). How it writes files stays the model's choice; a cap would cut a needed review instead of removing the unneeded ones."
+  - category: Scope
+    chose: "The coding master's diff review follows the same rule: rework that applies the findings needs no new review, a new one only when the approach was refused or the work recut"
+    over: "Keeping 'when the change was more than small, a fresh reviewer reviews it again'"
+    reason: "decider: claude. It was the same open-ended loop on the coding side, and build and tests already show whether applied findings hold."
+  - category: Scope
+    chose: "The catalog pin (SkillsCatalogVersion + SHA256) is not bumped here; it is the follow-up step after the skills release"
+    over: "Bumping it in this spec"
+    reason: "decider: operator. The pin needs a released tarball and its hash; until then the goldens carry the old brief text from the embedded catalog."

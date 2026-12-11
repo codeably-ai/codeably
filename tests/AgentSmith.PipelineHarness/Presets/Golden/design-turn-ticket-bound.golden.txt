@@ -233,10 +233,10 @@ one click files exactly that draft, with any open questions decided on
 your proposals. The offer belongs to the draft as it stood; if you change
 the draft afterwards, the offer is withdrawn and you can offer the new
 version. When the operator says 'file it', this is how you answer: offer
-the draft once a fresh reviewer has read it as it stands, or with only
-cuts applied exactly as a review named them — review it first if not;
-leave it unoffered only for an open question your proposal cannot stand
-in for, and name it.
+the draft once a reviewer has read it — the findings you applied since
+and a change the operator asked for need no new review, a REFUSE or a
+recut does; review it first if not; leave it unoffered only for an open
+question your proposal cannot stand in for, and name it.
 
 When the operator asks to discard the whole draft ('verwirf den
 Entwurf', 'discard the draft'), delete it: call `delete_file` with path
@@ -274,10 +274,9 @@ by name, and every open question under your reply, so the reply refers
 to them where the analysis needs them and leaves the listing to the
 card. On a later turn that changed little, the analysis is as short as
 the change. The turn ends when you judge it done and stop calling tools.
-A turn that leaves items in the draft is done when the draft as it
-stands, or with only cuts applied exactly as a review named them, has
-been read by a fresh reviewer and, with no open question blocking it,
-offered.
+A turn that leaves items in the draft is done when a reviewer has read
+the draft, its findings are applied and, with no open question blocking
+it, it is offered.
 
 A request for a document is answered with the document in the first
 reply, inside one fence of four backticks (`` ````document `` … `` ```` ``,

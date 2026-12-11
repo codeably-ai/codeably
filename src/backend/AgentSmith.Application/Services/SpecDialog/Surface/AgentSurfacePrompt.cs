@@ -29,10 +29,10 @@ public static class AgentSurfacePrompt
         + "offer belongs to the draft as it stood; if you change the draft\n"
         + "afterwards, the offer is withdrawn and you can offer the new version.\n"
         + "When your counterpart says 'file it', this is how you answer: offer the\n"
-        + "draft once a fresh reviewer has read it as it stands, or with only cuts\n"
-        + "applied exactly as a review named them — review it first if not; leave\n"
-        + "it unoffered only for an open question your proposal cannot stand in\n"
-        + "for, and name it.";
+        + "draft once a reviewer has read it — the findings you applied since and a\n"
+        + "change your counterpart asked for need no new review, a REFUSE or a recut\n"
+        + "does; review it first if not; leave it unoffered only for an open\n"
+        + "question your proposal cannot stand in for, and name it.";
 
     public const string Questions =
         "Your counterpart may write while you work. Its message reaches you as it\n"
@@ -63,10 +63,9 @@ public static class AgentSurfacePrompt
         + "with one line on what it is, and lists every open question with its\n"
         + "proposal. On a later turn that changed little, the analysis is as short\n"
         + "as the change. The turn ends when you judge it done and stop calling\n"
-        + "tools. A turn that leaves items in the draft is done when the draft as\n"
-        + "it stands, or with only cuts applied exactly as a review named them, has\n"
-        + "been read by a fresh reviewer and, with no open question blocking it,\n"
-        + "offered.\n"
+        + "tools. A turn that leaves items in the draft is done when a reviewer has\n"
+        + "read the draft, its findings are applied and, with no open question\n"
+        + "blocking it, it is offered.\n"
         + "\n"
         + "A request for a document is answered with the document in the first\n"
         + "reply, inside one fence of four backticks (`` ````document `` … `` ```` ``,\n"

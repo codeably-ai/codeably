@@ -14,6 +14,9 @@ internal sealed class RedisJobBus : IRedisJobBus
     private readonly IDatabase _database;
     private readonly RedisEventChannel _eventChannel;
     private readonly bool _ownsMultiplexer;
+    private readonly ILogger _logger;
+    private RedisWake? _stepWake;
+    private string? _stepWakeJob;
 
     public IConnectionMultiplexer Multiplexer => _multiplexer;
 
@@ -24,6 +27,7 @@ internal sealed class RedisJobBus : IRedisJobBus
         _eventChannel = new RedisEventChannel(_database, logger);
         _eventChannel.Start(); // p0137c: explicit consumer start (was constructor-side Task.Run)
         _ownsMultiplexer = ownsMultiplexer;
+        _logger = logger;
     }
 
     public static async Task<RedisJobBus> ConnectAsync(string redisUrl, ILogger logger, CancellationToken cancellationToken)
@@ -42,6 +46,7 @@ internal sealed class RedisJobBus : IRedisJobBus
     {
         var deadline = DateTimeOffset.UtcNow + timeout;
         var key = RedisKeys.InputKey(jobId);
+        var wake = await StepWakeAsync(jobId); // 2026-12-11-f9c6b: subscribed before the first pop
         while (DateTimeOffset.UtcNow < deadline)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -50,9 +55,18 @@ internal sealed class RedisJobBus : IRedisJobBus
             {
                 return JsonSerializer.Deserialize<Step>(value.ToString(), WireFormat.Json);
             }
-            await Task.Delay(StepPollInterval, cancellationToken);
+            await wake.WaitAsync(StepPollInterval, cancellationToken);
         }
         return null;
+    }
+
+    private async Task<RedisWake> StepWakeAsync(string jobId)
+    {
+        if (_stepWake is not null && _stepWakeJob == jobId) return _stepWake;
+        if (_stepWake is not null) await _stepWake.DisposeAsync();
+        _stepWake = await RedisWake.SubscribeAsync(_multiplexer, RedisKeys.StepPushedChannel(jobId), _logger);
+        _stepWakeJob = jobId;
+        return _stepWake;
     }
 
     public void EnqueueEventsBatch(string jobId, IReadOnlyList<StepEvent> events) =>
@@ -64,6 +78,7 @@ internal sealed class RedisJobBus : IRedisJobBus
         await _database.ListLeftPushAsync(RedisKeys.ResultsKey(jobId), json);
         // 2026-10-02-5ab2f: the server may never pop this result (it died); the key expires.
         await _database.KeyExpireAsync(RedisKeys.ResultsKey(jobId), RedisKeys.JobKeyTtl);
+        RedisWake.Publish(_multiplexer, RedisKeys.ResultPushedChannel(jobId)); // 2026-12-11-f9c6b
     }
 
     public async Task<bool> IsRunActiveAsync(string runId, CancellationToken cancellationToken)
@@ -75,6 +90,7 @@ internal sealed class RedisJobBus : IRedisJobBus
     public async ValueTask DisposeAsync()
     {
         await _eventChannel.DisposeAsync();
+        if (_stepWake is not null) await _stepWake.DisposeAsync();
         if (_ownsMultiplexer)
         {
             await _multiplexer.CloseAsync();

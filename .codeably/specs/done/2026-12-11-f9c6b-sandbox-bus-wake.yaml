@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-11-f9c6b
+goal: "A pushed step or result wakes its waiter at once through a Redis publish, so a sandbox operation no longer waits out a 250 ms poll; polling stays as the fallback."
+
+applies_to: "default (sandbox bus: Sandbox.Wire, Sandbox.Agent RedisJobBus, Server SandboxRedisChannel, per-job ACL)"
+
+upgrade_impact: >
+  The per-job sandbox Redis user may also PUBLISH and SUBSCRIBE on its own job's channels. A Redis that refuses
+  pub/sub, or a sandbox started before the upgrade, keeps polling every 250 ms as today.
+
+facts:
+  - claim: "Measured over 10 ticket runs: each small sandbox read took about 253 ms; about 7,000 small reads, writes and listings cost about 29 min, including 1,653 feed re-stagings (9.4 min) and 1,980 memory reads by recall (10.9 min)."
+    evidence: "operator measurement over run records (2026-12-11)"
+  - claim: "The agent waits for a step by RPOP every 250 ms."
+    evidence: "src/backend/AgentSmith.Sandbox.Agent/Services/RedisJobBus.cs:11,41-56"
+  - claim: "The server waits for a result by draining events and RPOP every 250 ms."
+    evidence: "src/backend/AgentSmith.Server/Services/Sandbox/SandboxRedisChannel.cs:15,75-99"
+  - claim: "The agent pushes its result with LPUSH and refreshes the key's expiry; the server pushes a step the same way."
+    evidence: "src/backend/AgentSmith.Sandbox.Agent/Services/RedisJobBus.cs:61-67, src/backend/AgentSmith.Server/Services/Sandbox/SandboxRedisChannel.cs:58-73"
+  - claim: "The per-job ACL allows only the listed commands on the job's own keys and no channel (resetchannels)."
+    evidence: "src/backend/AgentSmith.Sandbox.Wire/SandboxBusAcl.cs:17-33"
+  - claim: "A real-Redis test runs a step under the per-job user and proves another job's key is refused."
+    evidence: "tests/AgentSmith.Sandbox.Agent.Tests/Services/SandboxBusAclTests.cs:16-40"
+  - claim: "Sandbox.Wire has no Redis dependency today; both the agent and the server reference StackExchange.Redis."
+    evidence: "src/backend/AgentSmith.Sandbox.Wire/AgentSmith.Sandbox.Wire.csproj, src/backend/AgentSmith.Sandbox.Agent/AgentSmith.Sandbox.Agent.csproj:15"
+
+scope:
+  in: >
+    RedisKeys names two channels per job (step pushed, result pushed). A RedisWake, compiled into the agent and linked
+    into the server, subscribes to one before the first pop, latches the signal so a publish between an empty pop and
+    the wait is kept, and publishes fire-and-forget; a refused subscribe is logged and dropped (not re-sent on
+    reconnect), and the waiter polls. Dispose unsubscribes only its own handler. The server publishes after pushing a step and waits on
+    the result channel; the agent publishes after pushing a result and waits on the step channel. The ACL gains
+    publish/subscribe/unsubscribe and its own job's channels. The 250 ms intervals stay, now as the fallback.
+  out: >
+    BLPOP (StackExchange.Redis does not support blocking commands on a shared multiplexer: it would stall heartbeat
+    and events); caching feed staging or recall (their cost is the per-operation wait this removes; re-measure first);
+    the events stream drain cadence.
+
+decisions:
+  - "Pub/sub wake beside the existing lists and polling, not BLPOP and not a shorter interval (decider: claude)."
+  - "No cache for feed re-staging or recall in this series (decider: operator: caching only where it is measured to pay)."
+
+steps:
+  - id: wire
+    action: "RedisKeys: step-pushed and result-pushed channel names. RedisWake in Sandbox.Agent, linked into the server (Sandbox.Wire stays free of Redis, Contracts references it): SubscribeAsync, WaitAsync(fallback, ct), Publish, dispose unsubscribes its handler."
+  - id: acl
+    action: "SandboxBusAcl: publish, subscribe, unsubscribe; channels limited to the job's own prefix."
+  - id: agent
+    action: "RedisJobBus: WaitForStepAsync waits on the step channel between pops; PushResultAsync publishes the result channel."
+  - id: server
+    action: "SandboxRedisChannel: PushStepAsync publishes the step channel; SandboxResultList holds the result wake, WaitForResultAsync subscribes before the first pop and waits on it between pops; dispose unsubscribes."
+  - id: tests
+    action: "Real-Redis tests: a wake returns on publish long before its fallback; the agent under its ACL user subscribes and publishes its own job's channel and is refused another job's; a mocked multiplexer without pub/sub still polls."
+
+tests:
+  - "RedisWakeTests (real Redis): a wait with TestWaits.Hang as fallback ends on a publish; a publish before the wait is latched; a loose mock has no subscription."
+  - "SandboxBusAclTests: the per-job user can subscribe and publish on its own job's channels, not another job's."
+  - "Existing SandboxRedisChannel and RedisJobBus tests pass unchanged (polling fallback)."
+done:
+  - "A step and its result each wake their waiter by publish; with pub/sub unavailable the bus polls as before."
+  - "docs/host-it/upgrading.md names the ACL change under Unreleased."
+  - "Spec gate green."

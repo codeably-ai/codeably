@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-11-f9c6a
+goal: "The coding master runs the declared gate stages of the repositories it changed, as verification does, instead of every stage of every repository."
+
+applies_to: "default (spec execution prompt, run_gate_stage listing)"
+
+upgrade_impact: >
+  None to configure. A coding run stops building and testing repositories its branch leaves unchanged before its
+  report; verification after the run is unchanged.
+
+facts:
+  - claim: "Measured over 10 ticket runs (367 min): 41 of the 46 minutes the masters spent in run_gate_stage went to repositories the spec did not change, e.g. a server-only spec running the client's npm ci, build and test."
+    evidence: "operator measurement over run records (2026-12-11)"
+  - claim: "The prompt lists every declared stage of every repository and says to run each before the report, claiming verification runs exactly these."
+    evidence: "src/backend/AgentSmith.Application/Services/SpecExecutionPromptBlocks.cs:56-63"
+  - claim: "Verification skips a repository whose branch delivered nothing, and a stage with when_changed globs unless a matching path changed."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/VerifySpecHandler.cs:107-109, src/backend/AgentSmith.Application/Services/Handlers/StageRelevance.cs:57-87"
+  - claim: "A stage's guard is its optional WhenChanged glob list."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/ContextYamlVerifyStage.cs:26-31"
+  - claim: "The listing is built from GateStageToolHost.Declared, whose other caller only checks that the list is not empty."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/GateStageToolHost.cs:32-43, src/backend/AgentSmith.Application/Services/Tools/MergedTools.Coding.cs:24-25"
+  - claim: "A prompt test pins the old wording."
+    evidence: "tests/AgentSmith.Tests/Specs/StageRepairPromptTests.cs:50"
+
+scope:
+  in: >
+    The declared-gate block of the spec execution prompt: run the stages of each repository whose branch changes
+    anything outside .codeably/ (all the run changed, not only the last edits); a guarded stage is listed with its
+    globs, relative to the repository root, and runs when a matching path changed; when unsure, run it; verification
+    does not build or test a repository whose branch changes nothing.
+    Declared carries each stage's globs for the listing. The run_gate_stage tool stays callable for every declared
+    stage.
+  out: >
+    Verification and StageRelevance (unchanged, still the safety net); npm ci reuse (decided against for now, re-measure
+    after this series); the run slot (max_concurrent_runs stays 1, operator).
+
+decisions:
+  - "Prompt text, not a tool filter: the tool keeps every stage callable, verification remains the gate (decider: claude)."
+  - "The unit is the branch, not the turn, and an unsure guard runs; no claim that verification runs the same selection, which an undetermined diff breaks (decider: claude, from the spec review)."
+
+steps:
+  - id: declared
+    action: "GateStageToolHost.Declared returns each stage's WhenChanged globs beside repository, context and label."
+  - id: prompt
+    action: "SpecExecutionPromptBlocks.DeclaredGate: list guarded stages with '(only when <globs> changed)' and tell the master to run the stages of each repository it changed, as verification does."
+  - id: tests
+    action: "Update StageRepairPromptTests for the new sentence and add a case for a guarded stage."
+
+tests:
+  - "StageRepairPromptTests: the block names run_gate_stage, every repository/context/label pair, the changed-repositories rule, and a guarded stage's globs."
+done:
+  - "The prompt no longer asks for every declared stage of every repository, and no longer claims verification runs all of them."
+  - "Spec gate green."

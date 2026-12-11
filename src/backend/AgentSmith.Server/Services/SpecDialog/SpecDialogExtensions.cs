@@ -82,7 +82,7 @@ internal static class SpecDialogExtensions
         // 2026-09-15-cb3e: the dialog page's read — scoped for the session manager's unit of work,
         // the catalog transient because it re-reads the configuration per call.
         services.AddTransient<SpecDialogProjectCatalog>();
-        services.AddScoped<SpecDialogViewReader>().AddScoped<SpecDialogHoldings>().AddScoped<SpecDialogTurnProposals>(); // d854c
+        services.AddScoped<SpecDialogViewReader>().AddScoped<SpecDialogHoldings>().AddScoped<SpecDialogTurnProposals>().AddSingleton<SpecDialogViewSlice>(); // d854c, 470dc
         services.AddScoped<SpecDialogConversationList>();
         // 2026-09-18-7a05: and the delete of one, over the same scoped unit of work that sweeps
         // the session row and its durable answers in one transaction.

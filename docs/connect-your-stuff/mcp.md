@@ -56,7 +56,7 @@ as for a person (`group_roles` / `roles` in [access control](../reference/securi
 | `read_series` | A series by `aspect`: `overview`, `changes`, `measurement`. |
 | `read_ticket` | A ticket by `aspect`: `overview`, `text`, `series`, `requires`, `reviews`, `defaults`, `conversation`, `approval_preview`, `design_dialog`. |
 | `read_run` | A run by `aspect`: `overview`, `trail`, `steps`, `step_events`, `decisions`, `specs`, `spec`, `passes`, `compute`, `acceptance`, `statistics`, `trace`, `trace_entry`, `prompt`, `prompt_digest`, `deployment`, `measurement`, `dialog_activity`, `document` (a run document by `name`, `GET /api/runs/{runId}/documents/{name}`). |
-| `read_conversation` | An open Work it out conversation of yours by `aspect`: `view`, `series`, `filed_work`. |
+| `read_conversation` | An open Work it out conversation of yours by `aspect`: `view`, `series`, `filed_work`. With `since_seq`, `view` holds only the running turn's steps after that seq, and the project list and transcript only when `include` names them (`projects`, `transcript`). |
 
 Each enum value is bound to exactly one dashboard route. An argument the chosen value does not take is
 refused, and the refusal names the ones it takes. `tools/list` shows a tool when you may use the route of at
@@ -104,12 +104,16 @@ not. Each call is checked by the conversation route it reaches, as the dashboard
 | `project` | First call only: the project the conversation opens on. |
 | `conversation` | The id `talk` answered with. Alone, it collects the reply of a turn still running. |
 | `decide` | `{"proposal_id": …, "decision": "approve" or "reject"}`: your decision on an offered draft. Approving files it, on the same path as the card's button, with you as the decider. |
+| `since` | The `since` a still-running answer gave. The next answer lists only what the turn did after it. |
 
 `talk` answers in plain text: codeably's reply (or the question a turn asks), the conversation id, and, when a
 draft is offered, its proposal id and its open questions. It waits for the turn for up to
 `dialogue.mcp_talk_wait_seconds` (40), which stays below the 60-second tool-call timeout common in MCP clients.
 A turn can take a few minutes; past the wait, `talk` says the turn still runs and to call it again with the
-conversation id alone. A refusal, such as a project you hold no `dialog.write` in, comes back as an error result.
+conversation id alone. That answer says how long the turn has worked and lists what it did: agents that started,
+an agent's conclusion, a review verdict, draft files written or edited, a question to you, with reads and searches
+counted on one line. It ends with `since: <n>`; pass it back as `since` to hear only what is new. Five milestones
+are listed at most; older ones are counted. A refusal, such as a project you hold no `dialog.write` in, comes back as an error result.
 
 `talk` says "still running" only while the conversation is open and nothing has answered the message yet. Every
 other ending is answered as text, with the line the dashboard shows: a turn that failed, ran out of its cost cap
@@ -117,6 +121,10 @@ or was cancelled; a message no turn will take, because a turn that cannot take i
 dispatch failed; a conversation that is no longer open (closed, deleted or continued under another id). A first
 call whose conversation has not opened within the wait is told so; calling `talk` with that id alone then gives
 the reply, or says there is no open conversation.
+
+One surface writes in a conversation at a time. A conversation `talk` writes in is led by the agent: the dashboard
+reads along and offers Take over. A conversation the dashboard leads, because the person took it over or wrote in
+it last, gets nothing from `talk`: it answers that the conversation was taken over and to open a new one.
 
 The server marks the turns `talk` starts as an agent's with a per-process value only its own MCP calls carry,
 never by the credential, which reaches every route.

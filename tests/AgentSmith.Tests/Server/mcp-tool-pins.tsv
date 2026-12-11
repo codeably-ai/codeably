@@ -52,8 +52,8 @@
 /api/mcp	read_run	measurement	GET	/api/runs/{runId}/measurement	run_id>path:runId
 /api/mcp	read_run	dialog_activity	GET	/api/runs/{runId}/dialog-activity	run_id>path:runId after_seq>query:afterSeq limit>query:limit
 /api/mcp	read_run	document	GET	/api/runs/{runId}/documents/{name}	run_id>path:runId name>path:name
-/api/mcp	read_conversation	f66fce06c5c7212534afa71c855216feed4ea8c09860ee3e58d3bbfe96d1fcb4
-/api/mcp	read_conversation	view	GET	/api/spec-dialog/{dialogId}	dialog_id>path:dialogId
+/api/mcp	read_conversation	cf5f42bd8f8e3fc81fc3ab3274ae70cba539280ad0b142c396882cd6b33bff19
+/api/mcp	read_conversation	view	GET	/api/spec-dialog/{dialogId}	dialog_id>path:dialogId since_seq>query:sinceSeq include>query:include
 /api/mcp	read_conversation	series	GET	/api/spec-dialog/{dialogId}/series	dialog_id>path:dialogId
 /api/mcp	read_conversation	filed_work	GET	/api/spec-dialog/{dialogId}/filed-work	dialog_id>path:dialogId
 /api/mcp	send_message	66367cdba23d87ce09a116d035adad42fbe93f372cf1e94df80adbc8e53bf69f
@@ -117,6 +117,6 @@
 /api/mcp/admin	repair	series_delete	POST	/api/admin/repairs/series-delete	series_id>body:seriesId reason>body:reason digest>body:digest
 /api/mcp/admin	repair	transcript_clean	POST	/api/admin/repairs/transcript-clean	series_id>body:seriesId session_id>body:sessionId entries>body:entries reason>body:reason digest>body:digest
 /api/mcp/admin	repair	change_config	POST	/api/admin/config-changes	changes>body:changes digest>body:digest
-/api/mcp/work-it-out	talk	6f43bae0903c1297d583c1885dd66d98f6372491696aeacac774a0fec1539dfe
+/api/mcp/work-it-out	talk	367599a442bb5adcbc98c75af4f5febb51dcd45779c96ba47b60af8f0eca15e5
 /api/mcp/work-it-out	talk	say	POST	/api/spec-dialog/messages	conversation>body:dialogId message>body:text project>body:project proposal_id>body:proposalId
 /api/mcp/work-it-out	talk	read	GET	/api/spec-dialog/{dialogId}	conversation>path:dialogId

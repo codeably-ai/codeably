@@ -28,7 +28,8 @@ internal sealed class TalkRig
     {
         var invoker = new McpRouteInvoker(new OneClient(Routes), new McpServerAddress(new LoopbackServer()), new McpRequestBuilder(), Nonce);
         return new TalkCaller(new TalkRequestReader(), new TalkRoutes(invoker, new TalkViewReader()),
-            new TalkTurnWait(), new TalkAnswer(), new McpResultRenderer(new McpJsonCompactor(), new McpArrayPager()));
+            new TalkTurnWait(), new TalkAnswer(), new McpResultRenderer(new McpJsonCompactor(), new McpArrayPager()),
+            new AgentSmith.Server.Services.SpecDialog.TurnMilestoneReader());
     }
 
     private DefaultHttpContext Caller()

@@ -1,6 +1,6 @@
 namespace AgentSmith.Server.Mcp.Talk;
 
-/// <summary>2026-12-06-9801c: talk as tools/list offers it — its text, its four arguments and the two routes it calls.
+/// <summary>2026-12-06-9801c: talk as tools/list offers it — its text, its arguments (2026-12-11-470dc: since, the fifth) and the two routes it calls.
 /// <see cref="TalkCaller"/> answers its calls.</summary>
 internal sealed class TalkTool : IMcpToolDefinition
 {
@@ -18,6 +18,8 @@ internal sealed class TalkTool : IMcpToolDefinition
             new(TalkBindings.Project, McpParameterType.String, "First call only: the project to talk about."),
             new(TalkBindings.Conversation, McpParameterType.String, "The conversation id talk answered with."),
             new("decide", McpParameterType.String, "Your decision on an offered draft; approve files it.", Schema: DecideSchema),
+            new(TalkBindings.Since, McpParameterType.Integer,
+                "The since a still-running answer gave: the next answer lists only what the turn did after it."),
         ],
         [TalkBindings.Messages, TalkBindings.View],
         McpToolEffect.Act);

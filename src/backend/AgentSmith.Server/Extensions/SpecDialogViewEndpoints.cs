@@ -33,13 +33,18 @@ internal static class SpecDialogViewEndpoints
         return app;
     }
 
+    /// <param name="sinceSeq">2026-12-11-470dc: only the running turn's steps after this seq, and no project list or
+    /// transcript unless <paramref name="include"/> names them; see <see cref="SpecDialogViewSlice"/>.</param>
     internal static async Task<IResult> ReadAsync(
         string dialogId,
         ClaimsPrincipal user,
         SpecDialogOwnership ownership,
         SpecDialogViewReader reader,
         CallerProjectScope scopes,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? sinceSeq = null,
+        string? include = null,
+        SpecDialogViewSlice? slice = null)
     {
         var owner = ownership.OwnerOf(user);
         if (!await ownership.MayWatchAsync(dialogId, user, cancellationToken))
@@ -47,7 +52,8 @@ internal static class SpecDialogViewEndpoints
         var view = Services.Admin.AdminConversationEntry.Offered(await reader.ReadAsync(dialogId, cancellationToken), scopes.SeesInstallation(user));
         // 2026-10-15-4a4dd: a new conversation is offered only the projects where the caller holds dialog.write.
         var scope = scopes.For(user, Security.Permissions.DialogWrite);
-        return Results.Ok(scope.Only is null ? view : view with { Projects = [.. view.Projects.Where(p => scope.Admits(p.Name))] });
+        view = scope.Only is null ? view : view with { Projects = [.. view.Projects.Where(p => scope.Admits(p.Name))] };
+        return Results.Ok(slice is null ? view : slice.Slice(view, sinceSeq, include));
     }
 
     /// <summary>

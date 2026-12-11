@@ -12,7 +12,8 @@ namespace AgentSmith.Server.Mcp.Talk;
 /// draft travels the same route as the card's button, the caller as the decider.
 /// </summary>
 internal sealed class TalkCaller(
-    TalkRequestReader requests, TalkRoutes routes, TalkTurnWait wait, TalkAnswer answers, McpResultRenderer renderer)
+    TalkRequestReader requests, TalkRoutes routes, TalkTurnWait wait, TalkAnswer answers, McpResultRenderer renderer,
+    Services.SpecDialog.TurnMilestoneReader milestones)
     : IMcpToolHandler
 {
     internal const string ToolName = "talk";
@@ -54,7 +55,8 @@ internal sealed class TalkCaller(
             { } view when view.Settled(sent) => answers.Of(conversation, view, sent),
             { LedByPage: true } => answers.TakenOver(conversation), // 2026-12-11-470db: taken over while talk waited
             { Open: false } => answers.NotOpenYet(conversation, seconds), // 2026-12-07-b471b: a first call, never opened
-            _ => answers.StillRunning(conversation, seconds),
+            // 2026-12-11-470dc: what the turn did since the caller's cursor, and the cursor to pass back.
+            _ => answers.StillRunning(conversation, seconds, milestones.Read(last?.Steps ?? [], request.Since), last?.ElapsedSeconds ?? 0),
         });
     }
 

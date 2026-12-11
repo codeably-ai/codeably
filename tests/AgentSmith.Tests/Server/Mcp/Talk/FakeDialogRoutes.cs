@@ -27,6 +27,11 @@ internal sealed class FakeDialogRoutes : HttpMessageHandler
     /// <summary>2026-12-11-470db: the surface that leads the conversation, as the view reports it.</summary>
     public string? LedBy { get; set; }
 
+    /// <summary>2026-12-11-470dc: the running turn's steps as the view serves them, and how long it computed.</summary>
+    public List<(string Kind, string Name, string? Detail, int Seq)> Steps { get; } = [];
+
+    public int ElapsedSeconds { get; set; }
+
     public JsonObject? Question { get; set; }
 
     public JsonArray? ProposalQuestions { get; set; }
@@ -101,7 +106,14 @@ internal sealed class FakeDialogRoutes : HttpMessageHandler
         ["session"] = Open ? Session() : null,
         ["projects"] = new JsonArray(new JsonObject { ["name"] = "alpha" }, new JsonObject { ["name"] = "beta" }),
         ["question"] = Question?.DeepClone(),
-        ["turn"] = new JsonObject { ["computing"] = Computing, ["elapsedSeconds"] = 0 },
+        ["turn"] = new JsonObject
+        {
+            ["computing"] = Computing, ["elapsedSeconds"] = ElapsedSeconds,
+            ["steps"] = new JsonArray([.. Steps.Select(s => (JsonNode)new JsonObject
+            {
+                ["kind"] = s.Kind, ["name"] = s.Name, ["detail"] = s.Detail, ["seq"] = s.Seq,
+            })]),
+        },
     };
 
     private JsonObject Session() => new()

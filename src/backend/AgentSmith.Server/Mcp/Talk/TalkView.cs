@@ -3,7 +3,7 @@ namespace AgentSmith.Server.Mcp.Talk;
 /// <summary>
 /// 2026-12-06-9801c: what talk needs of a conversation's view — its transcript, whether a turn computes, the question a
 /// turn is blocked on, the draft awaiting a decision with its open questions, and the projects a new one may open on;
-/// 2026-12-11-470db: and which surface leads it.
+/// 2026-12-11-470db: and which surface leads it; 2026-12-11-470dc: the running turn's steps and how long it computed.
 /// </summary>
 internal sealed record TalkView(
     bool Open,
@@ -14,7 +14,9 @@ internal sealed record TalkView(
     string? ProposalId,
     IReadOnlyList<string> OpenQuestions,
     IReadOnlyList<string> Projects,
-    string? LedBy = null)
+    string? LedBy = null,
+    IReadOnlyList<Models.TurnStep>? Steps = null,
+    int ElapsedSeconds = 0)
 {
     /// <summary>2026-12-11-470db: the page leads the conversation — it took it over, or wrote in it last — so talk writes
     /// nothing into it.</summary>

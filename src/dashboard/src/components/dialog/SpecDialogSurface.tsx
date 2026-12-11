@@ -13,6 +13,7 @@ import {
 } from "@/lib/specDialogApi";
 import { PROJECT_PARAM, TICKET_PARAM } from "@/lib/specDialogAddress";
 import { useFiledWork } from "@/hooks/useFiledWork";
+import { useDialogUploads } from "@/hooks/useDialogUploads";
 import { useSpecDialog } from "@/hooks/useSpecDialog";
 import { useT } from "@/hooks/useT";
 import type { T } from "@/lib/i18n/translate";
@@ -303,6 +304,12 @@ export function SpecDialogSurface() {
   // 2026-09-17-042ej: the conversation follows what it filed. A read of its own rather than a
   // field on the dialog view, which is refetched after every reply.
   const work = useFiledWork(dialog.dialogId, dialog.filed);
+  // 2026-12-11-4f08: an image is removed from the transcript too, by the uploads panel's own delete and question.
+  const uploads = useDialogUploads(dialog.dialogId, dialog.refresh);
+  const removeImage = (imageId: number) => {
+    const image = session?.images?.find((held) => held.id === imageId);
+    if (image) void uploads.remove({ kind: "image", image });
+  };
   // 2026-09-20-4b0ab: asking is the SURFACE's job, because a hook cannot render. The rule that
   // decides whether a conversation needs confirming, and what the warning says, stays where it
   // was; what changes is that the warning is now put to the reader in a dialog this page drew.
@@ -472,7 +479,11 @@ export function SpecDialogSurface() {
                   entries={dialog.entries}
                   greeting={<DialogGreeting />}
                   onOpenUpload={openUpload}
+                  onRemoveImage={removeImage}
                 />
+                {uploads.note && (
+                  <p role="alert" data-testid="dialog-transcript-remove-note" className="d-upload-note bad">{uploads.note}</p>
+                )}
                 {/* 2026-12-07-77d3d: a turn waiting on questions with choices asks them here, under its last line. */}
                 {asked && (
                   <QuestionBatchCard key={asked.questionId} question={asked} onSend={(answer) => void dialog.send(answer, project)} />
@@ -537,6 +548,7 @@ export function SpecDialogSurface() {
       {/* Inside this page's shell, because that is what the confirmation's rules are scoped
           to; showModal lifts it to the top layer without moving it in the DOM. */}
       <ConfirmDialog {...confirmation.dialog} />
+      <ConfirmDialog {...uploads.dialog} />
     </div>
   );
 }

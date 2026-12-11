@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-11-4f08
+
+decisions:
+  - what: "Remove sits on the attached image in the transcript, in both chats."
+    alternatives: ["An uploads panel for the PoC chat", "Remove only in Work it out's uploads panel"]
+    why: "The PoC chat has no uploads panel, so the transcript is its only place; Work it out offers the same link there too."
+    decider: operator
+  - what: "One ImageViewer component — the thumbnail as a button and a native dialog opened with showModal — serves the transcript and the uploads panel."
+    alternatives: ["A hand-rolled fixed-position scrim", "A generic modal primitive"]
+    why: "The codebase has no modal primitive; ConfirmDialog already proves the native dialog (top layer, backdrop, jsdom fallback), so the overlay follows it."
+    decider: claude
+  - what: "Work it out's transcript Remove calls useDialogUploads.remove — the panel's own question, delete and refresh; an image with cited set offers none, the panel's rule."
+    alternatives: ["A second delete path in the transcript"]
+    why: "No second path: one delete, one question, one refusal sentence (removalReason, now exported and used by the PoC chat too)."
+    decider: claude
+  - what: "The PoC chat places images and uploaded sets among the turns (withImages without mocks) and asks before removing, in Work it out's words."
+    alternatives: ["Images only", "Remove without a question"]
+    why: "0bcec meant both to show after the read; a PoC conversation writes no mocks. A removal cannot be undone, so it is asked as in Work it out."
+    decider: claude
+  - what: "A refused PoC image removal is said in the composer's upload note."
+    alternatives: ["A separate alert under the transcript"]
+    why: "The PoC chat already says refused uploads there; Work it out says it under the transcript with the panel's note class."
+    decider: claude

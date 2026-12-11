@@ -86,6 +86,13 @@ export function pocChatImagePath(dialogId: string, imageId: number): string {
   return `${pocChatDialogPath(dialogId)}/images/${imageId}`;
 }
 
+/** 2026-12-11-4f08: takes an image out of the PoC conversation; a refusal carries the server's reason. */
+export async function deletePocChatImage(dialogId: string, imageId: number, signal?: AbortSignal): Promise<void> {
+  const path = pocChatImagePath(dialogId, imageId);
+  const res = await apiFetch(path, { method: "DELETE", signal });
+  if (!res.ok) throw await refused(res, path);
+}
+
 /** POST preview/wake: the preview's state, and the wake run while one is under way. */
 export interface PocPreviewWoken {
   pocId: number;

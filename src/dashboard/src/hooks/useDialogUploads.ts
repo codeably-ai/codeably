@@ -41,7 +41,7 @@ export function useDialogUploads(
       try {
         await act(dialogId);
       } catch (thrown) {
-        setNote(reasonOf(t, thrown));
+        setNote(removalReason(t, thrown));
         return;
       }
       await refresh();
@@ -84,8 +84,9 @@ export function momentOf(at: string): string {
   return `${new Date(at).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }
 
-/** The server's own reason where it gave one — a 409 names the turn or the approval. */
-function reasonOf(t: T, thrown: unknown): string {
+/** The server's own reason where it gave one — a 409 names the turn or the approval. 2026-12-11-4f08: the PoC chat
+ *  says a refused image removal in the same words. */
+export function removalReason(t: T, thrown: unknown): string {
   if (thrown instanceof ApiResponseError && thrown.reason) return thrown.reason;
   const refusal = refusalIn(thrown);
   if (refusal) return t("dialog.uploads.removalRefused", { reason: refusal.message });

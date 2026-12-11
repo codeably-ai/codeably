@@ -7,7 +7,9 @@ import { useT } from "@/hooks/useT";
 import type { TextKey } from "@/lib/i18n/translate";
 import { pocChatPagePath, pocChatResumePath } from "@/lib/pocRevisionPath";
 import { getPocDetail, type PocDetail } from "@/lib/pocsApi";
+import { ConfirmDialog, useConfirmDialog } from "@/components/dialog/ConfirmDialog";
 import { DialogComposer } from "@/components/dialog/DialogComposer";
+import { removalQuestion } from "@/hooks/useDialogUploads";
 import { DialogTranscript } from "@/components/dialog/DialogTranscript";
 import { DialogWorking } from "@/components/dialog/DialogWorking";
 import { QuestionBatchCard } from "@/components/dialog/QuestionBatchCard";
@@ -30,6 +32,8 @@ import { usePocChat } from "./usePocChat";
 // first, the width remembered in this browser under a key of its own — and the composer takes screenshots and files.
 // 2026-12-10-8f86: the workspace holds the Publish popover open and closes it when the person sends a message; a
 // conversation without a PoC offers Start a new chat, which leaves it (it stays on the PoC list) for a fresh one.
+// 2026-12-11-4f08: an attached image carries Remove in the transcript — the PoC chat has no uploads panel — asked first in
+// Work it out's words, since a removal cannot be undone.
 
 export const DETAIL_POLL_MS = 10_000;
 /** 2026-12-10-0bcec: where this browser keeps the preview's width. */
@@ -68,6 +72,14 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
   const send = (text: string) => {
     setPublishOpen(false);
     void chat.send(text);
+  };
+  const confirmation = useConfirmDialog();
+  const removeImage = async (imageId: number) => {
+    const image = chat.view?.session?.images?.find((held) => held.id === imageId);
+    if (!image) return;
+    const question = removalQuestion(t, { kind: "image", image });
+    if (!(await confirmation.ask(question, { confirmLabel: t("dialog.uploads.confirmRemove"), cancelLabel: t("dialog.uploads.keep") }))) return;
+    await chat.removeImage(imageId);
   };
   const startNew = () => {
     chat.startNew();
@@ -130,7 +142,8 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
                   </p>
                 )}
                 <DialogTranscript entries={chat.entries}
-                  imagePath={dialog ? (imageId) => pocChatImagePath(dialog, imageId) : undefined} />
+                  imagePath={dialog ? (imageId) => pocChatImagePath(dialog, imageId) : undefined}
+                  onRemoveImage={dialog ? (imageId) => void removeImage(imageId) : undefined} />
                 {asked && !chat.readAlong && (
                   <QuestionBatchCard key={asked.questionId} question={asked} onSend={send} />
                 )}
@@ -165,6 +178,7 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
           <PreviewFrame preview={preview} title={title} hasPoc={pocId !== null} fromZip={fromZip} />
         </section>
       </div>
+      <ConfirmDialog {...confirmation.dialog} />
     </div>
   );
 }

@@ -11,12 +11,14 @@ public static class SandboxBusAcl
     public const string UserPrefix = "sbx-";
 
     /// <summary>
-    /// The commands the agent issues (RPOP, LPUSH, EXPIRE, XADD, SET/SETEX, DEL, SISMEMBER) plus
-    /// what StackExchange.Redis needs to connect.
+    /// The commands the agent issues (RPOP, LPUSH, EXPIRE, XADD, SET/SETEX, DEL, SISMEMBER, and since
+    /// 2026-12-11-f9c6b PUBLISH/SUBSCRIBE/UNSUBSCRIBE on its own job's channels) plus what StackExchange.Redis
+    /// needs to connect.
     /// </summary>
     public static IReadOnlyList<string> Commands { get; } =
     [
         "rpop", "lpush", "expire", "xadd", "set", "setex", "del", "sismember",
+        "publish", "subscribe", "unsubscribe",
         "hello", "auth", "client|setname", "client|setinfo", "ping", "echo",
     ];
 
@@ -28,7 +30,7 @@ public static class SandboxBusAcl
         "reset", "on", ">" + password,
         $"~{RedisKeys.Prefix}:{jobId}:*",
         $"%R~{RedisKeys.ActiveRunsSet}",
-        "resetchannels", "-@all",
+        "resetchannels", $"&{RedisKeys.Prefix}:{jobId}:*", "-@all",
         .. Commands.Select(command => "+" + command),
     ];
 }

@@ -7,10 +7,33 @@ namespace AgentSmith.Server.Services.Sandbox;
 
 /// <summary>
 /// The job's result list, read one result at a time. Split out of <see cref="SandboxRedisChannel"/>
-/// (2026-10-13-3890d) when the channel took on serialising its callers.
+/// (2026-10-13-3890d) when the channel took on serialising its callers. 2026-12-11-f9c6b: it also holds the
+/// wake the agent publishes after pushing a result, subscribed once before the first pop.
 /// </summary>
-internal sealed class SandboxResultList(IDatabase database, string jobId, ILogger logger, IWireProtocolWatcher protocol)
+internal sealed class SandboxResultList(
+    IConnectionMultiplexer multiplexer, string jobId, ILogger logger, IWireProtocolWatcher protocol) : IAsyncDisposable
 {
+    private readonly IDatabase database = multiplexer.GetDatabase();
+    private Task<RedisWake>? _wake;
+
+    public Task SubscribeAsync() => Wake();
+
+    /// <summary>Returns when the agent published a result, or after <paramref name="fallback"/>.</summary>
+    public async Task WaitAsync(TimeSpan fallback, CancellationToken cancellationToken) =>
+        await (await Wake()).WaitAsync(fallback, cancellationToken);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_wake is not null) await (await _wake).DisposeAsync();
+    }
+
+    private Task<RedisWake> Wake()
+    {
+        if (_wake is { } existing) return existing;
+        var subscribing = RedisWake.SubscribeAsync(multiplexer, RedisKeys.ResultPushedChannel(jobId), logger);
+        return Interlocked.CompareExchange(ref _wake, subscribing, null) ?? subscribing;
+    }
+
     public async Task<StepResult?> TryPopAsync(Guid stepId)
     {
         var key = RedisKeys.ResultsKey(jobId);

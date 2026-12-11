@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-11-3e9a
+goal: "A worker reply that asks for tools in the Claude CLI's native invoke markup is read as tool calls, so a worker-mode master is no longer ended by its own request for a tool."
+
+applies_to: "default (worker mode: WorkerReplyParser)"
+
+requires: [2026-12-11-b7d4]
+
+facts:
+  - claim: "WorkerReplyParser reads tool calls only from a JSON envelope; any other output is the worker's final answer."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Workers/WorkerReplyParser.cs:19-54 (at 31b294bc0)"
+  - claim: "With b7d4's log, a worker-mode security-scan master's rejected answer read '<invoke name=\"grep_in_tree\"><parameter name=\"pattern\">…' — a tool request in the CLI's native markup, ended as an answer after 2-4 calls."
+    evidence: "local replay of 2026-12-11 (not committed: it names the sample)"
+
+scope:
+  in: >
+    WorkerInvokeMarkup reads <invoke name="…"><parameter name="…">…</parameter></invoke> blocks (an optional
+    namespace prefix allowed) into WorkerToolCalls; a value that reads as JSON (number, boolean, object, array) is taken as
+    JSON, anything else as a string. WorkerReplyParser checks it after the acting JSON envelope and before the text answer.
+  out: >
+    Changing the worker prompt's contract (the JSON envelope stays the asked-for form) and the agent loop.
+
+decisions:
+  - "Read the markup rather than re-prompt for the envelope: the CLI falls back to its native form on its own; re-prompting costs a round and can repeat the same form."
+
+steps:
+  - id: parser
+    action: "WorkerInvokeMarkup; WorkerReplyParser uses it."
+  - id: tests
+    action: "Tests below."
+  - id: replay
+    action: "Worker-mode security-scan over a local sample checkout."
+
+tests:
+  - "Native markup with two invokes yields two tool calls with their names and arguments; a numeric parameter is a JSON number."
+  - "A JSON array parameter is taken as an array; a non-JSON value stays a string."
+  - "Prose without markup stays the answer."
+done:
+  - "A worker-mode security-scan over a local sample checkout: the master works past its first calls, reads source and ends with an observation array; the triage criterion is answered."
+  - "Tests above pass; spec gate green."

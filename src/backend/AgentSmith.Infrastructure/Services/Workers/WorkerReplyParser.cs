@@ -41,6 +41,14 @@ public sealed class WorkerReplyParser(WorkerJsonFormat json)
             return true;
         }
 
+        // 2026-12-11-3e9a: a tool request in the CLI's native markup acts as well.
+        if (WorkerInvokeMarkup.TryRead(raw, out var invoked))
+        {
+            reply = new WorkerReply { ToolCalls = invoked };
+            problem = null;
+            return true;
+        }
+
         // A worker that answers IN the envelope is honoured too — but only when the
         // envelope is the whole output. Once there is substance outside it, the
         // envelope was narration and the substance is the answer.

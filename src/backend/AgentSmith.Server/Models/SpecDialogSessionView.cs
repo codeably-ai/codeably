@@ -80,6 +80,10 @@ public sealed record SpecDialogSessionView(
     /// <summary>2026-12-07-77d3g: the PoC a PoC conversation shaped or was opened on; null before shape_poc and for every
     /// other conversation — the workspace moves to the PoC's own address once it is set.</summary>
     public long? PocId { get; init; }
+
+    /// <summary>2026-12-11-470db: which surface leads this Work it out conversation — "agent" (over MCP talk) or "person"
+    /// (the page) — null while none has written since the claim existed, and for a PoC conversation.</summary>
+    public string? LedBy { get; init; }
 }
 
 /// <summary>2026-11-11-205ff: a turn no kept turn carries — its run, when its draft was kept, the draft. Review fix:

@@ -23,6 +23,7 @@ import { withImages, withMocks } from "@/components/dialog/transcriptImages";
 import { replyRecorded, type AwaitedReply } from "@/components/dialog/recordedReply";
 import { refusedNote, storedNote, type UploadNote } from "@/components/dialog/uploadNote";
 import { useT } from "./useT";
+import { ApiResponseError } from "@/lib/apiResponse";
 import type { PickLeftOut } from "@/components/dialog/referenceSelection";
 import type {
   SpecDialogConversationPage,
@@ -361,9 +362,11 @@ export function useSpecDialog(source: DialogIdSource = HELD_DIALOG_ID): SpecDial
     } catch (thrown) {
       awaitedReply.current = null;
       setAwaiting(false);
-      setFailure(asError(thrown));
+      // 2026-12-11-470db: another surface leads the conversation; the read that follows shows who, instead of a failure.
+      if (thrown instanceof ApiResponseError && thrown.status === 409) void load(id);
+      else setFailure(asError(thrown));
     }
-  }, [append]);
+  }, [append, load]);
 
   // 2026-09-22-2a86: a past conversation, continued on the dialog id this tab now holds. The
   // route answers when the move is done — there is no reply to wait for and nothing to echo —

@@ -40,6 +40,7 @@ internal sealed class TalkCaller(
         var conversation = request.Conversation ?? Mint();
         var before = await routes.ReadAsync(conversation, authorization, ct);
         if (Refusal(request, conversation, before) is { } refusal) return renderer.Refusal(refusal);
+        if (before.LedByPage) return renderer.Plain(answers.TakenOver(conversation)); // 2026-12-11-470db
         TalkMark? sent = null;
         if (request.Says is { } text)
         {
@@ -51,6 +52,7 @@ internal sealed class TalkCaller(
         {
             { } view when view.Closed(sent) => answers.Closed(conversation),
             { } view when view.Settled(sent) => answers.Of(conversation, view, sent),
+            { LedByPage: true } => answers.TakenOver(conversation), // 2026-12-11-470db: taken over while talk waited
             { Open: false } => answers.NotOpenYet(conversation, seconds), // 2026-12-07-b471b: a first call, never opened
             _ => answers.StillRunning(conversation, seconds),
         });

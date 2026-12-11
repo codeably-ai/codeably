@@ -24,6 +24,9 @@ internal sealed class FakeDialogRoutes : HttpMessageHandler
 
     public bool Computing { get; set; }
 
+    /// <summary>2026-12-11-470db: the surface that leads the conversation, as the view reports it.</summary>
+    public string? LedBy { get; set; }
+
     public JsonObject? Question { get; set; }
 
     public JsonArray? ProposalQuestions { get; set; }
@@ -109,6 +112,7 @@ internal sealed class FakeDialogRoutes : HttpMessageHandler
             ["role"] = t.Role, ["text"] = t.Text, ["frameworkLine"] = Framework.Contains(index) ? true : null,
         })]),
         ["proposal"] = ProposalQuestions is null ? null : new JsonObject { ["questions"] = ProposalQuestions.DeepClone() },
+        ["ledBy"] = LedBy,
     };
 
     private static HttpResponseMessage Json(string text) =>

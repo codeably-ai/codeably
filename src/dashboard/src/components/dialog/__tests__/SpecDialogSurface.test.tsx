@@ -117,6 +117,7 @@ const uploadSpecDialogReferences =
 // 2026-10-08-e8b9h: one upload taken back out, from the Uploads tab.
 const deleteSpecDialogReference = vi.fn<(dialogId: string, setId: string) => Promise<void>>(async () => {});
 const deleteSpecDialogImage = vi.fn<(dialogId: string, imageId: number) => Promise<void>>(async () => {});
+const takeOverSpecDialog = vi.fn<(dialogId: string) => Promise<void>>(async () => {}); // 2026-12-11-470db
 // 2026-10-09-86e1: stored bytes are fetched with the bearer token and drawn from an object URL.
 vi.mock("@/lib/referenceFilesApi", () => ({
   fetchBlob: (path: string) => Promise.resolve(new Blob([path])),
@@ -160,6 +161,7 @@ vi.mock("@/lib/specDialogApi", () => ({
   specDialogImageUrl: (imageId: number) => `/api/spec-dialog/images/${imageId}`,
   deleteSpecDialogReference: (dialogId: string, setId: string) => deleteSpecDialogReference(dialogId, setId),
   deleteSpecDialogImage: (dialogId: string, imageId: number) => deleteSpecDialogImage(dialogId, imageId),
+  takeOverSpecDialog: (dialogId: string) => takeOverSpecDialog(dialogId),
 }));
 
 const SAMPLE_SCOPE = {
@@ -683,6 +685,25 @@ describe("SpecDialogSurface", () => {
 
     expect(await screen.findByTestId("dialog-decision")).toBeInTheDocument();
     expect(screen.queryByTestId("dialog-composer-text")).toBeNull();
+  });
+
+  // 2026-12-11-470db: an agent leads over MCP — the page reads along, without composer or decision, until Take over.
+  it("LedByAnAgent_ReadsAlong_UntilTakeOver", async () => {
+    const led = view();
+    fetchSpecDialog.mockResolvedValue({ ...led, session: { ...led.session!, ledBy: "agent" } });
+    await renderSurface();
+    act(() => proposals.emit(proposal()));
+    act(() => questions.emit(question()));
+
+    expect(await screen.findByTestId("dialog-led-by-agent")).toHaveTextContent("Led by an agent over MCP");
+    expect(screen.queryByTestId("dialog-composer-text")).toBeNull();
+    expect(screen.queryByTestId("dialog-decision")).toBeNull();
+
+    fetchSpecDialog.mockResolvedValue({ ...led, session: { ...led.session!, ledBy: "person" } });
+    fireEvent.click(screen.getByTestId("dialog-take-over"));
+
+    await waitFor(() => expect(takeOverSpecDialog).toHaveBeenCalledWith(heldDialogId()));
+    await waitFor(() => expect(screen.queryByTestId("dialog-led-by-agent")).toBeNull());
   });
 
   it("DialogDecisionBar_Unoffered_RendersNothing", async () => {

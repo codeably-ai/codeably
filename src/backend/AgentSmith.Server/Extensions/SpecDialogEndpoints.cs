@@ -42,6 +42,8 @@ internal static class SpecDialogEndpoints
         if (!admission.Admitted) return Results.NotFound();
         if (ctx.RequestServices.GetService<Services.Pocs.Chat.PocChatAdmission>() is { } pocChat // 2026-12-07-77d3f: makers, one at a time
             && await pocChat.AdmitAsync(ctx.User, body.DialogId, ctx.RequestAborted) is { } poc) return poc;
+        var surface = ctx.RequestServices.GetRequiredService<Security.AgentSurfaceNonce>() // 9801a: only talk presents the nonce
+            .SurfaceOf(ctx.Request.Headers[Security.AgentSurfaceNonce.Header].ToString());
         var ownership = ctx.RequestServices.GetRequiredService<SpecDialogOwnership>();
         var owner = ownership.OwnerOf(ctx.User);
         if (!await ownership.MayWatchAsync(body.DialogId, ctx.User, ctx.RequestAborted))
@@ -49,14 +51,12 @@ internal static class SpecDialogEndpoints
             await EmitChatAsync(ctx, body.DialogId, actioned: false, skipReason: "not-the-owner");
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         }
-
+        if (ctx.RequestServices.GetService<DialogWriterAdmission>() is { } writers // 2026-12-11-470db: one surface writes at a time
+            && await writers.AdmitAsync(body.DialogId, surface, ctx.RequestAborted) is { } led) return led;
         await EmitChatAsync(ctx, body.DialogId, actioned: true, skipReason: null);
         var mayWriteSecrets = ctx.RequestServices.GetRequiredService<Security.DialogMessageScope>().MayWriteSecrets(ctx.User);
         // 2026-12-07-8c7f: only chat's own call vouches for a source; the policy scheme sent this bearer to its handler.
         var byChatAct = Security.PresentedCredential.Read(ctx) is { IsChatAct: true };
-        // 2026-12-06-9801a: only the MCP talk endpoint presents this process's nonce; anything else is a person.
-        var surface = ctx.RequestServices.GetRequiredService<Security.AgentSurfaceNonce>()
-            .SurfaceOf(ctx.Request.Headers[Security.AgentSurfaceNonce.Header].ToString());
         Dispatch(ctx, body, owner, (admission.MayStartRuns, mayWriteSecrets, byChatAct), Security.DisplayName.Of(ctx.User), surface);
         return Results.Accepted();
     }
@@ -86,7 +86,7 @@ internal static class SpecDialogEndpoints
                 scope.ServiceProvider.GetRequiredService<DialogDeciderGrants>().Hold(holds.MayWriteSecrets, holds.ByChatAct);
                 await scope.ServiceProvider.GetRequiredService<DashboardDialogDispatcher>()
                     .DispatchAsync(dialogId, text, owner, holds.MayStartRuns, body.Project, CancellationToken.None,
-                        body.TicketId, author, body.ProposalId, surface, source: body.Source);
+                        body.TicketId, author, body.ProposalId, surface, source: body.Source, claimsWriter: true);
             }
             catch (Exception ex)
             {

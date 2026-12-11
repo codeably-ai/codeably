@@ -105,6 +105,13 @@ export const coreMessages = {
 
   // --- dialog: the decision and what approving does ---
   "dialog.decision.keepChatting": { en: "Keep chatting", de: "Weiter chatten" },
+  // 2026-12-11-470db: an agent leads the conversation over MCP; the page reads along.
+  "dialog.lead.agentTitle": { en: "Led by an agent over MCP", de: "Von einem Agenten über MCP geführt" },
+  "dialog.lead.agentText": {
+    en: "An agent writes in this conversation over MCP. Read along here, or take it over: from then on you write, and the agent is told it was taken over.",
+    de: "Ein Agent schreibt über MCP in dieser Unterhaltung. Lies hier mit oder übernimm sie: dann schreibst du, und der Agent erfährt, dass sie übernommen wurde.",
+  },
+  "dialog.lead.takeOver": { en: "Take over", de: "Übernehmen" },
   "dialog.approval.boundList": {
     en: "A list of tickets is filed from Work it out without a ticket; this conversation continues its own ticket.",
     de: "Eine Ticketliste wird in Work it out ohne Ticket angelegt; diese Unterhaltung führt ihr eigenes Ticket fort.",

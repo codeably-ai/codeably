@@ -2,7 +2,8 @@ namespace AgentSmith.Server.Mcp.Talk;
 
 /// <summary>
 /// 2026-12-06-9801c: what talk needs of a conversation's view — its transcript, whether a turn computes, the question a
-/// turn is blocked on, the draft awaiting a decision with its open questions, and the projects a new one may open on.
+/// turn is blocked on, the draft awaiting a decision with its open questions, and the projects a new one may open on;
+/// 2026-12-11-470db: and which surface leads it.
 /// </summary>
 internal sealed record TalkView(
     bool Open,
@@ -12,8 +13,13 @@ internal sealed record TalkView(
     string? AskedId,
     string? ProposalId,
     IReadOnlyList<string> OpenQuestions,
-    IReadOnlyList<string> Projects)
+    IReadOnlyList<string> Projects,
+    string? LedBy = null)
 {
+    /// <summary>2026-12-11-470db: the page leads the conversation — it took it over, or wrote in it last — so talk writes
+    /// nothing into it.</summary>
+    public bool LedByPage => LedBy == Services.SpecDialog.DialogWriterClaims.Person;
+
     /// <summary>Whether the message has its answer: a new question, a closed conversation, a line the framework said
     /// since the message (a refusal, a failure, a filing — 2026-12-07-b471b), or, once no turn computes here, anything
     /// codeably said since the message (with none sent, since the caller's last one). Speaking is required even when

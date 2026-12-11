@@ -36,6 +36,13 @@ internal sealed class TalkAnswer
         + "continued under another id. Open a new conversation with a project and a message."
         + $"\n\nconversation: {conversation}";
 
+    /// <summary>2026-12-11-470db: the page leads the conversation — a person took it over in the dashboard, or wrote in it
+    /// last — so talk writes nothing into it and no turn runs for this call.</summary>
+    public string TakenOver(string conversation) =>
+        $"Conversation {conversation} was taken over in the dashboard: a person leads it there now, so no turn runs for "
+        + "this call. To go on over talk, open a new conversation with a project and a message."
+        + $"\n\nconversation: {conversation}";
+
     /// <summary>2026-12-07-b471b: a first call whose conversation the wait never saw open, so no turn runs in it yet.</summary>
     public string NotOpenYet(string conversation, int waitSeconds) =>
         $"Conversation {conversation} has not opened yet, so no turn runs in it so far. talk waited {waitSeconds} seconds "

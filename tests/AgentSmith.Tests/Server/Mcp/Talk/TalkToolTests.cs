@@ -326,6 +326,32 @@ public sealed class TalkToolTests
     private const string InProgress =
         "Still working on the previous turn (scope **alpha**). Your message is recorded in the transcript and will inform the next turn.";
 
+    // 2026-12-11-470db: a conversation the page leads — taken over, or written in last — gets no message from talk.
+    [Fact]
+    public async Task Talk_APageLedConversation_AnswersTakenOverAndPostsNothing()
+    {
+        Opened();
+        _rig.Routes.LedBy = "person";
+
+        var (text, isError) = await _rig.TalkAsync(new { message = "Go on", conversation = "d-1" });
+
+        isError.Should().BeFalse(text);
+        _rig.Routes.Posts.Should().BeEmpty();
+        text.Should().StartWith("Conversation d-1 was taken over in the dashboard").And.Contain("open a new conversation");
+    }
+
+    [Fact]
+    public async Task Talk_TakenOverWhileItWaited_AnswersTakenOver()
+    {
+        _rig.WaitSeconds = 1;
+        Opened();
+        _rig.Routes.OnPost = (routes, _) => (routes.Computing, routes.LedBy) = (true, "person");
+
+        var (text, _) = await _rig.TalkAsync(new { message = "Go on", conversation = "d-1" });
+
+        text.Should().StartWith("Conversation d-1 was taken over in the dashboard");
+    }
+
     private void Opened()
     {
         _rig.Routes.Open = true;

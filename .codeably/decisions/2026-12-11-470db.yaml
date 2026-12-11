@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-11-470db
+
+decisions:
+  - what: "The PoC chat's writer claim is extended to Work it out conversations, not copied."
+    alternatives: ["A second claim column or table for Work it out"]
+    why: "One mechanism: the same HolderId/HeldAtTicks columns on SpecDialogSession and the same conditional update in PocChatClaimRepository; no migration."
+    decider: operator
+  - what: "A Work it out claim is held by a SURFACE ('surface:agent' or 'surface:person' in HolderId), never lapses, and only Take over moves it from the agent to the page."
+    alternatives: ["Hold by principal as the PoC chat does", "Lapse after an idle time as the PoC chat does"]
+    why: "The page and talk act for the same person, so a principal cannot tell them apart; the spec moves the claim by writing or by Take over, and an idle lapse would hand an agent-led conversation to the page silently. The repository's cutoff is passed as long.MinValue, so the existing lapse rule never fires for a surface claim."
+    decider: claude
+  - what: "PocChatClaimRepository keeps its name and gains HolderAsync and HandOverAsync; DialogWriterClaims and DialogWriterAdmission sit beside PocChatClaims and PocChatAdmission."
+    alternatives: ["Rename the repository and its records to a conversation claim"]
+    why: "A rename touches every PoC chat file for no behaviour; the class summary now says Work it out holds the same claim."
+    decider: claude
+  - what: "A conversation's FIRST message claims it in DashboardDialogDispatcher once opened (claimsWriter, set by the messages route only); later messages are claimed in the route before dispatch."
+    alternatives: ["Claim only from the second message on"]
+    why: "The route answers 202 before the dispatch opens the conversation, so the admission finds no session for a first message; without the dispatcher's claim a conversation talk opened would be unclaimed for its whole first turn and the page could write into it."
+    decider: claude
+  - what: "The view carries session.ledBy ('agent' | 'person' | null); the page reads along while it is 'agent', and talk answers 'taken over' when it is 'person' — before posting, and when the page took it over while talk waited."
+    alternatives: ["Learn the leader only from a 409, as the PoC chat does"]
+    why: "The banner must show before the person types, and talk must not post into a page-led conversation at all; a 409 on the page still triggers a read that shows the banner."
+    decider: claude
+  - what: "A page-led conversation is never handed to talk: talk is told to open a new conversation."
+    alternatives: ["A take-back action for talk"]
+    why: "The spec: talk takes a page-led conversation only as a new conversation, never silently."
+    decider: operator

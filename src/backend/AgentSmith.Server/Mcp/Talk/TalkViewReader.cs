@@ -26,7 +26,8 @@ internal sealed class TalkViewReader
             question is not null && !approval ? Text(question, "questionId") : null,
             approval ? Text(question, "questionId") : null,
             approval ? [.. Items(session?["proposal"]?["questions"]).Select(q => Text(q, "question")).OfType<string>()] : [],
-            [.. Items(view["projects"]).Select(p => Text(p, "name")).OfType<string>()]);
+            [.. Items(view["projects"]).Select(p => Text(p, "name")).OfType<string>()],
+            Text(session, "ledBy"));
     }
 
     private static IEnumerable<JsonObject> Items(JsonNode? array) =>

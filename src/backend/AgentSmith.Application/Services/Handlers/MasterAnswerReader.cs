@@ -44,6 +44,9 @@ public sealed class MasterAnswerReader(
             return new MasterAnswerReading(recovered, Recovered: true, Rejection: null);
         }
 
+        // 2026-12-11-b7d4: the answer itself, so why a master ended without an observation array can be read rather than
+        // guessed — worker-mode masters ended so after 2-4 calls and nothing showed what they had said.
+        logger?.LogWarning("Master '{Role}' answer is not an observation array; it reads: {Answer}", role, answer);
         return new MasterAnswerReading(
             [], Recovered: false,
             Rejection: "answer is not a JSON array and holds no recoverable observation");

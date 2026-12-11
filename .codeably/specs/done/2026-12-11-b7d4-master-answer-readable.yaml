@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-11-b7d4
+goal: "A master answer that is not an observation array is written to the run log as it was given, so why a scan ended untriaged can be read instead of guessed."
+
+applies_to: "default (scan master answer reading)"
+
+requires: [2026-12-10-5c2e]
+
+facts:
+  - claim: "A master answer that yields no observation is rejected with a fixed text; the answer itself is neither logged nor recorded."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/MasterAnswerReader.cs:47-49 (at 39cdcafff)"
+  - claim: "Worker-mode scan masters (type external_worker, claude CLI) ended after 2-4 calls with a 550-character non-JSON answer in four of four runs, with the old and the new security-master skills alike; the run record keeps only its length (LlmCallFinished.ResponseChars)."
+    evidence: "local A/B runs of 2026-12-11 (not committed: they name the sample target); RunEvents LlmCallFinished payload"
+
+scope:
+  in: >
+    MasterAnswerReader logs a rejected answer whole at Warning, with the master's role, through the logger its callers
+    already pass. The rejection text that reaches result.md and the scan account is unchanged.
+  out: >
+    Changing how worker mode or the agent loop treats a reply without tool calls: that waits for what the logged answers
+    show, and follows as its own spec.
+
+decisions:
+  - "Log, not report: the answer can quote code the master read; the run log already carries tool calls and paths, while result.md and the account are delivered outward."
+  - "Whole, not cut: a cut would be a new limit with no reason the operator would accept; a rejected answer is rare and short in every run seen."
+
+steps:
+  - id: log
+    action: "LogWarning with role and answer in MasterAnswerReader's rejection branch."
+  - id: tests
+    action: "Test below."
+  - id: replay
+    action: "One worker-mode api-scan; read the logged answer."
+
+tests:
+  - "A rejected answer is logged at Warning with the role and the full answer text; an accepted array logs no such line."
+done:
+  - "A live worker-mode api-scan that ends untriaged shows the master's answer in its log."
+  - "Test passes; spec gate green."

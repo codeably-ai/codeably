@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-11-3e9a
+
+decisions:
+  - category: Architecture
+    chose: "Read the Claude CLI's native <invoke> markup as tool calls in WorkerReplyParser"
+    over: "Re-prompting the worker to use the JSON envelope, or failing the call"
+    reason: "The CLI falls back to its native form on its own when it runs without tools; re-prompting costs a round and can repeat the same form, and failing would end the run on a well-formed request. The JSON envelope stays the form the prompt asks for."
+  - category: Architecture
+    chose: "A parameter value that parses as JSON (number, boolean, object, array) is taken as JSON; anything else is a string"
+    over: "Passing every value as a string"
+    reason: "That is how the markup carries typed arguments; a numeric limit passed as a string would not bind to an int parameter."

@@ -82,6 +82,13 @@ public sealed class ApiProbe(HttpProbeRunner runner, SecretMasker masker, RunMas
         pipeline.TryGet<Dictionary<string, string>>(ContextKeys.PersonaSessions, out var sessions) && sessions is not null
             ? sessions : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>2026-12-10-5c2e: the requests this run has sent so far, the count the request bound is checked against.</summary>
+    public static int SentCount(PipelineContext pipeline)
+    {
+        if (!pipeline.TryGet<List<HttpProbeResult>>(ContextKeys.HttpProbeResults, out var list) || list is null) return 0;
+        lock (list) return list.Count;
+    }
+
     private static List<HttpProbeResult> Recorded(PipelineContext pipeline)
     {
         if (pipeline.TryGet<List<HttpProbeResult>>(ContextKeys.HttpProbeResults, out var list) && list is not null) return list;

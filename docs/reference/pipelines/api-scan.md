@@ -91,11 +91,11 @@ Each operation that answers 2xx reaches the master as a HIGH line, "answered wit
 
 The `AgenticMaster` step loads the **api-security-master** skill. Its prompt carries the scanner reports, the OpenAPI description, the surface difference when one was computed, and the ticket conversation when there is one. Unlike a repository scan, there is no first look without the scanners: an API scan's inputs are those reports.
 
-The master works on the same read-only surface as the security-master (file reads and searches, `http_request` and `web_fetch`, `log_decision`, `recall` / `remember`, no `run_command` and no write tool), under the same scan budget: `scan_master_loop_iterations`, `scan_master_max_output_tokens` and `scan_context_window_tokens`. See [Security Scan](security-scan.md#how-the-master-analyzes).
+The master works on the same read-only surface as the security-master (file reads and searches, `web_fetch`, `log_decision`, `recall` / `remember`, no `run_command` and no write tool), under the same scan budget: `scan_master_loop_iterations`, `scan_master_max_output_tokens` and `scan_context_window_tokens`. See [Security Scan](security-scan.md#how-the-master-analyzes).
 
 ### The master's requests to the target
 
-When the run has a `--target`, the api-security-master also has `api_request`. With it, the master can check a suspicion from the code or the scanner reports against the running API. It sends one request as a persona or anonymously:
+When the run has a `--target`, the api-security-master also has `api_request`. With it, the master can check a suspicion from the code or the scanner reports against the running API. On such a run `api_request` replaces `http_request`, which could send any method to any address; the master and its child agents have only the tool that is bound to the target. The master's prompt starts with a **This run** section: the target's address, the personas it can act as (names, never tokens) or that there are none, whether writes are allowed, and how many requests are left after the anonymous probe. The tool sends one request as a persona or anonymously:
 
 - **A path, never a URL.** The tool takes a path (`/api/orders/1`) and an optional query. codeably puts the path on the target's origin. A full URL or a `//host` path is refused, and redirects are not followed, so a request cannot leave the target. `Host` and `Authorization` headers are refused too.
 - **Read methods by default.** GET, HEAD and OPTIONS are always allowed. Every other method is refused unless the run was started with `--allow-writes`; give that only for a test system whose data may change.

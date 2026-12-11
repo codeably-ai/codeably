@@ -53,11 +53,13 @@ public sealed class AgenticToolSurface
     /// remember joins too — it writes ONLY run-record-class
     /// .codeably/memory/ paths, so "a scan modifies no code" stands; FP-dismissals
     /// recalled here, with the standing the runs gave them, are the compounding scan payoff.</para>
+    /// <para>2026-12-10-5c2e: <paramref name="httpRequest"/> is false on a scan with a live target, where api_request,
+    /// bound to that target, reaches it instead.</para>
     public IList<AITool> Review(
         FilesystemToolHost fs, LogDecisionToolHost log, WebToolHost? web = null,
-        MemoryRecallToolHost? recall = null, MemoryWriteToolHost? remember = null) =>
+        MemoryRecallToolHost? recall = null, MemoryWriteToolHost? remember = null, bool httpRequest = true) =>
         fs.GetTools(Models.SkillExecutionPhase.BootstrapDiscover, investigatorMode: null)
-            .Append(fs.HttpRequestTool())
+            .Concat(httpRequest ? [fs.HttpRequestTool()] : Array.Empty<AIFunction>())
             .Concat(log.GetTools(phase: null, investigatorMode: null))
             .Concat(web?.GetTools(phase: null, investigatorMode: null) ?? [])
             .Concat(recall?.GetTools(phase: null, investigatorMode: null) ?? [])

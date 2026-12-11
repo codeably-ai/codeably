@@ -18,6 +18,15 @@ public sealed class ApiRequestSurfaceTests
         (await Tools("coding-agent-master", null, withTarget: true)).Should().NotContain("api_request");
     }
 
+    // 2026-12-10-5c2e: http_request sends any method to any URL from the sandbox; on a run with a target api_request,
+    // bound to it, takes its place.
+    [Fact]
+    public async Task HttpRequest_LeavesTheScanMasterOfARunWithATarget()
+    {
+        (await Tools("api-security-master", "observation", withTarget: true)).Should().NotContain("http_request");
+        (await Tools("security-master", "observation", withTarget: false)).Should().Contain("http_request");
+    }
+
     private static async Task<IReadOnlyList<string>> Tools(string master, string? schema, bool withTarget)
     {
         var loop = new CapturingLoop();

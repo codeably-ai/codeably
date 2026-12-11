@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-10-5c2e
+goal: "A scan master with a live target is told the target, its personas, whether it may write and how many requests are left, and has only the request tool bound to that target."
+
+applies_to: "default (scan master prompt, scan master tool surface)"
+
+requires: [2026-12-10-0e50c]
+
+upgrade_impact: >
+  On an api-security-scan with --target, the master and its children no longer have http_request (any method, any URL
+  from the sandbox); api_request, bound to the target, sends the requests that sign in, write or count as evidence. The
+  master's prompt carries a "This run" section. No migration, permission or configuration key.
+
+facts:
+  - claim: "The scan master's prompt never states the target, the personas, whether writes are allowed or the request bound; the skill describes the live target conditionally ('when the run scans a running API')."
+    evidence: "src/backend/AgentSmith.Application/Services/ScanMasterPromptFactory.cs:22-45 (at cc254eb6e); agent-smith-skills skills/_masters/api-security-master/SKILL.md 'The live target' (at a9488f0)"
+  - claim: "The scan master's base surface (and its children's) includes http_request, which sends to any URL from the sandbox, beside api_request on a run with a target."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/AgenticToolSurface.cs:56-66; src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:80-88,103-107 (at cc254eb6e)"
+
+scope:
+  in: >
+    ScanMasterPromptFactory: a "## This run" section when ContextKeys.ApiTarget is set — the target, the signed-in persona
+    names (never tokens) or that there is none, writes allowed or read-only, requests left of api_scan.max_probe_requests
+    after the anonymous-access probe. ApiProbe exposes the count it already keeps (no second counter).
+    AgenticToolSurface.Review: http_request left out when the run has a target (master and children); api_request stays the
+    master's.
+  out: >
+    Rewriting the security masters' skills: a rewrite in the coding master's style (branch feat/security-masters-situation
+    in agent-smith-skills) showed no measurable gain and cannot be compared while worker mode ends a master that narrates
+    between tool calls; the comparison follows that fix, spec 2026-12-11-b7d4. The prompt's opening and closings.
+
+decisions:
+  - "The framework states the run: what the run has (target, personas, writes, budget) is a fact only the code knows, so it is rendered, not described conditionally."
+  - "http_request leaves a run with a target rather than living beside api_request: one tool sends requests to the target with personas and evidence, and it is the one bound to it (no second path). web_fetch stays: a GET of a public page, for advisories."
+
+steps:
+  - id: prompt
+    action: "ApiProbe.SentCount; LiveTargetPromptSection rendered by ScanMasterPromptFactory."
+  - id: surface
+    action: "Review surface without http_request on a run with a target; MasterToolComposition passes it for master and children."
+  - id: tests
+    action: "Tests below."
+  - id: replay
+    action: "Live api-scan against a local OAuth2-secured sample API."
+
+tests:
+  - "With ApiTarget, personas {a,b}, writes off, max 200 and 29 recorded probes: the section says the target origin, names a and b, says read-only and 171 requests left; no token text appears."
+  - "With ApiTarget and no persona: the section says requests go anonymously."
+  - "Without ApiTarget: no section."
+  - "SentCount reads without creating the record."
+  - "A scan master with a target has api_request and no http_request; without a target it keeps http_request."
+done:
+  - "Live api-scan (local OAuth2-secured sample API, anonymous only): the 'This run' section reached the master (stored prompt), http_request was not offered (11 tools), every request stayed on the target, the run ended green (gpt-4.1, 2026-12-10)."
+  - "Tests above pass; spec gate green."

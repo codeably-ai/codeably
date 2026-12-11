@@ -79,7 +79,7 @@ public sealed partial class MasterToolComposition(
         IList<AITool> BaseSurface() => isSpecDialog
             ? [.. _surface.SpecDialog(fs, web, records.Recall), .. Ticket(false, []) is { } read ? [read] : Array.Empty<AITool>()]
             : isScanMaster
-                ? _surface.Review(fs, records.Log, web, records.Recall, records.Remember)
+                ? _surface.Review(fs, records.Log, web, records.Recall, records.Remember, httpRequest: !ApiProbeToolHost.Applies(context.Pipeline)) // 2026-12-10-5c2e
                 : _surface.ReadWriteWithHuman(
                     fs, records.Log, human, web: web, writeContextYaml: writeContextYaml,
                     recall: records.Recall, remember: records.Remember);

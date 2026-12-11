@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-10-5c2e
+
+decisions:
+  - category: Architecture
+    chose: "The framework renders a '## This run' section (target, persona names, writes, requests left) into the scan master's prompt; the skill states role and goal"
+    over: "Describing the live target conditionally in the skill ('when the run scans a running API'), as 1.9.0 did"
+    reason: "What a run has is a fact only the code knows. A master told what might be true read code only: 0 api_request calls in 22 tool calls in the 0e50 live run."
+  - category: Security
+    chose: "http_request leaves the scan master's and its children's surface on a run with ContextKeys.ApiTarget; web_fetch stays"
+    over: "Keeping http_request beside api_request"
+    reason: "http_request sends any method to any URL from the sandbox, unbounded and unrecorded; api_request is bound to the target, counted and masked. One tool sends requests to the target with personas and evidence (no second path). web_fetch is a GET of a public page, needed for advisories."
+  - category: Architecture
+    chose: "The target is read from ContextKeys.ApiTarget, as ApiProbeToolHost.Applies already does"
+    over: "Keying on the master's name"
+    reason: "In production only api-scan sets ApiTarget. The pipeline harnesses set it for every preset, so a harness security-scan shows the section too; that difference predates this spec."
+  - category: Prompting
+    chose: "Leave the security masters' skills and the prompt's opening and closings as they are"
+    over: "Shipping the rewrite of both security masters in the coding master's style (situation and goal, no phases)"
+    reason: "Measured 2026-12-10/11 on a local sample: on gpt-4.1 the rewrite read no deeper and twice answered with inventions the framework dropped; on Claude through worker mode the old and the new skill ended alike after 2-4 calls, because worker mode ends a master that narrates between tool calls. No gain is shown; the comparison is repeated after that fix (2026-12-11-b7d4)."

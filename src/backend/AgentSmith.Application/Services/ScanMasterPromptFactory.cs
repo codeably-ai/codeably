@@ -37,7 +37,7 @@ public sealed class ScanMasterPromptFactory : IScanMasterPromptFactory
             ## Working source
             **Path:** {string.Join(", ", repoNames.Select(Repository.WorkPathFor))}
             **Branch:** {repository.CurrentBranch}
-            {repos}
+            {repos}{Scans.Probes.LiveTargetPromptSection.Render(pipeline)}
             {BuildConversationSection(pipeline)}
             {(anchored ? ScanFindingsSection.Render(pipeline) : string.Empty)}
             {BuildSpecSection(pipeline)}

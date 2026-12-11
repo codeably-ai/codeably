@@ -3901,6 +3901,32 @@ describe("SpecDialogSurface", () => {
       "dialog-turn-user", "dialog-turn-image", "dialog-turn-user",
     ]);
   });
+
+  // 2026-12-11-4f08: the attached image is removed where it stands — the panel's own question and delete — and the read
+  // that follows takes it out of the transcript.
+  it("SpecDialog_AnAttachedImage_IsRemovedFromTheTranscript", async () => {
+    const withImage = view({ session: { ...view().session!, images: [{ id: 7, mediaType: "image/png", at: "2026-09-15T09:30:00Z" }] } });
+    fetchSpecDialog.mockResolvedValue(withImage);
+    await renderSurface();
+
+    fireEvent.click(await screen.findByTestId("dialog-image-remove-7"));
+    expect((await screen.findByTestId("confirm-dialog")).textContent).toContain("Remove the image attached");
+    fetchSpecDialog.mockResolvedValue(view());
+    fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
+
+    await waitFor(() => expect(deleteSpecDialogImage).toHaveBeenCalledWith(heldDialogId(), 7));
+    await waitFor(() => expect(screen.queryByTestId("dialog-turn-image")).not.toBeInTheDocument());
+  });
+
+  it("SpecDialog_AnImageAnApprovalCites_OffersNoRemoveInTheTranscript", async () => {
+    fetchSpecDialog.mockResolvedValue(view({
+      session: { ...view().session!, images: [{ id: 7, mediaType: "image/png", at: "2026-09-15T09:30:00Z", cited: true }] },
+    }));
+    await renderSurface();
+
+    expect(await screen.findByTestId("dialog-turn-image")).toBeInTheDocument();
+    expect(screen.queryByTestId("dialog-image-remove-7")).not.toBeInTheDocument();
+  });
 });
 
 // 2026-09-20-4b0ae: INSPECT ACKNOWLEDGES ITSELF. An operator clicked Inspect on a proposal card

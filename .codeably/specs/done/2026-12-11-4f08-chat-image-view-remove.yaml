@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-11-4f08
+goal: "An attached image shows in the PoC chat's transcript, opens full size in both chats, and can be removed where it stands."
+
+applies_to: "default (dashboard DialogTranscript, PoC chat workspace, Work it out transcript)"
+
+requires: [2026-12-10-0bcec, 2026-12-10-8f86]
+
+facts:
+  - claim: "Operator 2026-12-11: an image uploaded in the PoC chat is shown nowhere; it cannot be looked at again or removed."
+    evidence: "src/dashboard/src/components/pocs/chat/usePocChat.ts:88 builds entries with transcriptEntries only; Work it out adds withImages (src/dashboard/src/hooks/useSpecDialog.ts:795-799)"
+  - claim: "The server already serves and deletes a PoC chat image."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PocChatUploadEndpoints.cs:23-27"
+  - claim: "Work it out shows the image inline capped at max-h-64 and as a 48 px thumbnail with Remove in its uploads panel; neither opens it full size. An upload an approval cites cannot be removed."
+    evidence: "src/dashboard/src/components/dialog/DialogTranscript.tsx:168-180; DialogUploadsPanel.tsx:17-19,77-89,103-111"
+
+steps:
+  - id: poc-transcript
+    action: "usePocChat: place the conversation's images among the turns with withImages, as Work it out does."
+  - id: full-size
+    action: "DialogTranscript's attached image (and the uploads panel thumbnail) opens the image full size in an overlay that closes on click, Escape or its close button."
+  - id: remove
+    action: "The attached image in the transcript carries Remove: Work it out uses its existing image delete, the PoC chat its own route; an image an approval cites offers none, as the panel does; the transcript is read again after the delete."
+  - id: verify
+    action: "Tests: PoC chat shows an attached image, opens it full size, removes it via its route; Work it out removes from the transcript and offers no Remove for an approved image."
+
+done:
+  - "An image attached in the PoC chat stands in its transcript and survives a reload."
+  - "In both chats a click on an attached image shows it full size."
+  - "In both chats an attached image can be removed from the transcript, except one an approval cites in Work it out."
+
+decisions:
+  - remove-in-transcript: "Operator approved: Remove sits on the image in the transcript; the PoC chat has no uploads panel, so this is its only place."

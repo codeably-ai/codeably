@@ -3,10 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/hooks/useT";
 import { transcriptEntries, type DialogEntry } from "@/hooks/useSpecDialog";
+import { removalReason } from "@/hooks/useDialogUploads";
+import { withImages } from "@/components/dialog/transcriptImages";
 import { refusedNote, storedNote, type UploadNote } from "@/components/dialog/uploadNote";
 import type { PickLeftOut } from "@/components/dialog/referenceSelection";
 import { ApiResponseError } from "@/lib/apiResponse";
-import { openPocChat, readPocChat, sendPocChat, uploadPocChatImage, uploadPocChatReferences } from "@/lib/pocChatApi";
+import {
+  deletePocChatImage, openPocChat, readPocChat, sendPocChat, uploadPocChatImage, uploadPocChatReferences,
+} from "@/lib/pocChatApi";
 import type { SpecDialogView } from "@/types/spec-dialog";
 
 // 2026-12-07-77d3g: a PoC conversation as the workspace holds it. It is opened on the PoCs group (the PoC's own, or a new
@@ -15,6 +19,8 @@ import type { SpecDialogView } from "@/types/spec-dialog";
 // the transcript once a read holds it. A 409 is the writer claim: someone else writes, and the page reads along.
 // 2026-12-10-0bcec: a screenshot or files go into the conversation the moment they are picked, as in Work it out; the
 // read that follows puts them in the transcript, and the next turn copies them into the build sandbox.
+// 2026-12-11-4f08: the conversation's images and uploads stand among the turns by their moment, as in Work it out, and an
+// image is taken out again by the PoC route; a refused removal is said where the upload notes are.
 
 export const WORKING_POLL_MS = 3_000;
 export const IDLE_POLL_MS = 10_000;
@@ -39,6 +45,8 @@ export interface PocChat {
   uploadNote: UploadNote | null;
   /** 2026-12-10-8f86: leaves this conversation for a fresh one, opened by its first message. */
   startNew: () => void;
+  /** 2026-12-11-4f08: takes an image out of the conversation, then reads it again. */
+  removeImage: (imageId: number) => Promise<void>;
 }
 
 /** `pocId` opens the PoC's own conversation; without it the first message opens a new one (or `dialogId` resumes it). */
@@ -85,7 +93,7 @@ export function usePocChat(pocId: number | null, initialDialogId: string | null,
     return () => clearInterval(timer);
   }, [dialogId, computing, said, read]);
 
-  const held = view ? transcriptEntries(view) : [];
+  const held = view ? placed(view) : [];
   const turns = view?.session?.transcript.length ?? 0;
   // What was sent stays until a read holds a turn after it.
   useEffect(() => {
@@ -150,12 +158,29 @@ export function usePocChat(pocId: number | null, initialDialogId: string | null,
     await read(dialogId);
   }, [dialogId, read, t]);
 
+  const removeImage = useCallback(async (imageId: number) => {
+    if (!dialogId) return;
+    setUploadNote(null);
+    try {
+      await deletePocChatImage(dialogId, imageId);
+    } catch (thrown) {
+      setUploadNote({ tone: "refused", text: removalReason(t, thrown) });
+      return;
+    }
+    await read(dialogId);
+  }, [dialogId, read, t]);
+
   return {
     dialogId, view,
     entries: said ? [...held, said.entry] : held,
     working: sending || said !== null || computing,
-    readAlong, failure, gone, send, writeAgain, attach, attachSite, uploadNote, startNew,
+    readAlong, failure, gone, send, writeAgain, attach, attachSite, uploadNote, startNew, removeImage,
   };
+}
+
+/** The read's turns with its images and uploads placed among them (a PoC conversation writes no mocks). */
+function placed(view: SpecDialogView): DialogEntry[] {
+  return withImages(transcriptEntries(view), view.session?.images ?? [], view.session?.references ?? []);
 }
 
 function reasonOf(thrown: unknown): string {

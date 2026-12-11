@@ -24,7 +24,9 @@ const api = vi.hoisted(() => ({
   replace: vi.fn(),
   uploadPocChatImage: vi.fn(),
   uploadPocChatReferences: vi.fn(),
+  deletePocChatImage: vi.fn(),
   fetchRunSteps: vi.fn(),
+  fetchBlob: vi.fn(),
 }));
 
 vi.mock("@/lib/pocChatApi", async (original) => ({
@@ -32,6 +34,11 @@ vi.mock("@/lib/pocChatApi", async (original) => ({
   openPocChat: api.openPocChat, readPocChat: api.readPocChat, sendPocChat: api.sendPocChat,
   wakePocPreview: api.wakePocPreview, touchPocPreview: api.touchPocPreview, getPocPreviewUrl: api.getPocPreviewUrl,
   publishPoc: api.publishPoc, uploadPocChatImage: api.uploadPocChatImage, uploadPocChatReferences: api.uploadPocChatReferences,
+  deletePocChatImage: api.deletePocChatImage,
+}));
+vi.mock("@/lib/referenceFilesApi", async (original) => ({
+  ...(await original<typeof import("@/lib/referenceFilesApi")>()),
+  fetchBlob: api.fetchBlob,
 }));
 vi.mock("@/lib/runStepsApi", async (original) => ({
   ...(await original<typeof import("@/lib/runStepsApi")>()),
@@ -82,6 +89,7 @@ beforeEach(() => {
   api.touchPocPreview.mockResolvedValue(undefined);
   api.getPocPreviewUrl.mockResolvedValue({ url: PREVIEW_URL, expiresAt: "2026-12-07T10:05:00Z" });
   api.fetchRunSteps.mockResolvedValue([]);
+  api.fetchBlob.mockResolvedValue(new Blob(["png"]));
   stored.clear();
   Object.defineProperty(window, "localStorage", {
     configurable: true,
@@ -258,6 +266,46 @@ describe("PocChatWorkspace", () => {
     fireEvent.change(input, { target: { files: [shot] } });
 
     await waitFor(() => expect(api.uploadPocChatImage).toHaveBeenCalledWith("poc-chat-1", shot));
+  });
+
+  // 2026-12-11-4f08: an attached image stands among the turns, read from the PoC route, opens full size, and is removed by
+  // the PoC route after the page's question; the read that follows takes it out.
+  it("PocChatWorkspace_AnAttachedImage_IsShown_OpensFullSize_AndIsRemovedByThePocRoute", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:image-31");
+    URL.revokeObjectURL = vi.fn();
+    api.getPocDetail.mockResolvedValue(detail());
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "awake", runId: null });
+    api.deletePocChatImage.mockResolvedValue(undefined);
+    const shot = { id: 31, mediaType: "image/png", at: "2026-12-07T09:30:00Z" };
+    api.readPocChat.mockResolvedValue(view({ session: { ...view().session!, images: [shot] } }));
+    render(<PocChatWorkspace pocId={7} />);
+
+    await waitFor(() => expect(screen.getByTestId("dialog-image-31")).toHaveAttribute("src", "blob:image-31"));
+    expect(api.fetchBlob).toHaveBeenCalledWith("/api/pocs/chat/poc-chat-1/images/31");
+    fireEvent.click(screen.getByTestId("dialog-image-31-open"));
+    expect(await screen.findByTestId("dialog-image-view")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("dialog-image-view-close"));
+    expect(screen.queryByTestId("dialog-image-view")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("dialog-image-remove-31"));
+    api.readPocChat.mockResolvedValue(view());
+    fireEvent.click(await screen.findByTestId("confirm-dialog-confirm"));
+
+    await waitFor(() => expect(api.deletePocChatImage).toHaveBeenCalledWith("poc-chat-1", 31));
+    await waitFor(() => expect(screen.queryByTestId("dialog-turn-image")).not.toBeInTheDocument());
+  });
+
+  it("PocChatWorkspace_ARefusedImageRemoval_SaysWhyAtTheComposer", async () => {
+    api.getPocDetail.mockResolvedValue(detail());
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "awake", runId: null });
+    api.deletePocChatImage.mockRejectedValue(new ApiResponseError("/api/pocs/chat/poc-chat-1/images/31", 409, "HTTP 409", "a turn is running"));
+    api.readPocChat.mockResolvedValue(view({ session: { ...view().session!, images: [{ id: 31, mediaType: "image/png", at: "2026-12-07T09:30:00Z" }] } }));
+    render(<PocChatWorkspace pocId={7} />);
+
+    fireEvent.click(await screen.findByTestId("dialog-image-remove-31"));
+    fireEvent.click(await screen.findByTestId("confirm-dialog-confirm"));
+
+    expect((await screen.findByTestId("dialog-composer-upload-note")).textContent).toBe("a turn is running");
   });
 
   it("PocChatWorkspace_ANewConversation_HasNoPocYet_AndItsFirstMessageOpensIt", async () => {

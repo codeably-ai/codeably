@@ -6,7 +6,7 @@ import { useDialogUploads, momentOf, type DialogUpload } from "@/hooks/useDialog
 import type { T } from "@/lib/i18n/translate";
 import { specDialogImageUrl } from "@/lib/specDialogApi";
 import type { FiledWork, SpecDialogSession } from "@/types/spec-dialog";
-import { AuthedImage } from "./AuthedImage";
+import { ImageViewer } from "./ImageViewer";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { sizeOf } from "./referenceSelection";
 import { UploadSetRow } from "./UploadSetRow";
@@ -20,6 +20,7 @@ import { UploadSetRow } from "./UploadSetRow";
 // line is where the operator sees that.
 // 2026-10-09-86e1: and a set opens to its files — a tree, each file previewed or removed on its
 // own. `focusSetId` is the upload a transcript chip asked for.
+// 2026-12-11-4f08: an image's thumbnail opens it full size, in the transcript's overlay.
 
 export function DialogUploadsPanel({
   session,
@@ -105,7 +106,8 @@ function ImageSummary({ upload }: { upload: Extract<DialogUpload, { kind: "image
   const { image } = upload;
   return (
     <>
-      <AuthedImage path={specDialogImageUrl(image.id)} alt={t("common.attachedByYou")} className="max-h-12 max-w-24" />
+      <ImageViewer testId={`dialog-upload-image-${image.id}`} path={specDialogImageUrl(image.id)} alt={t("common.attachedByYou")}
+        className="max-h-12 max-w-24" />
       <span className="ec-sub min-w-0 flex-1">{momentOf(image.at)}</span>
       {image.bytes != null && <span className="ec-sub">{sizeOf(image.bytes)}</span>}
     </>

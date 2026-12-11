@@ -6,7 +6,7 @@ import { Markdown } from "@/components/ui/Markdown";
 import { specDialogImageUrl } from "@/lib/specDialogApi";
 import { isDecision, type DialogEntry } from "@/hooks/useSpecDialog";
 import type { SpecDialogImage, SpecDialogReferenceSet } from "@/types/spec-dialog";
-import { AuthedImage } from "./AuthedImage";
+import { ImageViewer } from "./ImageViewer";
 import { MockShot } from "./MockShot";
 import { TurnMessage } from "./TurnMessage";
 import { turnProposalOf } from "./turnProposal";
@@ -45,6 +45,8 @@ import { sinceClock } from "@/components/tickets/holds/holdWords";
 // 2026-11-26-f511c: where asked (the series chat), a turn carries its time under the speaker — "14:05" today, "Wed 14:05"
 // within the week, a date beyond (sinceClock), the full date and time on hover — and a turn within a minute of the one
 // before shows none. An agent text's trailing "↳ " lines (the acts its beat took) are one small muted line under it.
+// 2026-12-11-4f08: an attached image opens full size on a click, and carries Remove where the caller offers one —
+// never on an image an approval cites, as in the uploads panel.
 
 export function DialogTranscript({
   entries,
@@ -53,8 +55,11 @@ export function DialogTranscript({
   from = 0,
   times = false,
   imagePath = specDialogImageUrl,
+  onRemoveImage,
 }: {
   entries: DialogEntry[];
+  /** 2026-12-11-4f08: takes an attached image out of the conversation; absent offers no Remove. */
+  onRemoveImage?: (imageId: number) => void;
   /** 2026-12-10-0bcec: where an attached image is read from — Work it out's route by default; a PoC conversation's
    *  makers read it from the PoC route, since they hold no dialog.write. */
   imagePath?: (imageId: number) => string;
@@ -87,7 +92,7 @@ export function DialogTranscript({
         answersDecision(entries, from + i) ? (
           <Notice key={entry.key} text={entry.text} />
         ) : (
-          <Turn key={entry.key} entry={entry} onOpenUpload={onOpenUpload} imagePath={imagePath}
+          <Turn key={entry.key} entry={entry} onOpenUpload={onOpenUpload} imagePath={imagePath} onRemoveImage={onRemoveImage}
             at={times && stamped(entries, from + i) ? entry.at : undefined} />
         ),
       )}
@@ -95,11 +100,12 @@ export function DialogTranscript({
   );
 }
 
-function Turn({ entry, onOpenUpload, at, imagePath }: {
+function Turn({ entry, onOpenUpload, at, imagePath, onRemoveImage }: {
   entry: DialogEntry; onOpenUpload?: (setId: string) => void; at?: string; imagePath: (imageId: number) => string;
+  onRemoveImage?: (imageId: number) => void;
 }) {
   if (entry.kind === "decision" && isDecision(entry.decision)) return <Decision entry={entry} />;
-  if (entry.kind === "image" && entry.image) return <Attached image={entry.image} path={imagePath(entry.image.id)} />;
+  if (entry.kind === "image" && entry.image) return <Attached image={entry.image} path={imagePath(entry.image.id)} onRemove={onRemoveImage} />;
   if (entry.kind === "reference" && entry.reference) return <ReferenceSetChip set={entry.reference} onOpen={onOpenUpload} />;
   if (entry.kind === "mock" && entry.mock) return <MockShot mock={entry.mock} />;
   const mine = entry.kind !== "agent";
@@ -165,16 +171,18 @@ function stamped(entries: DialogEntry[], at: number): boolean {
   return Number.isNaN(before) || now - before >= 60_000;
 }
 
-function Attached({ image, path }: { image: SpecDialogImage; path: string }) {
+function Attached({ image, path, onRemove }: { image: SpecDialogImage; path: string; onRemove?: (imageId: number) => void }) {
   const t = useT();
   return (
     <DialogMessage who="user" testId="dialog-turn-image">
-      <AuthedImage
-        testId={`dialog-image-${image.id}`}
-        path={path}
-        alt={t("common.attachedByYou")}
-        className="max-h-64 max-w-full"
-      />
+      <ImageViewer testId={`dialog-image-${image.id}`} path={path} alt={t("common.attachedByYou")} className="max-h-64 max-w-full" />
+      {onRemove && !image.cited && (
+        <p className="d-image-remove">
+          <button type="button" className="d-link" data-testid={`dialog-image-remove-${image.id}`} onClick={() => onRemove(image.id)}>
+            {t("dialog.uploads.remove")}
+          </button>
+        </p>
+      )}
     </DialogMessage>
   );
 }

@@ -452,6 +452,9 @@ export const coreMessages = {
   },
   "dialog.image.couldNotLoad": { en: "{alt} — could not be loaded", de: "{alt} – konnte nicht geladen werden" },
   "dialog.image.loading": { en: "loading…", de: "lädt…" },
+  "dialog.image.openFull": { en: "Show full size", de: "In voller Größe zeigen" },
+  "dialog.image.fullSize": { en: "{alt}, full size", de: "{alt}, in voller Größe" },
+  "dialog.image.close": { en: "Close", de: "Schließen" },
 
   // --- dialog: the transcript ---
   "dialog.transcript.running": {

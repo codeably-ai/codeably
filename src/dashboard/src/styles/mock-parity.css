@@ -1752,6 +1752,14 @@
    the dialog itself rather than to any page: never a bare .btn.bad. */
 .d-confirm .btn.bad { background: var(--bad-wash); color: var(--bad); border-color: var(--bad); }
 .d-confirm .btn.bad:hover { background: var(--bad); color: var(--panel); border-color: var(--bad); }
+/* 2026-12-11-4f08: an attached image opened full size — the same native dialog and backdrop as the confirmation,
+   sized by the image up to the viewport; the thumbnail that opens it is a bare button around the image. */
+.d-image-open { display: inline-block; padding: 0; border: 0; background: none; cursor: zoom-in; max-width: 100%; }
+.d-image-view { max-width: calc(100vw - 48px); max-height: calc(100vh - 48px); padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink); box-shadow: var(--lift); }
+.d-image-view::backdrop { background: var(--scrim); }
+.d-image-close { display: block; margin: 0 0 10px auto; }
+.d-image-full { display: block; max-width: calc(100vw - 74px); max-height: calc(100vh - 120px); object-fit: contain; }
+.d-image-remove { margin-top: 4px; }
 /* 2026-09-20-4b0ac: the composer's two controls are GLYPHS — a plus at the lower left that
    opens what can be attached, and the arrow that sends. Their own class and not .btn: that
    button is sized by a label (9px 15px around a 13px word) and these carry none, and the rule

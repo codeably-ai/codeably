@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.269.0](https://github.com/codeably-ai/codeably/compare/v0.268.0...v0.269.0) (2026-12-11)
+
+
+### Features
+
+* chat images shown, full size and removable (2026-12-11-4f08) ([55f843d](https://github.com/codeably-ai/codeably/commit/55f843dff1d5b47c7585425661dbef1affc40a28))
+* chat images shown, full size and removable (2026-12-11-4f08) ([a7bcace](https://github.com/codeably-ai/codeably/commit/a7bcace594a30a2443add3429786a05afe7ee86e))
+
 ## [0.268.0](https://github.com/codeably-ai/codeably/compare/v0.267.0...v0.268.0) (2026-12-10)
 
 

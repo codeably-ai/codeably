@@ -162,6 +162,8 @@ export interface SpecDialogSession {
   interruptedTurns?: SpecDialogInterruptedTurn[] | null;
   /** 2026-12-07-77d3g: the PoC a PoC conversation shaped or was opened on; null before it is shaped and elsewhere. */
   pocId?: number | null;
+  /** 2026-12-11-470db: which surface leads this Work it out conversation; null while none has written since. */
+  ledBy?: "agent" | "person" | null;
 }
 
 /** 2026-11-11-205ff: a turn whose run stopped before it finished — not something anyone said, so not a transcript turn. */

@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-11-470da
+
+decisions:
+  - what: "The server keeps the pending draft across messages (d153c unchanged); only the page stops showing its bar while a turn runs."
+    alternatives: ["Withdraw a pending draft when a new message arrives"]
+    why: "Nothing waits and nothing expires on the server; the defect was a bar standing over a running turn, which is the page's to fix."
+    decider: operator
+  - what: "The guard is `!dialog.working` in front of the existing `decides` call in SpecDialogSurface, not a new parameter of `decides`."
+    alternatives: ["A fourth `working` argument to decides()"]
+    why: "decides() states whether a decision is put at all; whether a turn runs is the surface's state, read where the bar is placed."
+    decider: claude

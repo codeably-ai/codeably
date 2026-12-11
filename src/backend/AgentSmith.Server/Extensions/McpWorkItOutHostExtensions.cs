@@ -17,7 +17,8 @@ internal static class McpWorkItOutHostExtensions
     internal static IServiceCollection AddWorkItOutTools(this IServiceCollection services)
     {
         services.AddSingleton<TalkRequestReader>().AddSingleton<TalkViewReader>().AddSingleton<TalkRoutes>()
-            .AddSingleton<TalkTurnWait>().AddSingleton<TalkAnswer>();
+            .AddSingleton<TalkTurnWait>().AddSingleton<TalkAnswer>()
+            .AddSingleton<Services.SpecDialog.TurnMilestoneReader>(); // 2026-12-11-470dc
         services.AddKeyedSingleton<IMcpToolDefinition, TalkTool>(McpCatalogKey.WorkItOut)
             .AddKeyedSingleton<IMcpToolHandler, TalkCaller>(McpCatalogKey.WorkItOut);
         services.AddKeyedSingleton(McpCatalogKey.WorkItOut, (sp, key) => new McpToolCatalog(

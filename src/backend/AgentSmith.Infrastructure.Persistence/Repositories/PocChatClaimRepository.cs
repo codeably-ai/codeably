@@ -11,6 +11,8 @@ namespace AgentSmith.Infrastructure.Persistence.Repositories;
 /// run the conversation names (RunningRunId is never cleared, so its being set says nothing), judged as
 /// <see cref="PocRunGateRepository.IsLiveAsync"/> judges a run; the update re-reads the holder and the claim time it was
 /// judged on, so a message or a turn that came in between makes it change nothing.
+/// <para>2026-12-11-470db: Work it out conversations hold the same claim, by surface (page or agent) instead of by person;
+/// their holder is handed over by Take over, and read for the page and for talk.</para>
 /// </summary>
 public sealed class PocChatClaimRepository(IUnitOfWork unitOfWork, PocRunGateRepository runs)
 {
@@ -31,6 +33,17 @@ public sealed class PocChatClaimRepository(IUnitOfWork unitOfWork, PocRunGateRep
                 .SetProperty(s => s.HeldAtTicks, request.NowTicks), ct);
         return moved > 0 ? PocChatClaim.Taken : await ClaimAgainAsync(request, ct);
     }
+
+    /// <summary>2026-12-11-470db: who holds the conversation now; null when nobody does or there is no such conversation.</summary>
+    public Task<string?> HolderAsync(string sessionId, CancellationToken ct) =>
+        unitOfWork.Set<SpecDialogSession>().AsNoTracking().Where(s => s.SessionId == sessionId)
+            .Select(s => s.HolderId).FirstOrDefaultAsync(ct);
+
+    /// <summary>2026-12-11-470db: the claim moves to <paramref name="holder"/> whoever held it — Take over. False when there is
+    /// no such conversation.</summary>
+    public async Task<bool> HandOverAsync(string sessionId, string holder, long nowTicks, CancellationToken ct) =>
+        await unitOfWork.Set<SpecDialogSession>().Where(s => s.SessionId == sessionId)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.HolderId, holder).SetProperty(s => s.HeldAtTicks, nowTicks), ct) > 0;
 
     // Someone wrote between the read and the update: the holder as it stands now answers.
     private async Task<PocChatClaim> ClaimAgainAsync(PocChatClaimRequest request, CancellationToken ct)

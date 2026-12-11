@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-11-470dd
+goal: "While talk waits on a turn, each new milestone reaches a client that sent a progressToken as notifications/progress; other clients see no change."
+
+applies_to: "default (Server Mcp session setup, IMcpToolHandler, Mcp/Talk)"
+
+requires: [2026-12-11-470dc]
+
+facts:
+  - claim: "The server runs on the C# SDK 1.1.0 server (stateless HTTP); CallToolHandler passes only request.Params to IMcpToolHandler.CallAsync, so a handler cannot reach the progressToken or the McpServer."
+    evidence: "src/backend/AgentSmith.Server/AgentSmith.Server.csproj:31; McpSessionSetup (CallToolHandler); McpHostExtensions (Stateless = true)"
+  - claim: "Claude Code renders MCP progress messages in the tool view, also for a backgrounded call, and progress resets its idle limit."
+    evidence: "observed: 2026-12-11, https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md (2.1.153, 2.1.283); https://code.claude.com/docs/en/mcp"
+
+steps:
+  - id: context
+    action: "Pass the request context (progressToken and the McpServer) through IMcpToolHandler.CallAsync to every handler; migrate all handlers directly, no adapter."
+  - id: progress
+    action: "talk, while waiting: each new milestone from 470dc is sent as notifications/progress {progressToken, progress = milestones so far, message = the milestone line}; nothing is sent without a token."
+  - id: verify
+    action: "Test over the real HTTP endpoint (stateless): a talk call with a progressToken receives progress notifications on its SSE response before the result; one without a token receives none."
+
+done:
+  - "A client that sends a progressToken sees milestones live within one talk call; others behave unchanged."
+  - "The stateless endpoint delivers request-bound progress, proven by a test."
+
+decisions:
+  - stateless-progress: "Progress travels on the call's own response stream; stateless mode stays."

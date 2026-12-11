@@ -17,7 +17,8 @@ public sealed class DashboardDialogDispatcher(
     SpecDialogMessenger messenger,
     SpecDialogSessionManager sessions,
     SpecDialogNotices notices,
-    ILogger<DashboardDialogDispatcher> logger)
+    ILogger<DashboardDialogDispatcher> logger,
+    DialogWriterClaims? writers = null) // 2026-12-11-470db
 {
     private const string Platform = DispatcherDefaults.PlatformDashboard;
 
@@ -51,17 +52,21 @@ public sealed class DashboardDialogDispatcher(
     /// <param name="origin">2026-12-07-0861: who opens the conversation when this message is the one that opens it.</param>
     /// <param name="source">2026-12-06-d153b: where this message was written from — a chat thread, or what an outside
     /// caller names — kept on its turn. Not <paramref name="origin"/>: that is who opened the conversation.</param>
+    /// <param name="claimsWriter">2026-12-11-470db: the message claims the conversation for its surface once open — set by
+    /// the messages route, whose admission could not claim a conversation its first message had not opened yet.</param>
     public async Task DispatchAsync(
         string dialogId, string text, string userId, bool mayStartRuns,
         string? project, CancellationToken cancellationToken, string? ticketId = null, string? author = null,
         string? proposalId = null, TurnSurface surface = TurnSurface.Person,
-        string origin = SpecDialogOrigin.Person, string? source = null)
+        string origin = SpecDialogOrigin.Person, string? source = null, bool claimsWriter = false)
     {
         try
         {
             var opened = await opening.OpenedAsync(dialogId, project, userId, cancellationToken, ticketId, origin);
             if (opened.Say is { } say) await TellAsync(dialogId, say, cancellationToken); // 2026-12-08-db59
             if (!opened.Proceed) return;
+            if (claimsWriter && writers is not null && await sessions.GetOpenByThreadAsync(Platform, dialogId, cancellationToken) is
+                { IsPocChat: false } state) await writers.ClaimAsync(state.JobId, surface, cancellationToken);
             // The dialog id is both channel and thread: a browser page holds exactly one
             // conversation and has no channel above it to group them by.
             if (await router.TryRouteAsync(

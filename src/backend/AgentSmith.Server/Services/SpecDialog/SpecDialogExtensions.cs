@@ -78,11 +78,11 @@ internal static class SpecDialogExtensions
         services.AddBranchSeriesRead().TryAddTransient<Tickets.TicketProjects>(); // 2026-11-17-a0b6c: the pane and divergence read the branch
         services.TryAddTransient<Tickets.TicketBranchSpecs>();
         services.AddScoped<ApprovedSetForConversation>();  // 8e51d
-        services.AddScoped<DashboardDialogDispatcher>().AddScoped<DashboardDialogOpening>();
+        services.AddScoped<DashboardDialogDispatcher>().AddScoped<DashboardDialogOpening>().AddScoped<DialogWriterClaims>().AddScoped<DialogWriterAdmission>(); // + 470db
         // 2026-09-15-cb3e: the dialog page's read — scoped for the session manager's unit of work,
         // the catalog transient because it re-reads the configuration per call.
         services.AddTransient<SpecDialogProjectCatalog>();
-        services.AddScoped<SpecDialogViewReader>().AddScoped<SpecDialogHoldings>().AddScoped<SpecDialogTurnProposals>(); // d854c
+        services.AddScoped<SpecDialogViewReader>().AddScoped<SpecDialogHoldings>().AddScoped<SpecDialogTurnProposals>().AddSingleton<SpecDialogViewSlice>(); // d854c, 470dc
         services.AddScoped<SpecDialogConversationList>();
         // 2026-09-18-7a05: and the delete of one, over the same scoped unit of work that sweeps
         // the session row and its durable answers in one transaction.

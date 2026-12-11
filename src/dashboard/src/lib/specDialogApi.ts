@@ -81,6 +81,13 @@ export async function fetchSpecDialogConversations(
  * is not yours, is not there, or is already gone, so nothing here learns which ids exist; a
  * conversation with a turn running is the one refusal it makes.
  */
+/** 2026-12-11-470db: Take over — the page leads the conversation from now; the agent that led it over MCP is told so. */
+export async function takeOverSpecDialog(dialogId: string): Promise<void> {
+  const path = `/api/spec-dialog/${encodeURIComponent(dialogId)}/take-over`;
+  const res = await apiFetch(path, { method: "POST" });
+  if (!res.ok) throw await refused(res, path);
+}
+
 export async function deleteSpecDialogConversation(sessionId: string): Promise<void> {
   const path = `/api/spec-dialog/conversations/${encodeURIComponent(sessionId)}`;
   const res = await apiFetch(path, { method: "DELETE" });

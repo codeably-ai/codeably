@@ -19,7 +19,7 @@ internal sealed class McpSessionSetup(McpToolLister lister, McpToolCaller caller
         options.Capabilities.Tools ??= new ToolsCapability();
         options.Handlers.ListToolsHandler = (_, _) => ValueTask.FromResult(lister.List(http.User, catalog));
         options.Handlers.CallToolHandler = (request, token) =>
-            new ValueTask<CallToolResult>(caller.CallAsync(http, catalog, request.Params!, token));
+            new ValueTask<CallToolResult>(caller.CallAsync(http, catalog, request, token)); // 2026-12-11-470dd: the whole context
         return Task.CompletedTask;
     }
 }

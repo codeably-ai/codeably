@@ -31,6 +31,8 @@ import { deletionWarning } from "./conversationDelete";
 import { DialogComposer } from "./DialogComposer";
 import { DialogConversations } from "./DialogConversations";
 import { DialogDecisionBar, asideKey, decides } from "./DialogDecisionBar";
+import { DialogLedByAgent } from "./DialogLedByAgent";
+import { useDialogLead } from "./useDialogLead";
 import { DialogPaneHandle, paneWidthStyle, useBarWidth, usePaneWidth } from "./DialogPaneHandle";
 import { DialogPane, useDialogPaneFocus } from "./DialogPane";
 import { useSeriesRun } from "@/hooks/useSeriesRun";
@@ -353,7 +355,10 @@ export function SpecDialogSurface() {
   // 2026-11-19-7c42b: an offered draft is put as a decision in the composer's place; Keep chatting sets it aside for
   // this proposal only, on this page, and decides nothing. Discard is said in words (7c42a).
   const awaitingId = awaitingCard?.proposalId ?? null;
-  const deciding = decides(decision, chattingOn, awaitingId);
+  // 2026-12-11-470da: while a turn runs the composer stands; the pending draft's bar returns once it settles.
+  // 2026-12-11-470db: while an agent leads over MCP the page reads along: no composer, no decision, Take over instead.
+  const lead = useDialogLead(dialog.dialogId, dialog.view, dialog.refresh);
+  const deciding = !dialog.working && !lead.ledByAgent && decides(decision, chattingOn, awaitingId);
   const decisionBar = deciding && decision ? (
     <DialogDecisionBar
       decision={decision}
@@ -503,8 +508,9 @@ export function SpecDialogSurface() {
           {/* The first render holds no dialog id yet — it is read off the browser after the
               mount — so the composer is still guarded on that. Nothing else disables it:
               with no project picked there is no composer to disable. */}
+          {!mustPick && lead.ledByAgent && <DialogLedByAgent taking={lead.taking} onTakeOver={() => void lead.takeOver()} />}
           {!mustPick && decisionBar}
-          {!mustPick && !decisionBar && (
+          {!mustPick && !decisionBar && !lead.ledByAgent && (
             <DialogComposer
               disabled={!dialog.dialogId}
               onSend={(text) =>

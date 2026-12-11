@@ -22,7 +22,8 @@ public sealed class SpecDialogViewReader(
     SpecDialogChatCard cards,
     SpecDialogProposalComposer proposalComposer, SpecDialogTurnGate turns, SpecDialogHoldings holdings,
     SpecDialogTurnProposals? turnProposals = null, // 2026-11-10-d854c: each turn's own proposal
-    Infrastructure.Persistence.Contracts.ISpecDialogTranscriptReads? transcriptReads = null) // 2026-11-29-c7c2d
+    Infrastructure.Persistence.Contracts.ISpecDialogTranscriptReads? transcriptReads = null, // 2026-11-29-c7c2d
+    DialogWriterClaims? writers = null) // 2026-12-11-470db
 {
     private const string Platform = DispatcherDefaults.PlatformDashboard;
 
@@ -37,7 +38,11 @@ public sealed class SpecDialogViewReader(
         var held = await holdings.UploadsAsync(state, cancellationToken);
         var ticket = await holdings.TicketAsync(state, cancellationToken);
         var session = await holdings.WithAsync(Session(dialogId, state, latest, held.Images, ticket), state, held, cancellationToken);
-        session = session with { TranscriptReads = await ReadsAsync(state.JobId, cancellationToken) };
+        session = session with
+        {
+            TranscriptReads = await ReadsAsync(state.JobId, cancellationToken),
+            LedBy = writers is null || state.IsPocChat ? null : await writers.LeaderAsync(state.JobId, cancellationToken),
+        };
         return new SpecDialogView(
             dialogId,
             turnProposals is null ? session

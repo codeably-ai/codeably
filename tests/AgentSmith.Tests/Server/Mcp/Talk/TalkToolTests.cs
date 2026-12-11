@@ -326,6 +326,63 @@ public sealed class TalkToolTests
     private const string InProgress =
         "Still working on the previous turn (scope **alpha**). Your message is recorded in the transcript and will inform the next turn.";
 
+    // 2026-12-11-470dc: a still-running answer lists what the turn did after the cursor, how long it worked, and the cursor.
+    [Fact]
+    public async Task Talk_StillRunningWithSince_ListsOnlyWhatIsNew()
+    {
+        _rig.WaitSeconds = 1;
+        Opened();
+        _rig.Routes.Computing = true;
+        _rig.Routes.ElapsedSeconds = 600;
+        _rig.Routes.Steps.AddRange([
+            ("tool", "write_file", "spec.yaml", 1), ("tool", "reviewer › read_file", "a.cs", 2),
+            ("tool", "reviewer › grep", "Foo", 3), ("tool", "reviewer › read_file", "b.cs", 4),
+            ("model", "reviewer › gpt", "Verdict: BUILD WITH CUTS", 5),
+        ]);
+
+        var (text, _) = await _rig.TalkAsync(new { conversation = "d-1", since = 1 });
+
+        text.Should().Contain("The turn has worked for 600 seconds.")
+            .And.Contain("- reviewer started\n- reviewer review verdict: BUILD WITH CUTS\n- 2 reads · 1 search")
+            .And.EndWith("since: 5\nconversation: d-1");
+        text.Should().NotContain("Draft file written", "the write was before the cursor");
+    }
+
+    [Fact]
+    public async Task Talk_SinceWithoutAConversation_IsRefused()
+    {
+        var (text, isError) = await _rig.TalkAsync(new { message = "Hi", project = "alpha", since = 3 });
+
+        isError.Should().BeTrue();
+        text.Should().Contain("since names a step");
+    }
+
+    // 2026-12-11-470db: a conversation the page leads — taken over, or written in last — gets no message from talk.
+    [Fact]
+    public async Task Talk_APageLedConversation_AnswersTakenOverAndPostsNothing()
+    {
+        Opened();
+        _rig.Routes.LedBy = "person";
+
+        var (text, isError) = await _rig.TalkAsync(new { message = "Go on", conversation = "d-1" });
+
+        isError.Should().BeFalse(text);
+        _rig.Routes.Posts.Should().BeEmpty();
+        text.Should().StartWith("Conversation d-1 was taken over in the dashboard").And.Contain("open a new conversation");
+    }
+
+    [Fact]
+    public async Task Talk_TakenOverWhileItWaited_AnswersTakenOver()
+    {
+        _rig.WaitSeconds = 1;
+        Opened();
+        _rig.Routes.OnPost = (routes, _) => (routes.Computing, routes.LedBy) = (true, "person");
+
+        var (text, _) = await _rig.TalkAsync(new { message = "Go on", conversation = "d-1" });
+
+        text.Should().StartWith("Conversation d-1 was taken over in the dashboard");
+    }
+
     private void Opened()
     {
         _rig.Routes.Open = true;

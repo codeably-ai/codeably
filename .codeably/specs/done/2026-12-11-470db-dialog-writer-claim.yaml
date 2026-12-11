@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-11-470db
+goal: "A Work it out conversation has one writer at a time: the page reads along while an MCP agent leads it and can take it over, and talk is told when it was taken."
+
+applies_to: "default (Server SpecDialog messages route, Mcp/Talk; dashboard Work it out)"
+
+requires: [2026-12-11-470da]
+
+facts:
+  - claim: "talk writes over the dashboard's route marked TurnSurface.Agent; nothing stops the person on the page from writing into the same conversation meanwhile."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Talk/TalkCaller.cs:8-12,47; src/backend/AgentSmith.Server/Mcp/Talk/TalkRoutes.cs:19-31"
+  - claim: "The PoC chat already has a writer claim: a second writer gets 409 and the page reads along."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocChatClaimRepository.cs; src/dashboard/src/components/pocs/chat/usePocChat.ts (readAlong)"
+
+steps:
+  - id: claim
+    action: "Extend the PoC chat's writer claim to Work it out conversations (one claim mechanism, no second): the surface that sent the last message (page or agent) holds it; a message or decision from the other surface is refused with 409 and a sentence naming who leads."
+  - id: page
+    action: "Work it out: while an agent leads, a banner 'Led by an agent over MCP' and read-along (composer and decision bar disabled) with 'Take over'; Take over moves the claim to the page."
+  - id: talk
+    action: "talk on a conversation the page took over answers plainly that it was taken over in the dashboard and no turn runs; a conversation the page leads is taken by talk only on a new conversation, never silently."
+  - id: verify
+    action: "Tests: agent-led conversation refuses a page message (409), Take over moves the claim, talk afterwards gets the taken-over answer, page-led conversation refuses talk."
+
+done:
+  - "An MCP-led conversation is read-only on the page until Take over; afterwards talk is told it was taken over."
+  - "Two surfaces never write one conversation at the same time."
+
+decisions:
+  - one-claim: "The PoC chat's claim is extended, not copied."

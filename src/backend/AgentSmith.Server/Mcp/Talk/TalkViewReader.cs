@@ -26,8 +26,15 @@ internal sealed class TalkViewReader
             question is not null && !approval ? Text(question, "questionId") : null,
             approval ? Text(question, "questionId") : null,
             approval ? [.. Items(session?["proposal"]?["questions"]).Select(q => Text(q, "question")).OfType<string>()] : [],
-            [.. Items(view["projects"]).Select(p => Text(p, "name")).OfType<string>()]);
+            [.. Items(view["projects"]).Select(p => Text(p, "name")).OfType<string>()],
+            Text(session, "ledBy"),
+            [.. Items(view["turn"]?["steps"]).Select(Step)],
+            view["turn"]?["elapsedSeconds"] is JsonValue elapsed && elapsed.TryGetValue<int>(out var seconds) ? seconds : 0);
     }
+
+    private static Models.TurnStep Step(JsonObject step) => new(
+        Text(step, "kind") ?? string.Empty, Text(step, "name"), Text(step, "detail"),
+        step["seq"] is JsonValue seq && seq.TryGetValue<int>(out var at) ? at : 0);
 
     private static IEnumerable<JsonObject> Items(JsonNode? array) =>
         array is JsonArray items ? items.OfType<JsonObject>() : [];

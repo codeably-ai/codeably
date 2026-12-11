@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-11-470de
+goal: "A client with MCP Tasks starts a talk turn as a task and returns at once; status and result come from the conversation itself, so any replica answers."
+
+applies_to: "default (Server Mcp host, ModelContextProtocol SDK, Mcp/Talk)"
+
+requires: [2026-12-11-470dd]
+
+facts:
+  - claim: "Claude Code supports Tasks only as the Tasks extension on protocol 2026-07-28; our SDK 1.1.0 speaks at most 2025-11-25, whose Tasks shape Claude Code does not document."
+    evidence: "https://code.claude.com/docs/en/mcp; src/backend/AgentSmith.Server/AgentSmith.Server.csproj:31"
+  - claim: "C# SDK v2.0.0 moves to 2026-07-28 with Tasks in ModelContextProtocol.Extensions.Tasks; v2.2.0 serves 2025-11-25 and 2026-07-28 clients on one endpoint."
+    evidence: "observed: 2026-12-11, https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.0.0"
+
+steps:
+  - id: sdk
+    action: "Upgrade ModelContextProtocol(.AspNetCore) to the current 2.x that serves both protocol versions on one endpoint; keep every existing tool working for 2025-11-25 clients (the mcp tests prove it)."
+  - id: store
+    action: "A task store backed by the conversation: the task id names the conversation and the turn's mark; status = running/completed/failed from the turn, statusMessage = the newest milestone (470dc), result = talk's answer. No in-memory store, since replicas share nothing else."
+  - id: talk
+    action: "talk declares taskSupport optional; a task-augmented call posts the message and returns the task at once; a plain call behaves as today (470dc, 470dd)."
+  - id: verify
+    action: "Tests: a task-augmented talk returns a task, tasks/get follows the turn's milestones on another server instance, the result is talk's answer; a 2025-11-25 client without tasks sees no change."
+
+done:
+  - "A client with Tasks does not poll talk every 40 s; one without keeps 470dc and 470dd."
+  - "Task status survives a different replica answering."
+
+decisions:
+  - conversation-is-the-store: "The conversation already holds the turn's state; the task store reads it instead of keeping its own."

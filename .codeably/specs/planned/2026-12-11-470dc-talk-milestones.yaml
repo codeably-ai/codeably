@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-11-470dc
+goal: "A talk call on a running turn answers what happened since the caller's last look, as a few milestones with elapsed time and a cursor; read_conversation can return only that too."
+
+applies_to: "default (Server Mcp/Talk, Mcp/Tools/ReadConversationTool, SpecDialog turn steps)"
+
+requires: [2026-12-11-470db]
+
+facts:
+  - claim: "Live 2026-12-11: turns of ~20 minutes; talk waits 40 s and answered ~30 times only 'No reply yet: the turn is still running'."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Talk/TalkAnswer.cs:26-29; config dialogue.mcp_talk_wait_seconds"
+  - claim: "read_conversation (view) returns the whole transcript, all projects with repos and templates, and a window of the last ~50 turn steps (kind tool/thinking/model, name, detail, at, seq, turnStartedAt) on every call; nothing returns only what is new."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Tools/ReadConversationTool.cs"
+
+steps:
+  - id: milestones
+    action: "One milestone reader over a turn's steps after a seq: agent started/finished with its role, an agent's conclusion (its '## Conclusion' line), draft file written or edited, review verdict (BUILD / BUILD WITH CUTS / REFUSE), question to the person; reads, searches and thinking fold into counters ('34 reads · 27 searches') as the dashboard folds them. Reuse the dashboard's folding rules on the server side where they already exist, else one server-side reader the dashboard may later share."
+  - id: talk
+    action: "talk's still-running answer carries the milestones since the cursor, elapsed seconds of the turn and the cursor (last seq); the cursor is passed back as an optional argument 'since'. Without it, the milestones of the whole turn so far, capped to the newest few with a count of the rest."
+  - id: read
+    action: "read_conversation gets since_seq (steps after it only), and the project list and the full transcript only when asked (include: projects, transcript); the default stays compatible for current callers or the change is named in docs/host-it/upgrading.md."
+  - id: verify
+    action: "Tests: milestone reader folds a recorded step sequence; talk still-running answer lists only what is new after since; read_conversation since_seq and include."
+
+done:
+  - "A client calling talk every 40 s can tell its person in one to five lines what happened since the last call, without re-reading the conversation."
+  - "read_conversation with since_seq returns only newer steps and no project list unless asked."
+
+decisions:
+  - cursor-is-seq: "The cursor is the step seq the dashboard already orders by; no new counter."

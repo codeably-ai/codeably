@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-11-470dd
+
+decisions:
+  - what: "Progress travels on the call's own response stream; stateless mode stays."
+    alternatives: ["A stateful session with a standing GET stream"]
+    why: "Multi-replica: any replica answers any call. McpTalkProgressTests proves the request-bound notifications reach the call's SSE response before its result on the stateless endpoint."
+    decider: operator
+  - what: "IMcpToolHandler.CallAsync takes the SDK's RequestContext<CallToolRequestParams> itself; McpToolCaller.CallAsync takes it too and McpSessionSetup hands it on. TalkCaller, the one handler, reads its arguments, progressToken and request-bound server from it."
+    alternatives: ["An own context record wrapping the token and server", "A second handler method beside the old one"]
+    why: "No adapter: the SDK's context already carries both, and the only handler migrated directly."
+    decider: claude
+  - what: "TalkProgress wraps each read of talk's wait: new milestones since its cursor become notifications/progress (progress = milestones sent so far, message = the line). Its cursor starts at since when given, else at the turn's newest step on the first read, so a call reports what happens during it; the reads and searches tally is not sent."
+    alternatives: ["Send the tally line on every change", "Report the whole turn on the first read"]
+    why: "The spec sends each new milestone; a tally changing every second would flood the stream, and the final answer already lists the turn so far."
+    decider: claude
+  - what: "talk's still-running answer now ends with 'since: <n>' before 'conversation: <id>'."
+    alternatives: ["since after conversation, as 470dc wrote it"]
+    why: "Callers (and McpWorkItOutEndpointTests) read the conversation id from the answer's last line."
+    decider: claude

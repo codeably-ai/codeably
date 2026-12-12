@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-12-ea9b
+goal: "The series check summary says only what no other series message says: no final pull request list and no wait on the final review, both of which the opened-PR line and the merge question already carry."
+
+applies_to: "default (series check summary) and dashboard (series chat edge)"
+
+requires: []
+
+upgrade_impact: >
+  None to configure. The series check summary is shorter; the series chat's top edge fades content scrolled out of view.
+
+facts:
+  - claim: "The series check summary lists every final pull request and, with a series branch and nothing filed, says it waits on the operator's review of the final pull request."
+    evidence: "src/backend/AgentSmith.Application/Services/Series/SeriesSummaryText.cs:30-34,69-72"
+  - claim: "Each final pull request the series opens is announced in the conversation when it opens, with its link, as waiting for the operator's review; one found open (opened by hand) is not announced, and the series page's final step links every final pull request either way."
+    evidence: "src/backend/AgentSmith.Application/Services/Series/SeriesFinalPullRequest.cs:33-38, src/dashboard/src/components/series/page/SeriesFinalStep.tsx:28-33"
+  - claim: "The final merge question links every final pull request again."
+    evidence: "src/backend/AgentSmith.Application/Services/Series/SeriesMergeQuestion.cs:14-19,36-39, src/backend/AgentSmith.Application/Services/Series/DeliverSeriesHandler.cs:48-53"
+  - claim: "On a live series the conversation showed the summary's PR list and its wait line right above the merge question listing the same three pull requests; the summary's first line was scrolled out of the chat box, so the block read as a fragment under the graph."
+    evidence: "observed: operator screenshots of a done series page, 2026-12-12"
+  - claim: "The series chat box scrolls by itself with no mark at its top edge."
+    evidence: "src/dashboard/src/styles/series.css:37,64"
+
+scope:
+  in: >
+    SUMMARY SeriesSummaryText drops the final pull request list, and a wait that is only the final review is no longer a
+    line — neither "Waiting on you: your review of the final pull request" nor "Nothing waits on you"; every other wait
+    (an open question, failures still failing — without its final-review tail —, a follow-up that did not start) and
+    "Nothing waits on you" for a series with nothing waiting stay. DASHBOARD the series chat box fades its top edge, so a
+    message cut by the scroll reads as continuing above.
+  out: >
+    The opened-PR line and the merge question (they carry the links); the details behind "show all"; the series panel's
+    status line.
+
+decisions:
+  - "Drop the repeats from the summary, not from the merge question: the question is what the operator acts on and the opened-PR line is the milestone; the summary is the only one of the three that is a report."
+  - "A top fade in CSS, not a scroll position change: the chat keeps following the newest message, and the cut is shown as a cut."
+
+steps:
+  - id: summary
+    action: "SeriesSummaryText: no finals block. No wait line exactly when the series has a branch, no follow-up was filed, nothing failed and no question waits (the bare final review); every other case keeps its line, 'Nothing waits on you.' included. Failures keep their sentence without the final-review tail."
+  - id: chat-edge
+    action: "series.css: .sr-scroll gets a top padding at least the fade's height and a mask fading its first pixels, so nothing is dimmed at the top of the scroll."
+  - id: tests
+    action: "SeriesVerifyTests and SeriesFinalQuestionCompositionTests to the new text; the cases below."
+
+tests:
+  - "Given a series branch, all landed, nothing filed and a final pull request: the summary holds neither 'Final pull request of' nor 'Waiting on you' nor 'Nothing waits on you'."
+  - "Given failures still failing on a series branch: the summary says 'Waiting on you: the failures were followed up before and still fail.' and lists no final pull request."
+  - "Given a series without a branch and nothing waiting: the summary ends 'Nothing waits on you.'"
+  - "Given a series branch with a follow-up filed and running: the summary still ends 'Nothing waits on you.'"
+  - "Composition: after the final merge question, the conversation holds the summary without the wait line and the question with the links."
+done:
+  - "The series check summary repeats nothing the opened-PR line or the merge question says; the chat's top edge fades."
+  - "Tests above pass; spec gate green."

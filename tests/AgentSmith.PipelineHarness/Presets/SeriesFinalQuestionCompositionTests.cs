@@ -67,7 +67,7 @@ public sealed class SeriesFinalQuestionCompositionTests
         texts[^1].Should().Contain(SeriesMergeQuestion.FinalText).And.Contain($"({Final})")
             .And.Contain($"Choices: {SeriesAskTool.MergeIt} / {SeriesAskTool.LookFirst}");
         texts.Should().Contain(t => t.StartsWith("All 2 tickets landed. Series check on")
-            && t.Contains("Waiting on you: your review of the final pull request."));
+            && !t.Contains("Waiting on you") && !t.Contains("Nothing waits on you") && !t.Contains("Final pull request of"));
         var kept = (await store.GetAsync(series.Id, default))!;
         kept.State.Should().Be(SeriesRunStates.Delivering);
         kept.Question!.Should().Match<SeriesQuestion>(q => q.MergeOf == "final" && q.NoDefault && q.Answer == null);

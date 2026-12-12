@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-12-ea9b: SERIES SUMMARY NO REPEATS (SeriesSummaryText, series.css). The series check summary no longer lists the final pull requests or says the final review waits — the announcement and merge question do; the series chat fades its top edge. -> .codeably/specs/done/2026-12-12-ea9b-series-summary-no-repeats.yaml
 - 2026-12-11-f9c6b: SANDBOX BUS WAKE (Sandbox.Agent RedisJobBus, server SandboxRedisChannel, per-job ACL). A pushed step or result wakes its waiter by a Redis publish instead of a 250 ms poll; the poll stays as fallback; the per-job user may publish/subscribe its own job's channels. -> .codeably/specs/done/2026-12-11-f9c6b-sandbox-bus-wake.yaml
 - 2026-12-11-f9c6a: STAGE SCOPE (spec execution prompt, run_gate_stage listing). The coding master runs the declared stages of each repository its branch changes, guarded stages listed with their globs, instead of every stage of every repository; verification unchanged. -> .codeably/specs/done/2026-12-11-f9c6a-stage-scope-changed-repos.yaml
 - 2026-12-11-a033: DESIGN REVIEW ROUNDS (surface prompts, edit_file text, golden pins; skills spec-review-brief, design-partner 3.10.0, coding-agent 3.9.0). One review per draft; a follow-up of only what changed after a REFUSE or a recut; an operator-asked change needs none. Pin bump follows the skills release. -> .codeably/specs/done/2026-12-11-a033-design-review-rounds.yaml

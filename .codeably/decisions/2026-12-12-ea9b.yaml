@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-12-ea9b
+
+decisions:
+  - category: Architecture
+    chose: "The series check summary drops the final pull request links and, for a series branch with nothing new, says nothing of what waits"
+    over: "Keeping the links and the wait line, or folding them behind show all"
+    reason: "The opened-PR announcement, the series page's final step and the merge question already name every final pull request and ask for its review; a third copy is what made the block between graph and chat read as noise. Folding it would still repeat it."
+    decider: operator
+  - category: Architecture
+    chose: "'Nothing waits on you.' stays in every case except the bare final review"
+    over: "Dropping the wait line whenever a series has a branch"
+    reason: "Outside the bare final review no other message says whether the operator is needed (a follow-up running, a series without a branch ending), so the line carries news there."
+  - category: Architecture
+    chose: "Accept that the chat can name no final pull request when the merge question is not asked and the pull request was opened by hand"
+    over: "Keeping the summary's links for that case"
+    reason: "The merge question is skipped only when the master failed or ran out of budget, the series is paused or another question holds the slot; the series page's final step and status line still name the final pull request then."
+  - category: UI
+    chose: "The series chat box fades its top 16px, with as much top padding"
+    over: "Moving the summary below the graph or pinning the newest message"
+    reason: "The text already is the chat's; it only looked like part of the graph because its first lines were cut at the box's top edge. A fade shows the cut; the padding keeps an unscrolled first message undimmed."

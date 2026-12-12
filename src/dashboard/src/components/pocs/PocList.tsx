@@ -22,7 +22,7 @@ import { useOpenPocChats } from "./useOpenPocChats";
 // 2026-12-07-77d3a: Download template app beside Import ZIP, for every reader; the target strip names its version.
 // 2026-12-07-77d3g: Chat a PoC is the primary action, for whoever may import; Import ZIP sits beside it as a plain button.
 // 2026-12-10-8f86: the caller's chats that have no PoC yet are cards before the PoCs (on the unfiltered list), and Chat a
-// PoC resumes the newest of them; the workspace offers a new one.
+// PoC resumes the newest of them; the workspace offers a new one. 2026-12-12-7fb3: a card deleted drops out of both.
 
 const ALL = "";
 
@@ -35,7 +35,7 @@ export function PocList({ list, showSettings, deleted }: { list: PocListAnswer; 
   const states = statesPresent(list.pocs.map((poc) => poc.state));
   const shown = state === ALL ? list.pocs : list.pocs.filter((poc) => poc.state === state);
   const count = (s: string) => list.pocs.filter((poc) => poc.state === s).length;
-  const chats = useOpenPocChats(list.mayImport);
+  const { chats, remove } = useOpenPocChats(list.mayImport);
   const openChats = state === ALL ? chats : [];
   return (
     <>
@@ -74,7 +74,7 @@ export function PocList({ list, showSettings, deleted }: { list: PocListAnswer; 
       {list.pocs.length > 0 && shown.length === 0 && <div className="poc-empty">{t("pocs.filtered.empty")}</div>}
       {shown.length + openChats.length > 0 && (
         <div className="poc-grid" data-testid="pocs-grid">
-          {openChats.map((chat) => <PocChatCard key={chat.dialogId} chat={chat} />)}
+          {openChats.map((chat) => <PocChatCard key={chat.dialogId} chat={chat} onDeleted={remove} />)}
           {shown.map((poc) => <PocCard key={poc.id} poc={poc} />)}
         </div>
       )}

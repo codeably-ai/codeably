@@ -13,6 +13,7 @@ DELETE	/api/config/secret-values/{name}	secrets.write	-
 DELETE	/api/config/secrets/{id}	secrets.write	-
 DELETE	/api/config/trackers/{id}	config.write	-
 DELETE	/api/identity/tokens/{id}	identity.read	-
+DELETE	/api/pocs/chat/{dialogId}	pocs.write	-
 DELETE	/api/pocs/chat/{dialogId}/images/{imageId:long}	pocs.write	-
 DELETE	/api/pocs/chat/{dialogId}/references/{setId}	pocs.write	-
 DELETE	/api/pocs/{pocId:long}/image	pocs.write	poc

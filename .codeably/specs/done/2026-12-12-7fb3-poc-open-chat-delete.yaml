@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-12-7fb3
+goal: "A person deletes an open PoC chat that has not shaped a PoC yet, from its card on the PoCs page, through the one conversation deleter."
+
+applies_to: "default (PoC chat endpoints, conversation deletion) and dashboard (PoCs page chat card)"
+
+requires: []
+
+upgrade_impact: >
+  New route DELETE /api/pocs/chat/{dialogId} (pocs.write; only the chat's opener, only while it shaped no PoC). No
+  migration or config key.
+
+facts:
+  - claim: "The PoCs page shows a person's open PoC chats without a PoC as cards whose only action is Continue chat."
+    evidence: "src/dashboard/src/components/pocs/PocChatCard.tsx:13-34, src/dashboard/src/components/pocs/PocList.tsx:77"
+  - claim: "Those chats are the caller's open dashboard sessions of origin Poc with no PoC bound."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Chat/PocOpenChats.cs:11-20, src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocChatSessionRepository.cs:20-23"
+  - claim: "A design conversation is deleted by DELETE /api/spec-dialog/conversations/{sessionId}, which needs dialog.write and a project, checks the owner, refuses while a turn runs and releases held sandboxes."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogDeletionEndpoints.cs:28-76"
+  - claim: "The PoC chat routes need pocs.write and admit a chat by its dialog id through PocChatAdmission, which lets an unshaped chat's opener read it."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PocChatEndpoints.cs:25-46, src/backend/AgentSmith.Server/Services/Pocs/Chat/PocChatAdmission.cs:35-41"
+  - claim: "A PoC that exists (drafting or published) is removed from its detail page; an open chat without a PoC has no detail page."
+    evidence: "src/dashboard/src/components/pocs/detail/DeleteZone.tsx:26,42"
+  - claim: "The operator could not get rid of an abandoned PoC chat card on the PoCs page."
+    evidence: "observed: operator screenshot of the PoCs page, 2026-12-12"
+
+scope:
+  in: >
+    ROUTE DELETE /api/pocs/chat/{dialogId} (pocs.write): the open dashboard session of that thread, of origin Poc, with no
+    PoC bound, whose opener is the caller — anything else answers 204 like the spec-dialog delete (not there, not
+    yours, already gone); a running turn answers 409. Once the PoC side holds, the route calls
+    SpecDialogDeletionEndpoints.DeleteAsync (owner check, turn gate, deleter, inbox drop, hold release), as the PoC
+    upload deletes call the Work it out ones, so there is one way a conversation is deleted. The route-permission
+    baseline gains the route. DASHBOARD useOpenPocChats gains a remove; the chat card gets a Delete button that asks
+    once ("Delete this chat? What was said is gone.") and calls onDeleted on success, so PocList drops the card and
+    Chat a PoC no longer resumes it; a 409 says a turn is running.
+  out: >
+    Chats bound to a PoC (the PoC's own removal owns them); deleting other people's chats, pocs.admin included;
+    archiving instead of deleting.
+
+decisions:
+  - "A PoC route over the existing deletion, not a call to the spec-dialog route from the PoC page: a PoC maker holds pocs.write, not dialog.write, and a PoC chat has no project to scope the dialog route to."
+  - "Only the opener, only while unshaped: a shaped chat belongs to its PoC and goes with the PoC's removal."
+  - "Every refusal answers 204 like the Work it out delete, not 404 like the other PoC chat routes: a second click is not an error, and the answer tells nobody which chats exist."
+
+steps:
+  - id: route
+    action: "PocChatEndpoints: DELETE /pocs/chat/{dialogId}, resolves the session by thread, checks origin Poc and unbound, then calls SpecDialogDeletionEndpoints.DeleteAsync (its owner check is the opener check); route-permission-baseline.tsv gains the line."
+  - id: ui
+    action: "pocChatApi.deletePocChat; useOpenPocChats remove; PocChatCard Delete with one confirm and onDeleted; PocList drops the card; i18n en/de."
+  - id: tests
+    action: "The tests below."
+
+tests:
+  - "Given my unshaped PoC chat: DELETE answers 204 and the session is gone; the open-chat list no longer has it."
+  - "Given someone else's unshaped PoC chat, or a chat bound to a PoC, or an unknown id: DELETE answers 204 and nothing is deleted."
+  - "Given a turn running in the chat: DELETE answers 409 and nothing is deleted."
+  - "Dashboard: the chat card's Delete asks once, calls the route and removes the card; Cancel keeps it."
+  - "The route-permission table lists DELETE /api/pocs/chat/{dialogId} with pocs.write."
+done:
+  - "An abandoned PoC chat can be deleted from its card; the spec-dialog delete is unchanged."
+  - "Tests above pass; spec gate green."

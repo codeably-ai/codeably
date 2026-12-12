@@ -47,6 +47,15 @@ export function pocChatDialogPath(dialogId: string): string {
   return `${POC_CHAT_PATH}/${encodeURIComponent(dialogId)}`;
 }
 
+/** 2026-12-12-7fb3: deletes the caller's open chat that shaped no PoC; "running" while a turn runs in it (409). */
+export async function deletePocChat(dialogId: string, signal?: AbortSignal): Promise<"deleted" | "running"> {
+  const path = pocChatDialogPath(dialogId);
+  const res = await apiFetch(path, { method: "DELETE", signal });
+  if (res.status === 409) return "running";
+  if (!res.ok) throw await refused(res, path);
+  return "deleted";
+}
+
 /** The conversation as Work it out's view; null when it is not open (any more) or not the caller's. */
 export async function readPocChat(dialogId: string, signal?: AbortSignal): Promise<SpecDialogView | null> {
   const path = pocChatDialogPath(dialogId);

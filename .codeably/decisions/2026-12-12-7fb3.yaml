@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-12-7fb3
+
+decisions:
+  - category: Architecture
+    chose: "A PoC route (pocs.write) that checks origin Poc and no PoC bound, then calls SpecDialogDeletionEndpoints.DeleteAsync"
+    over: "Calling the spec-dialog route from the PoCs page, or moving the delete body into a new service"
+    reason: "A PoC maker holds pocs.write, not dialog.write, and an unshaped chat has no project to scope that route to. Calling the existing handler is how the PoC upload deletes already reuse Work it out's, keeps one way a conversation is deleted, and leaves its tests untouched."
+    decider: operator
+  - category: Architecture
+    chose: "Only the opener, only while no PoC is bound"
+    over: "Letting pocs.admin delete any open chat, or deleting a shaped chat"
+    reason: "A shaped chat belongs to its PoC and goes with the PoC's removal; the existing owner check is the opener check."
+  - category: API
+    chose: "Every refusal answers 204, a running turn 409"
+    over: "The empty 404 the other PoC chat routes answer"
+    reason: "Same as the Work it out delete: a second click is not an error and the answer tells nobody which chats exist."
+  - category: UI
+    chose: "Delete in the card's foot, confirmed once inline in the same foot"
+    over: "A modal dialog with a typed confirmation like Delete PoC"
+    reason: "An unshaped chat holds no deployment or published revision; one confirm is enough, and the card stays the only place it shows."
+  - category: Architecture
+    chose: "Check origin and unbound before the shared handler takes the turn gate, without a re-check inside it"
+    over: "Re-reading the session after the gate is taken"
+    reason: "A turn that shapes the PoC and ends between the lookup and the gate is a one-round-trip window, no wider than the existing Work it out delete allows its owner; a re-check would change the shared handler for every caller."

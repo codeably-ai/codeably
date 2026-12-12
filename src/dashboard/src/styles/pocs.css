@@ -394,6 +394,12 @@
    sandbox state, the preview's address bar and Publish (a popover); below, the conversation left and the live app right. */
 .mock-pocs .poc-chat-start { margin-left: 0; }
 .mock-pocs .poc-chat-link { color: var(--color-app-text); }
+/* 2026-12-12-7fb3: Delete sits quietly beside Continue chat; confirming asks once in the same foot. */
+.mock-pocs .poc-chat-delete { background: none; border: 0; padding: 0; font: inherit; color: var(--ink-3); cursor: pointer; white-space: nowrap; }
+.mock-pocs .poc-chat-delete:hover, .mock-pocs .poc-chat-delete.danger { color: var(--bad); }
+.mock-pocs .poc-chat-delete:disabled { opacity: .6; cursor: default; }
+.mock-pocs .poc-chat-ask { flex-wrap: wrap; color: var(--ink-2); }
+.mock-pocs .poc-chat-ask-acts { display: inline-flex; gap: 12px; }
 /* 2026-12-10-8f86: a chat that has no PoC yet, as a card — its first message in two lines at most. */
 .mock-pocs .poc-chat-first { margin: 0; font-size: 13px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .pcw-main { padding: 0 !important; max-width: none !important; }

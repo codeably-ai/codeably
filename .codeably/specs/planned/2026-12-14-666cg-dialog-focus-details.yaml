@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-14-666cg
+goal: "Work it out opens on a conversation picker, shows one conversation in focus without the left list, and folds its right pane into a collapsible Details strip."
+
+applies_to: "dashboard (components/dialog, app/spec-dialog, components/shell/AppSidebar, styles/spec-dialog.css)"
+
+requires: []
+
+facts:
+  - claim: "The sidebar's Work it out item links to /spec-dialog, the conversation surface itself; under('/spec-dialog') marks it active, which also covers /spec-dialog/conversations."
+    evidence: "src/dashboard/src/components/shell/AppSidebar.tsx:146-153"
+  - claim: "The surface is three columns: DialogConversations (left bar), the exchange, DialogPaneHandle + DialogPane; a new conversation (fresh) drops the pane."
+    evidence: "src/dashboard/src/components/dialog/SpecDialogSurface.tsx:375-394,538-553; src/dashboard/src/styles/spec-dialog.css:5,14"
+  - claim: "Entry paths into /spec-dialog: ?open=&on= (useHandover), ?ticket=&project= or ?ticket= alone (useTicketHandover), and the home composer's in-memory hand-over (useComposerHandover/takeHandover); both address params are consumed once and struck with router.replace('/spec-dialog')."
+    evidence: "src/dashboard/src/components/dialog/SpecDialogSurface.tsx:65-66,80-92,103-173,226; src/dashboard/src/components/dialog/useComposerHandover.ts:28-46; src/dashboard/src/lib/workItOutHandover.ts:20-29"
+  - claim: "Links that build those addresses: conversationHref (?open/&on) from ConversationsView, series section and bar, PoC transfer mark and dialog; TicketNeedsYou.conversationHref (?ticket&project) from the hand-back reply and TicketNeverRun; HomeComposer pushes /spec-dialog after handOver."
+    evidence: "src/dashboard/src/components/dialog/conversationHref.ts:13-20; src/dashboard/src/components/dialog/ConversationsView.tsx:166; src/dashboard/src/components/series/page/SeriesConversationSection.tsx:50,84; src/dashboard/src/components/series/page/SeriesSectionBar.tsx:44; src/dashboard/src/components/pocs/detail/TransferredMark.tsx:24; src/dashboard/src/components/pocs/detail/TransferDialog.tsx:123; src/dashboard/src/components/tickets/TicketNeedsYou.tsx:29,42-45; src/dashboard/src/components/tickets/detail/TicketNeverRun.tsx:17; src/dashboard/src/components/home/HomeComposer.tsx:19,31"
+  - claim: "ConversationsView lists up to 200 conversations (one window over both origins) with delete and a count; no search, no origin filter."
+    evidence: "src/dashboard/src/components/dialog/ConversationsView.tsx:35,44-53,124-145; src/dashboard/src/lib/specDialogApi.ts:64-76; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogConversationList.cs:42"
+  - claim: "The bar reads byOrigin=true: the limit split evenly between origins with per-origin totals, so a series' flood cannot push a person's own conversations out of the window; the one-window read has no such guard."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogConversationList.cs:52-54; src/dashboard/src/lib/specDialogApi.ts:71-75; src/dashboard/src/types/spec-dialog.ts:248-253; src/dashboard/src/hooks/useSpecDialog.ts:418"
+  - claim: "useSpecDialog keeps its own conversation list read; opening and deleting use it, not only the bar."
+    evidence: "src/dashboard/src/hooks/useSpecDialog.ts:173-174,418-436,466-471,757"
+  - claim: "/spec-dialog counts as a page with its own section bar: the app sidebar is forced to icons there and its collapse toggle hidden."
+    evidence: "src/dashboard/src/lib/sectionBarPage.ts:10-12; src/dashboard/src/components/shell/AppSidebar.tsx:57-58,121"
+  - claim: "A row carries origin person|series, ticket, subject and title; the bar's two tabs already word them Mine / From tickets."
+    evidence: "src/dashboard/src/types/spec-dialog.ts:215-241; src/dashboard/src/lib/i18n/messages.ts:259-260; src/dashboard/src/components/dialog/DialogConversations.tsx:89-104"
+  - claim: "The exchange column is already capped at 720px but not centred."
+    evidence: "src/dashboard/src/styles/spec-dialog.css:53"
+  - claim: "The pane tabs truncate because they reuse the bar's .dl-tabs/.dl-tab classes, whose rule sets flex:1 1 0, min-width:0 and text-overflow:ellipsis; the pane's later rule does not undo them."
+    evidence: "src/dashboard/src/styles/spec-dialog.css:23-24,82-86; src/dashboard/src/components/dialog/DialogPaneTabs.tsx:32-47"
+  - claim: "The pane offers up to six tabs (proposal, scope, filed, approved, uploads, series), each only when it has content; a running series is the fallback tab."
+    evidence: "src/dashboard/src/components/dialog/DialogPaneTab.ts:5; src/dashboard/src/components/dialog/DialogPane.tsx:82-99; src/dashboard/src/lib/i18n/messages.ts:609-614"
+  - claim: "A filed ticket renders its name, start line and every run expanded (status, run id, project and cost, PRs, specs)."
+    evidence: "src/dashboard/src/components/dialog/DialogFiledTicket.tsx:31-37; src/dashboard/src/components/dialog/DialogFiledRuns.tsx:58-71,76-127"
+  - claim: "FiledWorkTicket carries start, runs (status, costUsd) and handback, enough for a status and a sentence."
+    evidence: "src/dashboard/src/types/spec-dialog.ts:658-688"
+  - claim: "The series state is one of running, verifying, delivering, paused, done, stopped, with question; the series list already maps them to a dot (done ok, stopped idle, question or ready merge need, else run)."
+    evidence: "src/dashboard/src/types/series.ts:17-35; src/dashboard/src/components/series/SeriesRunListRow.tsx:40-45"
+  - claim: "Remembered widths use localStorage under codeably.* keys; the bar's width and handle exist only for the left bar."
+    evidence: "src/dashboard/src/components/dialog/DialogPaneHandle.tsx:16-17,37-40,56-58"
+  - claim: "No shortcut on ⌘. exists; ⌘K is the only global one."
+    evidence: "src/dashboard/src/components/shell/AppTopBar.tsx:63-72"
+
+decisions:
+  - picker-route: "/spec-dialog/conversations is the picker; the sidebar item links there. /spec-dialog stays the conversation surface, so every entry path is untouched."
+  - new-conversation: "The picker's + New conversation links to / (home composer), the one way a conversation starts (d6fba); the surface's left bar and its New button go."
+  - chips: "Mine = origin person, From tickets = origin series, All = both; the picker reads byOrigin (the bar's read, limit 200) so Mine keeps its half against a series flood; chip counts from its per-origin totals; filtered on the client; Mine is the start."
+  - ticket-offer: "A query shaped like a ticket id (#123, 123, ABC-123) offers 'Ticket #N · discuss in chat' linking /spec-dialog?ticket=N, the existing 8e51a path that lets the ticket name its project. ticketQuery lives in src/dashboard/src/lib/tickets/ticketQuery.ts; 2026-12-14-666ch imports it."
+  - focus: "Left bar, its tabs and its width handle are removed; the head is one row: ← All conversations, title, project, series head (and 666ca's 'Open sketch vN' chip when that lands); the transcript and composer centre in the 720px column. useSpecDialog's list read stays."
+  - sidebar-collapse: "/spec-dialog leaves hasSectionBar: with the bar gone, the app sidebar follows the person's own collapse choice and its toggle shows again."
+  - details: "The right pane is 'Details': open = tabs + panel + the existing width handle; collapsed = a 48px button strip (vertical word, filed ticket count, series dot). » in the tab row and ⌘./Ctrl+. toggle."
+  - remembered: "localStorage codeably.dialog-details (open|closed), per browser; absent = open. A conversation with no filed tickets and no series starts collapsed whatever is stored; a toggle there is stored too; a new filing or an upload chip opens Details."
+  - dot: "Series dot: done green; stopped, or a question waiting, red (stuck); running, verifying, delivering, paused amber; no series no dot."
+  - tabs: "All six tabs stay. The truncation is the bar's .dl-tabs/.dl-tab rules (spec-dialog.css:23-26), deleted with the bar; the pane's own rules (82-87) wrap and gain an underline on aria-selected. No new class."
+  - filed-card: "One card per ticket: key + title, a status (newest run's word, else the start state), one sentence (pending question, else hand-back, else start reason), and '▸ N runs · $cost' expanding today's DialogFiledRuns."
+  - narrow: "Below 1180px Details stacks under the exchange as today and its collapsed form is a one-line row with the same three marks."
+  - sketch-slot: "Details sits in one right-side slot; sibling 2026-12-14-666ca puts its sketch panel there, and opening one closes the other. Closing the sketch shows Details in its stored state; ⌘. with the sketch open closes it and opens Details. Whichever spec lands second adapts SpecDialogSurface to this."
+
+scope:
+  in: >-
+    Picker at /spec-dialog/conversations (search, chips, ticket offer, open, delete, + New conversation); sidebar link;
+    focus surface without the left bar; Details collapse with strip, toggle, shortcut and stored choice; pane tabs that
+    do not truncate; compact filed cards; docs.
+  out: >-
+    The top-bar search and the profile menu (2026-12-14-666ch); the sketch panel itself (2026-12-14-666ca); server
+    changes; search beyond the 200 conversations the list route serves.
+
+steps:
+  - id: picker
+    action: >-
+      ConversationsView reads fetchSpecDialogConversations(200, signal, true); a search field (subject or title,
+      case-insensitive), chips Mine / From tickets / All over origin with the totals, the ticket offer (pure
+      ticketQuery(q) → id or null, lib/tickets/ticketQuery.ts) linking /spec-dialog?ticket=, '+ New conversation'
+      linking /; rows, count and delete as today; page title Work it out. i18n keys en+de.
+  - id: sidebar
+    action: "AppSidebar's Work it out item links /spec-dialog/conversations; active stays under('/spec-dialog'); hasSectionBar drops WORK_IT_OUT_PAGE."
+  - id: focus
+    action: >-
+      SpecDialogSurface drops DialogConversations; DialogConversations.tsx, its test, useBarWidth, the bar edge of
+      DialogPaneHandle, the .dl-bar* CSS and the bar's .dl-tabs/.dl-tab rules (23-26) are deleted; the grid loses the
+      --dl-bar-w track. The head becomes one row: a link '← All conversations'
+      (/spec-dialog/conversations), the title, project, DialogSeriesHead; identity line kept. The exchange centres at 720px.
+      useHandover, useTicketHandover and useComposerHandover are unchanged.
+  - id: details-state
+    action: >-
+      useDetailsOpen(hasWork, filedNudge, uploadFocus) in its own file: stored choice under codeably.dialog-details,
+      collapsed while nothing is filed and no series runs, opened by a new filing or an upload focus; toggle stores.
+      ⌘./Ctrl+. toggles while the surface is mounted and not in the fresh state.
+  - id: details-pane
+    action: >-
+      DialogPane renders open (tabs row with » at its end) or DialogDetailsStrip (48px button, aria-expanded false,
+      vertical 'Details', the count of filed tickets, the series dot from a pure seriesDot(series)). The shell grid takes a
+      collapsed track (48px, no handle). The pane's .dl-tab rule underlines aria-selected.
+  - id: filed-card
+    action: >-
+      DialogFiledTicket becomes a card: name, status word, one sentence (pure filedSentence), and a toggle
+      '▸ N runs · $x.xx' (cost summed over runs) showing DialogFiledRuns; collapsed by default.
+  - id: docs
+    action: "docs/how-it-works/work-it-out.md:12,101,103 and docs/reference/operations/dashboard.md:55,68 describe the picker, the focused conversation, Details and the sidebar."
+
+tests:
+  - "vitest ConversationsView: search filters by subject and title; chips Mine/From tickets/All filter by origin; '123' and 'ABC-7' offer the ticket link /spec-dialog?ticket=…; '+ New conversation' links /"
+  - "vitest ticketQuery: #123, 123, ABC-123 → id; 'checkout' → null"
+  - "vitest AppSidebar: Work it out links /spec-dialog/conversations and is active on /spec-dialog; on /spec-dialog the collapse toggle shows"
+  - "vitest ConversationsView: reads byOrigin; Mine counts from totals.person"
+  - "vitest SpecDialogSurface: no conversations bar; '← All conversations' links the picker; ?open=&on=, ?ticket=&project=, ?ticket= alone and the home hand-over behave as before (existing cases kept green)"
+  - "vitest useDetailsOpen: stored closed stays closed; nothing filed starts collapsed; a filing opens it; toggle writes codeably.dialog-details"
+  - "vitest DialogPane: collapsed shows the strip with count and dot; » collapses; ⌘. and Ctrl+. toggle"
+  - "vitest seriesDot: done green, stopped red, question red, running/verifying/delivering/paused amber, null none"
+  - "vitest DialogFiledTicket: status and one sentence shown; runs hidden until '▸ 2 runs · $3.10' is clicked"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Live: sidebar → picker → a conversation opens in focus; a ticket's 'discuss in chat' link and a series' conversation link still land in their conversation; Details collapses to the strip and stays collapsed after reload"

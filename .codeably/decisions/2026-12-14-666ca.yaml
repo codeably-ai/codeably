@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666ca
+
+decisions:
+  - category: Security
+    chose: "The sketch renders from its fetched HTML in an iframe with sandbox='allow-scripts allow-forms' and srcdoc, never allow-same-origin"
+    over: "Serving the page inline from a dashboard route, or a sandbox that keeps the dashboard's origin"
+    reason: "The frame's origin is opaque, so the page cannot read sessionStorage, where the bearer token lives, and cannot send it; scripts and forms still work, so the sketch is clickable. decider: operator (approved mock, 2026-12-14)."
+  - category: Scope
+    chose: "The panel has a version switch, Use as template (the existing ratify), close and later Share (666cb); there is no desktop/mobile toggle"
+    over: "A viewport toggle as in claude.ai artifacts"
+    reason: "decider: operator (approved mock, 2026-12-14). Use as template is the existing MockRatified turn, so filing and 666cb's tags read one record."
+  - category: Architecture
+    chose: "The sketch panel lives in 2026-12-14-666cg's one right-side slot, one at a time with Details; this spec requires 666cg; a chip 'Open sketch vN' in the one-row head reopens the sketch; every path that opens Details closes it; nothing shows without a sketch"
+    over: "A second right column beside Details, a third column, or the sketch as a Details tab"
+    reason: "decider: operator (2026-12-14). 666cg builds the slot and names this panel as its other occupant; building the panel against today's DialogPane column would be rebuilt the moment 666cg lands."
+  - category: Implementation
+    chose: "UI word Sketch / Skizze; code, routes and store keep 'mock'; the existing dialog.mock.* texts change wording, not keys"
+    over: "Renaming the code to sketch"
+    reason: "decider: operator (2026-12-14) for the word. A rename across store, routes, tools and golden files buys the person nothing."
+  - category: Architecture
+    chose: "The skill states when to build a sketch (only when asked; when the request is about a screen and its look is open, offer once in one sentence); write_file's mock: sentence states what the person sees"
+    over: "Keeping all mock guidance in the tool description (2026-11-10-14a3h R13), or all of it in the skill"
+    reason: "decider: operator (2026-12-14) for the skill rule. Since 2026-11-18-9c1cd the design turn sees write_mock only through write_file, so WriteMock's own 'use it when' sentence never reaches the model; the when-rule needs a place the model reads. The test that forbids a '**Authoring a mock.**' section stays green: the paragraph is headed differently."
+  - category: Implementation
+    chose: "A version written after the page loaded opens the panel on it; a transcript card opens it on its own version; Open HTML stays a download"
+    over: "Opening only on request"
+    reason: "The person asked for the sketch, so showing it as it arrives is the answer to their question."
+  - category: Implementation
+    chose: "The skills paragraph ships in one skills release and one pin with 2026-12-14-666cc's poc-builder-master paragraph when both are built together"
+    over: "Two releases and two pins"
+    reason: "decider: agent (review, 2026-12-14). A pin touches the csproj, the tarball and both golden files; two pins in one series are two chances to conflict."

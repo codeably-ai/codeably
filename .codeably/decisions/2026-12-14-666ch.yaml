@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666ch
+
+decisions:
+  - category: Product
+    chose: "Implement the mock's top-bar search palette (artboard 'Work it out im Fokus') at https://claude.ai/artifact/C96qsoyGo31FRjcvq7eV5u, and full-width theme rows in the profile menu"
+    over: "Go to a page by name only, and the truncating segmented theme switch"
+    reason: "decider: operator, who approved the mocks on 2026-12-14."
+  - category: Architecture
+    chose: "Read the existing list routes once per palette open and filter on the client"
+    over: "A new server search endpoint across kinds"
+    reason: "decider: agent. The lists are already served with per-kind permissions (dialog.write, runs.read, pocs.read), conversations and tickets capped at 200; a search route would be a second read path for the same rows. The MCP find tool composes the conversation, ticket and series routes the same way. Read on every open, no reuse window: a cache age would be a new limit, and the ticket read (computed from up to 5000 runs) costs one request per open."
+  - category: Product
+    chose: "Tickets are matched within the newest 200 of the ticket list; a typed id not among them is offered as 'discuss in chat' by address"
+    over: "Calling the tracker search per keystroke"
+    reason: "decider: agent. The tracker search asks every configured tracker on each query; the number path reaches any ticket through the existing ?ticket= resolution without it. The id shape comes from 666cg's ticketQuery, so the picker and the palette read a typed id alike."
+  - category: Product
+    chose: "The theme stays in the profile menu; the palette only navigates and opens"
+    over: "A 'Design: Dark · toggle' action as the mock sketches"
+    reason: "decider: agent. The profile menu already owns appearance and theme; a second switch would be a second path to the same setting."

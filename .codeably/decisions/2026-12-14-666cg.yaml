@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666cg
+
+decisions:
+  - category: Product
+    chose: "Implement the mock artboards 'Work it out im Fokus' (picker and focused conversation) and 'Details zuklappen' (collapsible Details) at https://claude.ai/artifact/C96qsoyGo31FRjcvq7eV5u"
+    over: "The three-column surface with the conversations bar"
+    reason: "decider: operator, who approved the mocks on 2026-12-14."
+  - category: Architecture
+    chose: "/spec-dialog/conversations becomes the picker and the sidebar links there; /spec-dialog keeps every entry path (?open=&on=, ?ticket=&project=, ?ticket=, home hand-over) unchanged"
+    over: "Showing the picker on /spec-dialog when no conversation is addressed"
+    reason: "decider: agent. /spec-dialog with no address reopens the tab's held dialog and receives the home hand-over without an address, so it cannot tell 'show the picker' from 'continue'. A separate route keeps that logic untouched."
+  - category: Architecture
+    chose: "The picker's '+ New conversation' links to the home composer"
+    over: "A ?new address on /spec-dialog, or keeping a New button in the focused view"
+    reason: "decider: agent. The home composer is the one way a conversation starts (2026-11-17-d6fba); a second start path would break the no-second-path rule."
+  - category: Product
+    chose: "A conversation with no filed tickets and no series starts with Details collapsed; otherwise the stored choice (default open); a new filing or an upload chip opens Details"
+    over: "The stored choice alone, or per-conversation memory"
+    reason: "decider: operator for 'per person' and 'new conversation starts collapsed' (mock note); agent for opening on a filing, so the outcome the conversation produced is not hidden."
+  - category: Product
+    chose: "Series dot red for stopped or a waiting question, amber for running/verifying/delivering/paused, green for done"
+    over: "The series list's four tones (ok, idle, need, run)"
+    reason: "decider: agent, inside the operator's three colours (green done, amber running, red stuck). Stopped and a waiting question are the states where nothing moves until someone acts."
+  - category: Product
+    chose: "Keep all six pane tabs, each offered only with content, and fix the truncation by deleting the bar's .dl-tabs/.dl-tab rules with the bar"
+    over: "Reducing the tabs to Scope, Filed and Series as the mock shows"
+    reason: "decider: agent. Proposal, Approved spec and Uploads carry content the mock's example conversation did not have; dropping them would remove features. The truncation came from the bar's tab rule leaking into the pane; with the bar gone the rule goes, so new classes would be a second fix."
+  - category: Architecture
+    chose: "Remove DialogConversations, the bar width handle (useBarWidth, codeably.dialog-bar-width) and the .dl-bar CSS"
+    over: "Hiding the bar with CSS"
+    reason: "decider: agent. Nothing else uses them; dead code in a surface this size is a second copy of the conversation list beside the picker."
+  - category: Architecture
+    chose: "The picker reads the conversation list byOrigin (limit split between person and series, per-origin totals)"
+    over: "One window over both origins, filtered on the client"
+    reason: "decider: agent. Mine is the start chip; in one window a series that opened many ticket conversations pushes the person's own out, the case 2026-12-07-0861 split the bar's read for."
+  - category: Product
+    chose: "/spec-dialog leaves hasSectionBar, so the app sidebar follows the person's own collapse choice there"
+    over: "Keeping the sidebar forced to icons with its toggle hidden"
+    reason: "decider: agent. The sidebar was forced to icons because the page brought a bar of its own; with the bar removed nothing else lets the person reach the labels."

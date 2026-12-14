@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666ci
+
+decisions:
+  - category: Architecture
+    chose: "Keep the last overview answer in the dashboard for the tab and re-read behind it on every mount"
+    over: "Reading on every mount with a blank page until it lands (today), or a server-side cache of the facts"
+    reason: "The facts are already read once per visit and never polled; showing the previous answer while the same read runs changes no freshness rule and removes the wait the operator sees. A server cache would be a second freshness rule across replicas."
+  - category: Process
+    chose: "Measure first and choose the server fix from the numbers; record them here before building it"
+    over: "Parallelising or caching the seven sections on a guess"
+    reason: "Code alone shows seven sequential sections, four configuration loads and a full ticket list read per request, but not which one dominates, nor why a second visit is slower than the first; the existing request and EF command logs answer that without new code."
+  - category: Process
+    chose: "The implementing agent measures on a local stack of its own (a separate compose project or dotnet run with a scratch sqlite), with row counts recorded beside the numbers"
+    over: "Measuring on the operator's deployment"
+    reason: "Operator 2026-12-14 (delegated): the operator's runtime is theirs; a local stack is repeatable and the before/after pair runs on the same rows."
+    decider: operator
+  - category: Process
+    chose: "The server fix is conditional: built only for a section or cause measured to hold the second visit 300 ms or more, from a fixed candidate list each tied to the measurement that selects it"
+    over: "An open 'fix what the numbers name' step, or building every candidate"
+    reason: "Operator 2026-12-14: make the fix step conditional but concrete. The re-entry change removes the visible wait on its own; a server change without a measured cause is a guess."
+    decider: operator

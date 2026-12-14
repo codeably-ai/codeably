@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-14-666ch
+goal: "The top bar's field opens one grouped, keyboard-driven search over conversations, tickets, PoCs, series, pages and settings; the profile menu's theme choices stop truncating."
+
+applies_to: "dashboard (components/shell AppTopBar + ProfileMenu, lib list APIs, styles/app-shell.css)"
+
+requires: [2026-12-14-666cg]
+
+facts:
+  - claim: "The top bar field goes to a page by name only: a datalist over the places table, Enter picks the exact or first prefix match; ⌘K/Ctrl K focuses it; only a 'full' shell scope gets the field."
+    evidence: "src/dashboard/src/components/shell/AppTopBar.tsx:16-19,34-48,50-53,63-81,85-103"
+  - claim: "The places table holds every page, settings pages under /config, each with a dictionary key."
+    evidence: "src/dashboard/src/lib/places.ts:30-77,91-101,126-127"
+  - claim: "Conversations: GET /api/spec-dialog/conversations?limit= (dialog.write), clamped to 200, rows with subject, title, ticket, origin, openDialogId."
+    evidence: "src/dashboard/src/lib/specDialogApi.ts:64-76; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogConversationList.cs:42,50; tests/AgentSmith.Tests/Server/route-permission-baseline.tsv:134"
+  - claim: "Tickets: GET /api/tickets?limit= (runs.read, across projects), limit clamped to 200, rows with project, ticketId, ticketKey, title, bucket; no text query parameter."
+    evidence: "src/backend/AgentSmith.Server/Extensions/TicketQueryEndpoints.cs:19,26-37; src/backend/AgentSmith.Server/Models/TicketListRequest.cs:9-13; src/dashboard/src/lib/ticketsApi.ts:32-44; src/dashboard/src/types/tickets.ts:123-136"
+  - claim: "Tracker search GET /api/spec-dialog/tickets/search?q= exists (dialog.write) and asks every configured tracker per query."
+    evidence: "src/backend/AgentSmith.Server/Extensions/TicketSearchEndpoints.cs:23-24,76-83; src/dashboard/src/lib/specDialogApi.ts:283-289"
+  - claim: "The shell already holds one ticket list read (TicketListProvider, default page of 50, none on configuration routes); the list is computed from up to 5000 runs per request with no cache."
+    evidence: "src/dashboard/src/lib/tickets/TicketListProvider.tsx:16-25,63; src/backend/AgentSmith.Server/Models/TicketListRequest.cs:9; src/dashboard/src/components/shell/AppTopBar.tsx:61"
+  - claim: "PoCs: GET /api/pocs (pocs.read) answers off (404) or forbidden (401/403) as states; rows carry id, title, name, state. Series: GET /api/series-runs (runs.read), rows with id, name, project, state."
+    evidence: "src/dashboard/src/lib/pocsApi.ts:15-27,93-101; src/dashboard/src/lib/seriesRunsApi.ts:9-11; src/dashboard/src/types/seriesRuns.ts:17-29; tests/AgentSmith.Tests/Server/route-permission-baseline.tsv:82,129"
+  - claim: "The MCP find tool already lists conversations, tickets and series from these list routes (no PoC binding); no server search route exists."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Tools/FindTool.cs:25-37"
+  - claim: "Addresses to act on exist: ticketPath(project, ticketId), TicketNeedsYou.conversationHref (?ticket&project), conversationHref (?open&on), /pocs/[pocId], /series/[id]."
+    evidence: "src/dashboard/src/lib/tickets/ticketAddress.ts:5; src/dashboard/src/components/tickets/TicketNeedsYou.tsx:42-45; src/dashboard/src/components/dialog/conversationHref.ts:13-20; src/dashboard/src/lib/seriesRunAddress.ts:4"
+  - claim: "The profile menu nests the codeably|installation theme switch inside the light/dark row; .sb-menu-theme is capped at 220px with flex children and ellipsis, so its labels truncate."
+    evidence: "src/dashboard/src/components/shell/ProfileMenu.tsx:248-280; src/dashboard/src/styles/app-shell.css:134-143"
+
+decisions:
+  - no-server-search: "No new endpoint: each open reads the four existing list routes in parallel (conversations 200, tickets 200, PoCs, series), aborted on close, and filters on the client; a refused or off read drops its group silently. No reuse window: a cache age would be a new limit; the shell's 50-ticket provider list is too short and absent on /config."
+  - no-tracker-sweep: "The palette does not call the tracker search per keystroke; a query shaped like a ticket id (666cg's ticketQuery) that the list lacks offers 'Ticket #N · discuss in chat' → /spec-dialog?ticket=N, which lets the ticket name its project."
+  - shape: "The field is a button-like trigger; click or ⌘K opens a modal dialog (role dialog, combobox + listbox) with groups Conversations, Tickets, PoCs, Series, Pages, Settings; ↑/↓ move across groups, Enter acts, Esc closes."
+  - ticket-actions: "A ticket row: Enter opens the ticket page; ⌘Enter/Ctrl Enter and a visible 'Discuss in chat' button go to its conversation address."
+  - empty-query: "An empty query shows up to five recent conversations and the pages; each group shows at most eight hits, ranked exact id, then prefix, then contains."
+  - settings: "Settings = places under /config; Pages = the other places. The theme stays in the profile menu, not a palette action."
+  - profile-rows: "The theme choices (codeably | installation name) become full-width rows of their own above the light/dark row, labels never truncated."
+
+scope:
+  in: "Palette in AppTopBar over the existing list routes; ticket and conversation actions; profile menu theme rows; the dashboard docs line."
+  out: "A server search endpoint; tracker text search in the palette; theme actions in the palette; Work it out's picker (2026-12-14-666cg)."
+
+steps:
+  - id: sources
+    action: >-
+      usePaletteSources(open): on each open fetch conversations(200), tickets({limit:200}), pocs, series-runs in parallel,
+      aborted on close; each settles to rows or absent.
+  - id: match
+    action: "Pure paletteResults(t, query, sources, places) → groups with items {label, sub, href, altHref?}; ranking and caps as decided; ticketQuery imported from lib/tickets/ticketQuery.ts (666cg)."
+  - id: ui
+    action: >-
+      CommandPalette component (dialog, combobox input, grouped listbox, aria-activedescendant); AppTopBar's field is a button that opens it
+      on click, Enter/Space or ⌘K (not on focus, so Tab passes it); the datalist and placeForQuery's Enter path are replaced. Placeholder key becomes
+      'Search conversations, tickets, PoCs, settings'. i18n en+de. The bell and the shell-scope rule stay.
+  - id: profile
+    action: "ProfileMenu: the theme group renders as its own full-width rows (role menuitemradio) above the light/dark row; app-shell.css drops the 220px cap and ellipsis."
+  - id: docs
+    action: "docs/reference/operations/dashboard.md:50 describes the search."
+
+tests:
+  - "vitest paletteResults: a conversation matches by subject and title; a ticket by id, key and title, exact id first; PoCs by title and name; series by name; pages and settings split by /config; caps of eight"
+  - "vitest paletteResults: '412' with no listed ticket offers the /spec-dialog?ticket=412 item"
+  - "vitest CommandPalette: ⌘K and Ctrl K open it; ↓ ↓ Enter navigates to the second item; Esc closes; ⌘Enter on a ticket goes to its conversation address"
+  - "vitest usePaletteSources: a 403 on tickets drops the group, the others still show; PoCs off drops the group; a second open reads again; close aborts"
+  - "vitest AppTopBar: a non-full scope renders no field (kept)"
+  - "vitest ProfileMenu: with an installation theme both choices render as rows with their full names; light/dark stay checkable"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Live: ⌘K, type a ticket number, Enter opens the ticket; type a conversation title, Enter opens it; the profile menu shows the installation theme's full name"

@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666ce
+
+decisions:
+  - category: Security
+    chose: "The guard runs at the four synchronous intakes (spec-dialog messages route, the three PoC chat routes before they open a conversation, run answer route, chat-channel dispatcher), before admission writes anything"
+    over: "One check inside DashboardDialogDispatcher or the answer admission"
+    reason: "decider: claude. The dispatcher runs fire-and-forget after the route answered 202, so a refusal there reaches no caller (talk and MCP would read it as accepted); the run answer route and the front desk never pass it. Every MCP and linked-thread path already ends at the messages route, so four call sites cover every person's intake with one guard class."
+  - category: Architecture
+    chose: "One shape list, embedded in Application and served by GET /api/secret-shapes; vitest reads the same file from disk to prove the JS engine"
+    over: "A committed TS mirror checked like gen:hub-events; a server-only check the client calls per message"
+    reason: "decider: claude. A served file cannot drift from the server's; a mirror needs a new gate step (the gate runs gen:hub-events only). A per-message check endpoint would send the secret to the server to ask whether it is one. The shared fixtures are what prove both regex engines read each pattern alike."
+  - category: Security
+    chose: "A guard on known secret shapes is kept and is not the heuristic the memory note forbids"
+    over: "No guard, relying on masking and the hint line"
+    reason: >-
+      decider: claude. feedback_no_heuristic_for_missing_data forbids guessing around a missing structured field. Here the
+      structured field exists and is the main path: the variables panel and request card (666cd) and the project secret
+      field (9f35d) keep values typed, named and out of the transcript. The guard guesses nothing about the data: it
+      matches published, fixed credential formats (vendor prefixes, PEM headers, JWT structure) and only refuses at the
+      boundary, pointing the person to that field. No entropy scoring or 'looks random' rule, which would be the heuristic.
+  - category: Product
+    chose: "Store as moves the matched value into the store and replaces it with ${NAME} in the kept text; the person sends again"
+    over: "Silently masking and sending; storing without showing the text"
+    reason: "decider: operator, 2026-12-14 (brief): the person sees what is sent, and the value ends in the one store of the surface."
+  - category: Security
+    chose: "A refusal names the shape, never the text, and nothing is logged, stored, dispatched or mirrored"
+    over: "Echoing the message for the person to correct"
+    reason: "decider: claude. The refusal itself is a stored notice on some paths (talk, chat threads); echoing would put the value where the guard keeps it out."
+  - category: Scope
+    chose: "Tracker comments and the series master's own messages are not guarded"
+    over: "Guarding webhook comment text"
+    reason: "decider: claude. A tracker comment is stored by the tracker before codeably sees it, so a refusal protects nothing there; the master's text is agent output, masked by SecretValueMaskingChatClient for stored values."
+  - category: Product
+    chose: "Honest limit stated in the UI copy and docs: a plain password or an unlisted key format passes"
+    over: "Claiming the chat is secret-safe"
+    reason: "decider: claude. SecretMasker masks only values the server stores; the guard catches only listed shapes; the hint line and the request card carry the rest."

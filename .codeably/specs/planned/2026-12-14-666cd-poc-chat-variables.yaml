@@ -1,0 +1,120 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-14-666cd
+goal: "In Chat a PoC the person sets the PoC's variables and secrets beside the preview, the agent can ask for one by name, and the preview runs with them as the deployment does."
+
+applies_to: "default (dashboard pocs/chat + dialog composer, Server Pocs/Variables + Pocs/Preview + SpecDialog answer admission, Application Pocs/Preview + Pocs/Chat + Tools)"
+
+requires: [2026-11-23-933dg, 2026-11-23-c81ed, 2026-12-07-77d3e, 2026-12-07-77d3d, 2026-12-10-0bcec, 2026-11-30-9f35d]
+
+facts:
+  - claim: "One per-PoC store exists: plain values in Poc.PlainVariablesJson, secrets in the vault under SecretScope.Poc(pocId); GET/PUT /api/pocs/{pocId}/variables reads names and writes through a poc-variables run (never the route), refusing by PocVariableRules first; a PoC maker (owner or co-maker) acts."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/Poc.cs:76; src/backend/AgentSmith.Server/Extensions/PocVariableEndpoints.cs:20-40; src/backend/AgentSmith.Server/Services/Pocs/Variables/PocVariableLauncher.cs:24-59; src/backend/AgentSmith.Server/Security/PocActAccess.cs:7-11"
+  - claim: "After the write, PocVariableApply queues poc-apply only for a deployed PoC; a drafting PoC (the chat case) gets a note that it applies at the next deploy. Nothing touches the preview."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Variables/PocVariableApply.cs:16-29"
+  - claim: "The preview's seal holds only its own scope (POC_SYNC_TOKEN, POC_VIEW_KEY, DB_URL, DB_SCHEMA from SecretScope.PocPreview); its plain env is POC_DEV, POC_FRAME_ANCESTORS, POC_SYNC_MAX_BYTES and DB_PROVIDER. The PoC's own variables reach neither."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/PocPreviewSealHandler.cs:32-36; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewSecrets.cs:21-38; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewEnv.cs:16-30"
+  - claim: "The deployment seals SecretScope.Poc values through PocSealPlanner (an unreadable one refuses, naming it) and renders the PoC's plain variables as ConfigMap poc-config."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Sealing/PocSealPlanner.cs:20-23; src/backend/AgentSmith.Application/Services/Handlers/SealPocVariablesHandler.cs:30-34; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocAppRender.cs:36; src/backend/AgentSmith.Contracts/Pocs/IPocVariableValues.cs:7-11"
+  - claim: "PocPreviewEnv.For is called by both the seal and the commit handler (a sleep re-renders it too); PocPreviewSubject carries no plain variables."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/PocPreviewSealHandler.cs:34; src/backend/AgentSmith.Application/Services/Handlers/PocPreviewCommitHandler.cs:37-38,52-58; src/backend/AgentSmith.Contracts/Pocs/PocPreviewSubject.cs:6-8"
+  - claim: "The preview chart reads poc-config by envFrom, but poc-secrets only by named secretKeyRef: POC_SYNC_TOKEN and POC_VIEW_KEY in the guard container, DB_URL and DB_SCHEMA in the app container. Another key in poc-secrets reaches no container. The pod carries codeably.ai/variables-checksum from the seal, so a changed checksum rolls it; a wake run is Render, Seal, Commit, Follow, Sync, so files come back after a roll."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocPreviewTemplate/preview.yaml:33-45; src/backend/AgentSmith.Application/Resources/PocPreviewChart/deployment.yaml:29-30,72-87,109-124; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.PocPreview.cs:10-14"
+  - claim: "The chart lives in the target's GitOps repo at <template_path>/preview-chart, rewritten by the target's Install and named stale by Check template; a changed chart reaches a target only after Install."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewChartFiles.cs:8-32"
+  - claim: "Poc.PreviewRendered is nvarchar(512); the dialog's pending question is process-local, rebuilt by the pump from the BusMessage (text, choices, batch) and holds no asked-at time; the message routes dispatch fire-and-forget, so only the route answers a refusal."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Configurations/PocConfiguration.cs:47; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogPendingQuestions.cs:10,40-58; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogQuestionPump.cs:77-89; src/backend/AgentSmith.Infrastructure/Models/BusMessage.cs:59; src/backend/AgentSmith.Server/Extensions/PocChatEndpoints.cs:48-55,69-81"
+  - claim: "An up preview is rendered again only when RenderNow ('<host> <frame ancestors>') differs from Poc.PreviewRendered; RefreshAsync (url/touch routes, sleeper) checks it; RerenderAsync queues a wake through the preview gate and leaves a lost claim to the sleeper's next pass."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Preview/PocPreviewWakeLauncher.cs:55-80,89-93; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewFrame.cs:16-17; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewCommit.cs:43; src/backend/AgentSmith.Infrastructure.Persistence/Entities/Poc.cs:110"
+  - claim: "PocVariableRules refuses DB_URL, DB_SCHEMA, DB_PROVIDER; the preview's own names POC_SYNC_TOKEN, POC_VIEW_KEY, POC_DEV, POC_FRAME_ANCESTORS, POC_SYNC_MAX_BYTES are not refused."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Variables/PocVariableRules.cs:33-37; src/backend/AgentSmith.Contracts/Pocs/PocDatabaseVariables.cs:11; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewSecretNames.cs:7-11"
+  - claim: "The variables editor is PocDetailVariables over PocVariablesTable, bound to the detail page's apply follow (apply, waits); a secret is never read back."
+    evidence: "src/dashboard/src/components/pocs/detail/PocDetailVariables.tsx:16-19,44-59; src/dashboard/src/components/pocs/detail/PocDetailPage.tsx:312; src/dashboard/src/components/pocs/import/PocVariablesTable.tsx:33"
+  - claim: "The composer's plus menu lists Image, and Files and Folder when onAttachSite is given; entries are a fixed list, no surface adds one."
+    evidence: "src/dashboard/src/components/dialog/DialogComposer.tsx:184,235-250; src/dashboard/src/components/dialog/AttachMenu.tsx:11-16"
+  - claim: "PocChatWorkspace renders the composer with attach and a placeholder, and the agent's question as a QuestionBatchCard answered through send."
+    evidence: "src/dashboard/src/components/pocs/chat/PocChatWorkspace.tsx:147-149,166-173; src/dashboard/src/lib/i18n/messages.ts:1375"
+  - claim: "A PoC turn's tools are PocBuildToolHost, shape_poc, show_changes and the live ask_human; the build sandbox holds no credential; the turn knows its PocId and uploads, which the prompt lists."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildSurface.cs:14-27; src/backend/AgentSmith.Application/Services/Tools/PocBuildToolHost.cs:8-13; src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildTurn.cs:10,18,31; src/backend/AgentSmith.Application/Services/SpecDialog/PocBuildPromptFactory.cs:16-29,46-57"
+  - claim: "ask_human publishes a DialogQuestion and waits 5 minutes; the dialog pump keeps it as the session's pending question; the next person message is stored as a turn and handed over as the answer."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/HumanToolHost.cs:37-59; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogQuestionPump.cs:77-89; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogAnswerAdmission.cs:39-63"
+  - claim: "9f35d's pattern: DialogQuestion.SecretName; SecretAnswer answers only with a fixed text once the store holds a value set after the question was asked, else refuses (the run answer route answers 409 with it); SecretAnswerField checks secrets.write in the project, PUTs to the project secrets, clears, then sends 'set', with project-secret wording. 9f35d left live dialogue ask_human out."
+    evidence: "src/backend/AgentSmith.Contracts/Dialogue/DialogQuestion.cs:19-21; src/backend/AgentSmith.Application/Services/Secrets/SecretAnswer.cs:12-32; src/backend/AgentSmith.Server/Extensions/RunControlEndpoints.cs:60; src/dashboard/src/components/jobs/SecretAnswerField.tsx:14-55; .codeably/specs/done/2026-11-30-9f35d-secrets-question-answer.yaml"
+  - claim: "Secret states (name, set-by, set-at, readable) come from ISecretVault.StatesAsync in Contracts; plain variables carry set_at in PlainVariablesJson; the build turn's uploads are filled by PocBuildCheckout, and the prompt factory reads only the turn."
+    evidence: "src/backend/AgentSmith.Contracts/Services/ISecretVault.cs:26; src/backend/AgentSmith.Contracts/Models/StoredSecretState.cs:7; src/backend/AgentSmith.Infrastructure.Persistence/Entities/Poc.cs:74-76; src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildCheckout.cs:38"
+
+decisions:
+  - one-store: "Panel, card and the 666ce 'Store as' all write through PUT /api/pocs/{pocId}/variables and its poc-variables run. No new route, no second store."
+  - menu-entry: "DialogComposer takes an optional extra menu entry from its surface (label + onPick); only the PoC workspace passes 'Variables and secrets', and only once the conversation has a PoC."
+  - panel: "A side panel over the right pane (over Preview or 666cc's Sketch alike, closed by ×) hosts PocDetailVariables; apply and waits become optional (the chat passes none) so the detail page keeps its apply follow."
+  - preview-env: "The preview seals SecretScope.Poc values beside its own and adds the PoC's plain variables to PocPreviewEnv; the preview's own names win; DB_* and the five POC_* names are reserved in PocVariableRules. An unreadable PoC secret fails the wake naming it, as the deploy refuses."
+  - chart: "The app container gets one secretKeyRef per PoC secret name, from a values list appSecrets the preview template renders; no envFrom secretRef, so the guard's sync token and view key stay out of the PoC's own code. Operators re-run Install on each PoC target (upgrading.md)."
+  - reaching-a-running-preview: "The render stamp (Poc.PreviewRendered) gains a variables stamp: a SHA-256 hex of names, kinds and set-at times, no values, so it fits the 512 column without a migration. The seal step computes it from what it sealed and hands it to the commit by a context key. The write route calls RefreshAsync, which re-renders an up preview through the preview gate; the new checksum rolls the pod and Sync restores files. A lost claim is caught by the sleeper's stale check; an asleep preview seals afresh at its next wake. Every up preview re-renders once after the upgrade (old stamps lack the part)."
+  - apply-note: "PocVariableApply's note for a drafting PoC says the preview restarts with the change and the deployment takes it at its first deploy."
+  - request-tool: "request_variable(name, secret, why) on the PoC surface only: a DialogQuestion with a PocVariable {name, secret}, published and awaited like ask_human. Refused before a PoC exists and by PocVariableRules' name rule."
+  - fixed-answer: "PocVariableAnswer mirrors SecretAnswer: the only answer is '<NAME> is set as a PoC secret|variable of <poc> (by <person>)', once the PoC holds NAME set after the ask (PendingQuestion gains AskedAt). Both routes that reach a PoC conversation (PocChatEndpoints.SendAsync, SpecDialogEndpoints.IngestAsync after PocChatAdmission) answer 409 with the not-yet sentence before dispatch, as the run answer route does; SpecDialogAnswerAdmission stores the fixed text in place of the typed one, and stores nothing if it no longer holds."
+  - card: "The PoC question card draws a field for a PocVariable question (password for a secret, text for plain): PUT, clear, then send 'set'. SecretAnswerField takes store, mayStore and its note text as props (the project defaults keep 9f35d's secrets.write check and wording; the PoC passes putPocVariables, poc.mayAct and PoC wording), so one field serves both. A failed PUT sends nothing and shows the route's text."
+  - names-only: "The PoC prompt lists the PoC's variables by name and kind every turn; no value reaches the transcript, the model or the build sandbox."
+  - hint: "One line under the PoC composer: no passwords or API keys in the chat; once the chat has a PoC, a link opens the panel (en/de)."
+
+scope:
+  in: >-
+    Plus-menu entry and side panel in Chat a PoC over the existing editor and route; the preview sealed and rendered with the
+    PoC's variables; the render stamp with the variables stamp and the write route's refresh; reserved preview names;
+    the chart's appSecrets; request_variable, PocVariable on DialogQuestion, BusMessage and the pending question,
+    PocVariableAnswer in the routes and the answer admission, the card field; the prompt's variable names; the composer
+    hint line; upgrading.md lines for the reserved names and the chart re-install.
+  out: >-
+    Secret detection in messages (2026-12-14-666ce). Variables in the build sandbox (holds no credential by design).
+    Variables for Work it out or ticket chats. A second variables store or route.
+
+steps:
+  - id: preview-env
+    action: >-
+      PocPreviewSubject carries PlainVariablesJson; PocPreviewEnv.For appends the PoC's plain variables minus reserved names;
+      PocPreviewSealHandler merges IPocVariableValues.ReadAsync(pocId) under the preview's own values, refusing an unreadable
+      one by name. deployment.yaml (app container) ranges over .Values.appSecrets as secretKeyRef entries; values.yaml
+      defaults it to []; preview.yaml renders appSecrets from the sealed PoC names.
+  - id: reserved
+    action: "PocVariableRules refuses the five PocPreviewSecretNames as it refuses DB_*."
+  - id: stamp
+    action: >-
+      PocVariablesStamp (Application, DI; OfAsync(pocId) over IPocVariableStore plain and ISecretVault SecretScope.Poc
+      states) joins PocPreviewFrame.Rendered as a third part; PocPreviewSeal computes it, the commit records it from the
+      context; PocPreviewWakeLauncher.RenderNow becomes async and appends OfAsync. PocVariableEndpoints.WriteAsync calls
+      PocPreviewWakeLauncher.RefreshAsync after a successful write; PocVariableApply's drafting note.
+  - id: request-tool
+    action: >-
+      DialogQuestion.PocVariable {Name, Secret}; RequestVariableToolHost in PocBuildSurface (publish, wait as ask_human);
+      BusMessage carries it, SpecDialogPendingQuestions.Set keeps it with AskedAt, the view's question and hub push carry
+      it; PocVariableAnswer (Application, over IPocVariableStore and vault states); the two routes refuse with 409,
+      SpecDialogAnswerAdmission replaces the text before AppendTurnAsync.
+  - id: prompt
+    action: "PocBuildTurn.Variables (name, secret or plain) filled by PocBuildCheckout from IPocVariableStore and vault states, names only; PocBuildPromptFactory lists them when there are any."
+  - id: ui-panel
+    action: >-
+      DialogComposer extra entry; PocChatWorkspace passes 'Variables and secrets' and opens PocVariablesPanel over the preview
+      (PocDetailVariables with optional apply); hint line with the panel link; i18n en/de.
+  - id: ui-card
+    action: "QuestionBatchCard renders SecretAnswerField (store, mayStore, note props) for a pocVariable question; PoC store = putPocVariables; the dashboard question type gains pocVariable."
+  - id: docs
+    action: "docs/host-it/upgrading.md ## Unreleased: POC_SYNC_TOKEN, POC_VIEW_KEY, POC_DEV, POC_FRAME_ANCESTORS, POC_SYNC_MAX_BYTES are reserved PoC variable names; re-run Install on each PoC target so preview-chart passes PoC secrets to the app."
+
+tests:
+  - "PocPreviewEnvTests: the PoC's plain variables are added; DB_PROVIDER and POC_* stay the preview's"
+  - "PocPreviewSealHandlerTests: PoC secrets are sealed beside the preview's; a preview name wins; an unreadable PoC secret fails naming it; the stamp is set on the context"
+  - "PocPreviewTemplateTests: the rendered chart gives the app container one secretKeyRef per appSecrets name and the guard none of them"
+  - "PocVariableRulesTests: each POC_* preview name is refused as reserved"
+  - "PocPreviewWakeLauncherTests: a changed variable makes an up preview's render stale and queues a wake; unchanged does not"
+  - "PocVariableEndpointsTests: a write on a PoC with an up preview queues the re-render; asleep queues nothing"
+  - "RequestVariableToolTests: publishes a PocVariable question; refused without a PoC and for a bad or reserved name"
+  - "PocVariableAnswerTests: fixed text once set after the ask; refused before; a value set before the ask does not answer"
+  - "SpecDialogAnswerAdmissionTests: an answer to a PocVariable question never stores the typed text; without the value nothing is stored"
+  - "PocChatEndpointsTests: a message while a PocVariable question waits and the value is not stored answers 409 with the sentence, nothing dispatched"
+  - "PocBuildPromptFactoryTests: variables listed by name and kind, never a value"
+  - "vitest DialogComposer: a surface entry is listed and picked"
+  - "vitest PocChatWorkspace: the entry and the hint link open the panel; no entry without a PoC"
+  - "vitest QuestionBatchCard: a pocVariable secret question shows a password field, PUTs then sends 'set'; a failed PUT sends nothing"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Live: in Chat a PoC the agent asks for an API key, the person stores it on the card, the preview restarts and its server reads process.env.<NAME>; no transcript entry, trail line or model request holds the value"

@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-14-666cm
+goal: "A person discards a Chat a PoC they do not want, from the chat and from its card: a draft PoC through the existing remove-draft run, a chat without a PoC by closing it."
+
+applies_to: "default (Server PocActEndpoints + PocChatEndpoints + Pocs/Chat, Application Pocs/Chat + Acts, Contracts PipelinePresets + PocActKinds, Persistence PocChatSessionRepository, dashboard pocs + pocs/chat)"
+
+requires: []
+
+facts:
+  - claim: "A draft PoC is removed by the remove-draft act (preset poc-draft-remove: PocAct, PocPreviewRender, PocPreviewCommit, PocRemove); the plan allows it only in state drafting, with a refusal worded for expiry. The preset is declared System origin, 'started by the lifetime pass'."
+    evidence: "src/backend/AgentSmith.Contracts/Pocs/PocActKinds.cs:19-23,36; src/backend/AgentSmith.Application/Services/Pocs/Acts/PocActPlan.cs:27-28; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.PocBuild.cs:19-27; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.System.cs:44; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Routing.cs:63"
+  - claim: "POST /pocs/{pocId}/acts/{act} already accepts remove-draft for any caller who MayAct (a co-maker included): only delete and remove additionally need MayManage. No confirm text is asked for remove-draft (only delete and remove require the typed title)."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PocActEndpoints.cs:22,34-44; src/backend/AgentSmith.Server/Services/Pocs/Acts/PocActLauncher.cs:35-39; src/backend/AgentSmith.Server/Security/PocActAccess.cs:30-43"
+  - claim: "Without a lifetime case the PocAct step plans remove-draft like any act; PocRemove then drops schemas, secrets, the source branch, closes the PoC's conversations (releasing their build sandboxes) and deletes revisions' uploads, picture, audit, makers and row."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/PocActHandler.cs:27-38; src/backend/AgentSmith.Application/Services/Handlers/PocRemoveHandler.cs:26-46; src/backend/AgentSmith.Application/Services/Pocs/Chat/PocChatRemoval.cs:10-16"
+  - claim: "A conversation's own uploads (chat images and file sets) are ReferenceFile rows keyed by the conversation's session id; PocRemovalRepository deletes only the sets its revisions name and the picture, so a removed PoC's chat uploads stay today."
+    evidence: "src/backend/AgentSmith.Server/Services/References/SpecDialogImageUpload.cs:39-55; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocRemovalRepository.cs:14-36; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/ReferenceSetRepository.cs:84-87"
+  - claim: "A chat without a PoC is a SpecDialogSession with Origin poc, PocId null and IsOpen; GET /pocs/chat lists the caller's own such sessions that hold a person message (PocOpenChats), shown as PocChatCard with Continue chat only. It has no Poc row, so no preview, branch or namespace: a turn pushes nothing before shape_poc."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocChatSessionRepository.cs:18-23; src/backend/AgentSmith.Server/Services/Pocs/Chat/PocOpenChats.cs:11-20; src/dashboard/src/components/pocs/PocChatCard.tsx:13-35; src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildPublisher.cs:28"
+  - claim: "Closing a conversation is IsOpen=false, the transcript kept, plus releasing its held build sandbox (SpecDialogSessionManager.CloseAndReleaseAsync; PocChatRemoval for a PoC's). The PoC chat routes are open, list, open-of-PoC, read and send; none closes."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogSessionManager.cs:105-119; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocChatSessionRepository.cs:41-44; src/backend/AgentSmith.Server/Extensions/PocChatEndpoints.cs:25-33"
+  - claim: "Reaching a PoC conversation is PocChatAdmission.MayReadAsync: for one without a PoC, only its opener. A turn holds SpecDialogTurnGate for the session while it runs; TryEnter takes it for other holders."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Chat/PocChatAdmission.cs:36-50; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogTurnGate.cs:29,46,49"
+  - claim: "The dashboard's act client types PocAct without remove-draft, and the detail reader's acts record is keyed by that type; the list row carries sharedWithYou but no mayManage; the workspace header holds Start a new chat for a chat without a PoC, and asks confirmations through useConfirmDialog."
+    evidence: "src/dashboard/src/lib/pocsApi.ts:15-45,489,527,712-719; src/backend/AgentSmith.Server/Models/PocListItem.cs:4; src/dashboard/src/components/pocs/chat/PocChatWorkspace.tsx:75-87,127-129"
+
+decisions:
+  - one-path: "A draft PoC is discarded only by remove-draft and its run, now also started by its owner or pocs.admin (MayManage). No second removal."
+  - origin: "poc-draft-remove becomes Work origin, like poc-delete, which the lifetime pass also starts: an owner's discard shows in the runs list. Routing text and PocActKinds' comment say owner or lifetime pass."
+  - no-poc-yet: "A chat without a PoC is discarded by DELETE /api/pocs/chat/{dialogId} (pocs.write, opener only via MayReadAsync, else 404): close it, delete its uploads, release its build sandbox. No run: it writes no tracker or repository (nothing is pushed before shape_poc), as Work it out's close and the chat upload deletes are direct."
+  - race: "The close is conditional (PocId null and open) under the session's SpecDialogTurnGate.TryEnter: a running turn answers 409 'a turn is running; discard it when it has answered'; a chat that shaped a PoC meanwhile answers 409 pointing to discarding the PoC."
+  - uploads: "PocChatRemoval also deletes each of its conversations' upload sets, so remove-draft and remove both take a PoC's chat uploads; the PoC-less discard deletes its session's sets the same way. Transcripts stay, as on every close."
+  - confirm: "One confirm, no typed name (remove-draft never asked one): draft PoC 'Discard this PoC? Its preview, files and uploads are deleted.'; chat 'Discard this chat? Its uploads are deleted.' No undo."
+  - deployed: "Only drafting PoCs offer Discard; a PoC that left drafting keeps Remove PoC on its detail page."
+  - after: "On 201 or 204 the card leaves the list at once and the chat goes to the PoCs page; a reload while the run still runs shows the draft card with its running last run, as for any act."
+
+scope:
+  in: "Owner-started remove-draft (MayManage) with Work origin; chat-upload deletion in PocChatRemoval; DELETE /api/pocs/chat/{dialogId}; Discard in the PoC chat header, on a drafting PocCard and on PocChatCard; i18n en/de."
+  out: "Removing deployed PoCs from the list (detail page has it); Work it out conversation deletion; transcript deletion."
+
+steps:
+  - id: act-access
+    action: >-
+      PocActEndpoints.ActAsync: remove-draft joins delete and remove under MayManage. PocActPlan's remove-draft refusal reads
+      "'<name>' is <state>; only a draft is discarded". PocDraftRemove origin Work; Routing.cs and PocActKinds comments updated.
+  - id: chat-uploads
+    action: >-
+      IPocChatStore gains DeleteUploadsAsync(conversationIds) (DbPocChatStore over ReferenceFile by SessionId; NoPocChatStore
+      no-op); PocChatRemoval calls it before closing and names the count in its line.
+  - id: chat-without-poc
+    action: >-
+      PocChatSessionRepository.CloseUnshapedAsync(sessionId) (ExecuteUpdate where PocId null and open; false when none).
+      PocChatDiscard (Server/Services/Pocs/Chat): TryEnter the turn gate or 409; CloseUnshapedAsync or 409; delete the
+      session's ReferenceFile sets; IHeldSandboxRegister.ReleaseConversationAsync detached; Exit. Route DELETE
+      /pocs/chat/{dialogId} in PocChatEndpoints answers 204; route-permission-baseline.tsv row.
+  - id: ui
+    action: >-
+      PocListItem (and PocRow) gains mayManage (PocActAccess.MayManage; the row has only sharedWithYou today). pocsApi
+      discardPocDraft(pocId) posts act remove-draft (own type, PocAct and the detail acts record unchanged); pocChatApi
+      discardPocChat(dialogId). Discard with confirm in the PocChatWorkspace header (no PoC, or a drafting PoC whose
+      detail makers.mayManage holds), on a drafting PocCard with mayManage and on PocChatCard; the list drops the card
+      and refetches open chats; i18n en/de.
+
+tests:
+  - "PocActEndpointsTests: owner starts remove-draft on a drafting PoC (201); a co-maker gets 404; a ready PoC answers 409 with the draft sentence"
+  - "PipelinePresetsSystemTests: poc-draft-remove is Work origin"
+  - "PocChatRemovalTests: a removed PoC's conversation uploads are deleted, another conversation's stay"
+  - "PocChatDiscardTests: the opener's discard closes the chat, deletes its uploads and releases its sandbox; another person 404; a held turn gate 409; a chat bound to a PoC 409 and stays open"
+  - "PocChatEndpointsTests: after DELETE the chat is gone from GET /pocs/chat"
+  - "Route permission baseline: DELETE /api/pocs/chat/{dialogId} pocs.write"
+  - "vitest: Discard on PocChatCard and on a drafting PocCard asks, then calls its route and drops the card; a ready PocCard has none; the chat header offers Discard for a chat without a PoC and a drafting PoC"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Live: a started Chat a PoC without a PoC and a drafting PoC are each discarded from their card and disappear from the PoCs page; the draft's run is in the runs list"

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666cj
+
+decisions:
+  - category: Process
+    chose: "Measure the first load after a restart request by request before choosing a fix"
+    over: "Picking one of the candidates (ReadyToRun, compiled EF model, staggered workers, findings not waiting) from code alone"
+    reason: "Code shows several costs landing in the same seconds — thirty workers and the probe pass at ApplicationStarted, readiness held up to 15 s, two findings reads waiting for the pass, an uncached configuration load per caller, the EF model built on first use, no ReadyToRun — but not which one the operator waits on. The request and EF command log categories already measure it without new code."
+  - category: Architecture
+    chose: "No fix adds work at startup: no warm-up, preload or repair before or at the bind"
+    over: "A warm-up hosted service that touches EF, the configuration and the hot endpoints after start"
+    reason: "Operator rule (2026-11-22-747da/747db): starting the server changes nothing, workers start after the bind, and a startup step that fails leaves nothing working. A warm-up would also compete with the very first requests it is meant to help."
+  - category: Process
+    chose: "The implementing agent measures on a local published Release build of its own (scratch sqlite, free ports), five restart rounds, a HAR per load"
+    over: "Measuring on the operator's deployment, or on the example compose (fixed Redis port and network shared with a running operator stack)"
+    reason: "Operator 2026-12-14 (delegated): the operator's runtime is theirs. The published Release build is the image's code without ReadyToRun, so JIT shows as in production; the same build and rows serve the before/after pair."
+    decider: operator
+  - category: Process
+    chose: "The fix is conditional: built only for a cause measured to add 1 s or more to the first load, from a fixed candidate list (ReadyToRun, compiled EF model per provider, one shared non-waiting findings read, one configuration load per request, delayed worker starts), each tied to the measurement that selects it"
+    over: "An open 'fix what the numbers name' step"
+    reason: "Operator 2026-12-14: make the fix step conditional but concrete. A non-waiting findings read answers 'pass unfinished', never clean, so 2026-10-29-7f2d's guarantee (no unchecked server reported clean) holds while its wait goes."
+    decider: operator

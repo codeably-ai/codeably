@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666cd
+
+decisions:
+  - category: Product
+    chose: "A fourth plus-menu entry 'Variables and secrets' in Chat a PoC opens a side panel over the preview; saving refreshes the preview; a line under the composer says no passwords or keys in the chat and links the panel"
+    over: "A link to the PoC detail page; a settings tab in the header"
+    reason: "decider: operator, 2026-12-14 (approved mock). The person stays in the chat and sees the preview pick the value up."
+  - category: Architecture
+    chose: "Panel, request card and 666ce's 'Store as' all write through PUT /api/pocs/{pocId}/variables and its poc-variables run; the panel hosts PocDetailVariables with apply made optional"
+    over: "A chat-only variables route or editor"
+    reason: "decider: operator (one store, no second path). The route already checks the rules, the vault and the PoC's run gate, and writes through a run."
+  - category: Architecture
+    chose: "The preview seals SecretScope.Poc beside SecretScope.PocPreview and renders the PoC's plain variables in its poc-config; the preview's own names win and are reserved in PocVariableRules"
+    over: "A separate preview variable set; injecting at sync time"
+    reason: "decider: operator (preview and deployment see the same environment). Reserving POC_* keeps a person's variable from shadowing the sync token or view key, as DB_* is reserved today."
+  - category: Security
+    chose: "The preview chart's app container reads each PoC secret by a secretKeyRef rendered from a values list appSecrets; operators re-run Install per target"
+    over: "envFrom secretRef poc-secrets on the app container"
+    reason: "decider: claude (review 2026-12-14). The chart reads poc-secrets only by named keys today, so sealed PoC secrets would reach no container. envFrom would also hand POC_SYNC_TOKEN and POC_VIEW_KEY, which only the guard container holds, to the PoC's own code."
+  - category: Architecture
+    chose: "A change reaches a running preview through the existing stale-render check: Poc.PreviewRendered gains a variables stamp (names, kinds, set-at; no values) and the write route calls RefreshAsync"
+    over: "A direct RerenderAsync from the route only; a new variables-changed column"
+    reason: "decider: claude. RerenderAsync alone loses the change when a preview run holds the gate; the stamp lets the sleeper's existing pass catch it. No migration: the stamp is a 64-char hex digest inside PreviewRendered's 512, computed at seal time so it describes what was sealed. The roll is a full wake run, so Sync restores the files the restarted pod lost."
+  - category: Security
+    chose: "An unreadable PoC secret fails the preview wake naming it"
+    over: "Waking without it"
+    reason: "decider: claude. The deploy refuses the same case (PocSealPlanner); a preview missing a value would behave unlike the deployment it should match."
+  - category: Architecture
+    chose: "request_variable reuses 9f35d's question pattern on the live dialog: a DialogQuestion field (PocVariable {name, secret}), a fixed-answer rule (PocVariableAnswer, the SecretAnswer shape over the PoC store), refused with 409 by the routes before dispatch (the dispatch is fire-and-forget) and applied in SpecDialogAnswerAdmission before the turn is stored, and SecretAnswerField with its store, permission and wording as props"
+    over: "Reusing DialogQuestion.SecretName (it means a project secret); a request that does not wait for an answer"
+    reason: "decider: claude. 9f35d excluded live ask_human because its answer is a chat message; the admission is the one place every PoC chat answer is stored, so replacing the answer there keeps the typed text out of the transcript the same way the inbox decorator does for runs. Reused: the fixed-text rule shape, set-after-ask, the card's PUT-then-'set' flow, the field component."
+  - category: Security
+    chose: "The agent learns a variable by name and kind only: the fixed answer and a prompt section listing names; values go to the preview pod and the deployment, never the build sandbox"
+    over: "Exposing values to the build sandbox for local runs"
+    reason: "decider: operator (told by name only). The build sandbox is documented as holding no credential."

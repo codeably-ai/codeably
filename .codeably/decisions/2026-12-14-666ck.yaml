@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666ck
+
+decisions:
+  - category: Security
+    chose: "A catalog entry names its own api_key_secret; the agent's key reaches an entry only when it runs on the agent's provider at the agent's endpoint; otherwise the provider's own variables"
+    over: "Today's rule (the agent's api_key_secret first for every entry), or always inheriting the agent's key unless the entry names one"
+    reason: "Today a model on another provider is sent the agent's key — an OpenAI or Azure key goes to Anthropic, or to a third-party endpoint. It mirrors the endpoint rule (ModelAssignment.EffectiveEndpoint: a role that switches provider never inherits the agent's endpoint). Review 2026-12-14: the provider check alone still sent the agent's key to an entry of the same provider type at its own endpoint (an OpenAI-compatible third-party server), the case the goal names, so the rule also requires the agent's effective endpoint. An entry that relied on the old fallback names its key; the upgrading note says so. Operator confirmed 2026-12-14 (delegated)."
+    decider: operator
+  - category: Product
+    chose: "The connection section shows provider, key secret and endpoint; api version, timeout, runs at a time and rate limits stay on the Provider tab"
+    over: "Every Provider tab field per model"
+    reason: "Timeout, runs at a time and rate limits are the agent's or the deployment's at runtime, and api_version is read by no builder; a per-model field the runtime ignores is a control that lies. Deployment, api and effort are already per model in the editor."
+  - category: Architecture
+    chose: "One AgentConnectionFields component, extracted from AgentProviderTab, rendered by the Provider tab and by the model section"
+    over: "A second set of fields in AgentModelEditor"
+    reason: "One form, one set of labels; the two places cannot drift apart again as they did when the key secret existed in one and not the other."
+  - category: Scope
+    chose: "api_version stays out of this spec; a follow-up spec (agent api_version honoured or retired) decides whether a builder reads it or the key and its Provider tab field go"
+    over: "Showing it per model, or dropping it here"
+    reason: "Operator 2026-12-14: out of scope, named as a follow-up rather than silently dropped. It is stored and edited but read by no chat-client builder (AgentConfig.cs:12; readers only ConfigCatalogMapper and RawConfigPatch), so a per-model field would be a control that lies."
+    decider: operator

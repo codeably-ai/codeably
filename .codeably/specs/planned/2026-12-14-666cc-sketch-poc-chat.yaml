@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-14-666cc
+goal: "Chat a PoC gets sketches: the builder writes one when asked, the right pane switches Sketch | Preview, and Build it like this names the sketch in the next build turn's prompt."
+
+applies_to: "default (Application: PocBuildSurface, MockWriteToolHost, PocBuildTurn, PocBuildPromptFactory; Server: PoC sketch routes, PocChatTurnRunner, MockRatification; dashboard pocs/chat) + agent-smith-skills poc-builder-master"
+
+requires: [2026-12-14-666ca]
+
+facts:
+  - claim: "A PoC turn's tools are PocBuildSurface's alone (files and shell, shape_poc, show_changes, ask_human); the composer returns them before any other surface, so no write_mock or render tool reaches it."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildSurface.cs:12-27; src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:67-68"
+  - claim: "write_mock's key is a parameter named spec_id with a spec-id shape (letter or digit, then letters, digits or '-', ≤64); the store keys pages by that string only (<key>.html), so any slug of that shape works."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/MockWriteToolHost.cs:28-33,64-67,98-99; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/MockRows.cs:18-23"
+  - claim: "Design turns call write_mock and read_mock through the merged write_file/read_file, passing the argument by the name 'spec_id'."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/MergedDialogTools.cs:62-67; src/backend/AgentSmith.Application/Services/Tools/MergedTools.cs:76"
+  - claim: "RenderReferenceToolFactory builds a design turn's scope from SpecDialogProject and DialogueJobId; a PoC turn is seeded with both (the conversation's job id and its project)."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/RenderReferenceToolFactory.cs:36-55; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogTurnSeeds.cs:56,104; src/backend/AgentSmith.Server/Services/Pocs/Chat/PocChatTurnRunner.cs:30-33,61-64"
+  - claim: "The browser is a sandbox of its own, held per conversation under the name 'browser'; the reaper holds a conversation's sandboxes by its label, a PoC conversation also while its preview is active."
+    evidence: "src/backend/AgentSmith.Application/Services/Browser/BrowserSandboxOpener.cs:29,39-50; src/backend/AgentSmith.Server/Services/Sandbox/HeldConversationReader.cs:6-9,26,40-44; src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildSandboxes.cs:19"
+  - claim: "The browser's spec is SandboxSpecBuilder.Build(project), which mounts the project's sandbox secrets; the PoC build sandbox overrides that with ResolvedSandboxSecrets.Empty and NoPackageCaches."
+    evidence: "src/backend/AgentSmith.Application/Services/Browser/BrowserSandboxOpener.cs:52-60; src/backend/AgentSmith.Application/Services/Builders/SandboxSpecBuilder.cs:57-63; src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildSandboxes.cs:31-34"
+  - claim: "The PoC upload routes find a conversation only while it is open (GetOpenByThreadAsync on the dialog id)."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PocChatUploadEndpoints.cs:73-79"
+  - claim: "The PoC conversation view is read by SpecDialogViewReader, so it already carries mocks and ratifiedMocks; the PoC page leaves mocks out of the transcript."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PocChatEndpoints.cs:30,39; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogHoldings.cs:36-37; src/dashboard/src/components/pocs/chat/usePocChat.ts:181-184"
+  - claim: "The mock routes and ratify need dialog.write and a reach that is false for a PoC conversation; a PoC maker holds pocs.write, and PoC upload routes check PocChatAdmission.MayReadAsync."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogMockEndpoints.cs:25-27,64-66; src/backend/AgentSmith.Server/Services/SpecDialog/MockRatification.cs:25; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOwnership.cs:20-27; src/backend/AgentSmith.Server/Services/Pocs/Chat/PocChatAdmission.cs:36-40; src/backend/AgentSmith.Server/Extensions/PocChatUploadEndpoints.cs:23-27"
+  - claim: "The PoC turn object is seeded by the runner and read by the prompt factory, which already adds an Uploads section from it."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildTurn.cs:10-31; src/backend/AgentSmith.Application/Services/SpecDialog/PocBuildPromptFactory.cs:16-29,46-57"
+  - claim: "The right pane is PreviewFrame beside a draggable handle; the preview iframe needs allow-same-origin for the app."
+    evidence: "src/dashboard/src/components/pocs/chat/PocChatWorkspace.tsx:134,176-179; src/dashboard/src/components/pocs/chat/PreviewFrame.tsx:194-203"
+  - claim: "The PoC builder skill is agent-smith-skills skills/_masters/poc-builder-master/SKILL.md (1.1.0 at v5.54.0, loaded by the poc-build preset); it says nothing of sketches, and 'template' there means the installation's template app."
+    evidence: "agent-smith-skills origin/main skills/_masters/poc-builder-master/SKILL.md:2-5,12,46,53; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.PocBuild.cs:10-17"
+
+decisions:
+  - key: "A PoC sketch is keyed by a short screen name (start-page): write_mock's parameter becomes 'name' (a spec id on a design conversation, a screen name in a PoC one), same shape; the merged callers pass 'name'. The store is unchanged."
+  - tools: "PocBuildSurface adds write_mock and read_mock, unmerged — the PoC's write_file addresses files under /work/poc and must not grow an address scheme. RenderReferenceToolFactory gains Sketches(pipeline): MockWriteToolHost over the design-turn scope, nothing else."
+  - browser: "Operator decided (2026-12-14): screenshots render in a browser sandbox held under the PoC conversation's label, so the reaper holds and removes it with the conversation's other sandboxes and it never outlives them; spawned with ResolvedSandboxSecrets.Empty and NoPackageCaches like the build sandbox. Without a container runtime the version is kept without a screenshot (today's behaviour). The panel needs none: it renders the HTML."
+  - routes: "GET /api/pocs/sketches/{sessionId}/{key}/{version:int}/shot|html and POST /api/pocs/sketches/{sessionId}/{key}/accept, pocs.write, in the PocsGate group; the session by GetBySessionOnPlatformAsync, Origin poc, PocChatAdmission.MayReadAsync; 404 for no reach (as 0bcec). Addressed by session id like Work it out's mock routes, so 666cb's library and share routes reach a closed PoC conversation's sketch too."
+  - accept: "Accept is MockRatification's body: its reach check moves to the routes (spec-dialog: MayReachSessionAsync as today; PoC: MayReadAsync). One transcript turn kind, MockRatified, so 666cb's tags read it."
+  - build: "Build it like this accepts the shown version and then sends 'Build it like this: <key> v<n>' as the person's message, so the turn starts at once; the pane switches to Preview."
+  - prompt: "The runner seeds PocBuildTurn.Sketch from the newest MockRatified turn; PocBuildPromptFactory adds '## Sketch to build from' (key, version, read_mock to read it). Called sketch, never template: the template is the app."
+  - pane: "A 'Sketch | Preview' switch heads the right pane only when the conversation holds a sketch; a new version switches to Sketch. The sketch side is 666ca's panel with PoC addresses and Build it like this in place of Use as template; Share joins it in 2026-12-14-666cb (operator, 2026-12-14)."
+  - skill: "Operator decided: the same rule as 666ca — build a sketch only when asked; offer once in one sentence when the request is about a screen and its look is open."
+
+scope:
+  in: >-
+    write_mock/read_mock on the PoC surface with the 'name' key; PoC sketch routes and accept; the reach check moved out of
+    MockRatification; PocBuildTurn.Sketch and the prompt section; transcript sketch cards and the Sketch | Preview switch on
+    the PoC page; a poc-builder-master paragraph, released and pinned; route baseline; upgrading.md line.
+  out: >-
+    Share links (2026-12-14-666cb); copying a Work it out sketch into a PoC; a second sketch store; serving a sketch inline.
+
+steps:
+  - id: key
+    action: "MockWriteToolHost: parameter spec_id → name, description covers both; MergedDialogTools and MergedTools pass 'name'; WriteMock's wording per 666ca."
+  - id: surface
+    action: >-
+      RenderReferenceToolFactory.Sketches(pipeline): MockWriteToolHost over the design-turn scope with a no-secrets flag on
+      RenderReferenceScope, passed by ReferenceRenderer:22 and honoured by BrowserSandboxOpener (Secrets empty, NoPackageCaches); PocBuildSurface takes
+      the factory and appends its tools; DI wiring.
+  - id: accept-body
+    action: "MockRatification.RatifyAsync takes an admitted session id; SpecDialogMockEndpoints.RatifyAsync checks reach first."
+  - id: routes
+    action: "PocChatSketchEndpoints: shot, html (attachment, hardened as today), accept; three rows (pocs.write, '-') in route-permission-baseline.tsv."
+  - id: prompt
+    action: "PocBuildTurn.Sketch (key, version); PocChatTurnRunner seeds it from state.Transcript; PocBuildPromptFactory renders the section."
+  - id: transcript
+    action: "usePocChat places mocks (withMocks); MockShot and SketchPanel take path builders so the PoC page uses its routes."
+  - id: pane
+    action: "PocChatWorkspace: the Sketch | Preview switch over .pcw-app; Sketch shows SketchPanel with Build it like this (accept, send, switch to Preview); i18n en/de."
+  - id: skill
+    action: "agent-smith-skills (separate PR, title feat(poc-builder-master): …): a 'Sketches' paragraph naming write_mock, the when-rule, and building from the sketch the prompt names; bump the skill version; release; pin as in 666ca."
+  - id: upgrading
+    action: "upgrading.md under Unreleased: the PoC sketch routes (pocs.write); a PoC conversation that writes a sketch holds a browser sandbox like Work it out."
+
+tests:
+  - "PocChatTurnTests (harness, real composition): a poc-build turn is offered write_mock and read_mock"
+  - "BrowserSandboxOpener test: a scope flagged without secrets spawns with ResolvedSandboxSecrets.Empty and NoPackageCaches; a design turn's keeps the project's"
+  - "MockWriteToolTests: 'name' stores a screen-name key; a bad shape is refused"
+  - "MergedToolsTests: mock:<key> reaches write_mock as 'name'"
+  - "PocChatSketchEndpointsTests: owner and co-maker get shot and html, also of a closed conversation; a stranger 404; a Work it out session id 404; accept appends MockRatified"
+  - "MockRatificationTests: unchanged behaviour behind the moved reach check"
+  - "PocBuildPromptFactoryTests: with an accepted sketch the prompt names key and version under 'Sketch to build from'; without, no section"
+  - "Route permission baseline: the PoC sketch rows"
+  - "vitest PocChatWorkspace: no sketch → no switch; a sketch → switch; a new version selects Sketch; Build it like this posts accept, sends the message, selects Preview"
+  - "vitest usePocChat: mock entries placed in the transcript with PoC paths"
+  - "SkillRules test: the pinned poc-builder-master carries the sketch sentence"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Live: in Chat a PoC, asked for a sketch of the start page, the builder writes one; Build it like this starts a turn that builds the page from it"

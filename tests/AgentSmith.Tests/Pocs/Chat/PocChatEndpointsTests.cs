@@ -90,6 +90,27 @@ public sealed class PocChatEndpointsTests(PocImportFixture fixture) : IClassFixt
         }
     }
 
+    // 2026-12-14-666ce: a message holding a known secret shape is refused on each PoC route before anything opens or is stored.
+    [Fact]
+    public async Task AMessageWithAnAwsKey_Is422OnEachRoute_AndOpensOrStoresNothing()
+    {
+        const string key = "AKIAIOSFODNN7EXAMPLE";
+        var poc = await SeedPocAsync("chat-secret");
+        var opened = await OpenAsync(Ann, poc.Id);
+        var sessions = await _client.ReadAsync(db => db.Set<SpecDialogSession>().CountAsync());
+
+        foreach (var path in new[] { "/api/pocs/chat", $"/api/pocs/{poc.Id}/chat", $"/api/pocs/chat/{opened.DialogId}" })
+        {
+            var response = await _client.CallAsync(Ann, HttpMethod.Post, path, new { message = $"the key is {key}" });
+
+            response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, path);
+            (await response.Content.ReadAsStringAsync()).Should().Contain("an AWS access key id").And.NotContain(key);
+        }
+        (await _client.ReadAsync(db => db.Set<SpecDialogSession>().CountAsync())).Should().Be(sessions, "no conversation was opened");
+        var stored = await _client.ReadAsync(db => db.Set<SpecDialogSession>().AsNoTracking().SingleAsync(s => s.SessionId == opened.SessionId));
+        stored.TranscriptJson.Should().NotContain(key);
+    }
+
     // 2026-12-10-8f86: the caller's own open conversations without a PoC, for the PoC list.
     [Fact]
     public async Task ListOpen_ShowsOnlyTheCallersOwnOpenChatsWithoutAPoc_NewestFirst()

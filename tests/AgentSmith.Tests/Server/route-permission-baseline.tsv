@@ -126,6 +126,7 @@ GET	/api/runs/{runId}/steps/{stepIndex:int}/events	runs.read	run
 GET	/api/runs/{runId}/trace	runs.read	run
 GET	/api/runs/{runId}/trace/{sequence:int}/{label}	runs.read	run
 GET	/api/runs/{runId}/trail	runs.read	run
+GET	/api/secret-shapes	identity.read	-
 GET	/api/series-runs	runs.read	across
 GET	/api/series-runs/count	runs.read	across
 GET	/api/series-runs/{id}	runs.read	seriesrun

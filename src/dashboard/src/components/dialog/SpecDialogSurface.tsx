@@ -46,6 +46,7 @@ import { DialogWorking } from "./DialogWorking";
 import { QuestionBatchCard } from "./QuestionBatchCard";
 import { batchOf } from "./questionBatch";
 import { useComposerHandover } from "./useComposerHandover";
+import { useProjectSecretStore } from "./useProjectSecretStore";
 
 // 2026-09-15-cb3e: the design conversation, in the dashboard.
 // 2026-09-17-c7aed: Work it out, in three columns — the caller's conversations, the exchange,
@@ -257,6 +258,7 @@ export function SpecDialogSurface() {
   const fromTicket = ticketProjects.length === 1 ? ticketProjects[0] : "";
   const project =
     picked || pendingTicket?.project || fromTicket || (pickable(projects).length === 1 ? pickable(projects)[0].name : "");
+  const secretStore = useProjectSecretStore(project); // 2026-12-14-666ce
   // Several routed projects: the choice is narrowed to them, because the others are on trackers
   // that do not hold this ticket and would bind a different board's ticket of the same number.
   const offered =
@@ -530,6 +532,7 @@ export function SpecDialogSurface() {
               note={dialog.uploadNote}
               left={leftOf(session)}
               loadHeld={session && dialog.dialogId ? heldOn(dialog.dialogId) : undefined}
+              secretStore={secretStore}
             />
           )}
         </section>

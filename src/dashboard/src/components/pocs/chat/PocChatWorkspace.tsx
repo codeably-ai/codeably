@@ -23,6 +23,7 @@ import { PreviewFrame, shownAddress, usePocPreview, type PreviewStatus } from ".
 import { PublishPopover } from "./PublishPopover";
 import { PocVariablesPanel } from "./PocVariablesPanel";
 import type { QuestionVariableStore } from "@/components/dialog/QuestionBatchCard";
+import type { ComposerSecretStore } from "@/components/dialog/SecretShapeNotice";
 import { usePocChat } from "./usePocChat";
 
 // 2026-12-07-77d3g: Chat a PoC — the approved mock (2026-12-07) in the dashboard's own colours. The header: back, the
@@ -81,6 +82,13 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
       who: t("pocs.chat.variable.who"),
       placeholder: variable.secret ? undefined : t("pocs.chat.variable.placeholderPlain"),
     }),
+  };
+  // 2026-12-14-666ce: a caught secret in the chat is stored as one of the PoC's secrets, once the chat has a PoC.
+  const secretStore: ComposerSecretStore | undefined = pocId === null ? undefined : {
+    owner: poc?.title || title,
+    mayStore: mayAct,
+    who: t("pocs.chat.variable.who"),
+    store: (name, value) => putPocVariables(pocId, { set: [{ name, secret: true, value }], delete: [] }),
   };
   const address = shownAddress(preview.url);
   const [split, setSplit] = usePaneWidth(SPLIT_KEY);
@@ -188,6 +196,7 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
               onAttachSite={dialog ? chat.attachSite : undefined}
               note={chat.uploadNote}
               placeholder={t(chat.entries.length === 0 ? "pocs.chat.placeholderFirst" : "pocs.chat.placeholder")}
+              secretStore={secretStore}
               menuEntry={pocId !== null ? { key: "variables", label: t("pocs.chat.variables.title"), onPick: () => setVarsOpen(true) } : undefined}
             />
           )}

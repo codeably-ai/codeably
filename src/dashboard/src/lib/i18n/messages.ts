@@ -347,6 +347,22 @@ export const coreMessages = {
     de: "Sende die ausgewählten Dateien zuerst oder brich ab.",
   },
   "dialog.composer.waitingUpload": { en: "Waiting for the upload to finish.", de: "Der Upload läuft noch." },
+  // 2026-12-14-666ce: a message held because it holds a known secret shape.
+  "dialog.secret.caught": {
+    en: "This looks like {label}, so it was not sent. The text is still here.",
+    de: "Das sieht nach {label} aus, deshalb wurde es nicht gesendet. Der Text ist noch da.",
+  },
+  "dialog.secret.name": { en: "Secret name", de: "Name des Secrets" },
+  "dialog.secret.store": { en: "Store as secret", de: "Als Secret speichern" },
+  "dialog.secret.storing": { en: "Storing…", de: "Speichere…" },
+  "dialog.secret.note": {
+    en: "Stored encrypted as a secret of {owner}; the message then reads ${{name}}. Only known key formats are caught, so a plain password still needs this by hand.",
+    de: "Wird verschlüsselt als Secret von {owner} gespeichert; in der Nachricht steht dann ${{name}}. Erkannt werden nur bekannte Key-Formate, ein einfaches Passwort speicherst du selbst.",
+  },
+  "dialog.secret.instead": {
+    en: "Store the value as a secret first and write ${{name}} in its place, or remove it.",
+    de: "Speichere den Wert zuerst als Secret und schreib stattdessen ${{name}}, oder entferne ihn.",
+  },
   "dialog.composer.over": {
     en: "{size} is more than the {left} this conversation has left. Remove an upload in the Uploads tab to make room.",
     de: "{size} ist mehr als die {left}, die dieser Unterhaltung noch bleiben. Entferne einen Upload im Tab Uploads, um Platz zu schaffen.",

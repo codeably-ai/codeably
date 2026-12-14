@@ -50,6 +50,7 @@ internal static class RunControlEndpoints
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(body.Answer)) return Results.BadRequest("answer is required");
+        if (Security.MessageSecretRefusal.Of(ctx, body.Answer, body.Comment) is { } secret) return secret; // 2026-12-14-666ce
         var checkpoint = await checkpoints.GetByRunIdAsync(runId, cancellationToken);
         if (checkpoint is null) return Results.NotFound();
         if (checkpoint.ResumedAt is not null) return Results.Conflict("The question was already answered — the run is resuming.");
@@ -58,7 +59,6 @@ internal static class RunControlEndpoints
         if (await led.LeaderAsync(checkpoint.Project, checkpoint.TicketId, cancellationToken) is { } series)
             return Results.Conflict(Services.Series.SeriesLedRun.Refusal(series));
         if (await secrets.RefusalAsync(checkpoint.Project, Services.Dialogue.SecretAnswerInbox.SecretNameOf(checkpoint), checkpoint.AskedAt, cancellationToken) is { } notYet) return Results.Conflict(notYet); // 9f35d: stored on its card first
-
         await dialogueTransport.PublishAnswerAsync(
             checkpoint.DialogueJobId,
             new DialogAnswer(

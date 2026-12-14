@@ -115,6 +115,40 @@ public sealed class FrontDeskDispatchTests
         marks.Marks.Should().BeEmpty();
     }
 
+    // 2026-12-14-666ce: a direct message holding a key gets the guard's sentence; neither the front desk nor a conversation sees it.
+    [Fact]
+    public async Task SlackMessageDispatcher_ADirectMessageWithAKey_GetsTheSentence_AndGoesNoFurther()
+    {
+        var dispatcher = new SlackMessageDispatcher(_desk.Object,
+            new ChatThreadAdapters([_threads], NullLogger<ChatThreadAdapters>.Instance), NullLogger<SlackMessageDispatcher>.Instance,
+            Mock.Of<IChatLinkOffer>(), _window.Object,
+            secrets: new AgentSmith.Application.Services.Secrets.MessageSecretGuard(new AgentSmith.Application.Services.Secrets.SecretShapeList()));
+
+        await dispatcher.DispatchAsync("key AKIAIOSFODNN7EXAMPLE", "U1", "D1", CancellationToken.None, "D1", DispatcherDefaults.PlatformSlack,
+            ChatEventKind.DirectMessage);
+
+        _threads.Posts.Should().ContainSingle().Which.Text.Should().Contain("an AWS access key id").And.NotContain("AKIAIOSFODNN7EXAMPLE");
+        _desk.VerifyNoOtherCalls();
+    }
+
+    // A plain channel message outside a linked thread was never going anywhere, so it is not answered for a key either.
+    [Fact]
+    public async Task SlackMessageDispatcher_APlainChannelMessageWithAKey_IsNotAnswered()
+    {
+        _window.Setup(w => w.TryMessageAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var dispatcher = new SlackMessageDispatcher(_desk.Object,
+            new ChatThreadAdapters([_threads], NullLogger<ChatThreadAdapters>.Instance), NullLogger<SlackMessageDispatcher>.Instance,
+            Mock.Of<IChatLinkOffer>(), _window.Object,
+            secrets: new AgentSmith.Application.Services.Secrets.MessageSecretGuard(new AgentSmith.Application.Services.Secrets.SecretShapeList()));
+
+        await dispatcher.DispatchAsync("key AKIAIOSFODNN7EXAMPLE", "U1", "C1", CancellationToken.None, "T1", DispatcherDefaults.PlatformSlack,
+            ChatEventKind.ChannelMessage);
+
+        _threads.Posts.Should().BeEmpty();
+        _threads.Private.Should().BeEmpty();
+        _desk.VerifyNoOtherCalls();
+    }
+
     private async Task DispatchAsync(ChatEventKind kind, bool linked)
     {
         _window.Setup(w => w.TryMessageAsync(It.IsAny<ChatThreadMessage>(), It.IsAny<CancellationToken>())).ReturnsAsync(linked);

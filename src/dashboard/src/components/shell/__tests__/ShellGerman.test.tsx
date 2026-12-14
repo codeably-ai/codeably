@@ -5,9 +5,14 @@ import { translator } from "@/lib/i18n/translate";
 import { waitingSentence } from "@/components/home/homeItems";
 import { FailedSurface } from "../FailedSurface";
 import { RefusalSurface } from "../RefusalSurface";
-import { placeForQuery, searchablePlaces } from "../AppTopBar";
+import { NO_SOURCES, palettePlaces, paletteResults } from "../palette/paletteResults";
 
-// 2026-11-23-5669a: the shell in German — the failure and refusal panels, the page search and home's waiting line.
+const firstHit = (query: string, group: "pages" | "settings") => {
+  const de = translator("de");
+  return paletteResults(de, query, NO_SOURCES, palettePlaces(de)).find((g) => g.key === group)?.items[0]?.href ?? null;
+};
+
+// 2026-11-23-5669a: the shell in German — the failure and refusal panels, the search's page names and home's waiting line.
 
 describe("the shell in German", () => {
   it("FailedSurface_German_NamesTheSurfaceInGerman", () => {
@@ -29,17 +34,15 @@ describe("the shell in German", () => {
     expect(screen.getByTestId("refusal-surface")).toHaveTextContent("Der Server nennt die Berechtigung, die er verlangt und die dir fehlt:");
   });
 
-  it("PlaceForQuery_German_FindsAPageByItsGermanAndItsEnglishName", () => {
-    const places = searchablePlaces(translator("de"));
-    expect(placeForQuery("übersicht", places)).toBe("/overview");
-    expect(placeForQuery("Overview", places)).toBe("/overview");
+  it("Palette_German_FindsAPageByItsGermanAndItsEnglishName", () => {
+    expect(firstHit("übersicht", "pages")).toBe("/overview");
+    expect(firstHit("Overview", "pages")).toBe("/overview");
   });
 
   // 2026-11-22-5485b: the config catalog and settings pages are named in German too.
-  it("PlaceForQuery_German_FindsConfigCatalogAndSettingsPages", () => {
-    const places = searchablePlaces(translator("de"));
-    expect(placeForQuery("Verbindungen", places)).toBe("/config/connections");
-    expect(placeForQuery("Warteschlange", places)).toBe("/config/settings/queue");
+  it("Palette_German_FindsConfigCatalogAndSettingsPages", () => {
+    expect(firstHit("Verbindungen", "settings")).toBe("/config/connections");
+    expect(firstHit("Warteschlange", "settings")).toBe("/config/settings/queue");
   });
 
   it("WaitingSentence_German_CountsInGerman", () => {

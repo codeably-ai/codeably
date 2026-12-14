@@ -234,7 +234,8 @@ function LanguageSwitch() {
  *  disabled and a line says the installation set it.
  *  2026-12-08-456f: System is no button; a browser that never chose follows the operating system and the variant in
  *  force is checked. An installation with a theme of its own adds codeably | its name in front, and with codeably
- *  chosen nothing is pinned. */
+ *  chosen nothing is pinned.
+ *  2026-12-14-666ch: the theme choices are full-width rows of their own above the light/dark row, never truncated. */
 const THEME_CHOICES: readonly ThemeChoice[] = ["codeably", "installation"];
 
 function AppearanceSwitch() {
@@ -245,27 +246,23 @@ function AppearanceSwitch() {
   const themeName = installed?.productName || t("shell.profile.themeInstallation");
   return (
     <>
+      {installed && (
+        <div className="sb-menu-theme" role="group" aria-label={t("shell.profile.theme")} data-testid="profile-theme">
+          {THEME_CHOICES.map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="menuitemradio"
+              aria-checked={option === theme}
+              data-testid={`profile-theme-${option}`}
+              onClick={() => chooseTheme(option)}
+            >
+              {option === "codeably" ? "codeably" : themeName}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="sb-menu-lang" role="group" aria-label={t("shell.profile.appearance")} data-testid="profile-appearance">
-        {installed && (
-          <div className="sb-menu-theme" role="group" aria-label={t("shell.profile.theme")} data-testid="profile-theme">
-            {THEME_CHOICES.map((option) => {
-              const label = option === "codeably" ? "codeably" : themeName;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={option === theme}
-                  title={label}
-                  data-testid={`profile-theme-${option}`}
-                  onClick={() => chooseTheme(option)}
-                >
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
         {APPEARANCE_CHOICES.map((option) => (
           <button
             key={option}

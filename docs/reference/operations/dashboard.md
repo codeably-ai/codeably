@@ -47,7 +47,7 @@ A `401` renders as a sign-in state, a `403` names the permission that was missin
 
 ## The shell
 
-Every page sits beside one sidebar and under one top bar. The top bar has **Go to a page** (⌘K), which jumps to any page by name, and a bell that opens what needs you.
+Every page sits beside one sidebar and under one top bar. The top bar has a search field and a bell that opens what needs you. Click the field or press ⌘K (Ctrl K) to search your conversations, tickets, PoCs, series, pages and settings in one list. Arrow keys move through the hits and Enter opens one. On a ticket, ⌘Enter (or the **Discuss in chat** button) opens its conversation instead. If you type a ticket number that isn't in the list, the search offers to discuss that ticket in chat. The search looks at the newest 200 conversations and tickets you're allowed to see, read fresh each time it opens.
 
 The sidebar holds the work and nothing that is a setting:
 

@@ -86,6 +86,8 @@ GET	/api/pocs/chat	pocs.write	-
 GET	/api/pocs/chat/{dialogId}	pocs.write	-
 GET	/api/pocs/chat/{dialogId}/images/{imageId:long}	pocs.write	-
 GET	/api/pocs/installation-template	pocs.read	-
+GET	/api/pocs/sketches/{sessionId}/{key}/{version:int}/html	pocs.write	-
+GET	/api/pocs/sketches/{sessionId}/{key}/{version:int}/shot	pocs.write	-
 GET	/api/pocs/template-app	pocs.read	-
 GET	/api/pocs/{pocId:long}	pocs.read	poc
 GET	/api/pocs/{pocId:long}/image	pocs.read	poc
@@ -201,6 +203,7 @@ POST	/api/pocs/chat	pocs.write	-
 POST	/api/pocs/chat/{dialogId}	pocs.write	-
 POST	/api/pocs/chat/{dialogId}/images	pocs.write	-
 POST	/api/pocs/chat/{dialogId}/references	pocs.write	-
+POST	/api/pocs/sketches/{sessionId}/{key}/accept	pocs.write	-
 POST	/api/pocs/targets/{name}/install	pocs.admin	-
 POST	/api/pocs/uploads	pocs.write	-
 POST	/api/pocs/uploads/{uploadId}/import	pocs.write	-

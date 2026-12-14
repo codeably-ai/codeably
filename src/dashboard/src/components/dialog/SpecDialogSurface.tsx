@@ -38,6 +38,7 @@ import { useDetailsOpen, useDetailsShortcut } from "./useDetailsOpen";
 import { SketchPanel } from "./sketch/SketchPanel";
 import { newestSketch, type SketchRef } from "./sketch/sketchKeys";
 import { useSketch } from "./sketch/useSketch";
+import { workItOutDoor } from "./sketch/sketchDoor";
 import { useSeriesRun } from "@/hooks/useSeriesRun";
 import { DialogSeriesHead } from "./DialogSeriesHead";
 import { DialogProjectChoice, type ProjectsRead } from "./DialogProjectChoice";
@@ -569,7 +570,7 @@ export function SpecDialogSurface() {
       {!fresh && slotOpen && <DialogPaneHandle onResize={setPaneWidth} />}
       {!fresh && shownSketch && session && (
         <SketchPanel
-          sessionId={session.sessionId}
+          door={workItOutDoor(session.sessionId)}
           mocks={mocks}
           shown={shownSketch}
           onShow={sketch.show}

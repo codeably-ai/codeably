@@ -64,7 +64,7 @@ public static partial class MergedDialogTools
                     if (delete) return "Error: a mock version is kept; write the next version instead.";
                     var (spec, _) = MockAddress(at);
                     return await Call(Named(raw, "write_mock"), "Error: this conversation keeps no mocks here.", ct,
-                        ("spec_id", spec ?? string.Empty), ("html", content ?? string.Empty));
+                        ("name", spec ?? string.Empty), ("html", content ?? string.Empty));
                 }
                 return delete
                     ? await Call(Named(raw, DraftFileToolHost.DeleteName), NoDraft, ct, ("path", at))

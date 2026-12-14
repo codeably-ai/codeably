@@ -71,4 +71,15 @@ public sealed class PocBuildPromptFactoryTests
             .And.Contain("request_variable");
         PocBuildPromptFactory.Variables(new PocBuildTurn("conv-1", "ann-person", null)).Should().BeEmpty("there is no PoC yet");
     }
+
+    // 2026-12-14-666cc: the sketch Build it like this accepted, by key and version, with read_mock to read it.
+    [Fact]
+    public void Sketch_Accepted_NamesKeyAndVersionUnderSketchToBuildFrom_NoneWithout()
+    {
+        var turn = new PocBuildTurn("conv-1", "ann-person", 7) { Sketch = new PocBuildSketch("start-page", 2) };
+
+        PocBuildSketchSection.Render(turn).Should().Contain("## Sketch to build from").And.Contain("start-page v2")
+            .And.Contain("read_mock").And.NotContain("template");
+        PocBuildSketchSection.Render(new PocBuildTurn("conv-1", "ann-person", 7)).Should().BeEmpty();
+    }
 }

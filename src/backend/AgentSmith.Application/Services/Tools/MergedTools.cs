@@ -73,7 +73,7 @@ public static partial class MergedTools
     private static async Task<object?> ReadMockAsync(AIFunction? readMock, string path, CancellationToken ct)
     {
         var (spec, version) = MockAddress(path);
-        return await Call(readMock, "Error: this conversation keeps no mocks.", ct, ("spec_id", spec), ("version", version));
+        return await Call(readMock, "Error: this conversation keeps no mocks.", ct, ("name", spec), ("version", version));
     }
 
     /// <summary>mock: → (null, null); mock:&lt;spec&gt; → (spec, null); mock:&lt;spec&gt;/v&lt;n&gt; → (spec, n).</summary>

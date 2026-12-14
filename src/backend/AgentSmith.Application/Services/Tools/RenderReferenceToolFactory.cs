@@ -43,6 +43,15 @@ public sealed class RenderReferenceToolFactory(
             : Array.Empty<AITool>(),
          .. !isDesignTurn && design is not null ? design.ForRun(pipeline) : []];
 
+    /// <summary>
+    /// 2026-12-14-666cc: write_mock and read_mock alone, for a PoC conversation's turn — over the design turn's scope (its
+    /// project and conversation), with a browser that carries no project secrets; none where no store keeps mocks.
+    /// </summary>
+    public IReadOnlyList<AITool> Sketches(PipelineContext pipeline) =>
+        mocks is not null && mockReader is not null && Scope(pipeline, isDesignTurn: true) is { } scope
+            ? [.. new MockWriteToolHost(services, scope with { WithoutSecrets = true }, mocks, mockReader).GetTools(null, null)]
+            : [];
+
     private static RenderReferenceScope? Scope(PipelineContext pipeline, bool isDesignTurn)
     {
         ArgumentNullException.ThrowIfNull(pipeline);

@@ -9,10 +9,13 @@ namespace AgentSmith.Application.Services.Pocs.Chat;
 /// <summary>
 /// 2026-12-07-77d3f: the tools a poc-builder-master turn works with, over the turn the runner seeded — the PoC's files and
 /// shell (<see cref="PocBuildToolHost"/>), shape_poc, show_changes, and ask_human with its question batch. 2026-12-14-666cd:
-/// and request_variable (<see cref="RequestVariableToolHost"/>), on the conversation's own dialogue.
+/// and request_variable (<see cref="RequestVariableToolHost"/>), on the conversation's own dialogue. 2026-12-14-666cc: and
+/// write_mock/read_mock (<see cref="RenderReferenceToolFactory.Sketches"/>), unmerged — the PoC's write_file addresses
+/// files under /work/poc alone.
 /// </summary>
 public sealed class PocBuildSurface(
-    IPocShaper shaper, PocBuildSeed seed, PocBuildPublisher publisher, Variables.PocVariableRules rules, IDialogueTransport? transport = null)
+    IPocShaper shaper, PocBuildSeed seed, PocBuildPublisher publisher, Variables.PocVariableRules rules,
+    RenderReferenceToolFactory sketches, IDialogueTransport? transport = null)
 {
     public IList<AITool> Tools(PipelineContext pipeline, IToolHost human, int? runCommandTimeoutSeconds)
     {
@@ -27,6 +30,7 @@ public sealed class PocBuildSurface(
             .. new ShowChangesToolHost(turn, publisher).GetTools(null, null),
             .. human.GetTools(null, null),
             .. new RequestVariableToolHost(turn, rules, transport, JobId(pipeline)).GetTools(null, null),
+            .. sketches.Sketches(pipeline),
         ];
     }
 

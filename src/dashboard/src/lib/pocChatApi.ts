@@ -152,3 +152,31 @@ export async function publishPoc(pocId: number, signal?: AbortSignal): Promise<P
   if (!res.ok) throw await refused(res, path);
   return readJson<PocPublished>(res, path);
 }
+
+/** 2026-12-14-666cc: a PoC conversation's sketch version — screenshot or page — by its session id, key and number. */
+export function pocSketchPath(sessionId: string, key: string, version: number, part: "shot" | "html"): string {
+  return `${POCS_PATH}/sketches/${encodeURIComponent(sessionId)}/${encodeURIComponent(key)}/${version}/${part}`;
+}
+
+/** 2026-12-14-666cc: Build it like this — accepts one sketch version; a 404 or 409 throws the server's own sentence. */
+export async function acceptPocSketch(sessionId: string, key: string, version: number, signal?: AbortSignal): Promise<void> {
+  const path = `${POCS_PATH}/sketches/${encodeURIComponent(sessionId)}/${encodeURIComponent(key)}/accept`;
+  const res = await apiFetch(path, { ...json("POST", { version }), signal });
+  if (res.ok) return;
+  if (res.status === 404 || res.status === 409) {
+    const sentence = sentenceOf((await res.text()).trim());
+    if (sentence) throw new Error(sentence);
+  }
+  throw await refused(res, path);
+}
+
+/** A refusal is plain text (the ratification's) or `{ error }` (the admission's writer claim or variable wait). */
+function sentenceOf(text: string): string {
+  if (!text.startsWith("{")) return text;
+  try {
+    const error = (JSON.parse(text) as { error?: unknown }).error;
+    return typeof error === "string" ? error : text;
+  } catch {
+    return text;
+  }
+}

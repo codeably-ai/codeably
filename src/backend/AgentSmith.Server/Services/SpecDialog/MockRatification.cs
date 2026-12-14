@@ -14,15 +14,19 @@ namespace AgentSmith.Server.Services.SpecDialog;
 /// the replica running the turn; a ratification accepted elsewhere is kept because the turn's later
 /// appends re-read the row (<see cref="SpecDialogSessionRepository.GetOpenByThreadAsync"/>).
 /// </para>
+/// <para>
+/// 2026-12-14-666cc: THE ROUTE ADMITS. Work it out's route checks reach by
+/// <see cref="SpecDialogOwnership.MayReachSessionAsync"/>, the PoC sketch route by PocChatAdmission.MayReadAsync; this body
+/// takes the admitted session and records who accepted (in a PoC conversation: Build it like this).
+/// </para>
 /// </summary>
 public sealed class MockRatification(
-    SpecDialogOwnership ownership, SpecDialogSessionRepository sessions, IConversationMockReader mocks,
+    SpecDialogSessionRepository sessions, IConversationMockReader mocks,
     SpecDialogTurnGate gate, BoundSessionNudge bound, TimeProvider time)
 {
     public async Task<MockRatificationResult> RatifyAsync(
         string sessionId, string specId, int version, string owner, CancellationToken ct)
     {
-        if (!await ownership.MayReachSessionAsync(sessionId, owner, ct)) return MockRatificationResult.NotFound(null);
         var held = await mocks.ListAsync(sessionId, ct);
         if (!held.Any(m => m.SpecId == specId && m.Version == version))
             return MockRatificationResult.NotFound($"Mock v{version} of {specId} is not held in this conversation.");

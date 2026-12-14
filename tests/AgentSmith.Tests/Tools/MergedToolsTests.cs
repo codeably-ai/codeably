@@ -58,7 +58,7 @@ public sealed class MergedToolsTests
 
         (await Invoke(tool, ("path", "reference:site/shot.png"))).Should().Contain("view_reference_image called");
         (await Invoke(tool, ("path", "mock:checkout/v2"))).Should().Contain("read_mock called");
-        _calls[1].Args["spec_id"].Should().Be("checkout");
+        _calls[1].Args["name"].Should().Be("checkout");
         _calls[1].Args["version"].Should().Be(2);
         (await Invoke(tool, ("path", "notes:"))).Should().Contain("kept");
     }

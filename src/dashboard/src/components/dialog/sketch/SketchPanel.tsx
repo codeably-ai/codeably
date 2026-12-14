@@ -2,17 +2,20 @@
 
 import { useState } from "react";
 import { useT } from "@/hooks/useT";
-import { ratifySpecMock } from "@/lib/specDialogApi";
 import type { SpecDialogMock } from "@/types/spec-dialog";
+import type { SketchDoor } from "./sketchDoor";
 import { SketchFrame } from "./SketchFrame";
 import { sketchKeys, type SketchRef } from "./sketchKeys";
 
 // 2026-12-14-666ca: the sketch in the right-side slot, one at a time with Details — the spec choice (only with sketches
 // of more than one spec), the versions v1..vN, Use as template (the existing ratification, gone on the ratified version
 // and once filed, as on the proposal's strip) and close.
+// 2026-12-14-666cc: the panel reads and accepts through the door it is handed; in a PoC conversation (onBuild) its action
+// is Build it like this — accept the shown version, then hand it on — offered on every version, since a PoC may be built
+// from the same sketch again.
 
 interface Props {
-  sessionId: string;
+  door: SketchDoor;
   mocks: ReadonlyArray<SpecDialogMock>;
   shown: SketchRef;
   onShow: (ref: SketchRef) => void;
@@ -23,11 +26,18 @@ interface Props {
   onClose: () => void;
   /** Opened by the person (the chip or a card): focus moves into the panel. A version that opened itself leaves it. */
   focusOnOpen?: boolean;
+  /** 2026-12-14-666cc: a PoC conversation's Build it like this, after the version was accepted; absent is Use as template. */
+  onBuild?: (ref: SketchRef) => void;
+  /** 2026-12-14-666cc: the action waits (a turn runs). */
+  busy?: boolean;
 }
 
-export function SketchPanel({ sessionId, mocks, shown, onShow, ratified, filed, onRatified, onClose, focusOnOpen = false }: Props) {
+export function SketchPanel({
+  door, mocks, shown, onShow, ratified, filed, onRatified, onClose, focusOnOpen = false, onBuild, busy: waiting = false,
+}: Props) {
   const t = useT();
-  const [busy, setBusy] = useState(false);
+  const [accepting, setBusy] = useState(false);
+  const busy = accepting || waiting;
   const [refusal, setRefusal] = useState<string | null>(null);
   const keys = sketchKeys(mocks);
   const key = keys.find((held) => held.specId === shown.specId);
@@ -43,8 +53,9 @@ export function SketchPanel({ sessionId, mocks, shown, onShow, ratified, filed, 
     setBusy(true);
     setRefusal(null);
     try {
-      await ratifySpecMock(sessionId, shown.specId, shown.version);
-      await onRatified?.();
+      await door.accept(shown.specId, shown.version);
+      if (onBuild) onBuild(shown);
+      else await onRatified?.();
     } catch (err) {
       setRefusal(err instanceof Error ? err.message : String(err));
     } finally {
@@ -97,19 +108,23 @@ export function SketchPanel({ sessionId, mocks, shown, onShow, ratified, filed, 
             </button>
           ))}
         </div>
-        {!isRatified && !filed && (
+        {onBuild ? (
+          <button type="button" className="btn primary" disabled={busy} onClick={() => void ratify()} data-testid="sketch-build">
+            {t("pocs.chat.sketch.build")}
+          </button>
+        ) : !isRatified && !filed && (
           <button type="button" className="btn" disabled={busy} onClick={() => void ratify()} data-testid="sketch-use">
             {t("dialog.mock.ratify")}
           </button>
         )}
-        {isRatified && <span className="dl-sketch-used" data-testid="sketch-used">{t("dialog.mock.ratified")}</span>}
+        {isRatified && !onBuild && <span className="dl-sketch-used" data-testid="sketch-used">{t("dialog.mock.ratified")}</span>}
         <button type="button" className="dl-sketch-close" aria-label={t("dialog.sketch.close")} onClick={onClose} autoFocus={focusOnOpen}
           data-testid="sketch-close">
           ×
         </button>
       </div>
       {refusal && <p className="dl-sketch-note bad" role="alert" data-testid="sketch-refused">{refusal}</p>}
-      <SketchFrame sessionId={sessionId} specId={shown.specId} version={shown.version} />
+      <SketchFrame htmlPath={door.path(shown.specId, shown.version, "html")} specId={shown.specId} version={shown.version} />
     </aside>
   );
 }

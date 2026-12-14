@@ -17,7 +17,7 @@ public sealed class ReferenceComparer(
         IReadOnlyList<SelectorPair> pairs, IReadOnlyList<string> viewports, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(scope);
-        var (lease, refusal) = await opener.OpenAsync(scope.Project, scope.Conversation, ct);
+        var (lease, refusal) = await opener.OpenAsync(scope.Project, scope.Conversation, scope.WithoutSecrets, ct);
         if (lease is null) return (null, refusal);
         await using (lease)
         {

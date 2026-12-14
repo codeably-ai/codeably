@@ -9,12 +9,10 @@ import type { DialogEntry, TranscriptMock } from "@/hooks/useSpecDialog";
 // page saved as a file, never opened from this origin.
 const api = vi.hoisted(() => ({
   fetchBlob: vi.fn<(path: string) => Promise<Blob>>(async () => new Blob(["jpeg"])),
-  fetchMockHtmlBlob: vi.fn<(sessionId: string, specId: string, version: number) => Promise<Blob>>(async () => new Blob(["<html>"])),
 }));
 vi.mock("@/lib/referenceFilesApi", async (actual) => ({
   ...(await actual<typeof import("@/lib/referenceFilesApi")>()),
   fetchBlob: (path: string) => api.fetchBlob(path),
-  fetchMockHtmlBlob: (s: string, id: string, v: number) => api.fetchMockHtmlBlob(s, id, v),
 }));
 
 const said: DialogEntry = { key: "u-1", kind: "user", text: "show me the page", at: "2026-10-13T10:00:00Z" };
@@ -25,7 +23,6 @@ const mock = (over: Partial<TranscriptMock> = {}): TranscriptMock => ({
 
 beforeEach(() => {
   api.fetchBlob.mockClear();
-  api.fetchMockHtmlBlob.mockClear();
   URL.createObjectURL = vi.fn(() => "blob:mock");
   URL.revokeObjectURL = vi.fn();
 });
@@ -59,7 +56,7 @@ describe("a mock in the transcript", () => {
     fireEvent.click(screen.getByTestId("dialog-mock-open-spec-a-v3"));
 
     await waitFor(() => expect(clicked).toEqual(["spec-a-mock-v3.html"]));
-    expect(api.fetchMockHtmlBlob).toHaveBeenCalledWith("s-1", "spec-a", 3);
+    expect(api.fetchBlob).toHaveBeenCalledWith("/api/spec-dialog/conversations/s-1/mocks/spec-a/3/html");
     click.mockRestore();
   });
 
@@ -71,7 +68,23 @@ describe("a mock in the transcript", () => {
     fireEvent.click(screen.getByTestId("dialog-mock-shot-open-spec-a-v2"));
     fireEvent.click(screen.getByTestId("dialog-mock-show-spec-a-v2"));
     expect(onOpenSketch.mock.calls).toEqual([[{ specId: "spec-a", version: 2 }], [{ specId: "spec-a", version: 2 }]]);
-    expect(api.fetchMockHtmlBlob).not.toHaveBeenCalled();
+    expect(api.fetchBlob).not.toHaveBeenCalledWith(expect.stringMatching(/\/html$/));
+  });
+
+  // 2026-12-14-666cc: a PoC conversation's card reads its screenshot and page through the door it is handed.
+  it("MockShot_WithADoor_ReadsShotAndPageThroughIt", async () => {
+    const clicked: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push(this.download);
+    });
+    const door = { path: (key: string, version: number, part: string) => `/api/pocs/sketches/s-1/${key}/${version}/${part}`, accept: vi.fn() };
+    render(<DialogTranscript entries={withMocks([said], [mock({ specId: "start-page", name: "start-page-mock-v1" })])} sketchDoor={door} />);
+
+    await waitFor(() => expect(api.fetchBlob).toHaveBeenCalledWith("/api/pocs/sketches/s-1/start-page/1/shot"));
+    fireEvent.click(screen.getByTestId("dialog-mock-open-start-page-v1"));
+    await waitFor(() => expect(clicked).toEqual(["start-page-mock-v1.html"]));
+    expect(api.fetchBlob).toHaveBeenCalledWith("/api/pocs/sketches/s-1/start-page/1/html");
+    click.mockRestore();
   });
 
   it("MockShot_WithoutASurface_OffersTheDownloadOnly", () => {

@@ -33,7 +33,14 @@ internal static class SpecDialogMockEndpoints
     {
         ArgumentNullException.ThrowIfNull(http);
         if (!await ReachesAsync(http.User, sessionId, ownership, cancellationToken)) return Results.NotFound();
-        var shot = await mocks.ShotAsync(sessionId, specId, version, cancellationToken);
+        return await ServeShotAsync(http, sessionId, specId, version, mocks, cancellationToken);
+    }
+
+    /// <summary>2026-12-14-666cc: the screenshot of an admitted conversation's version — Work it out's and the PoC's route.</summary>
+    internal static async Task<IResult> ServeShotAsync(
+        HttpContext http, string sessionId, string specId, int version, IConversationMockReader mocks, CancellationToken ct)
+    {
+        var shot = await mocks.ShotAsync(sessionId, specId, version, ct);
         if (shot is null) return Results.NotFound();
         Harden(http);
         return Results.File(shot, "image/jpeg");
@@ -44,7 +51,14 @@ internal static class SpecDialogMockEndpoints
     {
         ArgumentNullException.ThrowIfNull(http);
         if (!await ReachesAsync(http.User, sessionId, ownership, cancellationToken)) return Results.NotFound();
-        var page = await mocks.HtmlAsync(sessionId, specId, version, cancellationToken);
+        return await ServeHtmlAsync(http, sessionId, specId, version, mocks, cancellationToken);
+    }
+
+    /// <summary>2026-12-14-666cc: the page of an admitted conversation's version, as a hardened attachment.</summary>
+    internal static async Task<IResult> ServeHtmlAsync(
+        HttpContext http, string sessionId, string specId, int version, IConversationMockReader mocks, CancellationToken ct)
+    {
+        var page = await mocks.HtmlAsync(sessionId, specId, version, ct);
         if (page is null) return Results.NotFound();
         Harden(http);
         return Results.File(System.Text.Encoding.UTF8.GetBytes(page.Html), "application/octet-stream", $"{page.Version.Name}.html");
@@ -56,6 +70,7 @@ internal static class SpecDialogMockEndpoints
     {
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(body);
+        if (!await ReachesAsync(http.User, sessionId, ownership, cancellationToken)) return Results.NotFound();
         var result = await ratification.RatifyAsync(
             sessionId, specId, body.Version, ownership.OwnerOf(http.User), cancellationToken);
         return result.Text is null ? Results.StatusCode(result.Status) : Results.Text(result.Text, statusCode: result.Status);

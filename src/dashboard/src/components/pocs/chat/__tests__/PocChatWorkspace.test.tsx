@@ -32,6 +32,7 @@ const api = vi.hoisted(() => ({
   push: vi.fn(),
   discardPocChat: vi.fn(),
   discardPocDraft: vi.fn(),
+  acceptPocSketch: vi.fn(),
 }));
 
 vi.mock("@/lib/pocChatApi", async (original) => ({
@@ -39,7 +40,7 @@ vi.mock("@/lib/pocChatApi", async (original) => ({
   openPocChat: api.openPocChat, readPocChat: api.readPocChat, sendPocChat: api.sendPocChat,
   wakePocPreview: api.wakePocPreview, touchPocPreview: api.touchPocPreview, getPocPreviewUrl: api.getPocPreviewUrl,
   publishPoc: api.publishPoc, uploadPocChatImage: api.uploadPocChatImage, uploadPocChatReferences: api.uploadPocChatReferences,
-  deletePocChatImage: api.deletePocChatImage, discardPocChat: api.discardPocChat,
+  deletePocChatImage: api.deletePocChatImage, discardPocChat: api.discardPocChat, acceptPocSketch: api.acceptPocSketch,
 }));
 vi.mock("@/lib/referenceFilesApi", async (original) => ({
   ...(await original<typeof import("@/lib/referenceFilesApi")>()),
@@ -539,6 +540,87 @@ function step(commandName: string, status: string): RunStepRow {
     llmCalls: null, costUsd: null, sandboxCommands: null, subAgents: null,
   };
 }
+
+// 2026-12-14-666cc: the builder's sketches — the Sketch | Preview switch over the right pane, the PoC sketch routes, a new
+// version selecting Sketch, and Build it like this.
+describe("PocChatWorkspace sketches", () => {
+  const sketch = (version: number) =>
+    ({ specId: "start-page", version, name: `start-page-mock-v${version}`, at: `2026-12-14T10:0${version}:00Z`, hasShot: true });
+  const withSketches = (...versions: number[]) => view({ session: { ...view().session!, mocks: versions.map(sketch) } });
+
+  beforeEach(() => {
+    api.getPocDetail.mockResolvedValue(detail());
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "awake", runId: null });
+    api.fetchBlob.mockImplementation(async (path: string) => new Blob([path.endsWith("/html") ? `<h1>${path}</h1>` : "jpeg"]));
+  });
+
+  it("NoSketch_NoSwitch_ThePreviewAlone", async () => {
+    render(<PocChatWorkspace pocId={7} />);
+    expect(await screen.findByTestId("poc-preview-frame")).toBeInTheDocument();
+    await waitFor(() => expect(api.readPocChat).toHaveBeenCalled());
+    expect(screen.queryByTestId("poc-chat-pane-switch")).not.toBeInTheDocument();
+  });
+
+  it("ASketch_HeadsThePaneWithTheSwitch_SketchShowsThePanelOnThePocRoutes", async () => {
+    api.readPocChat.mockResolvedValue(withSketches(1));
+    render(<PocChatWorkspace pocId={7} />);
+
+    expect(await screen.findByTestId("poc-chat-pane-switch")).toBeInTheDocument();
+    expect(screen.getByTestId("poc-chat-pane-preview")).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByTestId("dialog-mock-start-page-v1")).toBeInTheDocument();
+    await waitFor(() => expect(api.fetchBlob).toHaveBeenCalledWith("/api/pocs/sketches/s-1/start-page/1/shot"));
+    fireEvent.click(screen.getByTestId("poc-chat-pane-sketch"));
+
+    expect(await screen.findByTestId("sketch-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("poc-chat-pane-preview-body")).not.toBeVisible();
+    expect(await screen.findByTestId("sketch-frame")).toHaveAttribute("srcdoc", "<h1>/api/pocs/sketches/s-1/start-page/1/html</h1>");
+    fireEvent.click(screen.getByTestId("poc-chat-pane-preview"));
+    expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+    expect(screen.getByTestId("poc-preview-frame")).toBeVisible();
+  });
+
+  it("ANewVersion_SelectsSketch", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.readPocChat.mockResolvedValueOnce(withSketches(1)).mockResolvedValue(withSketches(1, 2));
+    render(<PocChatWorkspace pocId={7} />);
+    expect(await screen.findByTestId("poc-chat-pane-switch")).toBeInTheDocument();
+    expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+
+    expect(await screen.findByTestId("sketch-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("sketch-version-2")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("poc-chat-pane-sketch")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("BuildItLikeThis_AcceptsTheShownVersion_SendsTheMessage_AndSelectsPreview", async () => {
+    api.readPocChat.mockResolvedValue(withSketches(1));
+    api.acceptPocSketch.mockResolvedValue(undefined);
+    api.sendPocChat.mockResolvedValue(undefined);
+    render(<PocChatWorkspace pocId={7} />);
+    fireEvent.click(await screen.findByTestId("poc-chat-pane-sketch"));
+
+    fireEvent.click(await screen.findByTestId("sketch-build"));
+
+    await waitFor(() => expect(api.sendPocChat).toHaveBeenCalledWith("poc-chat-1", "Build it like this: start-page v1"));
+    expect(api.acceptPocSketch).toHaveBeenCalledWith("s-1", "start-page", 1);
+    expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+    expect(screen.getByTestId("poc-chat-pane-preview")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("TheVariablesPanel_LiesOverTheSketch", async () => {
+    api.readPocChat.mockResolvedValue(withSketches(1));
+    api.getPocVariables.mockResolvedValue({ variables: [] });
+    render(<PocChatWorkspace pocId={7} />);
+    fireEvent.click(await screen.findByTestId("poc-chat-pane-sketch"));
+    fireEvent.click(await screen.findByTestId("poc-chat-secret-hint-open"));
+
+    expect(await screen.findByTestId("poc-chat-variables")).toBeInTheDocument();
+    expect(screen.getByTestId("sketch-panel")).toBeInTheDocument();
+  });
+});
 
 describe("PreviewFrame helpers", () => {
   it("statusOf_ReadsUpWakingFailedAndAsleep", () => {

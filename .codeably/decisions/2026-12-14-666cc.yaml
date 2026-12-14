@@ -38,3 +38,35 @@ decisions:
     chose: "The PoC sketch panel gets Share in 2026-12-14-666cb, which owns the share store"
     over: "No Share on the PoC page (the library shares)"
     reason: "decider: operator (2026-12-14)."
+  - category: Architecture
+    chose: "One SketchDoor (path builder + accept) handed to 666ca's SketchPanel, SketchFrame and MockShot: workItOutDoor over the mock routes, pocSketchDoor over /api/pocs/sketches; the frame reads the door's html path through fetchBlob, and fetchMockHtmlBlob is gone"
+    over: "A PoC copy of the panel, or sessionId props with a PoC flag"
+    reason: "decider: agent. One viewer (operator: no second sketch viewer); the door is the only thing that differs between the two pages, and 666cb's Share hangs on it too."
+  - category: Implementation
+    chose: "The PoC sketch side is the panel in place of the preview, which stays mounted but hidden; the switch is useSketch's shown state (Sketch = a version shown, Preview = none), so a new version opens Sketch and × or Preview closes it; the variables panel (666cd) stays an overlay over whichever side shows"
+    over: "Unmounting the preview while the sketch shows; a separate pane state beside useSketch"
+    reason: "decider: agent. An unmounted preview iframe would reload the app on every switch; one state keeps the switch and the panel from disagreeing."
+  - category: Security
+    chose: "Accept on the PoC door needs an open conversation and passes PocChatAdmission.AdmitAsync (writer claim, variable wait) after MayReadAsync; the dashboard disables Build it like this while a turn runs, while reading along and while a question waits"
+    over: "MayReadAsync alone, as for shot and html"
+    reason: "decider: agent (review finding). Accept writes a transcript turn; without the claim a co-maker reading along could store an acceptance whose message is then refused, and the owner's next turn would be told to build it."
+  - category: Implementation
+    chose: "PocBuildTurn.Sketch is seeded only when the turn the runner answers is the user message right after a MockRatified turn"
+    over: "The newest MockRatified turn of the whole transcript (the spec's wording)"
+    reason: "decider: agent (review finding). The newest acceptance would name the sketch on every later turn, and an acceptance whose message never followed would be built by an unrelated message."
+  - category: Implementation
+    chose: "Build it like this sends the person's message through the dictionary ('Build it like this: <key> v<n>' / 'So bauen: <key> v<n>'); the prompt section names the sketch by key and version either way"
+    over: "A fixed English message"
+    reason: "decider: agent. It is the person's own message in the transcript, so it is in their language; the builder needs only the prompt section."
+  - category: Implementation
+    chose: "In build mode the panel offers Build it like this on every version, also one already accepted, and shows no 'used as template' pill"
+    over: "Hiding the action on the accepted version, as Use as template does"
+    reason: "decider: agent. A PoC may be rebuilt from the same sketch after other changes; 'template' means the starter app in a PoC conversation."
+  - category: Implementation
+    chose: "BrowserSandboxOpener.OpenAsync takes withoutSecrets before the token, from RenderReferenceScope.WithoutSecrets, in ReferenceRenderer and ReferenceComparer alike"
+    over: "An optional trailing parameter used by the renderer only"
+    reason: "decider: agent (review nit). The comparer opens the same held browser; a scope flagged without secrets must never spawn it with them."
+  - category: Scope
+    chose: "The poc-builder-master paragraph (version 1.1.0 -> 1.2.0) is committed in the skills worktree on branch spec/2026-12-14-666ca beside 666ca's paragraph, not pushed, released or pinned; the pin and the SkillRules assertion follow with that one release, as 666ca records"
+    over: "Releasing and pinning in this spec"
+    reason: "decider: operator's instruction for this build session: no push and no release from it."

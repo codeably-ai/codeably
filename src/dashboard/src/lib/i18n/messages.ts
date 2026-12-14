@@ -1432,6 +1432,12 @@ export const coreMessages = {
     en: "The app reads these as environment variables, in the preview just as after publishing. Secret values are stored encrypted and never shown again.",
     de: "Die App liest sie als Umgebungsvariablen, in der Vorschau genauso wie nach dem Veröffentlichen. Geheime Werte werden verschlüsselt gespeichert und nie wieder angezeigt.",
   },
+  // 2026-12-14-666cc: the builder's sketches beside the preview, and Build it like this.
+  "pocs.chat.pane.label": { en: "View", de: "Ansicht" },
+  "pocs.chat.pane.sketch": { en: "Sketch", de: "Skizze" },
+  "pocs.chat.pane.preview": { en: "Preview", de: "Vorschau" },
+  "pocs.chat.sketch.build": { en: "Build it like this", de: "So bauen" },
+  "pocs.chat.sketch.message": { en: "Build it like this: {key} v{version}", de: "So bauen: {key} v{version}" },
   // 2026-12-14-666cm: discarding a draft PoC or a chat without one.
   "pocs.discard.label": { en: "Discard", de: "Verwerfen" },
   "pocs.discard.discarding": { en: "Discarding…", de: "Verwerfe…" },

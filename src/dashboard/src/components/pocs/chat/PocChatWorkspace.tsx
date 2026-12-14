@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useT } from "@/hooks/useT";
 import type { TextKey } from "@/lib/i18n/translate";
 import { pocChatPagePath, pocChatResumePath } from "@/lib/pocRevisionPath";
@@ -26,6 +26,12 @@ import type { QuestionVariableStore } from "@/components/dialog/QuestionBatchCar
 import type { ComposerSecretStore } from "@/components/dialog/SecretShapeNotice";
 import { PocDiscard } from "@/components/pocs/PocDiscard";
 import { usePocChat } from "./usePocChat";
+import { SketchPanel } from "@/components/dialog/sketch/SketchPanel";
+import { newestSketch, type SketchRef } from "@/components/dialog/sketch/sketchKeys";
+import { useSketch } from "@/components/dialog/sketch/useSketch";
+import type { SpecDialogMock } from "@/types/spec-dialog";
+import { pocSketchDoor } from "./pocSketchDoor";
+import { PocSketchSwitch } from "./PocSketchSwitch";
 
 // 2026-12-07-77d3g: Chat a PoC — the approved mock (2026-12-07) in the dashboard's own colours. The header: back, the
 // PoC's title, a ZIP badge, the sandbox's state, the preview's address with reload and open-in-tab, and Publish. Left the
@@ -41,8 +47,13 @@ import { usePocChat } from "./usePocChat";
 // 2026-12-14-666cd: once the conversation has a PoC, the plus's menu offers Variables and secrets — a panel over the preview
 // with the detail page's editor — and the agent's request for a variable is a card that stores it through the same route.
 // A line under the composer keeps passwords and keys out of the chat and opens the panel.
+// 2026-12-14-666cc: once the conversation holds a sketch, a Sketch | Preview switch heads the right pane; a version the
+// builder writes while the page is open switches to Sketch (666ca's panel on the PoC's sketch routes), and Build it like
+// this accepts the shown version, says so as the person's message — the turn starts at once — and switches to Preview.
+// The variables panel lies over whichever side is shown.
 
 export const DETAIL_POLL_MS = 10_000;
+const NO_MOCKS: SpecDialogMock[] = [];
 /** 2026-12-10-0bcec: where this browser keeps the preview's width. */
 export const SPLIT_KEY = "codeably.poc-chat-split";
 /** The handle's track: the shell has no conversations' bar beside the preview. */
@@ -96,9 +107,32 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
   const dialog = chat.dialogId;
   const sandbox = pocId !== null && !fromZip ? SANDBOX_WORDS[preview.status] : undefined;
   const [publishOpen, setPublishOpen] = useState(false);
-  const send = (text: string) => {
+  const send = (text: string, accepted = false) => {
     setPublishOpen(false);
-    void chat.send(text);
+    void chat.send(text, accepted);
+  };
+  const session = chat.view?.session ?? null;
+  const sessionId = session?.sessionId ?? null;
+  const mocks = session?.mocks ?? NO_MOCKS;
+  const sketch = useSketch(sessionId, mocks);
+  const sketchDoor = useMemo(() => (sessionId ? pocSketchDoor(sessionId) : undefined), [sessionId]);
+  const newest = newestSketch(mocks);
+  const shownSketch = sketch.shown && mocks.some((m) => m.specId === sketch.shown?.specId && m.version === sketch.shown.version)
+    ? sketch.shown : null;
+  const [sketchFocus, setSketchFocus] = useState(false);
+  const showSketch = (ref: SketchRef) => {
+    setSketchFocus(true);
+    sketch.show(ref);
+  };
+  // Closed by the person: a version that opens itself afterwards leaves focus where it is.
+  const closeSketch = () => {
+    setSketchFocus(false);
+    sketch.close();
+  };
+  // Accepted already by the panel: the message starts the turn that builds it, and the pane shows the preview.
+  const build = (ref: SketchRef) => {
+    closeSketch();
+    send(t("pocs.chat.sketch.message", { key: ref.specId, version: ref.version }), true);
   };
   const confirmation = useConfirmDialog();
   const removeImage = async (imageId: number) => {
@@ -177,6 +211,7 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
                   </p>
                 )}
                 <DialogTranscript entries={chat.entries}
+                  sketchDoor={sketchDoor} onOpenSketch={sketchDoor ? showSketch : undefined}
                   imagePath={dialog ? (imageId) => pocChatImagePath(dialog, imageId) : undefined}
                   onRemoveImage={dialog ? (imageId) => void removeImage(imageId) : undefined} />
                 {asked && !chat.readAlong && (
@@ -222,7 +257,27 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
         </section>
         <DialogPaneHandle onResize={setSplit} beside={HANDLE_PX} />
         <section className="pcw-app" aria-label={t("pocs.chat.app")}>
-          <PreviewFrame preview={preview} title={title} hasPoc={pocId !== null} fromZip={fromZip} />
+          {newest && sketchDoor && (
+            <PocSketchSwitch onSketch={shownSketch !== null} onSketchPick={() => shownSketch ?? showSketch(newest)}
+              onPreviewPick={closeSketch} />
+          )}
+          <div className="pcw-pane" hidden={shownSketch !== null} data-testid="poc-chat-pane-preview-body">
+            <PreviewFrame preview={preview} title={title} hasPoc={pocId !== null} fromZip={fromZip} />
+          </div>
+          {shownSketch && sketchDoor && (
+            <SketchPanel
+              door={sketchDoor}
+              mocks={mocks}
+              shown={shownSketch}
+              onShow={sketch.show}
+              ratified={session?.ratifiedMocks ?? null}
+              filed={false}
+              onClose={closeSketch}
+              onBuild={build}
+              busy={chat.working || chat.readAlong !== null || question !== null}
+              focusOnOpen={sketchFocus}
+            />
+          )}
           {varsOpen && pocId !== null && <PocVariablesPanel pocId={pocId} mayAct={mayAct} onClose={closeVars} />}
         </section>
       </div>

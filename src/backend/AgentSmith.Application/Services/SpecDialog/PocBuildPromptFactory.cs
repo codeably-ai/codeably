@@ -10,7 +10,8 @@ namespace AgentSmith.Application.Services.SpecDialog;
 /// takes on this installation (company sign-in only on a target whose proxy signs people in), and what this turn opened.
 /// 2026-12-10-0bcec: and the conversation's uploads, each with its path under /work/uploads. 2026-12-10-0bceb: on the
 /// repair pass, the red check's output and what to do about it. 2026-12-14-666cd: and the PoC's variables by name and kind,
-/// never a value, with request_variable as the way to ask for one.
+/// never a value, with request_variable as the way to ask for one. 2026-12-14-666cc: and the sketch the person accepted with
+/// Build it like this — called a sketch, never a template: the template is the installation's starter app.
 /// </summary>
 public sealed class PocBuildPromptFactory(PocsConfigSource config)
 {
@@ -27,7 +28,7 @@ public sealed class PocBuildPromptFactory(PocsConfigSource config)
             ## This PoC
             {State(turn)}
             {Targets()}
-            {Variables(turn)}{Uploads(turn)}{Repair(pipeline)}
+            {Variables(turn)}{Uploads(turn)}{PocBuildSketchSection.Render(turn)}{Repair(pipeline)}
             ## Your reply
             Write the reply text now — it is delivered verbatim to the conversation. Keep it short: what you built or changed,
             and what the person sees in the preview. What changed in {PocBuildPaths.Root} is pushed when the turn ends.

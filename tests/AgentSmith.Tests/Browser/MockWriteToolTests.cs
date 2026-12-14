@@ -115,10 +115,60 @@ public sealed class MockWriteToolTests
         var read = new AgentSmith.Application.Services.Loop.BoundedResultAIFunction(
             Host().GetTools(null, null).Single(t => t.Name == "read_mock"));
 
-        var result = await read.InvokeAsync(new AIFunctionArguments { ["spec_id"] = "spec-a" });
+        var result = await read.InvokeAsync(new AIFunctionArguments { ["name"] = "spec-a" });
 
         result.Should().Be($"spec-a mock v1 (spec-a-mock-v1.html):\n{html}",
             "a mock at the cap stays under the tool-result bound, so nothing is cut from its middle");
+    }
+
+    [Fact]
+    public async Task WriteMock_ScreenName_IsStoredUnderThatKey()
+    {
+        var answer = await Host().WriteMock("start-page", Page);
+
+        answer.Should().StartWith("Stored start-page mock v1 (start-page-mock-v1.html).");
+        _mocks.Pages.Should().ContainSingle().Which.Html.Should().Be(Page);
+    }
+
+    [Fact]
+    public async Task Sketches_PocTurn_SpawnsTheBrowserWithoutSecretsOrCaches_DesignTurnKeepsTheProjects()
+    {
+        var project = new ResolvedProject
+        {
+            Name = "p",
+            Sandbox = new() { Secrets = new SandboxSecrets { Env = new Dictionary<string, string> { ["SF_ID"] = "sf-creds:id" } } },
+        };
+        PipelineContext Turn(string conversation)
+        {
+            var turn = new PipelineContext();
+            turn.Set(ContextKeys.SpecDialogProject, project);
+            turn.Set(ContextKeys.DialogueJobId, conversation);
+            return turn;
+        }
+        var factory = _fixture.Factory(_mocks, _mocks);
+        var sketches = factory.Sketches(Turn("conv-poc"));
+        var design = factory.Tools(Turn("conv-design"), isDesignTurn: true).OfType<AIFunction>().Single(t => t.Name == "write_mock");
+
+        sketches.Select(t => t.Name).Should().Equal("write_mock", "read_mock");
+        await ((AIFunction)sketches[0]).InvokeAsync(new AIFunctionArguments { ["name"] = "start-page", ["html"] = Page });
+        await design.InvokeAsync(new AIFunctionArguments { ["name"] = "spec-a", ["html"] = Page });
+
+        _fixture.Specs.Should().HaveCount(2);
+        _fixture.Specs[0].Secrets.Should().BeSameAs(ResolvedSandboxSecrets.Empty);
+        _fixture.Specs[0].NoPackageCaches.Should().BeTrue();
+        _fixture.Specs[0].ConversationId.Should().Be("conv-poc");
+        _fixture.Specs[1].Secrets!.Env.Should().NotBeEmpty("a design turn's browser keeps the project's sandbox secrets");
+        _fixture.Specs[1].NoPackageCaches.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Sketches_NoMockStore_OffersNothing()
+    {
+        var turn = new PipelineContext();
+        turn.Set(ContextKeys.SpecDialogProject, BrowserRenderFixture.Project);
+        turn.Set(ContextKeys.DialogueJobId, BrowserRenderFixture.Conversation);
+
+        _fixture.Factory().Sketches(turn).Should().BeEmpty();
     }
 
     [Fact]

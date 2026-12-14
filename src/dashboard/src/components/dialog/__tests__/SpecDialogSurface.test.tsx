@@ -120,12 +120,15 @@ const deleteSpecDialogImage = vi.fn<(dialogId: string, imageId: number) => Promi
 const takeOverSpecDialog = vi.fn<(dialogId: string) => Promise<void>>(async () => {}); // 2026-12-11-470db
 // 2026-10-09-86e1: stored bytes are fetched with the bearer token and drawn from an object URL.
 vi.mock("@/lib/referenceFilesApi", () => ({
-  fetchBlob: (path: string) => Promise.resolve(new Blob([path])),
+  // 2026-12-14-666cc: a sketch's page is read through its door's html path.
+  fetchBlob: (path: string) => {
+    const page = /^\/mocks\/[^/]+\/([^/]+)\/(\d+)\/html$/.exec(path);
+    return Promise.resolve(new Blob([page ? `<p>${page[1]} v${page[2]}</p>` : path]));
+  },
   fetchHeldContent: () => Promise.resolve([]),
   fetchReferenceFiles: () => Promise.resolve([]),
   // 2026-12-14-666ca: a sketch's page and screenshot.
   mockPath: (sessionId: string, specId: string, version: number, part: string) => `/mocks/${sessionId}/${specId}/${version}/${part}`,
-  fetchMockHtmlBlob: (_s: string, specId: string, version: number) => Promise.resolve(new Blob([`<p>${specId} v${version}</p>`])),
 }));
 
 // 2026-10-13-9a59r: a ticket-bound conversation's approval card reads what approving does.

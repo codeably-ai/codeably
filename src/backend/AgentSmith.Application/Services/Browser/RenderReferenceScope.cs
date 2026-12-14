@@ -17,13 +17,16 @@ namespace AgentSmith.Application.Services.Browser;
 /// <param name="Carried">The uploaded websites a run carries; empty in a design turn.</param>
 /// <param name="Repos">2026-10-01-283dh: the repositories by name, whose HTML files render by path.</param>
 /// <param name="Run">2026-10-01-283di: the run's pipeline, where its comparisons are kept; null in a design turn.</param>
+/// <param name="WithoutSecrets">2026-12-14-666cc: the browser spawns with no project secrets and no package caches — a PoC
+/// conversation's, beside a build sandbox that carries none either.</param>
 public sealed record RenderReferenceScope(
     ResolvedProject Project,
     string? Conversation,
     IReadOnlyDictionary<string, ISandbox> Sandboxes,
     IReadOnlyList<CarriedReferenceSet> Carried,
     IReadOnlyDictionary<string, ISandbox>? Repos = null,
-    PipelineContext? Run = null)
+    PipelineContext? Run = null,
+    bool WithoutSecrets = false)
 {
     /// <summary>
     /// 2026-10-01-283di: one browser sandbox serves the scope, so render_reference and

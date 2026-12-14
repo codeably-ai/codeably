@@ -34,24 +34,26 @@ public sealed class BrowserSandboxOpener(
 
     /// <summary>
     /// The conversation's browser sandbox, or why there is none. 2026-10-01-283df: with no
-    /// conversation — a run — one spawned for this render and disposed after it.
+    /// conversation — a run — one spawned for this render and disposed after it. 2026-12-14-666cc:
+    /// <paramref name="withoutSecrets"/> spawns it with no project secrets and no package caches (a PoC conversation's).
     /// </summary>
     public async Task<(BrowserSandboxLease? Lease, string? Refusal)> OpenAsync(
-        ResolvedProject project, string? conversationId, CancellationToken ct)
+        ResolvedProject project, string? conversationId, bool withoutSecrets, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(project);
         if (!runtime.SpawnsContainers) return (null, NoRuntime);
-        if (conversationId is null) return (new BrowserSandboxLease(await SpawnAsync(project, null, ct), null), null);
+        if (conversationId is null) return (new BrowserSandboxLease(await SpawnAsync(project, null, withoutSecrets, ct), null), null);
         var hold = new SourceScopeHold(holds, conversationId, HeldName, null, logger);
         var (sandbox, _) = await hold.OpenAsync(
-            (conversation, c) => SpawnAsync(project, conversation, c),
+            (conversation, c) => SpawnAsync(project, conversation, withoutSecrets, c),
             (_, _) => Task.FromResult(string.Empty), ct);
         return (new BrowserSandboxLease(sandbox, hold), null);
     }
 
-    private Task<ISandbox> SpawnAsync(ResolvedProject project, string? conversationId, CancellationToken ct)
+    private Task<ISandbox> SpawnAsync(ResolvedProject project, string? conversationId, bool withoutSecrets, CancellationToken ct)
     {
-        var spec = specBuilder.Build(project, language: null, pipelineName: null) with
+        var built = specBuilder.Build(project, language: null, pipelineName: null);
+        var spec = (withoutSecrets ? built with { Secrets = ResolvedSandboxSecrets.Empty, NoPackageCaches = true } : built) with
         {
             ToolchainImage = images.Resolve(project),
             Resources = config.Value.Browser.Resources,

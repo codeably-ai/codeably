@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useT } from "@/hooks/useT";
-import { fetchMockHtmlBlob } from "@/lib/referenceFilesApi";
+import { fetchBlob } from "@/lib/referenceFilesApi";
 
 // 2026-12-14-666ca: a sketch as the clickable page it is. The HTML is fetched through the bearer token and handed to the
 // frame as srcdoc under sandbox="allow-scripts allow-forms" — never allow-same-origin — so the page runs with an opaque
 // origin: its scripts and forms work, and it can neither read the dashboard's sessionStorage, where the token lives, nor
 // send it. A failed read says so in one sentence; the HTML is never shown as text.
+// 2026-12-14-666cc: the page is read from the path its conversation's door names (Work it out's or a PoC conversation's).
 
 export const SKETCH_SANDBOX = "allow-scripts allow-forms";
 
@@ -23,14 +24,14 @@ export function readText(blob: Blob): Promise<string> {
   });
 }
 
-export function SketchFrame({ sessionId, specId, version }: { sessionId: string; specId: string; version: number }) {
+export function SketchFrame({ htmlPath, specId, version }: { htmlPath: string; specId: string; version: number }) {
   const t = useT();
   const [read, setRead] = useState<Read>({ state: "reading" });
 
   useEffect(() => {
     let current = true;
     setRead({ state: "reading" });
-    fetchMockHtmlBlob(sessionId, specId, version)
+    fetchBlob(htmlPath)
       .then(readText)
       .then(
         (html) => current && setRead({ state: "read", html }),
@@ -39,7 +40,7 @@ export function SketchFrame({ sessionId, specId, version }: { sessionId: string;
     return () => {
       current = false;
     };
-  }, [sessionId, specId, version]);
+  }, [htmlPath]);
 
   if (read.state === "failed") {
     return <p className="dl-sketch-note" role="alert" data-testid="sketch-frame-failed">{t("dialog.sketch.failed")}</p>;

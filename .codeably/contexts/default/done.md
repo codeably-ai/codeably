@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-14-666ci: CONFIG OVERVIEW RE-ENTRY (dashboard settings overview). A return visit shows the last answer at once and re-reads behind it; measured locally, no server section holds a visit 300 ms, so no server fix. -> .codeably/specs/done/2026-12-14-666ci-config-overview-reentry-speed.yaml
 - 2026-12-14-666ck: AGENT MODEL CONNECTION (agent editor, chat-client builders). A catalog model names its own api_key_secret; the agent's key goes only to a model on its provider and endpoint; the model section shows provider, key secret and endpoint via the Provider tab's fields. -> .codeably/specs/done/2026-12-14-666ck-agent-model-connection-fields.yaml
 - 2026-12-14-21afa: CLIPBOARD PASTE IN THE COMPOSER (dashboard DialogComposer, clipboardFiles). Pasting a screenshot, a copied image or copied files into Work it out or Chat a PoC uploads them through the plus menu's own image, file and selection-card paths; Office selections stay text. -> .codeably/specs/done/2026-12-14-21afa-composer-clipboard-paste.yaml
 - 2026-12-11-f9c6b: SANDBOX BUS WAKE (Sandbox.Agent RedisJobBus, server SandboxRedisChannel, per-job ACL). A pushed step or result wakes its waiter by a Redis publish instead of a 250 ms poll; the poll stays as fallback; the per-job user may publish/subscribe its own job's channels. -> .codeably/specs/done/2026-12-11-f9c6b-sandbox-bus-wake.yaml

@@ -17,8 +17,8 @@ public sealed class NoAuthBlockTests(NoAuthorityFixture fixture) : IClassFixture
     [Fact]
     public async Task Startup_NoAuthBlockAtAll_RecordsNoAuthFinding()
     {
-        var response = await fixture.Server.Client
-            .GetFromJsonAsync<StartupFindingsResponse>("/api/config/findings");
+        var response = System.Text.Json.JsonSerializer.Deserialize<StartupFindingsResponse>(
+            await FirstPassFindings.ReadAsync(fixture.Server), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
 
         response!.Findings.Should().NotContain(f => f.Subsystem == StartupSubsystems.Auth);
     }

@@ -20,7 +20,7 @@ public sealed class GeminiChatClientBuilder(ICredentialResolver credentials) : I
 
     public IChatClient Build(AgentConfig agent, ModelAssignment assignment)
     {
-        var apiKey = new AgentApiKey(credentials).Resolve(agent, AgentEnvKeys.GeminiApiKey, GoogleApiKey)
+        var apiKey = new AgentApiKey(credentials).Resolve(agent, assignment, AgentEnvKeys.GeminiApiKey, GoogleApiKey)
             ?? throw new InvalidOperationException(
                 "GEMINI_API_KEY / GOOGLE_API_KEY (or configured ApiKeySecret) is required for type=gemini.");
 

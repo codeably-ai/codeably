@@ -289,7 +289,10 @@ export function secretUses(
 ): SecretUse[] {
   const same = (name: string | null | undefined) => !!name && name.trim().toLowerCase() === id.toLowerCase();
   const used: SecretUse[] = [];
-  for (const a of catalog.agents) if (a.keySecret === id) used.push({ kind: "agent", id: a.id });
+  // 2026-12-14-666ck: a catalog model's own key secret is the agent's use too.
+  for (const a of catalog.agents) {
+    if (a.keySecret === id || Object.values(a.catalog ?? {}).some((e) => e.keySecret === id)) used.push({ kind: "agent", id: a.id });
+  }
   for (const tracker of catalog.trackers) if (tracker.authSecret === id) used.push({ kind: "tracker", id: tracker.id });
   for (const c of catalog.connections) if (c.authSecret === id) used.push({ kind: "connection", id: c.id });
   for (const m of catalog["mcp-servers"]) if (m.authSecret === id) used.push({ kind: "mcp-server", id: m.id });
@@ -315,7 +318,7 @@ export function referencedSecretNames(
   catalog: ConfigCatalog, registries: RegistryEntry[], pocTargets: PocTargetSetting[] = [], pocMachine: ProjectMachine | null = null,
 ): string[] {
   const names: (string | null | undefined)[] = [
-    ...catalog.agents.map((a) => a.keySecret),
+    ...catalog.agents.flatMap((a) => [a.keySecret, ...Object.values(a.catalog ?? {}).map((e) => e.keySecret)]),
     ...catalog.trackers.map((tracker) => tracker.authSecret),
     ...catalog.connections.map((c) => c.authSecret),
     ...catalog["mcp-servers"].map((m) => m.authSecret),

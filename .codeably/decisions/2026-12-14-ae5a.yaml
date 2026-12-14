@@ -1,0 +1,5 @@
+spec: 2026-12-14-ae5a
+decisions:
+  - what: "Agent seconds come from RunSegment sums, not from a new written Run.DurationSeconds."
+    alternatives: ["Write Run.DurationSeconds at every RunFinished", "Keep FinishedAt - StartedAt"]
+    reason: "decider: agent. Segments already record every launch; a second written duration would be a second path that can disagree with them."

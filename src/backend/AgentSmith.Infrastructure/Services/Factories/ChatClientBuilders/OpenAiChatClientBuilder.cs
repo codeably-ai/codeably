@@ -42,7 +42,7 @@ public sealed class OpenAiChatClientBuilder(
         var endpoint = assignment.EffectiveEndpoint(agent);
         var isAzure = string.Equals(
             assignment.ProviderType ?? agent.Type, "azure_openai", StringComparison.OrdinalIgnoreCase);
-        var credential = new ApiKeyCredential(ResolveApiKey(agent, isAzure, endpoint));
+        var credential = new ApiKeyCredential(ResolveApiKey(agent, assignment, isAzure, endpoint));
         var timeout = ResolveNetworkTimeout(agent);
         if (ModelApi.IsResponses(assignment.Api)) // 2026-11-25-9992k
             return ResponsesReasoningCall.Create(credential, Pipeline(new OpenAIClientOptions { NetworkTimeout = timeout }),
@@ -86,21 +86,22 @@ public sealed class OpenAiChatClientBuilder(
 
     /// <summary>
     /// <c>api_key_secret</c> names the environment variable holding the key, or the catalog secret of that name whose
-    /// value may be stored in the admin area (2026-11-18-9ae8). With an endpoint
-    /// of its own, an OpenAI agent talks to a third-party host, so the key never falls back to
-    /// OPENAI_API_KEY there — an OpenAI key is never sent to someone else's server. A named but
-    /// empty variable is refused by name; no name at all sends a placeholder, which is what a
-    /// local server without authentication accepts.
+    /// value may be stored in the admin area (2026-11-18-9ae8); the model's own, else the agent's on the agent's provider
+    /// and endpoint (2026-12-14-666ck). With an endpoint of its own, an OpenAI model talks to a third-party host, so the
+    /// key never falls back to OPENAI_API_KEY there — an OpenAI key is never sent to someone else's server. A named but
+    /// empty secret is refused by name; no name at all sends a placeholder, which is what a local server without
+    /// authentication accepts.
     /// </summary>
-    private string ResolveApiKey(AgentConfig agent, bool isAzure, string? endpoint)
+    private string ResolveApiKey(AgentConfig agent, ModelAssignment assignment, bool isAzure, string? endpoint)
     {
-        var named = new AgentApiKey(credentials).Own(agent);
+        var named = new AgentApiKey(credentials).Own(agent, assignment);
         if (!string.IsNullOrEmpty(named)) return named;
+        var secretName = assignment.EffectiveKeySecret(agent);
         if (!isAzure && endpoint is not null)
-            return string.IsNullOrEmpty(agent.ApiKeySecret)
+            return string.IsNullOrEmpty(secretName)
                 ? UnauthenticatedKey
                 : throw new InvalidOperationException(
-                    $"api_key_secret names '{agent.ApiKeySecret}', which has no value in the environment or the secret store; "
+                    $"api_key_secret names '{secretName}', which has no value in the environment or the secret store; "
                     + $"the OpenAI-compatible endpoint {endpoint} gets no other key.");
 
         return credentials.Named(isAzure ? AgentEnvKeys.AzureOpenAiApiKey : AgentEnvKeys.OpenAiApiKey)

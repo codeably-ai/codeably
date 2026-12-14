@@ -21,6 +21,8 @@ export interface StartupFindings {
   blocking: number;
   advisory: number;
   findings: StartupFinding[];
+  /** 2026-12-14-666cj: false while the server's first probe pass still runs — not degraded then is not yet clean. */
+  passFinished?: boolean;
 }
 
 // 2026-08-25-8c97: the request names the build this bundle came from, so the server can

@@ -58,8 +58,8 @@ public sealed class UnusableAuthBlockTests(UnusableAuthorityFixture fixture)
 
     private async Task<StartupFindingView?> AuthFinding()
     {
-        var response = await fixture.Server.Client
-            .GetFromJsonAsync<StartupFindingsResponse>("/api/config/findings");
+        var response = System.Text.Json.JsonSerializer.Deserialize<StartupFindingsResponse>(
+            await FirstPassFindings.ReadAsync(fixture.Server), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
         return response!.Findings.FirstOrDefault(f => f.Subsystem == StartupSubsystems.Auth);
     }
 }

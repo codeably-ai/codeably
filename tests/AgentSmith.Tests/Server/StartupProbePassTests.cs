@@ -60,6 +60,19 @@ public sealed class StartupProbePassTests
         pass.IsSettled.Should().BeTrue("a hanging probe must not hold readiness forever");
     }
 
+    // 2026-12-14-666cj: the findings document reads IsComplete, which a spent budget does not make true.
+    [Fact]
+    public void Complete_BudgetElapsedWithoutThePass_IsFalse_AfterComplete_IsTrue()
+    {
+        var clock = new SteppedClock();
+        var pass = new StartupProbePass(clock);
+
+        clock.Advance(StartupProbePass.ReadBudget);
+        pass.IsComplete.Should().BeFalse("a spent budget settles readiness, it does not finish the pass");
+        pass.Complete();
+        pass.IsComplete.Should().BeTrue();
+    }
+
     private sealed class SteppedClock : TimeProvider
     {
         private DateTimeOffset _now = new(2026, 8, 24, 0, 0, 0, TimeSpan.Zero);

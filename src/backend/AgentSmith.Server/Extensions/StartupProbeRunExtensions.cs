@@ -8,7 +8,8 @@ namespace AgentSmith.Server.Extensions;
 
 /// <summary>
 /// 2026-10-29-7f2d: the startup probe pass, run once the listener is bound. The probes only report, and
-/// each was bounded at ten seconds while it held the port shut; the findings endpoint waits for the pass.
+/// each was bounded at ten seconds while it held the port shut; readiness waits for the pass, and the findings
+/// endpoint marks its answer unfinished until it has run (2026-12-14-666cj).
 /// </summary>
 internal static class StartupProbeRunExtensions
 {

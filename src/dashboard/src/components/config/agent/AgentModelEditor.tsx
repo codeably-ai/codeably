@@ -11,6 +11,8 @@ import type {
 } from "@/lib/configApi";
 import { cn } from "@/lib/utils";
 import { DrawerSection, NumberField, SelectField, TextField } from "../formFields";
+import type { ConfigCatalog } from "../useConfigCatalog";
+import { AgentConnectionFields } from "./AgentConnectionFields";
 import { ModelIdSearch } from "./ModelIdSearch";
 import { preferredProvidersFor } from "./modelIdRanking";
 import {
@@ -46,6 +48,7 @@ export function AgentModelEditor({
   editing,
   prices,
   capabilities,
+  catalog: configCatalog,
   onDone,
 }: {
   draft: StudioAgent;
@@ -54,6 +57,8 @@ export function AgentModelEditor({
   editing: string | null;
   prices: ModelPriceList | null;
   capabilities: ConfigCapabilities | null;
+  /** 2026-12-14-666ck: the config catalog, for the key secret's options. */
+  catalog: ConfigCatalog;
   onDone: () => void;
 }) {
   const t = useT();
@@ -74,6 +79,8 @@ export function AgentModelEditor({
   const users = editing ? rolesUsing(editing, draft.models) : [];
   // 2026-10-12-6bfae: the entry runs on its own provider when set, else on the agent's.
   const preferred = preferredProvidersFor(capabilities?.agentProviderPriceLists, entry.providerType || draft.provider);
+  // 2026-12-14-666ck: the agent's key reaches the entry only on the agent's provider at the agent's endpoint.
+  const agentKey = draft.keySecret && runsOnAgentsConnection(entry, draft) ? draft.keySecret : null;
 
   const trimmed = name.trim();
   const nameTaken = trimmed !== editing && trimmed in catalog;
@@ -288,26 +295,28 @@ export function AgentModelEditor({
 
       <DrawerSection
         title={t("config.modelEditor.connection.title")}
-        summary={entry.providerType || entry.endpoint ? t("config.modelEditor.connection.set") : t("config.modelEditor.connection.own")}
+        summary={entry.providerType || entry.keySecret || entry.endpoint ? t("config.modelEditor.connection.set") : t("config.modelEditor.connection.own")}
         testId="agent-model-connection"
       >
-        <SelectField
-          label={t("config.agent.provider")}
-          value={entry.providerType ?? ""}
-          options={capabilities?.agentProviders ?? []}
-          placeholder={t("config.modelEditor.connection.providerPlaceholder")}
-          testId="agent-model-providerType"
-          onChange={(v) => setEntry({ ...entry, providerType: v || null })}
+        <AgentConnectionFields
+          value={{ provider: entry.providerType ?? "", keySecret: entry.keySecret ?? "", endpoint: entry.endpoint ?? "" }}
+          catalog={configCatalog}
+          capabilities={capabilities}
+          testIds={{ provider: "agent-model-providerType", keySecret: "agent-model-keySecret", endpoint: "agent-model-endpoint" }}
+          inherited={{
+            provider: t("config.modelEditor.connection.providerPlaceholder"),
+            keySecret: agentKey
+              ? t("config.modelEditor.connection.keyAgents", { name: agentKey })
+              : t("config.modelEditor.connection.keyProvider"),
+            endpointHelp: t("config.modelEditor.connection.endpointHelp"),
+          }}
+          onChange={(field, v) =>
+            setEntry({ ...entry, [field === "provider" ? "providerType" : field]: v || null })
+          }
         />
-        <TextField
-          label={t("config.agent.endpoint")}
-          help={t("config.modelEditor.connection.endpointHelp")}
-          value={entry.endpoint ?? ""}
-          mono
-          placeholder="https://…"
-          testId="agent-model-endpoint"
-          onChange={(v) => setEntry({ ...entry, endpoint: v || null })}
-        />
+        <span className="help" data-testid="agent-model-connection-agentFields">
+          {t("config.modelEditor.connection.agentFields")}
+        </span>
       </DrawerSection>
 
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -355,6 +364,21 @@ export function AgentModelEditor({
 // As the server reads it: case and padding do not matter.
 function isResponses(api: string | null | undefined): boolean {
   return api?.trim().toLowerCase() === "responses";
+}
+
+// As ModelAssignment.EffectiveKeySecret reads it: same provider type (an alias counts as the same), and the entry's
+// endpoint (or, on the agent's provider, the agent's) is the agent's, case and a trailing slash aside.
+const PROVIDER_ALIAS: Record<string, string> = { anthropic: "claude", google: "gemini" };
+function canonicalProvider(type: string): string {
+  const key = type.trim().toLowerCase();
+  return PROVIDER_ALIAS[key] ?? key;
+}
+
+function runsOnAgentsConnection(entry: AgentCatalogModel, agent: StudioAgent): boolean {
+  const sameProvider = canonicalProvider(entry.providerType?.trim() || agent.provider) === canonicalProvider(agent.provider);
+  const endpoint = entry.endpoint?.trim() || (sameProvider ? agent.endpoint?.trim() || "" : "");
+  const norm = (v: string) => v.replace(/\/+$/, "").toLowerCase();
+  return sameProvider && norm(endpoint) === norm(agent.endpoint?.trim() ?? "");
 }
 
 function sameModel(a: string, b: string): boolean {

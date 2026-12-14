@@ -59,6 +59,7 @@ export function AgentForm({
         editing={editing === "" ? null : editing}
         prices={prices}
         capabilities={capabilities}
+        catalog={catalog}
         onDone={() => setEditing(null)}
       />
     );

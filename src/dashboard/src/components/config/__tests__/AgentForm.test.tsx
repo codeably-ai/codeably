@@ -83,7 +83,7 @@ const BASE: StudioAgent = {
 
 let latest: StudioAgent = BASE;
 
-function Harness({ initial = BASE }: { initial?: StudioAgent }) {
+function Harness({ initial = BASE, cat = catalog }: { initial?: StudioAgent; cat?: ConfigCatalog }) {
   const [draft, setDraft] = useState<StudioAgent>(initial);
   latest = draft;
   return (
@@ -93,7 +93,7 @@ function Harness({ initial = BASE }: { initial?: StudioAgent }) {
         latest = next;
         setDraft(next);
       }}
-      catalog={catalog}
+      catalog={cat}
       capabilities={capabilities}
     />
   );
@@ -386,5 +386,62 @@ describe("AgentForm model id ranking (2026-10-12-6bfae)", () => {
     expect(offers).toHaveLength(8);
     expect(offers[0]).toHaveAttribute("data-testid", "agent-model-id-match-claude-sonnet-5-5");
     expect(screen.getByTestId("agent-model-id-match-provider-claude-sonnet-5-5")).toHaveTextContent("anthropic");
+  });
+});
+
+// 2026-12-14-666ck: a model's connection section and the Provider tab render the same three fields; a model names its own
+// key secret, and the agent's is offered only where the runtime would send it.
+describe("AgentForm connection fields (2026-12-14-666ck)", () => {
+  const withSecrets = { ...catalog, secrets: [{ id: "AZURE_KEY" }, { id: "CLAUDE_KEY" }] } as unknown as ConfigCatalog;
+  const keyed: StudioAgent = { ...BASE, keySecret: "AZURE_KEY", endpoint: "https://azure.example" };
+
+  it("ModelEditor_ConnectionSection_ShowsProviderKeySecretEndpoint_AndApplyWritesTheKey", async () => {
+    render(<Harness initial={keyed} cat={withSecrets} />);
+    await screen.findByText(/public price list/);
+    fireEvent.click(screen.getByTestId("agent-model-card-mini"));
+    fireEvent.click(screen.getByTestId("agent-model-connection-toggle"));
+
+    const key = screen.getByTestId("agent-model-keySecret");
+    expect(within(key).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "— the agent's: AZURE_KEY —", "AZURE_KEY", "CLAUDE_KEY",
+    ]);
+    expect(screen.getByTestId("agent-model-providerType")).toBeInTheDocument();
+    expect(screen.getByTestId("agent-model-endpoint")).toBeInTheDocument();
+    expect(screen.getByTestId("agent-model-connection-agentFields")).toHaveTextContent("Provider tab");
+
+    fireEvent.change(screen.getByTestId("agent-model-providerType"), { target: { value: "anthropic" } });
+    expect(within(key).getAllByRole("option")[0]).toHaveTextContent("— the provider's own variables —");
+    fireEvent.change(key, { target: { value: "CLAUDE_KEY" } });
+    fireEvent.click(screen.getByTestId("agent-model-apply"));
+
+    expect(latest.catalog.mini).toEqual({ model: "gpt-4.1-mini", tier: "fast", providerType: "anthropic", keySecret: "CLAUDE_KEY" });
+  });
+
+  it("ModelEditor_EntryAtAnotherEndpoint_DoesNotOfferTheAgentsKey", async () => {
+    render(<Harness initial={keyed} cat={withSecrets} />);
+    await screen.findByText(/public price list/);
+    fireEvent.click(screen.getByTestId("agent-model-card-mini"));
+    fireEvent.click(screen.getByTestId("agent-model-connection-toggle"));
+
+    fireEvent.change(screen.getByTestId("agent-model-endpoint"), { target: { value: "https://third-party.example" } });
+
+    expect(within(screen.getByTestId("agent-model-keySecret")).getAllByRole("option")[0])
+      .toHaveTextContent("— the provider's own variables —");
+    expect(screen.getByTestId("agent-model-connection")).toHaveTextContent("set");
+  });
+
+  it("ProviderTab_RendersTheSameFields_WithItsOwnTestIdsAndShapes", async () => {
+    render(<Harness initial={keyed} cat={withSecrets} />);
+    openTab("provider");
+
+    expect(screen.getByTestId("form-field-provider")).toHaveValue("azure-openai");
+    expect(screen.getByTestId("form-ref-keySecret")).toHaveValue("AZURE_KEY");
+    expect(screen.getByTestId("form-field-endpoint")).toHaveValue("https://azure.example");
+    expect(screen.getByText("key secret")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId("form-ref-keySecret"), { target: { value: "" } });
+    fireEvent.change(screen.getByTestId("form-field-endpoint"), { target: { value: "" } });
+    expect(latest.keySecret).toBeNull();
+    expect(latest.endpoint).toBeUndefined();
   });
 });

@@ -39,6 +39,9 @@ public sealed class ModelAssignment
     /// max — which ones a model takes is the provider's word). Only the Responses API carries it here.</summary>
     public string? ReasoningEffort { get; set; }
 
+    /// <summary>2026-12-14-666ck: the name of the secret holding this role's key; see <see cref="EffectiveKeySecret"/>.</summary>
+    public string? ApiKeySecret { get; set; }
+
     /// <summary>
     /// Where this role sends its requests: its own endpoint, else the agent's when the role
     /// runs on the agent's provider. <c>agent.endpoint</c> belongs to the agent's type (an
@@ -47,9 +50,29 @@ public sealed class ModelAssignment
     /// </summary>
     public string? EffectiveEndpoint(AgentConfig agent) =>
         !string.IsNullOrWhiteSpace(Endpoint) ? Endpoint
-        : string.Equals(ProviderType ?? agent.Type, agent.Type, StringComparison.OrdinalIgnoreCase)
-            ? NullIfBlank(agent.Endpoint)
-            : null;
+        : RunsOnAgentsProvider(agent) ? NullIfBlank(agent.Endpoint) : null;
+
+    /// <summary>
+    /// 2026-12-14-666ck: the secret this role's key is read from — its own, else the agent's only when the role runs on
+    /// the agent's provider at the agent's endpoint, else none (the provider's own variables). The agent's key never goes
+    /// to another provider or to another endpoint.
+    /// </summary>
+    public string? EffectiveKeySecret(AgentConfig agent)
+    {
+        if (!string.IsNullOrWhiteSpace(ApiKeySecret)) return ApiKeySecret;
+        var atAgentsEndpoint = string.Equals(
+            Comparable(EffectiveEndpoint(agent)), Comparable(agent.Endpoint), StringComparison.OrdinalIgnoreCase);
+        return RunsOnAgentsProvider(agent) && atAgentsEndpoint ? NullIfBlank(agent.ApiKeySecret) : null;
+    }
+
+    /// <summary>Same provider as the agent's, an alias (claude/anthropic, gemini/google) counting as the same.</summary>
+    private bool RunsOnAgentsProvider(AgentConfig agent) =>
+        string.Equals(Canonical(NullIfBlank(ProviderType) ?? agent.Type), Canonical(agent.Type), StringComparison.OrdinalIgnoreCase);
+
+    private static string Canonical(string type) =>
+        type.Trim().ToLowerInvariant() switch { "anthropic" => "claude", "google" => "gemini", var other => other };
+
+    private static string? Comparable(string? endpoint) => NullIfBlank(endpoint)?.Trim().TrimEnd('/');
 
     /// <summary>2026-11-20-24bd: the deployment this role's requests name — its own, else the agent's, else the model —
     /// as the OpenAI/Azure builder sends it and as the model place is keyed.</summary>

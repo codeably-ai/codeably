@@ -35,12 +35,12 @@ public sealed class CredentialResolverNamedTests
         var credentials = TestCredentials.Isolated(NoEnvironment,
             ("anthropic_api_key", "sk-ant-api03-catalog"), ("my_gemini", "gemini-catalog"), ("copilot_github_token", "gho-catalog"));
 
-        ClaudeChatClientBuilder.ResolveApiKey(credentials, new AgentConfig()).Should().Be("sk-ant-api03-catalog");
-        new AgentApiKey(credentials).Resolve(new AgentConfig { ApiKeySecret = "MY_GEMINI" }, AgentEnvKeys.GeminiApiKey).Should().Be("gemini-catalog");
+        ClaudeChatClientBuilder.ResolveApiKey(credentials, new AgentConfig(), new ModelAssignment()).Should().Be("sk-ant-api03-catalog");
+        new AgentApiKey(credentials).Resolve(new AgentConfig { ApiKeySecret = "MY_GEMINI" }, new ModelAssignment(), AgentEnvKeys.GeminiApiKey).Should().Be("gemini-catalog");
         var build = () => new GeminiChatClientBuilder(credentials).Build(
             new AgentConfig { Type = "gemini", ApiKeySecret = "my_gemini" }, new ModelAssignment { Model = "gemini-2.5-pro" });
         build.Should().NotThrow();
-        new AgentApiKey(credentials).Resolve(new AgentConfig(), AgentEnvKeys.CopilotGitHubToken).Should().Be("gho-catalog");
+        new AgentApiKey(credentials).Resolve(new AgentConfig(), new ModelAssignment(), AgentEnvKeys.CopilotGitHubToken).Should().Be("gho-catalog");
     }
 
     [Fact]

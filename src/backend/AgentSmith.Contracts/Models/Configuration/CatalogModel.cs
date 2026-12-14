@@ -23,6 +23,10 @@ public sealed class CatalogModel
     /// <summary>2026-11-25-9992k: the reasoning effort sent as written (Responses only).</summary>
     public string? ReasoningEffort { get; set; }
 
+    /// <summary>2026-12-14-666ck: the name of the secret holding this model's key. Unset, the agent's key is used only
+    /// when the model runs on the agent's provider at the agent's endpoint (<see cref="ModelAssignment.EffectiveKeySecret"/>).</summary>
+    public string? ApiKeySecret { get; set; }
+
     /// <summary>The assignment a role naming this entry answers with.</summary>
     public ModelAssignment ToAssignment() => new()
     {
@@ -34,5 +38,6 @@ public sealed class CatalogModel
         Endpoint = Endpoint,
         Api = Api,
         ReasoningEffort = ReasoningEffort,
+        ApiKeySecret = ApiKeySecret,
     };
 }

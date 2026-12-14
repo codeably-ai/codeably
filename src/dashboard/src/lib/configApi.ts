@@ -549,6 +549,9 @@ export interface AgentCatalogModel {
   api?: string | null;
   /** 2026-11-25-9992k: the reasoning effort sent as written; only with api "responses". */
   reasoningEffort?: string | null;
+  /** 2026-12-14-666ck: the secret holding this model's own key; unset, the agent's is used only on the agent's
+   *  provider and endpoint, else the provider's own variables. */
+  keySecret?: string | null;
 }
 
 export interface AgentPricingEntry {

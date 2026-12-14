@@ -8,7 +8,7 @@ namespace AgentSmith.Infrastructure.Core.Services.Configuration.Studio;
 /// Reads a stored agent in catalog form, whatever form it was stored in (2026-09-30-62bab).
 /// Declared catalog entries keep their names; a role with <c>use:</c> keeps it. Every other
 /// set role — and the agent's own <c>model</c>/<c>deployment</c> primary inherits — becomes an
-/// entry: one entry per distinct (model, deployment, max_tokens, window, provider, endpoint),
+/// entry: one entry per distinct (model, deployment, max_tokens, window, provider, endpoint, key secret),
 /// named by its model id, suffixed -2, -3 in role order on a collision. A role whose
 /// deployment is unset takes the agent's, because that is the deployment it was called with.
 /// Unset roles stay unset and keep inheriting, so no role's call changes.
@@ -49,15 +49,17 @@ internal static class AgentCatalogProjection
         a.Model == b.Model && Blank(a.Deployment) == Blank(b.Deployment)
         && MaxTokens(a) == MaxTokens(b) && a.ContextWindowTokens == b.ContextWindowTokens
         && Blank(a.ProviderType) == Blank(b.ProviderType) && Blank(a.Endpoint) == Blank(b.Endpoint)
-        && Blank(a.Api) == Blank(b.Api) && Blank(a.ReasoningEffort) == Blank(b.ReasoningEffort);
+        && Blank(a.Api) == Blank(b.Api) && Blank(a.ReasoningEffort) == Blank(b.ReasoningEffort)
+        && Blank(a.KeySecret) == Blank(b.KeySecret);
 
     private static AgentCatalogModel Inline(ModelAssignment role, string? agentDeployment) =>
         new(role.Model, Blank(role.Deployment) ?? Blank(agentDeployment), role.MaxTokens, role.ContextWindowTokens,
-            Blank(role.ProviderType), Blank(role.Endpoint), Api: Blank(role.Api), ReasoningEffort: Blank(role.ReasoningEffort));
+            Blank(role.ProviderType), Blank(role.Endpoint), Api: Blank(role.Api), ReasoningEffort: Blank(role.ReasoningEffort),
+            KeySecret: Blank(role.ApiKeySecret));
 
     private static AgentCatalogModel ToStudio(CatalogModel entry) =>
         new(entry.Model, entry.Deployment, entry.MaxTokens, entry.ContextWindowTokens,
-            entry.ProviderType, entry.Endpoint, entry.Tier, entry.Api, entry.ReasoningEffort);
+            entry.ProviderType, entry.Endpoint, entry.Tier, entry.Api, entry.ReasoningEffort, entry.ApiKeySecret);
 
     private static int MaxTokens(AgentCatalogModel entry) => entry.MaxTokens ?? new CatalogModel().MaxTokens;
 

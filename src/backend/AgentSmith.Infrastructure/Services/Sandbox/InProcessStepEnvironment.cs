@@ -39,11 +39,11 @@ public sealed class InProcessStepEnvironment
                 environment.Remove(name);
     }
 
-    // api_key_secret is read directly, not through AgentSecretNames.For, whose Kubernetes-key
-    // check would turn an unusual name into a failure of every step.
+    // api_key_secret is read from AgentSecretNames.NamedKeySecrets, not through AgentSecretNames.For, whose
+    // Kubernetes-key check would turn an unusual name into a failure of every step. 2026-12-14-666ck: catalog
+    // entries' names too.
     private static IEnumerable<string> DeclaredNames(AgentSmithConfig? config) =>
         AgentSecretBinding.All.Select(b => b.EnvVar)
             .Concat(ServerSecretEnvNames.All)
-            .Concat((config?.Agents.Values ?? Enumerable.Empty<AgentConfig>())
-                .Select(a => a.ApiKeySecret).OfType<string>().Where(n => n.Length > 0));
+            .Concat(AgentSecretNames.NamedKeySecrets(config));
 }

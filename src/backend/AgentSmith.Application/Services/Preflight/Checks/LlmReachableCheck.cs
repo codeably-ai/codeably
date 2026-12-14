@@ -42,7 +42,7 @@ public sealed class LlmReachableCheck(
         if (failures.Count > 0)
             return PreflightCheckResult.Fail(
                 string.Join(" | ", failures),
-                "Check the agent's api_key_secret resolves to a live key (see config-schema), and for Azure "
+                "Check the agent's api_key_secret (or its probe model's own) resolves to a live key (see config-schema), and for Azure "
                 + "that endpoint + deployment name exist. If the token is a subscription OAuth token, set "
                 + "agents.<name>.rate_limit to your real tier — the default is 5 req/min / 20k tokens/min. "
                 + "For very large prompts also verify network_timeout_seconds (default 300s; the SDK's own "

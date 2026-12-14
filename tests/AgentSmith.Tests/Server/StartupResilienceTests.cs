@@ -187,7 +187,7 @@ public sealed class StartupResilienceTests : IDisposable
         // something that did not deserialize, every caller got a null Findings list and
         // blew up later as an opaque "ArgumentNullException: source" with no clue what the
         // server had actually said.
-        var raw = await server.Client.GetStringAsync("/api/config/findings");
+        var raw = await Auth.FirstPassFindings.ReadAsync(server);
         var parsed = JsonSerializer.Deserialize<StartupFindingsResponse>(
             raw, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         parsed.Should().NotBeNull($"/api/config/findings must return a findings document — got: {raw}");

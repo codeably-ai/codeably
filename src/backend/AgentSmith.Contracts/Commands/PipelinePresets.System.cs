@@ -26,6 +26,7 @@ public static partial class PipelinePresets
         [PocDeployName] = PipelineOrigin.Work, [PocPublishName] = PipelineOrigin.Work, [PocVariablesName] = PipelineOrigin.Work, [PocStopName] = PipelineOrigin.Work,
         [PocStartName] = PipelineOrigin.Work, [PocRollbackName] = PipelineOrigin.Work, [PocApplyName] = PipelineOrigin.Work,
         [PocDeleteName] = PipelineOrigin.Work, [PocRemoveName] = PipelineOrigin.Work, [PocExtendName] = PipelineOrigin.Work, [PocTransferName] = PipelineOrigin.Work, // 2026-12-01-bfd2a
+        [PocDraftRemoveName] = PipelineOrigin.Work, // 2026-12-14-666cm: an owner's discard, or the lifetime pass on expiry
         [PocPreviewWakeName] = PipelineOrigin.Work, // 2026-12-07-77d3e: a person's chat or workspace wakes it
         [PocBuildName] = PipelineOrigin.Work, // 2026-12-07-77d3f: a person's message in a PoC conversation
         [CloseName] = PipelineOrigin.Work, [ReopenName] = PipelineOrigin.Work, [AmendName] = PipelineOrigin.Work,
@@ -41,7 +42,6 @@ public static partial class PipelinePresets
         [StartName] = PipelineOrigin.System, [RetargetName] = PipelineOrigin.System, [MergeGreenName] = PipelineOrigin.System,
         [PocUploadPurgeName] = PipelineOrigin.System,
         [PocPreviewSleepName] = PipelineOrigin.System, // 2026-12-07-77d3e: the sleeper starts it on idle
-        [PocDraftRemoveName] = PipelineOrigin.System, // 2026-12-07-77d3f: the lifetime pass removes an expired draft
     };
 
     /// <summary>The origin a preset declared; null for a name that is no preset.</summary>

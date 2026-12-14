@@ -60,7 +60,7 @@ public static partial class PipelinePresets
         [PocPreviewWakeName] = "it wakes the preview app of a PoC a person is chatting on, and the server starts it", // 2026-12-07-77d3e
         [PocPreviewSleepName] = "it puts an idle PoC preview to sleep, and the server's sleeper starts it", // 2026-12-07-77d3e
         [PocBuildName] = "its run is one turn of a PoC conversation, with a transcript and a reply slot only the chat supplies", // 77d3f
-        [PocDraftRemoveName] = "it removes an expired draft PoC, and the server's lifetime pass starts it", // 2026-12-07-77d3f
+        [PocDraftRemoveName] = "it removes a draft PoC its owner discarded or that expired, and the server or its lifetime pass starts it", // 77d3f, 666cm
         [PocVariablesName] = "it writes a PoC's variables a person entered, and the server starts it in memory", // 933dg
         [ProjectSecretsName] = "it writes a project's secret values a person entered, and the server starts it in memory", // 9f35a
         [PocStopName] = PocActReason, [PocStartName] = PocActReason, [PocRollbackName] = PocActReason, // 2026-11-23-c81ed

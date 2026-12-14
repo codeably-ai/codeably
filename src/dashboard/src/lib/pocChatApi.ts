@@ -63,6 +63,14 @@ export async function sendPocChat(dialogId: string, message: string, signal?: Ab
   if (!res.ok) throw await refused(res, path);
 }
 
+/** 2026-12-14-666cm: discards a chat that has shaped no PoC — closed, its uploads deleted; 409 while a turn runs or once
+ *  it shaped a PoC, with the server's sentence. */
+export async function discardPocChat(dialogId: string, signal?: AbortSignal): Promise<void> {
+  const path = pocChatDialogPath(dialogId);
+  const res = await apiFetch(path, { method: "DELETE", signal });
+  if (!res.ok) throw await refused(res, path);
+}
+
 /** 2026-12-10-0bcec: a screenshot into the PoC conversation; the body is the image. Work it out's store and cap. */
 export async function uploadPocChatImage(dialogId: string, file: File, signal?: AbortSignal): Promise<SpecDialogImage> {
   const path = `${pocChatDialogPath(dialogId)}/images`;

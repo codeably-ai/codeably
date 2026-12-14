@@ -1406,6 +1406,19 @@ export const coreMessages = {
     en: "The app reads these as environment variables, in the preview just as after publishing. Secret values are stored encrypted and never shown again.",
     de: "Die App liest sie als Umgebungsvariablen, in der Vorschau genauso wie nach dem Veröffentlichen. Geheime Werte werden verschlüsselt gespeichert und nie wieder angezeigt.",
   },
+  // 2026-12-14-666cm: discarding a draft PoC or a chat without one.
+  "pocs.discard.label": { en: "Discard", de: "Verwerfen" },
+  "pocs.discard.discarding": { en: "Discarding…", de: "Verwerfe…" },
+  "pocs.discard.confirm": { en: "Discard", de: "Verwerfen" },
+  "pocs.discard.keep": { en: "Keep it", de: "Behalten" },
+  "pocs.discard.askDraft": {
+    en: "Discard this PoC? Its preview, files and uploads are deleted. This cannot be undone.",
+    de: "Diesen PoC verwerfen? Vorschau, Dateien und Uploads werden gelöscht. Das lässt sich nicht rückgängig machen.",
+  },
+  "pocs.discard.askChat": {
+    en: "Discard this chat? Its uploads are deleted. This cannot be undone.",
+    de: "Diesen Chat verwerfen? Seine Uploads werden gelöscht. Das lässt sich nicht rückgängig machen.",
+  },
   "pocs.chat.hint.noSecrets": { en: "No passwords or API keys in the chat.", de: "Keine Passwörter oder API-Keys in den Chat." },
   "pocs.chat.hint.open": { en: "Store them under Variables and secrets", de: "Die gehören unter Variablen und Secrets" },
   "pocs.chat.variable.asked": { en: "Variable requested", de: "Variable angefragt" },

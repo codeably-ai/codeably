@@ -9,6 +9,8 @@ import { useShellScope } from "@/hooks/useShellScope";
 import { PocPicture } from "./PocPicture";
 import { pocDot } from "./pocStates";
 import { PocStateLabel } from "./PocStateLabel";
+import { discardPocDraft } from "@/lib/pocsApi";
+import { PocDiscard } from "./PocDiscard";
 
 // 2026-11-23-933da: one PoC as a card — its name, its address, its state with a dot, who owns it and its last run.
 // 2026-11-23-c81ed: the name links to the PoC's detail page, where its lifecycle acts are.
@@ -21,8 +23,9 @@ import { PocStateLabel } from "./PocStateLabel";
 // 2026-12-01-9351b: 'Shared with you' when the caller works on it as a co-maker.
 // 2026-12-07-77d3g: 'from ZIP' and 'preview running' beside the state; a PoC in chat says it is not published yet; Chat
 // about it (Continue chat while it is in chat) opens its conversation for whoever may change it.
+// 2026-12-14-666cm: a draft offers its owner or pocs.admin Discard (the remove-draft run); a PoC past drafting has none.
 
-export function PocCard({ poc }: { poc: PocRow }) {
+export function PocCard({ poc, onDiscarded }: { poc: PocRow; onDiscarded?: () => void }) {
   const t = useT();
   const full = useShellScope() === "full";
   return (
@@ -71,6 +74,10 @@ export function PocCard({ poc }: { poc: PocRow }) {
             <Link href={pocChatPagePath(poc.id)} className="poc-chat-link" data-testid={`poc-card-${poc.id}-chat`}>
               {t(poc.state === "drafting" ? "pocs.card.continueChat" : "pocs.card.chatAbout")}
             </Link>
+          )}
+          {poc.state === "drafting" && poc.mayManage && onDiscarded && (
+            <PocDiscard question={t("pocs.discard.askDraft")} discard={() => discardPocDraft(poc.id)} onGone={onDiscarded}
+              testId={`poc-card-${poc.id}-discard`} className="poc-discard" />
           )}
           <span className="poc-project">{poc.project}</span>
           {poc.lastRunId && full

@@ -394,6 +394,10 @@
    sandbox state, the preview's address bar and Publish (a popover); below, the conversation left and the live app right. */
 .mock-pocs .poc-chat-start { margin-left: 0; }
 .mock-pocs .poc-chat-link { color: var(--color-app-text); }
+/* 2026-12-14-666cm: Discard on a draft's or a chat's card — a quiet text button in the card's foot, red on hover. */
+.mock-pocs .poc-discard { background: none; border: 0; padding: 0; font: inherit; color: var(--ink-2); cursor: pointer; }
+.mock-pocs .poc-discard:hover:not(:disabled) { color: var(--bad); }
+.mock-pocs .poc-discard-error { color: var(--bad); font-size: 12px; overflow-wrap: anywhere; }
 /* 2026-12-10-8f86: a chat that has no PoC yet, as a card — its first message in two lines at most. */
 .mock-pocs .poc-chat-first { margin: 0; font-size: 13px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .pcw-main { padding: 0 !important; max-width: none !important; }

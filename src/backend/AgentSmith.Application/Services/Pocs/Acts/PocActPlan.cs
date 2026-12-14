@@ -25,7 +25,7 @@ public sealed class PocActPlan
         if (!PocActKinds.IsAct(act)) return $"'{act}' is not a PoC act; the acts are {string.Join(", ", PocActKinds.All)}";
         if (act == PocActKinds.Remove) return null;
         if (act == PocActKinds.RemoveDraft) // 2026-12-07-77d3f
-            return poc.State == PocStates.Drafting ? null : $"'{poc.Name}' is {poc.State}; only a draft is removed on its expiry";
+            return poc.State == PocStates.Drafting ? null : $"'{poc.Name}' is {poc.State}; only a draft is discarded";
         if (act == PocActKinds.Delete)
             return poc.Revision is null && !poc.IsDeletePending ? $"'{poc.Name}' has no deployment to delete; Delete PoC removes the PoC itself" : null;
         if (poc.State == PocStates.Undeployed) return WhyNotRedeploy(act, poc);

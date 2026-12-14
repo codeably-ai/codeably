@@ -62,6 +62,10 @@ public sealed class PipelinePresetsSystemTests
         steps.ToList().IndexOf(CommandNames.SetupRegistryAuth).Should().BeGreaterThan(steps.ToList().IndexOf(CommandNames.CheckoutSource));
     }
 
+    // 2026-12-14-666cm: an owner's discard is work, so it shows in the runs list like poc-delete, which the lifetime pass also starts.
+    [Fact]
+    public void PocDraftRemove_IsWork() => PipelinePresets.IsSystem(PipelinePresets.PocDraftRemoveName).Should().BeFalse();
+
     [Fact]
     public void UnknownName_IsWork()
     {

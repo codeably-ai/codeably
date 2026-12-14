@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-14-666cm: POC DRAFT DISCARD (Chat a PoC, PoCs page). Discard on a draft's card and in the chat header starts remove-draft (owner or pocs.admin, Work origin, refused while a turn runs); a chat without a PoC is closed by DELETE /api/pocs/chat/{dialogId}; a removed PoC's chat uploads go too. -> .codeably/specs/done/2026-12-14-666cm-poc-draft-discard.yaml
 - 2026-12-14-666ce: CHAT SECRET GUARD (message intake, composer). A message with a known secret shape is refused 422 at the messages, PoC chat and run answer routes and the front desk; one embedded list served by GET /api/secret-shapes; the composer holds it and offers Store as secret, leaving ${NAME}. -> .codeably/specs/done/2026-12-14-666ce-chat-secret-guard.yaml
 - 2026-12-14-666cd: POC CHAT VARIABLES (Chat a PoC, preview chart, live dialog). Variables and secrets panel beside the preview, request_variable asks by name with a store card and fixed answer, the preview gets the PoC's plain variables and secrets (appSecrets) and re-renders on a change. -> .codeably/specs/done/2026-12-14-666cd-poc-chat-variables.yaml
 - 2026-12-14-21afa: CLIPBOARD PASTE IN THE COMPOSER (dashboard DialogComposer, clipboardFiles). Pasting a screenshot, a copied image or copied files into Work it out or Chat a PoC uploads them through the plus menu's own image, file and selection-card paths; Office selections stay text. -> .codeably/specs/done/2026-12-14-21afa-composer-clipboard-paste.yaml

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useT } from "@/hooks/useT";
 import type { TextKey } from "@/lib/i18n/translate";
 import { pocChatPagePath, pocChatResumePath } from "@/lib/pocRevisionPath";
-import { getPocDetail, putPocVariables, type PocDetail } from "@/lib/pocsApi";
+import { discardPocDraft, getPocDetail, putPocVariables, type PocDetail } from "@/lib/pocsApi";
 import { ConfirmDialog, useConfirmDialog } from "@/components/dialog/ConfirmDialog";
 import { DialogComposer } from "@/components/dialog/DialogComposer";
 import { removalQuestion } from "@/hooks/useDialogUploads";
@@ -17,13 +17,14 @@ import { hasExpired } from "@/components/dialog/approvalDecision";
 import { batchOf } from "@/components/dialog/questionBatch";
 import { DialogPaneHandle, paneWidthStyle, usePaneWidth } from "@/components/dialog/DialogPaneHandle";
 import { POCS_HOME } from "@/lib/pocAccess";
-import { pocChatImagePath } from "@/lib/pocChatApi";
+import { discardPocChat, pocChatImagePath } from "@/lib/pocChatApi";
 import "@/styles/spec-dialog.css";
 import { PreviewFrame, shownAddress, usePocPreview, type PreviewStatus } from "./PreviewFrame";
 import { PublishPopover } from "./PublishPopover";
 import { PocVariablesPanel } from "./PocVariablesPanel";
 import type { QuestionVariableStore } from "@/components/dialog/QuestionBatchCard";
 import type { ComposerSecretStore } from "@/components/dialog/SecretShapeNotice";
+import { PocDiscard } from "@/components/pocs/PocDiscard";
 import { usePocChat } from "./usePocChat";
 
 // 2026-12-07-77d3g: Chat a PoC — the approved mock (2026-12-07) in the dashboard's own colours. The header: back, the
@@ -107,6 +108,10 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
     if (!(await confirmation.ask(question, { confirmLabel: t("dialog.uploads.confirmRemove"), cancelLabel: t("dialog.uploads.keep") }))) return;
     await chat.removeImage(imageId);
   };
+  // 2026-12-14-666cm: a chat without a PoC is discarded by its route, a draft PoC by its remove-draft run (owner or pocs.admin).
+  const discard = pocId === null
+    ? dialog ? { question: "pocs.discard.askChat" as const, run: () => discardPocChat(dialog) } : null
+    : poc?.state === "drafting" && poc.makers?.mayManage ? { question: "pocs.discard.askDraft" as const, run: () => discardPocDraft(pocId) } : null;
   const startNew = () => {
     chat.startNew();
     router.replace(pocChatPagePath());
@@ -154,6 +159,10 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
         </div>
         {pocId === null && dialog && (
           <button type="button" className="btn" onClick={startNew} data-testid="poc-chat-start-new">{t("pocs.chat.startNew")}</button>
+        )}
+        {discard && (
+          <PocDiscard question={t(discard.question)} discard={discard.run} onGone={() => router.push(POCS_HOME)} testId="poc-chat-discard"
+            disabled={chat.view?.turn?.computing ?? false} />
         )}
         <PublishPopover poc={poc} open={publishOpen} onOpenChange={setPublishOpen} onPublished={detail.refresh} />
       </header>

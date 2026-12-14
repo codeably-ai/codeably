@@ -1,51 +1,65 @@
-/* 2026-11-17-d762a: Work it out in the ticket page's frame (ticket-thread.css, 8d1ca) — the conversations' bar beside
-   the icon-only app sidebar, the exchange in the middle, the pane at the right.
-   Plain: hairlines and text colour, no panels, no pills, no filled backgrounds; the open conversation is the bright row. */
-/* 2026-12-07-0861: the bar's width is --dl-bar-w, dragged by its own handle; the pane's share is taken from what it leaves. */
-.mock-dialog.dl-shell { display: grid; grid-template-columns: var(--dl-bar-w, 236px) minmax(0, 1fr) 9px clamp(320px, var(--dl-pane-w, 40%), calc((100% - var(--dl-bar-w, 236px) - 9px) * 0.7)); align-items: start; min-height: 100%; }
+/* 2026-11-17-d762a: Work it out in the ticket page's frame (ticket-thread.css, 8d1ca) — the exchange in the middle, the pane
+   at the right. Plain: hairlines and text colour, no panels, no pills, no filled backgrounds.
+   2026-12-14-666cg: the conversations' bar left for the picker (/spec-dialog/conversations); the conversation is in focus,
+   its exchange centred, and the pane is Details, which collapses to a 48px strip (.dl-details-closed). */
+.mock-dialog.dl-shell { display: grid; grid-template-columns: minmax(0, 1fr) 9px clamp(320px, var(--dl-pane-w, 40%), calc((100% - 9px) * 0.7)); align-items: start; min-height: 100%; }
 /* 2026-11-19-7c42b: the handle between the exchange and the pane; dragging sets --dl-pane-w on the shell. */
 .mock-dialog.dl-shell > .dl-pane-handle { position: sticky; top: 0; height: calc(100vh - var(--topbar-h, 0px)); cursor: col-resize; touch-action: none; }
 .mock-dialog.dl-shell > .dl-pane-handle::after { content: ""; display: block; width: 1px; height: 100%; margin: 0 auto; background: var(--line-2); }
 .mock-dialog.dl-shell > .dl-pane-handle:hover::after { width: 3px; background: var(--accent); }
 .mock-dialog.dl-shell > .dl-pane-handle:focus-visible::after { width: 3px; background: var(--focus); } /* 2026-11-30-a950 */
 .mock-dialog.dl-shell > .dl-pane-handle:focus-visible { outline: none; }
-.mock-dialog.dl-shell > .dl-page { min-width: 0; max-width: none; padding: 28px 32px 20px; min-height: calc(100vh - var(--topbar-h, 0px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
+.mock-dialog.dl-shell > .dl-page { min-width: 0; max-width: none; padding: 28px 32px 20px; min-height: calc(100vh - var(--topbar-h, 0px)); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 /* 2026-11-17-76f1: a new conversation has no pane; its page is the home page's column. */
-.mock-dialog.dl-shell.dl-fresh { grid-template-columns: var(--dl-bar-w, 236px) minmax(0, 1fr); }
-.mock-dialog.dl-shell > .dl-page.mock-home { padding: 0; }
+.mock-dialog.dl-shell.dl-fresh { grid-template-columns: minmax(0, 1fr); }
+.mock-dialog.dl-shell > .dl-page.mock-home { padding: 0; align-items: stretch; }
 .mock-dialog.dl-shell > .d-pane { margin: 28px 24px 20px 16px; min-width: 0; position: sticky; top: 28px; max-height: calc(100vh - var(--topbar-h, 0px) - 48px); overflow-y: auto; }
+/* 2026-12-14-666cg: Details collapsed — a 48px strip and no handle. */
+.mock-dialog.dl-shell.dl-details-closed { grid-template-columns: minmax(0, 1fr) 48px; }
+.mock-dialog.dl-shell > .dl-strip { position: sticky; top: 0; height: calc(100vh - var(--topbar-h, 0px)); box-sizing: border-box; width: 48px; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 14px 0; border: 0; border-left: 1px solid var(--line-2); background: var(--panel); color: var(--ink-2); font: inherit; cursor: pointer; }
+.mock-dialog.dl-shell > .dl-strip:hover { color: var(--ink); }
+.mock-dialog.dl-shell > .dl-strip:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.mock-dialog .dl-strip-word { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 12px; letter-spacing: 0.04em; }
+.mock-dialog .dl-strip-n { font-family: var(--mono); font-size: 11px; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 2px 6px; }
+.mock-dialog .dl-dot { width: 8px; height: 8px; border-radius: 999px; flex: none; }
+.mock-dialog .dl-dot.green { background: var(--ok); }
+.mock-dialog .dl-dot.amber { background: var(--run); }
+.mock-dialog .dl-dot.red { background: var(--bad); }
+.mock-dialog button.dl-details-fold { margin-left: auto; align-self: center; width: 28px; height: 28px; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: 14px; cursor: pointer; }
+.mock-dialog .dl-tabs .fl + button.dl-details-fold { margin-left: 4px; }
+.mock-dialog button.dl-details-fold:hover { color: var(--ink); }
+.mock-dialog button.dl-details-fold:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* the bar: the ticket bar's measures and colours */
-.mock-dialog .dl-bar { box-sizing: border-box; position: sticky; top: 0; height: calc(100vh - var(--topbar-h, 0px)); border-right: 1px solid var(--line-2); padding: 22px 12px; display: flex; flex-direction: column; gap: 2px; }
-/* 2026-12-07-0861: the rows scroll, not the bar, so the handle and All conversations stay where they are. */
-.mock-dialog .dl-bar-handle { position: absolute; top: 0; bottom: 0; right: -5px; width: 9px; cursor: col-resize; touch-action: none; z-index: 1; }
-.mock-dialog .dl-bar-handle:hover, .mock-dialog .dl-bar-handle:focus-visible { outline: none; background: linear-gradient(var(--accent), var(--accent)) center / 3px 100% no-repeat; }
-.mock-dialog .dl-tabs { display: flex; gap: 2px; margin: 8px 8px 6px; padding: 3px; border-radius: var(--r-s, 8px); background: var(--panel-2, var(--line-2)); }
-.mock-dialog button.dl-tab { font: inherit; font-size: 13px; flex: 1 1 0; min-width: 0; min-height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--ink-3); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mock-dialog button.dl-tab[aria-selected="true"] { background: var(--panel, var(--bg)); color: var(--ink); }
-.mock-dialog .dl-tab-n { margin-left: 6px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.mock-dialog .dl-bar-group { padding: 8px 8px 2px; font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; }
-.mock-dialog .dl-bar-empty { margin: 0; padding: 8px; font-size: 13px; color: var(--ink-3); }
-.mock-dialog .dl-bar-id { padding: 0 8px 14px; font-weight: 500; line-height: 20px; color: var(--ink); }
-.mock-dialog button.dl-bar-new { font: inherit; display: flex; align-items: center; min-height: 32px; padding: 0 8px; border: 0; background: none; text-align: left; color: var(--ink-2); cursor: pointer; }
-.mock-dialog .dl-bar-new:hover { color: var(--ink); }
-.mock-dialog .dl-bar-new:disabled { color: var(--ink-3); cursor: default; }
-.mock-dialog .dl-bar-rows { display: flex; flex-direction: column; padding-top: 6px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.mock-dialog .dl-row { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.mock-dialog button.dl-conv { font: inherit; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border: 0; background: none; text-align: left; color: var(--ink-3); cursor: pointer; }
-.mock-dialog .dl-conv:hover .dl-conv-title { color: var(--ink-2); }
-.mock-dialog .dl-conv-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-width: 0; overflow: hidden; overflow-wrap: anywhere; color: var(--ink-3); line-height: 20px; }
-.mock-dialog .dl-conv[aria-current="true"] .dl-conv-title { color: var(--ink); font-weight: 500; }
-.mock-dialog .dl-conv-meta { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; line-height: 17px; color: var(--ink-3); }
-.mock-dialog .dl-conv-meta > span + span::before { content: " · "; color: var(--ink-3); font-family: var(--sans); }
-.mock-dialog .dl-conv-meta .mono { font-family: var(--mono); }
-.mock-dialog .dl-tone.ok { color: var(--ok); }
-.mock-dialog .dl-tone.run { color: var(--run); }
-.mock-dialog .dl-tone.bad { color: var(--bad); }
-.mock-dialog .dl-row:hover .d-conv-x { opacity: 1; }
-.mock-dialog .dl-row .d-conv-x:hover { background: none; }
-.mock-dialog .dl-bar-all { margin-top: auto; padding: 14px 8px 0; border-top: 1px solid var(--line-2); font-size: 13px; color: var(--ink-3); text-decoration: none; }
-.mock-dialog .dl-bar-all:hover { color: var(--ink); }
+/* 2026-12-14-666cg: the conversation picker — the page's name and + New conversation, a search, the origin chips, a typed
+   ticket's offer, and the rows. */
+.mock-dialog .main.dl-pick { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.mock-dialog .dl-pick .m-head { margin-bottom: 0; }
+.mock-dialog input.dl-pick-search { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-s, 8px); background: var(--panel); color: var(--ink); }
+.mock-dialog input.dl-pick-search:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.mock-dialog .dl-pick-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mock-dialog button.dl-pick-chip { font: inherit; font-size: 12.5px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.mock-dialog button.dl-pick-chip[aria-pressed="true"] { border-color: var(--ink); background: var(--panel-2); color: var(--ink); }
+.mock-dialog button.dl-pick-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mock-dialog .dl-pick-n { margin-left: 6px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.mock-dialog a.dl-pick-ticket { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: var(--r-s, 8px); color: var(--ink); text-decoration: none; }
+.mock-dialog a.dl-pick-ticket:hover { background: var(--panel-2); }
+.mock-dialog .dl-pick-ticket-id { font-weight: 600; }
+.mock-dialog .dl-pick-ticket-go { font-size: 12.5px; color: var(--ink-2); }
+
+/* 2026-12-14-666cg: a filed ticket in Details as one compact card. */
+.mock-dialog .dl-filed-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--r-s, 8px); }
+.mock-dialog .dl-filed-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
+.mock-dialog .dl-filed-head > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.mock-dialog .dl-filed-status { flex: none; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
+.mock-dialog .dl-filed-line { margin: 0; color: var(--ink-2); line-height: 1.5; overflow-wrap: anywhere; }
+.mock-dialog button.dl-filed-toggle { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: 12px; cursor: pointer; }
+.mock-dialog button.dl-filed-toggle:hover { color: var(--ink); }
+.mock-dialog button.dl-filed-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* 2026-12-14-666cg: the focused head — back to the picker, the title, the project and the series on one row. */
+.mock-dialog .dl-back { font-size: 13px; color: var(--ink-3); text-decoration: none; white-space: nowrap; }
+.mock-dialog .dl-back:hover { color: var(--ink); }
+.mock-dialog .dl-head-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; }
 
 /* 2026-11-17-d762b: the exchange — plain text in a 720px reading column, the ticket page's What happened (8d1cb).
    The heading as lines, the speakers as small muted words, documents and question cards as hairline blocks, marks as
@@ -83,7 +97,7 @@
 .mock-dialog .dl-tabs [role="tablist"] { gap: 4px 14px; }
 .mock-dialog button.dl-tab { font: inherit; padding: 0; border: 0; background: none; color: var(--ink-3); cursor: pointer; }
 .mock-dialog .dl-tab:hover { color: var(--ink-2); }
-.mock-dialog .dl-tab[aria-selected="true"] { color: var(--ink); font-weight: 500; }
+.mock-dialog .dl-tab[aria-selected="true"] { color: var(--ink); font-weight: 500; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .mock-dialog .dl-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .mock-dialog .dl-tabs .fl { margin-left: auto; }
 .mock-dialog .dl-panel { padding: 12px 0 0; }
@@ -119,18 +133,19 @@
 .mock-dialog .dl-prop-specs > li { border-bottom: 1px solid var(--line-2); padding: 5px 0 5px 12px; }
 .mock-dialog .dl-prop-spec { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
 
+/* 2026-12-14-666cg: below 1180px Details stacks under the exchange, and collapsed it is a one-line row. */
 @media (max-width: 1180px) {
-  .mock-dialog.dl-shell { grid-template-columns: var(--dl-bar-w, 236px) minmax(0, 1fr); }
+  .mock-dialog.dl-shell, .mock-dialog.dl-shell.dl-details-closed { grid-template-columns: minmax(0, 1fr); }
   .mock-dialog.dl-shell > .dl-pane-handle { display: none; }
-  .mock-dialog.dl-shell > .d-pane { grid-column: 2; margin: 0 32px 28px; position: static; max-height: none; }
+  .mock-dialog.dl-shell > .d-pane { grid-column: 1; margin: 0 32px 28px; position: static; max-height: none; }
+  .mock-dialog.dl-shell > .dl-strip { grid-column: 1; position: static; height: auto; width: auto; flex-direction: row; justify-content: flex-start; margin: 0 32px 28px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--r-s, 8px); }
+  .mock-dialog .dl-strip-word { writing-mode: horizontal-tb; transform: none; }
+  .mock-dialog .dl-strip-arrow { display: none; }
 }
 @media (max-width: 760px) {
-  .mock-dialog.dl-shell, .mock-dialog.dl-shell.dl-fresh { grid-template-columns: minmax(0, 1fr); }
-  .mock-dialog .dl-bar { position: static; height: auto; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line-2); padding: 14px 16px; }
-  .mock-dialog .dl-bar-handle { display: none; }
-  .mock-dialog .dl-bar-all { margin-top: 8px; }
   .mock-dialog.dl-shell > .dl-page { padding: 18px 16px 20px; min-height: 0; }
-  .mock-dialog.dl-shell > .d-pane { grid-column: 1; margin: 0 16px 24px; position: static; max-height: none; }
+  .mock-dialog.dl-shell > .d-pane { margin: 0 16px 24px; }
+  .mock-dialog.dl-shell > .dl-strip { margin: 0 16px 24px; }
 }
 /* 2026-11-17-0207e: the series panel — a hairline progress bar, and the Now rows' state coloured by kind. */
 .mock-dialog .d-series-bar { height: 4px; border-radius: 2px; background: var(--line-2); }

@@ -86,7 +86,7 @@ describe("Places", () => {
   it("Places_EveryFormerRailDestination_IsStillLinked", () => {
     const hrefs = shellHrefs();
     for (const href of [
-      "/runs", "/tickets", "/tickets?bucket=needs-you", "/pull-requests", "/spec-dialog", "/overview", "/delivery",
+      "/runs", "/tickets", "/tickets?bucket=needs-you", "/pull-requests", "/spec-dialog/conversations", "/overview", "/delivery",
       "/system/tracker", "/system/webhooks", "/system/chat", "/system/config", "/system/catalog",
       "/config", "/config/overview", "/config/projects", "/config/access", "/config/installation", "/config/connection-check", "/config/appearance",
       "/config/changes", "/config/settings/runs", "/system",

@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-14-666cg: WORK IT OUT IN FOCUS (dashboard dialog, sidebar). The sidebar opens a conversation picker (search, Mine / From tickets / All, a typed ticket id to discuss, + New conversation); a conversation shows alone without the left bar; Details collapses to a 48px strip (⌘.) and filed tickets are compact cards. -> .codeably/specs/done/2026-12-14-666cg-dialog-focus-details.yaml
 - 2026-12-14-21afa: CLIPBOARD PASTE IN THE COMPOSER (dashboard DialogComposer, clipboardFiles). Pasting a screenshot, a copied image or copied files into Work it out or Chat a PoC uploads them through the plus menu's own image, file and selection-card paths; Office selections stay text. -> .codeably/specs/done/2026-12-14-21afa-composer-clipboard-paste.yaml
 - 2026-12-11-f9c6b: SANDBOX BUS WAKE (Sandbox.Agent RedisJobBus, server SandboxRedisChannel, per-job ACL). A pushed step or result wakes its waiter by a Redis publish instead of a 250 ms poll; the poll stays as fallback; the per-job user may publish/subscribe its own job's channels. -> .codeably/specs/done/2026-12-11-f9c6b-sandbox-bus-wake.yaml
 - 2026-12-11-f9c6a: STAGE SCOPE (spec execution prompt, run_gate_stage listing). The coding master runs the declared stages of each repository its branch changes, guarded stages listed with their globs, instead of every stage of every repository; verification unchanged. -> .codeably/specs/done/2026-12-11-f9c6a-stage-scope-changed-repos.yaml

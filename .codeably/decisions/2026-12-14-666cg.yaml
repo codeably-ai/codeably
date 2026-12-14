@@ -38,3 +38,35 @@ decisions:
     chose: "/spec-dialog leaves hasSectionBar, so the app sidebar follows the person's own collapse choice there"
     over: "Keeping the sidebar forced to icons with its toggle hidden"
     reason: "decider: agent. The sidebar was forced to icons because the page brought a bar of its own; with the bar removed nothing else lets the person reach the labels."
+  - category: Product
+    chose: "A proposal on the table counts as something Details shows: a conversation with a proposal starts with Details in its stored state, and a proposal or a filing arriving live opens it (the nudge is the proposal's and the filing's `at`)"
+    over: "Only filed tickets and a series (the spec's rule), which left a reloaded conversation with a draft awaiting its decision behind the strip"
+    reason: "decider: agent. The proposal's goal, steps and mocks are read in Details before File is pressed at the composer; hiding them by default in exactly the moment a decision is due would make the person open the strip every time."
+  - category: Architecture
+    chose: "useDetailsOpen(hasWork, conversation, nudge) returns { open, toggled, toggle, reveal }; the upload chip calls reveal() and the scroll waits for the pane to be drawn; a change of session id starts the choice over"
+    over: "useDetailsOpen(hasWork, filedNudge, uploadFocus) as the spec's step named it"
+    reason: "decider: agent. The upload chip is an act, not a state, so a callback is the plain way to open Details from it; the session id is what tells a loaded filing (keeps the stored choice) from one that arrives while the person reads (opens Details)."
+  - category: Product
+    chose: "A filed card's status word (newest run, else start state) and its one sentence replace the old start line (state — reason); the runs stay in the page while folded (hidden attribute), and the hand-back is said once, by the sentence"
+    over: "Keeping the start line beside the new status and sentence"
+    reason: "decider: agent. The start line said the same state and reason a second time on a compact card."
+  - category: Architecture
+    chose: "The surface's startNew path from the bar's New button is gone with the bar, along with useTicketHandover's forget and the surface tests that drove them; a new conversation starts on the home page, which mounts the surface afresh"
+    over: "Keeping a New button in the focused head"
+    reason: "decider: agent, following the spec's new-conversation decision (d6fba is the one way a conversation starts)."
+  - category: Product
+    chose: "The picker's count line counts the chosen chip: 'the N most recent of M' with M from the per-origin totals (the byOrigin read holds 100 per origin)"
+    over: "One count over both origins"
+    reason: "decider: agent. With the split read the window is per origin, so a single count would claim rows the chip does not show."
+  - category: Product
+    chose: "Toggling Details moves the focus to the control that appears (strip or »); ⌘./Ctrl+. does nothing while a modal dialog is open"
+    over: "Leaving the focus on the removed control"
+    reason: "decider: agent, from the fresh review: the clicked control unmounts, so the keyboard focus fell to the page body."
+  - category: Product
+    chose: "The Work it out screenshot in docs/how-it-works/work-it-out.md is left as it is; the text describes the picker, the focused conversation and Details"
+    over: "Retaking it"
+    reason: "decider: agent. A screenshot needs a running installation with conversations; this build ran none."
+  - category: Process
+    chose: "Re-ground the planned series facts SpecEvidence_EveryPlannedFact_Resolves refused (666ca and 666cb cited the 666cg plan, 666cb the 666cc plan, 666cc a path in the skills repository, 666cj a grep), citing the shipped code or a dated observation"
+    over: "Leaving them for each spec's own branch"
+    reason: "decider: agent. The rule judges every planned spec, so the gate blocked this commit on facts it did not write; the wording of the facts is unchanged."

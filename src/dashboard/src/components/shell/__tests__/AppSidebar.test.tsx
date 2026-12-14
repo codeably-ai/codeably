@@ -102,7 +102,7 @@ describe("AppSidebar", () => {
   it("Sidebar_EveryDestination_InTheApprovedOrder", () => {
     renderAt("/");
     const hrefs = [...screen.getByTestId("app-sidebar").querySelectorAll("a[href]")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/", "/spec-dialog", "/series", "/tickets?bucket=needs-you", "/tickets", "/runs", "/pull-requests", "/deployments", "/overview", "/delivery"]);
+    expect(hrefs).toEqual(["/", "/", "/spec-dialog/conversations", "/series", "/tickets?bucket=needs-you", "/tickets", "/runs", "/pull-requests", "/deployments", "/overview", "/delivery"]);
     expect(screen.getByTestId("sidebar-group-Insight")).toBeInTheDocument();
     expect(screen.queryByTestId("sidebar-group-Recent")).not.toBeInTheDocument();
   });
@@ -378,11 +378,14 @@ describe("AppSidebar", () => {
     expect(screen.queryByTestId("sidebar-toggle")).toBeNull();
   });
 
-  // 2026-11-17-d762a: Work it out's conversations are its own bar, so the sidebar beside it shows icons only too.
-  it("Sidebar_OnWorkItOut_ShowsIconsOnly_WithoutTheToggle", () => {
+  // 2026-12-14-666cg: Work it out's bar became the picker, so the sidebar beside a conversation keeps the person's own
+  // choice and its toggle; the item links the picker and is marked on a conversation too.
+  it("Sidebar_OnWorkItOut_LinksThePickerAndKeepsTheToggle", () => {
     renderAt("/spec-dialog");
-    expect(screen.getByTestId("app-sidebar")).toHaveAttribute("data-collapsed", "true");
-    expect(screen.queryByTestId("sidebar-toggle")).toBeNull();
+    expect(screen.getByTestId("app-sidebar")).toHaveAttribute("data-collapsed", "false");
+    expect(screen.getByTestId("sidebar-toggle")).toBeInTheDocument();
+    expect(screen.getByTestId("sidebar-work-it-out")).toHaveAttribute("href", "/spec-dialog/conversations");
+    expect(screen.getByTestId("sidebar-work-it-out")).toHaveAttribute("aria-current", "page");
   });
 
   it("Sidebar_Recent_ListsTheTicketAndRunPagesOpened_NewestFirst", async () => {

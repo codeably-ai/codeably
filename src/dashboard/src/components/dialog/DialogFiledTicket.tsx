@@ -1,9 +1,10 @@
 "use client";
 
+import { useId, useState } from "react";
 import { useT } from "@/hooks/useT";
-import type { TextKey } from "@/lib/i18n/translate";
-import type { FiledWork, SpecDialogFiledStart } from "@/types/spec-dialog";
+import type { FiledWork, FiledWorkTicket, SpecDialogFiledStart } from "@/types/spec-dialog";
 import { DialogFiledRuns } from "./DialogFiledRuns";
+import { filedCost, filedSentence, filedStatus } from "./filedCard";
 
 // 2026-09-25-c4a6: one ticket in the pane — its name, what it became, and the work on it. Lifted
 // out of DialogFiledPanel because the rows no longer all come from a FILING: a conversation bound
@@ -12,6 +13,10 @@ import { DialogFiledRuns } from "./DialogFiledRuns";
 // behind both — a column of web urls differing in their last few digits is the one part of them
 // nobody reads. A row with no key reads by its reference, as a filing written before that spec
 // always did, and a bound ticket reads by the tracker's own id.
+// 2026-12-14-666cg: one compact card — the name and a status word, one sentence, and '▸ N runs · $x.xx', which unfolds
+// the runs as they were drawn before. The status word and the sentence took the place of the start line (state — reason):
+// the state is the word when no run has taken the ticket up, and the reason is the sentence when nothing more pressing
+// is. The runs stay in the page while folded (hidden).
 
 /** What a filing's push row and the read's own row both carry — enough to name the ticket. */
 export type NamedTicket = {
@@ -28,11 +33,40 @@ export function DialogFiledTicket({
   ticket: NamedTicket;
   work: FiledWork | null;
 }) {
+  const t = useT();
+  const row = work?.tickets.find((read) => read.reference === ticket.reference) ?? null;
+  const facts = { start: startOf(work, ticket), runs: row?.runs ?? [], handback: row?.handback ?? null };
+  const status = filedStatus(t, facts);
+  const sentence = filedSentence(t, facts);
+  return (
+    <div className="dl-filed-card" data-testid={`dialog-filed-card-${ticket.reference}`}>
+      <div className="dl-filed-head">
+        <Named ticket={ticket} />
+        {status && <span className="dl-filed-status" data-testid={`dialog-filed-status-${ticket.reference}`}>{status}</span>}
+      </div>
+      {sentence && <p className="dl-filed-line" data-testid={`dialog-filed-line-${ticket.reference}`}>{sentence}</p>}
+      {row && <Runs row={row} />}
+    </div>
+  );
+}
+
+/** The runs behind '▸ N runs · $x.xx', folded until it is clicked. */
+function Runs({ row }: { row: FiledWorkTicket }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  // A hand-back with no run is said by the card's sentence already.
+  if (row.runs.length === 0) return null;
   return (
     <>
-      <Named ticket={ticket} />
-      <Start work={work} ticket={ticket} />
-      <Work work={work} reference={ticket.reference} />
+      <button type="button" className="dl-filed-toggle" aria-expanded={open} aria-controls={id}
+        data-testid={`dialog-filed-toggle-${row.reference}`} onClick={() => setOpen(!open)}>
+        {open ? "▾" : "▸"} {t("dialog.filed.runs", { count: row.runs.length, cost: filedCost(row.runs) })}
+      </button>
+      <div id={id} hidden={!open}>
+        {/* The hand-back is the card's sentence already. */}
+        <Work work={{ dialogId: "", tickets: [{ ...row, handback: null }] }} reference={row.reference} />
+      </div>
     </>
   );
 }
@@ -55,40 +89,6 @@ function startOf(work: FiledWork | null, ticket: NamedTicket): SpecDialogFiledSt
   return row?.start ?? ticket.start ?? null;
 }
 
-// EXHAUSTIVE over the union on purpose: a state added to the server and not to this map fails the
-// build here, which is the only place that can notice it before an operator does.
-const STARTED_LABEL: Record<NonNullable<SpecDialogFiledStart["state"]>, TextKey> = {
-  Started: "dialog.start.started",
-  NotStarted: "dialog.start.notStarted",
-  Record: "dialog.start.record",
-  Withdrawn: "dialog.start.withdrawn",
-  NotFiled: "dialog.start.notFiled",
-  Held: "dialog.start.held",
-};
-
-// The state first, then why — a person scanning the list reads the verdicts, and only stops on
-// the one that did not start. A filing written before start states carries none, and the line is
-// not rendered at all: a panel that guessed would make the claim the state exists to stop.
-function Start({ work, ticket }: { work: FiledWork | null; ticket: NamedTicket }) {
-  const t = useT();
-  const start = startOf(work, ticket);
-  if (!start) return null;
-  const tone =
-    start.state === "Started"
-      ? "text-primary-deep"
-      : start.state === "NotStarted"
-        ? "text-ink"
-        : "text-body";
-  return (
-    <div data-testid={`dialog-filed-start-${ticket.reference}`} className="dsh-label text-body">
-      <span className={`font-semibold ${tone}`}>
-        {t(start.state ? STARTED_LABEL[start.state] : "dialog.start.unknown")}
-      </span>
-      {" — "}
-      {start.reason}
-    </div>
-  );
-}
 
 // The key and the title, linked to the tracker wherever the reference is a web URL — and plain
 // text where it is not, because a bare reference is not a link and must not read as one. A bound

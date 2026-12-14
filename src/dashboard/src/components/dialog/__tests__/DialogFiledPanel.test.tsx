@@ -61,8 +61,9 @@ describe("DialogFiledPanel, for a ticket this conversation did not file", () => 
   it("says the ticket was not filed here instead of claiming what it became", () => {
     render(<DialogFiledPanel filed={null} work={work} />);
 
-    expect(screen.getByTestId("dialog-filed-start-DPG-1239").textContent).toContain(
-      "not filed here",
+    // 2026-12-14-666cg: a run took it up, so the card's word is the run's and the start's reason is its sentence.
+    expect(screen.getByTestId("dialog-filed-line-DPG-1239").textContent).toContain(
+      "it did not file it",
     );
     expect(screen.queryByText("These tickets now exist.")).not.toBeInTheDocument();
   });

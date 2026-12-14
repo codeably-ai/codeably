@@ -251,8 +251,6 @@ export const coreMessages = {
   // --- dialog: conversations ---
   "dialog.conversations.label": { en: "Conversations", de: "Unterhaltungen" },
   "dialog.conversations.new": { en: "+ New conversation", de: "+ Neue Unterhaltung" },
-  "dialog.conversations.recent": { en: "Recent conversations", de: "Letzte Unterhaltungen" },
-  "dialog.conversations.all": { en: "All conversations", de: "Alle Unterhaltungen" },
   "dialog.conversations.turns": { en: { one: "1 turn", other: "{count} turns" }, de: { one: "1 Turn", other: "{count} Turns" } },
   "dialog.conversations.deleteNamed": { en: "Delete {name}", de: "{name} löschen" },
   "dialog.conversations.deleteThis": { en: "Delete this conversation", de: "Diese Unterhaltung löschen" },
@@ -262,6 +260,13 @@ export const coreMessages = {
   "dialog.conversations.emptyMine": { en: "No conversation of yours yet.", de: "Noch keine eigene Unterhaltung." },
   "dialog.conversations.emptyTickets": { en: "No series has written to a ticket yet.", de: "Noch keine Serie hat einem Ticket geschrieben." },
   "dialog.conversations.untitled": { en: "untitled {id}", de: "ohne Titel {id}" },
+  // 2026-12-14-666cg: the picker's search, its All chip and the typed ticket's offer.
+  "dialog.conversations.search": { en: "Search conversations", de: "Unterhaltungen durchsuchen" },
+  "dialog.conversations.searchHint": { en: "Search titles, or type a ticket number", de: "In Titeln suchen oder Ticketnummer eingeben" },
+  "dialog.conversations.allChip": { en: "All", de: "Alle" },
+  "dialog.conversations.ticket": { en: "Ticket {id}", de: "Ticket {id}" },
+  "dialog.conversations.discuss": { en: "Discuss in chat →", de: "Im Chat besprechen →" },
+  "dialog.conversations.noMatch": { en: "No conversation matches.", de: "Keine Unterhaltung passt." },
   "dialog.conversations.sub": {
     en: "Every conversation you have had here, newest first.",
     de: "Jede Unterhaltung, die du hier geführt hast, die neueste zuerst.",
@@ -269,8 +274,8 @@ export const coreMessages = {
   "dialog.conversations.failed": { en: "The conversations could not be read: {reason}", de: "Die Unterhaltungen konnten nicht gelesen werden: {reason}" },
   "dialog.conversations.reading": { en: "Reading…", de: "Wird gelesen…" },
   "dialog.conversations.none": {
-    en: "No conversations yet. Start one on the Work it out page.",
-    de: "Noch keine Unterhaltungen. Starte eine auf der Seite Work it out.",
+    en: "No conversations yet. Start one with + New conversation.",
+    de: "Noch keine Unterhaltungen. Starte eine mit + Neue Unterhaltung.",
   },
   "dialog.conversations.countAll": { en: "{count} in all", de: "{count} insgesamt" },
   "dialog.conversations.countSome": { en: "the {shown} most recent of {count}", de: "die {shown} neuesten von {count}" },
@@ -302,6 +307,7 @@ export const coreMessages = {
   },
 
   // --- dialog: the page ---
+  "dialog.surface.back": { en: "← All conversations", de: "← Alle Unterhaltungen" }, // 2026-12-14-666cg
   "dialog.surface.newConversation": { en: "New conversation", de: "Neue Unterhaltung" },
   "dialog.surface.in": { en: "in", de: "in" },
   "dialog.surface.identity": { en: "session {session} · dialog {dialog}", de: "Session {session} · Dialog {dialog}" },
@@ -616,8 +622,13 @@ export const coreMessages = {
   "dialog.tab.superseded": { en: "superseded", de: "überholt" },
   "dialog.tab.filed.status": { en: "filed", de: "angelegt" },
   "dialog.tab.notFiledYet": { en: "not filed yet", de: "noch nicht angelegt" },
+  // 2026-12-14-666cg: Details, open and collapsed.
+  "dialog.details.word": { en: "Details", de: "Details" },
+  "dialog.details.open": { en: "Open details", de: "Details öffnen" },
+  "dialog.details.close": { en: "Collapse details", de: "Details zuklappen" },
+  "dialog.details.shortcut": { en: "Details · ⌘. or Ctrl+.", de: "Details · ⌘. oder Strg+." },
+  "dialog.details.filed": { en: { one: "1 ticket filed", other: "{count} tickets filed" }, de: { one: "1 Ticket angelegt", other: "{count} Tickets angelegt" } },
   "dialog.pane.resize": { en: "Resize the proposal pane", de: "Vorschlagsbereich in der Größe ändern" },
-  "dialog.bar.resize": { en: "Resize the conversations column", de: "Unterhaltungsspalte in der Größe ändern" },
   "dialog.pane.resizeHint": { en: "Drag to resize · double-click to reset", de: "Ziehen zum Ändern · Doppelklick zum Zurücksetzen" },
   "dialog.proposal.bug": { en: "A bug ticket", de: "Ein Bug-Ticket" },
   "dialog.proposal.comment": { en: "A comment on the ticket — nothing starts", de: "Ein Kommentar im Ticket – es startet nichts" },
@@ -710,6 +721,9 @@ export const coreMessages = {
   "dialog.start.notFiled": { en: "not filed here", de: "nicht hier angelegt" },
   "dialog.start.held": { en: "waits", de: "wartet" },
   "dialog.start.unknown": { en: "unknown", de: "unbekannt" },
+  // 2026-12-14-666cg: a filed ticket's compact card.
+  "dialog.filed.handedBack": { en: "Handed back: {case}. The question is on the ticket.", de: "Zurückgegeben: {case}. Die Frage steht im Ticket." },
+  "dialog.filed.runs": { en: { one: "1 run · {cost}", other: "{count} runs · {cost}" }, de: { one: "1 Run · {cost}", other: "{count} Runs · {cost}" } },
   "dialog.work.handedBack": { en: "handed back:", de: "zurückgegeben:" },
   "dialog.work.times": { en: " — {count} times in a row", de: " – {count}-mal hintereinander" },
   "dialog.work.questionOnTicket": { en: " — the question is on the ticket.", de: " – die Frage steht im Ticket." },

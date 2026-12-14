@@ -9,7 +9,9 @@ Work it out is the dashboard page where you design a piece of work with codeably
 
 ## Finding the page
 
-Every conversation starts from the home page's question, *What should we work on?*, or from **New work** in the sidebar: your first message, with the project picked beside the **+**, opens the conversation at `/spec-dialog`. The page then has three parts: a plain bar on the left listing your conversations (with **+ New conversation** and **All conversations**), the exchange in a single column in the middle with the composer under it, and a pane on the right that shows what the conversation reads, proposes, filed and holds. The app sidebar shrinks to icons on this page. On a narrow screen the parts stack.
+Every conversation starts from the home page's question, *What should we work on?*, or from **New work** in the sidebar: your first message, with the project picked beside the **+**, opens the conversation at `/spec-dialog`. **Work it out** in the sidebar opens the conversation picker at `/spec-dialog/conversations` (see [Your conversations](#your-conversations)).
+
+A conversation is shown on its own: one row at the top with **← All conversations**, its title, its project and its series, then the exchange in a centred column with the composer under it. On the right sits **Details**, which shows what the conversation reads, proposes, filed and holds. Details collapses to a narrow strip with **»** or ⌘. (Ctrl+. on Windows and Linux); the strip shows how many tickets were filed and a dot for the series (green done, amber running, red stuck), and a click opens it again. Your browser remembers whether Details is open. A conversation that has proposed and filed nothing starts with it collapsed, and it opens by itself when a proposal or a filing arrives. On a narrow screen Details sits under the exchange.
 
 The page needs the `dialog.write` permission. A caller without it is told which permission is missing instead of being shown an empty page. See [Access control](../reference/security/access-control.md).
 
@@ -98,9 +100,9 @@ If you leave and come back to a conversation mid-turn, the working line is still
 
 ## Your conversations
 
-The bar on the left lists your twenty most recent conversations, newest first, each in one line with a muted facts line under it: the project, the turn count, when it was last active, and the outcome in colour (what it filed, or that a series is running). The subject is condensed from the design partner's first answer, so it's in the language that answer was written in; until then the row shows your first line. Click a row to open it; a closed conversation is resumed where it left off.
+The picker at `/spec-dialog/conversations` lists up to 200 conversations, newest first, each with the project, the turn count, when it was last active and what it filed. The subject is condensed from the design partner's first answer, so it's in the language that answer was written in; until then the row shows your first line. A conversation that is open somewhere is marked "open". Click a row to open it; a closed conversation is resumed where it left off.
 
-**All conversations** opens `/spec-dialog/conversations`, a full-width list of up to 200 conversations with a count ("12 in all", or "the 200 most recent of 340"). A conversation that is open somewhere is marked "open". Every row links to its own address.
+Above the rows are a search over titles and three chips: **Mine** (the conversations you opened, the start), **From tickets** (those a series opened writing to a ticket) and **All**. Each chip shows its count, and the count line under the heading says how many of them the page holds ("12 in all", or "the 100 most recent of 340"). Type a ticket number such as `123` or `ABC-123` and the picker offers **Discuss in chat**, which opens that ticket's conversation, or starts one on it. **+ New conversation** goes to the home page's question.
 
 A long conversation doesn't run out of room. Past 60,000 characters, each turn reads a stored digest of the older turns plus the important ones word for word; the details are on [Spec dialogue](spec-dialogue.md#long-conversations).
 

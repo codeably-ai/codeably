@@ -17,6 +17,8 @@ export function DialogPaneTabs({
   onPick,
   status,
   bad,
+  onCollapse,
+  focusCollapse = false,
 }: {
   offered: DialogPaneTab[];
   tab: DialogPaneTab;
@@ -25,6 +27,9 @@ export function DialogPaneTabs({
   onPick: (offer: DialogPaneTab) => void;
   status: string;
   bad: boolean;
+  /** 2026-12-14-666cg: the » that folds Details, at the end of the row. */
+  onCollapse?: () => void;
+  focusCollapse?: boolean;
 }) {
   const t = useT();
   return (
@@ -51,6 +56,12 @@ export function DialogPaneTabs({
           eyebrow and the panel's own heading. The tab is the name, so this says only what the
           name cannot: a state, and nothing at all when there is no state to say. */}
       <span className={bad ? "fl bad" : "fl"}>{status}</span>
+      {onCollapse && (
+        <button type="button" className="dl-details-fold" data-testid="dialog-details-fold" aria-expanded={true} autoFocus={focusCollapse}
+          aria-label={t("dialog.details.close")} title={t("dialog.details.shortcut")} onClick={onCollapse}>
+          »
+        </button>
+      )}
     </div>
   );
 }

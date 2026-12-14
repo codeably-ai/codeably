@@ -52,7 +52,7 @@ Every page sits beside one sidebar and under one top bar. The top bar has **Go t
 The sidebar holds the work and nothing that is a setting:
 
 - **New work** opens the home page's question, *What should we work on?*, whose first message starts a [Work it out](../../how-it-works/work-it-out.md) conversation. The logo above it leads home too.
-- **Work it out**: your conversations, at `/spec-dialog`.
+- **Work it out**: the conversation picker, at `/spec-dialog/conversations`; a conversation itself opens at `/spec-dialog`.
 - **Series**: every series a conversation filed, with the count of running ones. See [Series](#series).
 - **Your move**: the tickets that wait for you, with their count.
 - **Tickets**: every ticket, by state. See [Tickets](#tickets).
@@ -65,7 +65,7 @@ The sidebar holds the work and nothing that is a setting:
 
 A known caller sees only what they may read: without `runs.read` in any project the work items and Insight are gone, and without `dialog.write` Work it out is. A caller who may only use PoCs sees PoCs alone.
 
-The sidebar collapses to icons, and does so by itself on the ticket and Work it out pages, which bring a section bar of their own. At its bottom sits the profile menu with **Settings** (the [Config studio](../../configure-it/config-studio.md) at `/config`), **Access**, **Installation**, **System**, the language switch, and your identity and sign-out when sign-in is on. For an admin, System carries the count of tickets waiting under **Needs attention**, and the profile button shows a dot while there are any.
+The sidebar collapses to icons, and does so by itself on the ticket and series pages, which bring a section bar of their own. At its bottom sits the profile menu with **Settings** (the [Config studio](../../configure-it/config-studio.md) at `/config`), **Access**, **Installation**, **System**, the language switch, and your identity and sign-out when sign-in is on. For an admin, System carries the count of tickets waiting under **Needs attention**, and the profile button shows a dot while there are any.
 
 ### Language
 

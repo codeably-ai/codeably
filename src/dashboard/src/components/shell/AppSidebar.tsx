@@ -53,7 +53,7 @@ export function AppSidebar() {
   const pathname = usePathname() ?? "/";
   const [chosen, toggle] = useSidebarCollapsed();
   // 2026-11-17-8d1ca: a ticket page has its own section bar beside this one, so the sidebar shows icons only there.
-  // 2026-11-17-d762a: and so does Work it out, whose conversations are its bar.
+  // 2026-12-14-666cg: Work it out no longer does — its conversations' bar became the picker.
   const ownBar = hasSectionBar(pathname);
   const collapsed = chosen || ownBar;
   // 2026-12-01-7cfbb: the counts and the runs overview are read only for a caller the whole shell is for.
@@ -143,9 +143,10 @@ export function AppSidebar() {
         {!collapsed && <span>{t("shell.nav.newWork")}</span>}
       </Link>}
 
+      {/* 2026-12-14-666cg: the conversation picker; a conversation open under /spec-dialog marks it too. */}
       {show("work-it-out") && <SidebarItem
         label={t("shell.nav.workItOut")}
-        href="/spec-dialog"
+        href="/spec-dialog/conversations"
         icon={MessagesSquare}
         active={under("/spec-dialog")}
         collapsed={collapsed}

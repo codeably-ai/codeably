@@ -1,8 +1,10 @@
 import type { DeliveryAttempt, DeliveryTicket } from "@/lib/deliveryApi";
 import { useLanguage } from "@/hooks/useT";
 import { causeLabel, formatAt, formatDuration, formatUsd, outcomeLabel, wording } from "@/lib/delivery/deliveryFormat";
+import { rowName, starterLabel } from "@/lib/delivery/deliveryRuns";
 
 // 2026-10-25-0099c: what one attempt was — when, how long, why it ended, its specs and its cost.
+// 2026-12-14-666cf: and its pipeline and who started it.
 
 export interface TipAt {
   ticket: DeliveryTicket;
@@ -18,7 +20,7 @@ export function DeliveryTip({ tip }: { tip: TipAt }) {
   const { ticket, attempt, index } = tip;
   return (
     <div className="tip" role="tooltip" data-testid="delivery-tip" style={{ left: tip.x + 12, top: Math.max(8, tip.y - 92) }}>
-      <b>{ticket.ticketId} · {t("delivery.tip.attempt", { index: index + 1 })}{attempt.rework ? ` · ${t("delivery.tip.rework")}` : ""}</b>
+      <b>{rowName(t, ticket)} · {t("delivery.tip.attempt", { index: index + 1 })}{attempt.rework ? ` · ${t("delivery.tip.rework")}` : ""}</b>
       <br />
       {formatAt(attempt.startedAt)} → {attempt.finishedAt ? formatAt(attempt.finishedAt) : t("delivery.tip.running")}{" "}
       <span className="m">({formatDuration(w, attempt.seconds)})</span>
@@ -26,6 +28,8 @@ export function DeliveryTip({ tip }: { tip: TipAt }) {
       {attempt.cause ? causeLabel(t, attempt.cause) : outcomeLabel(t, attempt.outcome)}
       <br />
       <span className="m">{t("delivery.tip.specs", { done: attempt.specsDone, total: attempt.specsTotal })} · {formatUsd(w, attempt.costUsd)}</span>
+      <br />
+      <span className="m">{attempt.pipeline} · {t("delivery.run.startedBy", { who: starterLabel(t, attempt.startedBy) })}</span>
     </div>
   );
 }

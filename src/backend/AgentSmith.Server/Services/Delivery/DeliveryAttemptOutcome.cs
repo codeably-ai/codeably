@@ -9,6 +9,8 @@ namespace AgentSmith.Server.Services.Delivery;
 /// status. Rework is the three acts a person asks for a change with; a queued or waiting attempt counts no agent
 /// time it has not recorded.
 /// <para>2026-10-26-7000c: a spec derivation counts its seconds by the same rule.</para>
+/// <para>2026-12-14-666cf: so does every contributing run; the chip counts classify grouped columns by the same rule
+/// (<see cref="Classify"/>).</para>
 /// </summary>
 public sealed class DeliveryAttemptOutcome
 {
@@ -29,22 +31,26 @@ public sealed class DeliveryAttemptOutcome
             ordered.Count(s => s.Status == SpecDone), ordered.Count, [.. ordered.Select(s => s.Title)], repos);
     }
 
-    public DeliveryDerivation Derivation(DeliveryAttemptRow row, DateTimeOffset now) =>
-        new(row.RunId, row.Project, row.TicketId, row.CostUsd, SecondsOf(row, OutcomeOf(row), now));
+    public DeliveryContribution Contribution(DeliveryAttemptRow row, DateTimeOffset now) =>
+        new(row.RunId, row.Project, row.TicketId, row.Pipeline, row.CostUsd, SecondsOf(row, OutcomeOf(row), now),
+            row.StartedAt, row.FinishedAt, Title: row.TicketTitle);
 
-    private static string OutcomeOf(DeliveryAttemptRow row)
+    /// <summary>2026-12-14-666cf: the outcome of a run's status, end kind and whether it finished.</summary>
+    public string Classify(string status, string? endKind, bool isFinished)
     {
-        if (row.Status == RunStatuses.Queued) return DeliveryOutcomes.Queued;
-        if (row.Status == RunStatuses.WaitingForInput) return DeliveryOutcomes.Waiting;
-        if (row.FinishedAt is null) return DeliveryOutcomes.Running;
-        return row.EndKind switch
+        if (status == RunStatuses.Queued) return DeliveryOutcomes.Queued;
+        if (status == RunStatuses.WaitingForInput) return DeliveryOutcomes.Waiting;
+        if (!isFinished) return DeliveryOutcomes.Running;
+        return endKind switch
         {
             RunEndKinds.CriteriaUnmet => DeliveryOutcomes.Shortfall,
             RunEndKinds.Superseded => DeliveryOutcomes.Cancelled,
-            null => OfStatus(row.Status),
+            null => OfStatus(status),
             _ => DeliveryOutcomes.Failed,
         };
     }
+
+    private string OutcomeOf(DeliveryAttemptRow row) => Classify(row.Status, row.EndKind, row.FinishedAt is not null);
 
     private static string OfStatus(string status) => status switch
     {

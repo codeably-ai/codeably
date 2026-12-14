@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeHub } from "@/components/tickets/__tests__/ticketFixtures";
 import { delivery } from "@/components/delivery/__tests__/deliveryFixtures";
+import { NO_FILTER } from "@/lib/delivery/deliveryFilter";
 
 // 2026-10-25-0099c: the Delivery read — once on mount, again on a period change, a RunsChanged burst within 15 s
 // and a TicketActivityChanged within 2 s, each burst one read.
@@ -22,7 +23,7 @@ afterEach(() => vi.useRealTimers());
 describe("useDelivery", () => {
   it("ABurstOfRunsChanged_CostsOneReadWithinFifteenSeconds", async () => {
     const { hub, client } = fakeHub();
-    renderHook(() => useDelivery("week", 0, [], client));
+    renderHook(() => useDelivery(NO_FILTER, client));
     await wait(0);
     expect(fetchDelivery).toHaveBeenCalledTimes(1);
 
@@ -35,7 +36,7 @@ describe("useDelivery", () => {
 
   it("TicketActivityChanged_ReadsWithinTwoSeconds", async () => {
     const { hub, client } = fakeHub();
-    renderHook(() => useDelivery("week", 0, [], client));
+    renderHook(() => useDelivery(NO_FILTER, client));
     await wait(0);
 
     act(() => hub.runsChanged.emit("r-1"));
@@ -46,20 +47,24 @@ describe("useDelivery", () => {
     expect(fetchDelivery).toHaveBeenCalledTimes(2);
   });
 
-  it("APeriodOffsetOrProjectChange_ReadsAgainWithIt", async () => {
+  it("AFilterChange_ReadsAgainWithIt_AnEqualFilterReadsNothing", async () => {
     const { client } = fakeHub();
-    const { result, rerender } = renderHook(({ period, offset, projects }) => useDelivery(period, offset, projects, client), {
-      initialProps: { period: "week" as const as "week" | "day", offset: 0, projects: [] as string[] },
-    });
+    const { result, rerender } = renderHook(({ request }) => useDelivery(request, client), { initialProps: { request: NO_FILTER } });
     await wait(0);
     expect(result.current.view?.period).toBe("week");
 
-    rerender({ period: "day", offset: 0, projects: ["web-shop"] });
+    const day = { ...NO_FILTER, period: "day" as const, projects: ["web-shop"] };
+    rerender({ request: day });
     await wait(0);
-    expect(fetchDelivery).toHaveBeenLastCalledWith("day", 0, ["web-shop"], expect.any(AbortSignal));
+    expect(fetchDelivery).toHaveBeenLastCalledWith(day, expect.any(AbortSignal));
 
-    rerender({ period: "day", offset: 3, projects: ["web-shop"] });
+    rerender({ request: { ...day, offset: 3, kinds: ["poc"] } });
     await wait(0);
-    expect(fetchDelivery).toHaveBeenLastCalledWith("day", 3, ["web-shop"], expect.any(AbortSignal));
+    expect(fetchDelivery).toHaveBeenLastCalledWith({ ...day, offset: 3, kinds: ["poc"] }, expect.any(AbortSignal));
+    const reads = fetchDelivery.mock.calls.length;
+
+    rerender({ request: { ...day, offset: 3, kinds: ["poc"] } });
+    await wait(0);
+    expect(fetchDelivery).toHaveBeenCalledTimes(reads);
   });
 });

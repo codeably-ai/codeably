@@ -10,4 +10,7 @@ public static class DeliveryOutcomes
     public const string Shortfall = "shortfall";
     public const string Cancelled = "cancelled";
     public const string Failed = "failed";
+
+    /// <summary>2026-12-14-666cf: every outcome, in the order the Outcome chips show them.</summary>
+    public static IReadOnlyList<string> All { get; } = [Delivered, Shortfall, Failed, Cancelled, Running, Waiting, Queued];
 }

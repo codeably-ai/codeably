@@ -2,19 +2,27 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type { DeliveryAttempt, DeliveryPeriod, DeliveryTicket } from "@/lib/deliveryApi";
-import { ticketPath } from "@/lib/tickets/ticketAddress";
+import type { DeliveryAnswerPeriod, DeliveryAttempt, DeliveryTicket } from "@/lib/deliveryApi";
 import { useT } from "@/hooks/useT";
 import { outcomeLabel } from "@/lib/delivery/deliveryFormat";
+import { rowKey, rowName, rowPath } from "@/lib/delivery/deliveryRuns";
 import { DeliveryTip, type TipAt } from "./DeliveryTip";
 
 // 2026-10-25-0099c: one row per ticket, one bar per attempt in its outcome's colour, a dot on a rework attempt and
 // a mark where the pull request merged. Hovering or focusing a bar says when, how long, why it ended and its cost.
+// 2026-12-14-666cf: a PoC row leads to its PoC and its mark is the deploy; a date range picks its ticks by length.
 
-const TICK_HOURS: Readonly<Record<DeliveryPeriod, number>> = { day: 4, week: 24, month: 120 };
+const TICK_HOURS: Readonly<Record<DeliveryAnswerPeriod, number>> = { day: 4, week: 24, month: 120, range: 24 };
+const DAY_MS = 24 * 3600e3;
+
+/** The hours between two ticks: the period's, or for a range the one its length reads best in. */
+function tickHours(period: DeliveryAnswerPeriod, span: number): number {
+  if (period !== "range") return TICK_HOURS[period];
+  return span <= DAY_MS ? TICK_HOURS.day : span <= 14 * DAY_MS ? TICK_HOURS.week : Math.ceil(span / DAY_MS / 10) * 24;
+}
 const LEGEND = ["delivered", "shortfall", "failed", "cancelled", "running", "waiting"] as const;
 
-export function DeliveryTimeline({ tickets, from, to, period }: { tickets: DeliveryTicket[]; from: string; to: string; period: DeliveryPeriod }) {
+export function DeliveryTimeline({ tickets, from, to, period }: { tickets: DeliveryTicket[]; from: string; to: string; period: DeliveryAnswerPeriod }) {
   const t = useT();
   const [tip, setTip] = useState<TipAt | null>(null);
   const start = Date.parse(from);
@@ -35,10 +43,10 @@ export function DeliveryTimeline({ tickets, from, to, period }: { tickets: Deliv
           <Axis start={start} span={span} period={period} />
           {tickets.length === 0 && <p className="sub">{t("delivery.timeline.empty")}</p>}
           {tickets.map((ticket) => (
-            <div className="trow" key={`${ticket.project}/${ticket.ticketId}`} data-testid={`delivery-row-${ticket.ticketId}`}>
-              <Link className="tlabel" href={ticketPath(ticket.project, ticket.ticketId)}>
-                <b>{ticket.ticketId} {ticket.title}</b>
-                <small>{ticket.project} · {t("delivery.timeline.attempts", { count: ticket.attempts.length })}</small>
+            <div className="trow" key={rowKey(ticket)} data-testid={`delivery-row-${ticket.ticketId}`}>
+              <Link className="tlabel" href={rowPath(ticket)}>
+                <b>{rowName(t, ticket)} {ticket.title}</b>
+                <small>{ticket.pocId === null ? `${ticket.project} · ` : ""}{t(`delivery.kind.${ticket.kind}`)} · {t("delivery.timeline.attempts", { count: ticket.attempts.length })}</small>
               </Link>
               <div className="lane">
                 {ticket.attempts.map((a, i) => (
@@ -68,13 +76,13 @@ function Bar({ attempt, left, right, label, show, hide }: {
   );
 }
 
-function Axis({ start, span, period }: { start: number; span: number; period: DeliveryPeriod }) {
+function Axis({ start, span, period }: { start: number; span: number; period: DeliveryAnswerPeriod }) {
   const t = useT();
-  const step = TICK_HOURS[period] * 3600e3;
+  const step = tickHours(period, span) * 3600e3;
   const ticks = Array.from({ length: Math.floor(span / step) + 1 }, (_, i) => start + i * step);
   const label = (tick: number) => {
     const iso = new Date(tick).toISOString();
-    return period === "day" ? `${iso.slice(11, 13)}:00` : iso.slice(5, 10);
+    return step < DAY_MS ? `${iso.slice(11, 13)}:00` : iso.slice(5, 10);
   };
   return (
     <div className="axis">

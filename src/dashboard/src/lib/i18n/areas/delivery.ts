@@ -2,12 +2,13 @@ import type { MessageEntry } from "../messages";
 
 // 2026-11-23-5669a: the delivery area's part of the one dictionary, spread into messages; English and German side by side.
 // 2026-11-23-5669f: the Delivery page — its figures, timeline, breakdowns and tables.
+// 2026-12-14-666cf: its filter bar, the figures' definitions, where the time went, the causes in plain words and the runs.
 
 export const deliveryMessages = {
   // --- delivery: the page ---
   "delivery.page.sub": {
-    en: "The tickets the agent worked on in this period. Each row is a ticket and each bar is one attempt. Hover a bar for its duration, cost and why it ended.",
-    de: "Die Tickets, an denen der Agent in diesem Zeitraum gearbeitet hat. Jede Zeile ist ein Ticket, jeder Balken ein Versuch. Fahr über einen Balken für Dauer, Kosten und warum er endete.",
+    en: "What was worked on in your projects and PoCs, how it ended, and where the time and money went. Each row is a ticket or a PoC, each bar one attempt.",
+    de: "Was in deinen Projekten und PoCs bearbeitet wurde, wie es endete und wohin Zeit und Geld gingen. Jede Zeile ist ein Ticket oder ein PoC, jeder Balken ein Versuch.",
   },
   "delivery.page.failed": { en: "The delivery overview could not be read.", de: "Die Delivery-Übersicht konnte nicht gelesen werden." },
   "delivery.page.reading": { en: "Reading the period.", de: "Der Zeitraum wird gelesen." },
@@ -24,13 +25,14 @@ export const deliveryMessages = {
   "delivery.period.next.day": { en: "Next day", de: "Nächster Tag" },
   "delivery.period.next.week": { en: "Next week", de: "Nächste Woche" },
   "delivery.period.next.month": { en: "Next month", de: "Nächster Monat" },
+  "delivery.period.range": { en: "Dates", de: "Datum" },
   "delivery.chips.label": { en: "Projects", de: "Projekte" },
   "delivery.chips.yours": { en: "Your projects", de: "Deine Projekte" },
 
   // --- delivery: the key figures ---
   "delivery.kpis.label": { en: "Key figures", de: "Kennzahlen" },
   "delivery.kpi.ticketsWorked": { en: "Tickets worked", de: "Bearbeitete Tickets" },
-  "delivery.kpi.merged": { en: "Merged", de: "Gemergt" },
+  "delivery.kpi.merged": { en: "Merged or deployed", de: "Gemergt oder deployt" },
   "delivery.kpi.mergeRate": { en: "Merge rate", de: "Merge-Quote" },
   "delivery.kpi.medianTimeToMerge": { en: "Median time to merge", de: "Median bis zum Merge" },
   "delivery.kpi.reworkPerTicket": { en: "Rework rounds per ticket", de: "Nacharbeitsrunden pro Ticket" },
@@ -40,6 +42,40 @@ export const deliveryMessages = {
   "delivery.compared.day": { en: "vs yesterday", de: "ggü. gestern" },
   "delivery.compared.week": { en: "vs last week", de: "ggü. letzter Woche" },
   "delivery.compared.month": { en: "vs last month", de: "ggü. letztem Monat" },
+  "delivery.compared.range": { en: "vs the span before", de: "ggü. der Spanne davor" },
+  "delivery.kpi.help": { en: "How {figure} is counted", de: "So wird {figure} gezählt" },
+  "delivery.kpi.ticketsWorked.help": {
+    en: "Tickets and PoCs with at least one attempt in this period: a code run of a ticket, or a deploy or publish of a PoC. A ticket whose spec was only derived is listed but not counted.",
+    de: "Tickets und PoCs mit mindestens einem Versuch in diesem Zeitraum: ein Code-Lauf eines Tickets oder ein Deploy oder Publish eines PoCs. Ein Ticket, dessen Spec nur abgeleitet wurde, steht in der Liste, zählt aber nicht.",
+  },
+  "delivery.kpi.merged.help": {
+    en: "Tickets whose pull request merged after their first attempt and before the period ended, and PoCs that deployed successfully in the period.",
+    de: "Tickets, deren Pull Request nach dem ersten Versuch und vor Ende des Zeitraums gemergt wurde, und PoCs, die im Zeitraum erfolgreich deployt wurden.",
+  },
+  "delivery.kpi.mergeRate.help": {
+    en: "Merged or deployed, divided by tickets worked. A ticket that is still running counts in the denominator.",
+    de: "Gemergt oder deployt geteilt durch bearbeitete Tickets. Ein Ticket, das noch läuft, zählt im Nenner mit.",
+  },
+  "delivery.kpi.medianTimeToMerge.help": {
+    en: "The median time from a ticket's first attempt to its merge, or a PoC's first attempt to its deploy, over those that merged or deployed.",
+    de: "Der Median der Zeit vom ersten Versuch bis zum Merge, beim PoC bis zum Deploy, über alle, die gemergt oder deployt wurden.",
+  },
+  "delivery.kpi.reworkPerTicket.help": {
+    en: "Attempts a person asked for, with a ticket comment, a pull-request review or a status move back, divided by tickets worked.",
+    de: "Versuche, die eine Person angestoßen hat (Ticket-Kommentar, Pull-Request-Review oder Status zurück), geteilt durch bearbeitete Tickets.",
+  },
+  "delivery.kpi.costPerMerged.help": {
+    en: "Spend divided by what merged or deployed. It shows what the failed attempts cost.",
+    de: "Ausgaben geteilt durch Gemergtes oder Deploytes. Zeigt, was Fehlversuche kosten.",
+  },
+  "delivery.kpi.spend.help": {
+    en: "The LLM cost of every run in the period, failed ones included: attempts, spec derivations and PoC build turns. CI minutes are not in it.",
+    de: "Die LLM-Kosten aller Läufe im Zeitraum, auch gescheiterter: Versuche, Spec-Ableitungen und PoC-Bau-Runden. CI-Minuten sind nicht enthalten.",
+  },
+  "delivery.kpi.agentHours.help": {
+    en: "The time the runs ran, start to finish. A run that resumed after a pause counts its last stretch only; where the time went below counts every stretch.",
+    de: "Die Zeit, die die Läufe liefen, von Start bis Ende. Ein Lauf, der nach einer Pause weiterlief, zählt nur seinen letzten Abschnitt; wohin die Zeit ging (unten) zählt jeden.",
+  },
   "delivery.delta.none": { en: "no change", de: "unverändert" },
   "delivery.delta.points": { en: "{sign}{value} pt", de: "{sign}{value} Pp." },
 
@@ -70,11 +106,21 @@ export const deliveryMessages = {
   "delivery.cause.superseded": { en: "Superseded by a newer attempt", de: "Von einem neueren Versuch abgelöst" },
   "delivery.cause.cancelled": { en: "Cancelled", de: "Abgebrochen" },
   "delivery.cause.failed": { en: "Failed", de: "Fehlgeschlagen" },
+  "delivery.cause.success.help": { en: "The run finished its work: a pull request opened, or a PoC deployed.", de: "Der Lauf hat seine Arbeit beendet: ein Pull Request ist offen oder ein PoC deployt." },
+  "delivery.cause.shortfall.help": { en: "A pull request opened, but not every acceptance criterion was shown.", de: "Ein Pull Request ist offen, aber nicht jedes Akzeptanzkriterium wurde belegt." },
+  "delivery.cause.criteria-unmet.help": { en: "The run ended with acceptance criteria it could not meet.", de: "Der Lauf endete mit Akzeptanzkriterien, die er nicht erfüllen konnte." },
+  "delivery.cause.preflight.help": { en: "The repository did not build or its dependencies did not install before any change.", de: "Das Repository baute nicht oder seine Abhängigkeiten ließen sich vor jeder Änderung nicht installieren." },
+  "delivery.cause.bootstrap-missing.help": { en: "The repository has no project setup the agent can work from.", de: "Das Repository hat keine Projekteinrichtung, von der der Agent ausgehen kann." },
+  "delivery.cause.image-untrusted.help": { en: "The sandbox image is not on the trusted list, so no sandbox started.", de: "Das Sandbox-Image steht nicht auf der Vertrauensliste, also startete keine Sandbox." },
+  "delivery.cause.readiness-unknown.help": { en: "A host the run needed did not answer its readiness check.", de: "Ein Host, den der Lauf brauchte, beantwortete seine Bereitschaftsprüfung nicht." },
+  "delivery.cause.superseded.help": { en: "A newer attempt of the same work took over.", de: "Ein neuerer Versuch derselben Arbeit hat übernommen." },
+  "delivery.cause.cancelled.help": { en: "A person stopped the run.", de: "Eine Person hat den Lauf gestoppt." },
+  "delivery.cause.failed.help": { en: "The run stopped on an error; its run page says where.", de: "Der Lauf brach mit einem Fehler ab; seine Run-Seite sagt, wo." },
 
   // --- delivery: the timeline ---
   "delivery.timeline.title": { en: "Timeline", de: "Zeitachse" },
   "delivery.timeline.rework": { en: "Rework", de: "Nacharbeit" },
-  "delivery.timeline.merged": { en: "PR merged", de: "PR gemergt" },
+  "delivery.timeline.merged": { en: "Merged or deployed", de: "Gemergt oder deployt" },
   "delivery.timeline.empty": { en: "No ticket was worked on in this period.", de: "In diesem Zeitraum wurde an keinem Ticket gearbeitet." },
   "delivery.timeline.attempts": {
     en: { one: "1 attempt", other: "{count} attempts" },
@@ -89,6 +135,7 @@ export const deliveryMessages = {
   // --- delivery: why attempts ended, by project, the tickets ---
   "delivery.causes.title": { en: "Why attempts ended", de: "Warum Versuche endeten" },
   "delivery.causes.empty": { en: "No attempt ended in this period.", de: "In diesem Zeitraum endete kein Versuch." },
+  "delivery.causes.sub": { en: "A click filters the page to that outcome.", de: "Ein Klick filtert die Seite auf diesen Ausgang." },
   "delivery.projects.title": { en: "By project", de: "Nach Projekt" },
   "delivery.col.project": { en: "Project", de: "Projekt" },
   "delivery.col.ticket": { en: "Ticket", de: "Ticket" },
@@ -105,5 +152,66 @@ export const deliveryMessages = {
   "delivery.col.wallTime": { en: "Wall time", de: "Gesamtdauer" },
   "delivery.col.cost": { en: "Cost", de: "Kosten" },
   "delivery.col.lastActivity": { en: "Last activity", de: "Letzte Aktivität" },
-  "delivery.tickets.sub": { en: "Latest activity first. A row opens the ticket.", de: "Neueste Aktivität zuerst. Eine Zeile öffnet das Ticket." },
+  "delivery.tickets.sub": { en: "A column head sorts. A row opens its runs.", de: "Ein Spaltenkopf sortiert. Eine Zeile öffnet ihre Läufe." },
+  "delivery.col.kind": { en: "Kind", de: "Art" },
+  "delivery.tickets.deployed": { en: "Deployed", de: "Deployt" },
+  "delivery.tickets.openTicket": { en: "Open ticket", de: "Ticket öffnen" },
+  "delivery.tickets.openPoc": { en: "Open PoC", de: "PoC öffnen" },
+  "delivery.tickets.runs": { en: { one: "1 run", other: "{count} runs" }, de: { one: "1 Lauf", other: "{count} Läufe" } },
+  "delivery.tickets.expand": { en: "Show the runs of {row}", de: "Läufe von {row} zeigen" },
+  "delivery.tickets.empty": { en: "Nothing matches the filters.", de: "Nichts passt zu den Filtern." },
+  "delivery.run.open": { en: "Run", de: "Run" },
+  "delivery.run.adds": { en: "Adds cost and time, no attempt", de: "Trägt Kosten und Zeit bei, kein Versuch" },
+  "delivery.run.startedBy": { en: "started by {who}", de: "gestartet von {who}" },
+  "delivery.run.rework": { en: "rework", de: "Nacharbeit" },
+
+  // --- delivery: kinds and who started a run ---
+  "delivery.kind.code": { en: "Code", de: "Code" },
+  "delivery.kind.spec": { en: "Spec", de: "Spec" },
+  "delivery.kind.poc": { en: "PoC", de: "PoC" },
+  "delivery.starter.unknown": { en: "unknown", de: "unbekannt" },
+  "delivery.starter.pickup": { en: "Ticket pickup", de: "Ticket-Abholung" },
+  "delivery.starter.retrigger": { en: "Retrigger", de: "Neu angestoßen" },
+  "delivery.starter.requested": { en: "Requested", de: "Angefordert" },
+  "delivery.starter.ticket_comment": { en: "Ticket comment", de: "Ticket-Kommentar" },
+  "delivery.starter.pull_request": { en: "Pull-request review", de: "Pull-Request-Review" },
+  "delivery.starter.status_move": { en: "Status moved back", de: "Status zurückgesetzt" },
+  "delivery.starter.series": { en: "Series", de: "Serie" },
+  "delivery.starter.retry": { en: "Retry", de: "Wiederholung" },
+
+  // --- delivery: the filter bar ---
+  "delivery.filter.label": { en: "Filters", de: "Filter" },
+  "delivery.filter.search": { en: "Search", de: "Suche" },
+  "delivery.filter.searchHint": { en: "Ticket, title, repository, PoC or run id", de: "Ticket, Titel, Repo, PoC oder Run-Id" },
+  "delivery.filter.kind": { en: "Kind", de: "Art" },
+  "delivery.filter.outcome": { en: "Outcome", de: "Ausgang" },
+  "delivery.filter.project": { en: "Project", de: "Projekt" },
+  "delivery.filter.startedBy": { en: "Started by", de: "Gestartet von" },
+  "delivery.filter.dates": { en: "Dates", de: "Datum" },
+  "delivery.filter.from": { en: "From (UTC)", de: "Von (UTC)" },
+  "delivery.filter.to": { en: "To (UTC)", de: "Bis (UTC)" },
+  "delivery.filter.clearDates": { en: "Back to the period", de: "Zurück zum Zeitraum" },
+  "delivery.filter.shown": {
+    en: { one: "1 row · {attempts} attempts", other: "{count} rows · {attempts} attempts" },
+    de: { one: "1 Zeile · {attempts} Versuche", other: "{count} Zeilen · {attempts} Versuche" },
+  },
+  "delivery.filter.truncated": { en: "The oldest runs were not read: narrow the filters.", de: "Die ältesten Läufe wurden nicht gelesen: grenz die Filter ein." },
+  "delivery.filter.reset": { en: "Reset filters", de: "Filter zurücksetzen" },
+  "delivery.filter.copy": { en: "Copy link with filters", de: "Link mit Filtern kopieren" },
+  "delivery.filter.copied": { en: "Link copied", de: "Link kopiert" },
+
+  // --- delivery: where the time went ---
+  "delivery.time.title": { en: "Where the time went", de: "Wohin die Zeit ging" },
+  "delivery.time.total": { en: "{value} over every run", de: "{value} über alle Läufe" },
+  "delivery.time.largest": { en: "Largest part: {part}", de: "Größter Anteil: {part}" },
+  "delivery.time.help": {
+    en: "LLM and sandbox are what the steps recorded; waiting is the time a run was parked on a question. CI & deploy covers the PoC build, GitOps commit and rollout only: a pull request's CI has no recorded duration. Other is run time none of these cover.",
+    de: "LLM und Sandbox sind, was die Schritte aufgezeichnet haben; Warten ist die Zeit, in der ein Lauf auf eine Antwort wartete. CI & Deploy umfasst nur PoC-Build, GitOps-Commit und Rollout: die CI eines Pull Requests hat keine aufgezeichnete Dauer. Sonstiges ist Laufzeit, die keins davon abdeckt.",
+  },
+  "delivery.time.empty": { en: "No run time to show.", de: "Keine Laufzeit zu zeigen." },
+  "delivery.time.llm": { en: "LLM thinking", de: "LLM denkt" },
+  "delivery.time.sandbox": { en: "Sandbox & tests", de: "Sandbox & Tests" },
+  "delivery.time.waiting": { en: "Waiting for people", de: "Wartet auf Personen" },
+  "delivery.time.ciDeploy": { en: "CI & deploy", de: "CI & Deploy" },
+  "delivery.time.other": { en: "Other", de: "Sonstiges" },
 } satisfies Record<string, MessageEntry>;

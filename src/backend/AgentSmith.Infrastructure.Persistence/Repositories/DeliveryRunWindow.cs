@@ -9,6 +9,8 @@ namespace AgentSmith.Infrastructure.Persistence.Repositories;
 /// begins with its UTC instant, so the window is a text range SQL compares on every provider, where a
 /// DateTimeOffset is not comparable on SQLite.
 /// <para>2026-10-26-7000c: and, apart from them, the spec derivations of tickets in the same window and scope.</para>
+/// <para>2026-12-14-666cf: and the PoC runs (poc-deploy, poc-publish, poc-build) named by id — the runs of the PoCs the
+/// caller may see, which carry no ticket and are not scoped by project.</para>
 /// </summary>
 public static class DeliveryRunWindow
 {
@@ -17,6 +19,21 @@ public static class DeliveryRunWindow
 
     public static IQueryable<Run> DerivationsInWindow(this IQueryable<Run> runs, ProjectScope scope, string fromId, string toId) =>
         runs.Of(PipelinePresets.SpecDeriveName, scope, fromId, toId);
+
+    /// <summary>2026-12-14-666cf: the ticket runs of both pipelines, for the chip counts.</summary>
+    public static IQueryable<Run> TicketRunsInWindow(this IQueryable<Run> runs, ProjectScope scope, string fromId, string toId) =>
+        runs.Where(r => (r.Pipeline == PipelinePresets.CodeName || r.Pipeline == PipelinePresets.SpecDeriveName)
+                        && r.TicketId != "" && string.Compare(r.Id, fromId) >= 0 && string.Compare(r.Id, toId) < 0)
+            .Within(scope);
+
+    public static IQueryable<Run> PocRunsInWindow(
+        this IQueryable<Run> runs, IReadOnlyCollection<string> ids, string fromId, string toId)
+    {
+        string[] named = [.. ids];
+        string[] pipelines = [PipelinePresets.PocDeployName, PipelinePresets.PocPublishName, PipelinePresets.PocBuildName];
+        return runs.Where(r => named.Contains(r.Id) && pipelines.Contains(r.Pipeline)
+                               && string.Compare(r.Id, fromId) >= 0 && string.Compare(r.Id, toId) < 0);
+    }
 
     private static IQueryable<Run> Of(this IQueryable<Run> runs, string pipeline, ProjectScope scope, string fromId, string toId) =>
         runs.Where(r => r.Pipeline == pipeline && r.TicketId != ""

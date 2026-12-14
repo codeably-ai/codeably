@@ -23,6 +23,7 @@ public sealed class McpCoverageTests
     private const string Upload = "a conversation upload; joins with the later series that binds uploads";
     private const string Mock = "a page and an image for a browser; read_conversation view names them";
     private const string Deletion = "run deletion; joins with the later series that binds it";
+    private const string Share = "a sketch's share link, made for a person to open in a browser; no agent hands one out"; // 666cb
 
     private static readonly IReadOnlyDictionary<string, string> Reasons = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -33,6 +34,9 @@ public sealed class McpCoverageTests
         ["GET /api/spec-dialog/tickets/resolve"] = Picker,
         ["GET /api/spec-dialog/conversations/{sessionId}/mocks/{specId}/{version:int}/html"] = Mock,
         ["GET /api/spec-dialog/conversations/{sessionId}/mocks/{specId}/{version:int}/shot"] = Mock,
+        ["POST /api/spec-dialog/conversations/{sessionId}/mocks/{specId}/{version:int}/shares"] = Share,
+        ["GET /api/spec-dialog/conversations/{sessionId}/mocks/{specId}/shares"] = Share,
+        ["DELETE /api/spec-dialog/conversations/{sessionId}/shares/{shareId:long}"] = Share,
         ["GET /api/spec-dialog/images/{imageId:long}"] = Upload,
         ["GET /api/spec-dialog/references"] = Upload,
         ["GET /api/spec-dialog/references/hashes"] = Upload,

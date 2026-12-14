@@ -40,7 +40,7 @@ describe("ShellScopeGate", () => {
 
   it("ShellScopeGate_PocsOnAPocOrIdentityRoute_Renders", () => {
     state.scope = "pocs";
-    for (const path of ["/pocs", "/pocs/1", "/identity"]) {
+    for (const path of ["/pocs", "/pocs/1", "/identity", "/sketches"]) { // 2026-12-14-666cb: + the Sketches page
       state.path = path;
       const view = renderGate();
       expect(screen.getByTestId("the-route")).toBeInTheDocument();
@@ -48,6 +48,7 @@ describe("ShellScopeGate", () => {
     }
     expect(state.replace).not.toHaveBeenCalled();
     expect(isPocsRoute("/pocsx")).toBe(false);
+    expect(isPocsRoute("/sketchesx")).toBe(false);
   });
 
   it("ShellScopeGate_None_ShowsNoAccessYetInsteadOfTheRoute", () => {

@@ -5,6 +5,7 @@ import { useT } from "@/hooks/useT";
 import type { SpecDialogMock } from "@/types/spec-dialog";
 import type { SketchDoor } from "./sketchDoor";
 import { SketchFrame } from "./SketchFrame";
+import { SketchShareLinks } from "./SketchShareLinks";
 import { sketchKeys, type SketchRef } from "./sketchKeys";
 
 // 2026-12-14-666ca: the sketch in the right-side slot, one at a time with Details — the spec choice (only with sketches
@@ -13,6 +14,7 @@ import { sketchKeys, type SketchRef } from "./sketchKeys";
 // 2026-12-14-666cc: the panel reads and accepts through the door it is handed; in a PoC conversation (onBuild) its action
 // is Build it like this — accept the shown version, then hand it on — offered on every version, since a PoC may be built
 // from the same sketch again.
+// 2026-12-14-666cb: Share opens the shown version's share links, when the door offers them.
 
 interface Props {
   door: SketchDoor;
@@ -39,6 +41,7 @@ export function SketchPanel({
   const [accepting, setBusy] = useState(false);
   const busy = accepting || waiting;
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
   const keys = sketchKeys(mocks);
   const key = keys.find((held) => held.specId === shown.specId);
   const ascending = [...(key?.versions ?? [])].reverse();
@@ -118,11 +121,18 @@ export function SketchPanel({
           </button>
         )}
         {isRatified && !onBuild && <span className="dl-sketch-used" data-testid="sketch-used">{t("dialog.mock.ratified")}</span>}
+        {door.share && (
+          <button type="button" className="btn" aria-expanded={sharing} onClick={() => setSharing((open) => !open)}
+            data-testid="sketch-share-toggle">
+            {t("dialog.sketch.share.word")}
+          </button>
+        )}
         <button type="button" className="dl-sketch-close" aria-label={t("dialog.sketch.close")} onClick={onClose} autoFocus={focusOnOpen}
           data-testid="sketch-close">
           ×
         </button>
       </div>
+      {sharing && door.share && <SketchShareLinks key={door.path(shown.specId, 1, "html")} routes={door.share} sketchKey={shown.specId} version={shown.version} />}
       {refusal && <p className="dl-sketch-note bad" role="alert" data-testid="sketch-refused">{refusal}</p>}
       <SketchFrame htmlPath={door.path(shown.specId, shown.version, "html")} specId={shown.specId} version={shown.version} />
     </aside>

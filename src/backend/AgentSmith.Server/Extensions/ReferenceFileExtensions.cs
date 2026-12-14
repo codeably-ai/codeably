@@ -27,6 +27,8 @@ internal static class ReferenceFileExtensions
         services.AddSingleton<IConversationNotes, DbConversationNotes>();
         services.AddScoped<ReferenceReadRepository>() // 2026-11-04-96a0c: what earlier turns opened of a set
             .AddSingleton<ReferenceCoverageReader>().AddSingleton<ReferenceReadRecorder>();
+        services.AddScoped<SketchShareRepository>().AddScoped<SketchLibraryReadRepository>() // 2026-12-14-666cb: the Sketches page
+            .AddScoped<Services.Sketches.SketchShares>().AddScoped<Services.Sketches.SketchLibrary>().AddSingleton<Services.Sketches.SketchTiles>();
         services.AddScoped<ConversationMockRepository>().AddScoped<ConversationMockReadRepository>() // 2026-10-13-8762r
             .AddSingleton<DbConversationMocks>() // one store, two ports
             .AddSingleton<IConversationMocks>(sp => sp.GetRequiredService<DbConversationMocks>())

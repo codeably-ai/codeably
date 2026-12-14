@@ -13,6 +13,7 @@ export const shellMessages = {
   "shell.sectionNav.collapse": { en: "Collapse the section list", de: "Bereichsliste einklappen" },
   "shell.nav.newWork": { en: "New work", de: "Neue Arbeit" },
   "shell.nav.workItOut": { en: "Work it out", de: "Work it out" },
+  "shell.nav.sketches": { en: "Sketches", de: "Skizzen" }, // 2026-12-14-666cb
   "shell.nav.yourMove": { en: "Your move", de: "Du bist dran" },
   "shell.nav.tickets": { en: "Tickets", de: "Tickets" },
   "shell.nav.runs": { en: "Runs", de: "Runs" },

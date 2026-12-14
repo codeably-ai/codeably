@@ -54,6 +54,7 @@ internal static class ServerEndpointExtensions
         app.MapSpecDialogUploadDeletionEndpoints(); // 2026-10-08-e8b9g: one upload taken back out
         app.MapSpecDialogReferenceFileEndpoints(); // 2026-10-09-86e1: the files inside the uploads
         app.MapSpecDialogMockEndpoints(); // 2026-10-13-8762r: the design partner's mock versions
+        app.MapSketchEndpoints(); // 2026-12-14-666cb: the Sketches page and share links
         app.MapRunQueryEndpoints();
         app.MapPullRequestQueryEndpoints(); // p0347: the Pull Requests page read surface
         app.MapTicketQueryEndpoints(); // 2026-10-13-9a59a: the ticket page read surface

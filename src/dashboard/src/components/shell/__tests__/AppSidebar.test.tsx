@@ -102,7 +102,7 @@ describe("AppSidebar", () => {
   it("Sidebar_EveryDestination_InTheApprovedOrder", () => {
     renderAt("/");
     const hrefs = [...screen.getByTestId("app-sidebar").querySelectorAll("a[href]")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/", "/spec-dialog/conversations", "/series", "/tickets?bucket=needs-you", "/tickets", "/runs", "/pull-requests", "/deployments", "/overview", "/delivery"]);
+    expect(hrefs).toEqual(["/", "/", "/spec-dialog/conversations", "/sketches", "/series", "/tickets?bucket=needs-you", "/tickets", "/runs", "/pull-requests", "/deployments", "/overview", "/delivery"]);
     expect(screen.getByTestId("sidebar-group-Insight")).toBeInTheDocument();
     expect(screen.queryByTestId("sidebar-group-Recent")).not.toBeInTheDocument();
   });
@@ -117,7 +117,8 @@ describe("AppSidebar", () => {
     expect(hrefs.slice(at, at + 3)).toEqual(["/pull-requests", "/deployments", "/pocs"]);
   });
 
-  // 2026-11-23-933da: a known PoC-only caller sees PoCs alone — no New work, no Recent, no Insight.
+  // 2026-11-23-933da: a known PoC-only caller sees PoCs alone — no New work, no Recent, no Insight. 2026-12-14-666cb: and
+  // Sketches, after PoCs.
   it("Sidebar_PocOnlyCaller_SeesOnlyPocs", async () => {
     access.pocs.mockResolvedValue({ status: "on", list: { pocs: [], mayImport: true, targets: [] } });
     access.identity = {
@@ -128,7 +129,7 @@ describe("AppSidebar", () => {
     renderAt("/pocs");
     await screen.findByTestId("sidebar-pocs");
     const hrefs = [...screen.getByTestId("app-sidebar").querySelectorAll("a[href]")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/pocs"]); // the brand's way home, then PoCs
+    expect(hrefs).toEqual(["/", "/pocs", "/sketches"]); // the brand's way home, then PoCs, then (666cb) Sketches
     expect(screen.queryByTestId("sidebar-new-work")).not.toBeInTheDocument();
     expect(screen.queryByTestId("sidebar-group-Insight")).not.toBeInTheDocument();
   });

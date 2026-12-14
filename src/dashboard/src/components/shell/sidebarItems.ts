@@ -11,24 +11,29 @@ import type { PocsStatus } from "@/hooks/usePocsFeature";
 //
 // The order after Pull requests is Pull requests, Deployments (2026-11-23-8df6a), PoCs. Deployments is gated like
 // Pull requests (runs.read anywhere). 2026-12-01-7cfba: a caller holding nothing yet sees no item at all.
+// 2026-12-14-666cb: Sketches follows Work it out for a caller holding dialog.write anywhere, or pocs.write with PoCs on
+// (a PoC maker's sketches come from their PoC conversations); a PoC-only caller sees PoCs, then Sketches.
 
 export type SidebarItemId =
-  | "new-work" | "work-it-out" | "series" | "your-move" | "tickets" | "runs" | "pull-requests" | "deployments" | "pocs"
+  | "new-work" | "work-it-out" | "sketches" | "series" | "your-move" | "tickets" | "runs" | "pull-requests" | "deployments" | "pocs"
   | "insight" | "overview" | "delivery" | "recent";
 
 const DIALOG_WRITE = "dialog.write";
+const POCS_WRITE = "pocs.write";
 const WORK: SidebarItemId[] = ["series", "your-move", "tickets", "runs", "pull-requests", "deployments"];
 const INSIGHT: SidebarItemId[] = ["insight", "overview", "delivery"];
 
 export function sidebarItems(identity: CallerIdentity | null, pocs: PocsStatus, scope: ShellScope = "full"): SidebarItemId[] {
   const pocsItem: SidebarItemId[] = pocs === "on" ? ["pocs"] : [];
-  if (scope === "pocs" || isPocOnly(identity)) return pocsItem;
+  const makesPocs = pocs === "on" && (identity === null || identity.permissions.includes(POCS_WRITE));
+  if (scope === "pocs" || isPocOnly(identity)) return [...pocsItem, ...(makesPocs ? (["sketches"] as SidebarItemId[]) : [])];
   if (scope !== "full") return [];
   const reads = identity === null || holdsInAnyProject(identity, RUNS_READ);
   const designs = identity === null || holdsInAnyProject(identity, DIALOG_WRITE);
   return [
     "new-work",
     ...(designs ? (["work-it-out"] as SidebarItemId[]) : []),
+    ...(designs || makesPocs ? (["sketches"] as SidebarItemId[]) : []),
     ...(reads ? WORK : []),
     ...pocsItem,
     ...(reads ? INSIGHT : []),

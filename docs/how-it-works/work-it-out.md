@@ -146,6 +146,8 @@ The sketch opens beside the chat as a working page: you can click through it, fi
 
 On the proposal, each spec with sketches shows a strip of its versions as screenshots. **Use as template** on one picks it as the sketch that spec is built against, one per spec, and the ratified version is outlined. Filing writes it beside the spec as `.codeably/specs/planned/{spec}-mock-v{n}.html` and names it in the spec's `ratified_mock` field. The spec's master builds against it; with the project's browser sandbox on, it can compare the built page with the sketch itself. Once the proposal is filed the strip is read-only: a different template reaches the spec only through a new approval of the ticket.
 
+**Share** in the sketch's header makes a link to the version shown and copies it. Anyone with the link opens that version without signing in, on the dashboard's own address, in a sandbox that keeps it away from the dashboard's session; it stays on that version. Everyone who can reach the conversation sees its links and can revoke one, after which the link says the sketch is no longer available. **Sketches** in the sidebar lists the sketches of your conversations, Work it out's and Chat a PoC's, newest first, with a search and the filters All, Work it out, Chat a PoC and With template.
+
 ### Documents
 
 Ask for a text to take elsewhere (a prompt for another tool, a summary for your team, a brief) and the design partner writes it straight away as a document. It shows in the exchange as rendered markdown with a **Copy** button, which copies the raw text, because the place you paste it into is the one that renders it. A document files nothing.

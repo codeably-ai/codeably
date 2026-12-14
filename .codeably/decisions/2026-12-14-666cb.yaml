@@ -38,3 +38,31 @@ decisions:
     chose: "Share sits in both sketch panels, Work it out's and the PoC's; this spec requires 2026-12-14-666cc"
     over: "Sharing PoC sketches from the library only"
     reason: "decider: operator (2026-12-14)."
+  - category: Security
+    chose: "The shared page also answers Cache-Control: no-store"
+    over: "The headers the spec lists only"
+    reason: "decider: agent. A revoked link must stop at once; a cached copy in a proxy or the browser would keep showing it."
+  - category: Implementation
+    chose: "A tile's author is the conversation owner's principal (UserId) as stored"
+    over: "Resolving a display name"
+    reason: "decider: agent. A conversation row stores no name and the spec names the owner; a name lookup would be a second identity read for a list."
+  - category: Implementation
+    chose: "The library reads conversations holding a mock page in one query per door (SketchLibraryReadRepository) and the pages without bytes; the PoC door reads every PoC conversation holding a sketch, then keeps those MayReadAsync admits"
+    over: "Filtering PoC conversations by owner and co-maker in SQL"
+    reason: "decider: agent. MayReadAsync is the one reach rule for PoC conversations (owner, co-makers, pocs.admin, the opener before shaping); copying it into SQL would be a second rule that can drift."
+  - category: Implementation
+    chose: "The share list route answers the key's unrevoked links of every version; the panel shows the shown version's"
+    over: "A list route per version"
+    reason: "decider: agent. One read per key serves the version switch without a read per click."
+  - category: Implementation
+    chose: "The page reads both doors always; a 403 or 404 door adds nothing"
+    over: "Choosing the doors from the identity's permissions first"
+    reason: "decider: agent. The server decides reach; a refusal is cheap and the identity may be unknown (no sign-in), where the spec reads both anyway."
+  - category: Implementation
+    chose: "In the PoC-only rail Sketches follows PoCs; elsewhere it follows Work it out, and a caller without Work it out sees it after PoCs"
+    over: "One fixed rail position"
+    reason: "decider: agent, from the spec's shell step (after work-it-out, or after pocs in the pocs scope)."
+  - category: Implementation
+    chose: "The token column keeps each provider's default collation (case-insensitive on SQL Server)"
+    over: "A binary collation per provider"
+    reason: "decider: agent (review nit). A case-insensitive match still leaves about 225 bits of a 256-bit token; a per-provider collation adds provider-specific configuration for no reachable gain."

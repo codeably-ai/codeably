@@ -30,3 +30,23 @@ decisions:
     chose: "The skills paragraph ships in one skills release and one pin with 2026-12-14-666cc's poc-builder-master paragraph when both are built together"
     over: "Two releases and two pins"
     reason: "decider: agent (review, 2026-12-14). A pin touches the csproj, the tarball and both golden files; two pins in one series are two chances to conflict."
+  - category: Implementation
+    chose: "The sketch closes on a NEW proposal (by its id) or a new filing; between a new version and a new proposal or filing, whichever lands last decides the slot"
+    over: "Closing on any change of the proposal's time, or a fixed priority"
+    reason: "decider: agent (review). A ratification re-dates the stored proposal, so Use as template would close the panel it was pressed in; proposals arrive by push and versions with the following read, so no fixed order exists to rank them by."
+  - category: Implementation
+    chose: "Only the dashboard's words change (dialog.mock.* texts, the panel, the ticket page's ratified pill): the server's ratification line in the transcript and its refusal sentences keep 'mock' and 'ratify'"
+    over: "Rewording the server strings too"
+    reason: "decider: agent. RatifiedMocks reads the ratification back from the transcript line, so rewording it would need a reader for both forms; the refusals are rare and say what happened."
+  - category: Implementation
+    chose: "WriteMock's 'Use it when the question is how a page should look' sentence is removed; write_file's mock: sentence says the person sees the clickable page beside the chat"
+    over: "Keeping a when-rule in the tool text"
+    reason: "decider: agent, following the spec's skill-split decision: the skill states when, the tool states what."
+  - category: Accessibility
+    chose: "The panel takes focus when the person opened it (chip or card) and Esc or × closes it and returns focus to the head chip; a version that opened itself leaves focus where it was. The frame carries referrerPolicy no-referrer; the page is read with FileReader"
+    over: "No focus handling; Blob.text()"
+    reason: "decider: agent (review). Blob.text() is missing in the test DOM; FileReader works in both."
+  - category: Scope
+    chose: "The skills paragraph is committed in a worktree of agent-smith-skills (branch spec/2026-12-14-666ca) but not pushed, released or pinned; the pin (csproj version and sha, tarball, golden files, EmbeddedCatalogReferencesTests) and the SkillRules assertion ship with the skills release that also carries 2026-12-14-666cc's paragraph, as the decision above already plans"
+    over: "Releasing and pinning in this spec"
+    reason: "decider: operator's instruction for this build session: no push and no release from it."

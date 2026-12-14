@@ -121,6 +121,16 @@ public sealed class MergedToolsTests
             .Should().Contain("edit_series");
     }
 
+    // 2026-12-14-666ca: the design turn sees write_mock only through write_file, so its mock: sentence says what the
+    // person sees; when to build a sketch is the skill's to say.
+    [Fact]
+    public void DialogWriteFile_MockSentence_SaysThePersonSeesTheClickablePageBesideTheChat()
+    {
+        var tool = MergedDialogTools.WriteFile([Fake("write_mock")], null, steward: false);
+
+        tool.Description.Should().Contain("the person sees the page itself beside the chat, clickable, with its versions");
+    }
+
     [Fact]
     public async Task DialogEditFile_EditsTheNotes()
     {

@@ -43,7 +43,7 @@ describe("a mock in the transcript", () => {
   it("DialogTranscript_MockEntry_ShowsScreenshotWithVersion", async () => {
     render(<DialogTranscript entries={withImages([said], [], [], [mock(), mock({ specId: "spec-b", name: "spec-b-mock-v1", hasShot: false })])} />);
 
-    expect(screen.getByTestId("dialog-mock-spec-a-v1")).toHaveTextContent("Mock v1 — spec-a");
+    expect(screen.getByTestId("dialog-mock-spec-a-v1")).toHaveTextContent("Sketch v1 — spec-a");
     await waitFor(() => expect(screen.getByTestId("dialog-mock-shot-spec-a-v1").tagName).toBe("IMG"));
     expect(api.fetchBlob).toHaveBeenCalledWith("/api/spec-dialog/conversations/s-1/mocks/spec-a/1/shot");
     expect(screen.getByTestId("dialog-mock-unrendered-spec-b-v1")).toHaveTextContent("not rendered");
@@ -62,4 +62,22 @@ describe("a mock in the transcript", () => {
     expect(api.fetchMockHtmlBlob).toHaveBeenCalledWith("s-1", "spec-a", 3);
     click.mockRestore();
   });
+
+  // 2026-12-14-666ca: where the surface can show it, the card's screenshot and Open open the version beside the chat.
+  it("MockShot_TheCardAndOpen_OpenThatVersionBesideTheChat", () => {
+    const onOpenSketch = vi.fn();
+    const entries = withMocks([said, replied], [mock({ version: 2 })]);
+    render(<DialogTranscript entries={entries} onOpenSketch={onOpenSketch} />);
+    fireEvent.click(screen.getByTestId("dialog-mock-shot-open-spec-a-v2"));
+    fireEvent.click(screen.getByTestId("dialog-mock-show-spec-a-v2"));
+    expect(onOpenSketch.mock.calls).toEqual([[{ specId: "spec-a", version: 2 }], [{ specId: "spec-a", version: 2 }]]);
+    expect(api.fetchMockHtmlBlob).not.toHaveBeenCalled();
+  });
+
+  it("MockShot_WithoutASurface_OffersTheDownloadOnly", () => {
+    render(<DialogTranscript entries={withMocks([said, replied], [mock()])} />);
+    expect(screen.queryByTestId("dialog-mock-show-spec-a-v1")).not.toBeInTheDocument();
+    expect(screen.getByTestId("dialog-mock-open-spec-a-v1")).toBeInTheDocument();
+  });
 });
+

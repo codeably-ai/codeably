@@ -122,6 +122,10 @@ const takeOverSpecDialog = vi.fn<(dialogId: string) => Promise<void>>(async () =
 vi.mock("@/lib/referenceFilesApi", () => ({
   fetchBlob: (path: string) => Promise.resolve(new Blob([path])),
   fetchHeldContent: () => Promise.resolve([]),
+  fetchReferenceFiles: () => Promise.resolve([]),
+  // 2026-12-14-666ca: a sketch's page and screenshot.
+  mockPath: (sessionId: string, specId: string, version: number, part: string) => `/mocks/${sessionId}/${specId}/${version}/${part}`,
+  fetchMockHtmlBlob: (_s: string, specId: string, version: number) => Promise.resolve(new Blob([`<p>${specId} v${version}</p>`])),
 }));
 
 // 2026-10-13-9a59r: a ticket-bound conversation's approval card reads what approving does.
@@ -4388,4 +4392,124 @@ describe("A new conversation reads like new work", () => {
     expect(screen.queryByTestId("dialog-new-work")).not.toBeInTheDocument();
     expect(screen.getByTestId("spec-dialog").className).not.toContain("dl-fresh");
   });
+
+  // 2026-12-14-666ca: the sketch shares Details' slot, one at a time.
+  describe("the sketch beside the chat", () => {
+    const sketchMock = (version: number, specId = "spec-a") =>
+      ({ specId, version, name: `${specId}-mock-v${version}`, at: `2026-12-14T10:0${version}:00Z`, hasShot: false });
+    function withSketches(...mocks: ReturnType<typeof sketchMock>[]) {
+      const held = view();
+      held.session!.mocks = mocks;
+      return held;
+    }
+
+    it("SpecDialog_NoSketch_NoChipAndNoPanel", async () => {
+      await renderSurface();
+      await screen.findByTestId("dialog-details-strip");
+      expect(screen.queryByTestId("dialog-sketch-chip")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+    });
+
+    it("SpecDialog_TheChipOpensTheSketchInTheSlot_CloseBringsDetailsBack", async () => {
+      fetchSpecDialog.mockResolvedValue(withSketches(sketchMock(1), sketchMock(2)));
+      await renderSurface();
+
+      const chip = await screen.findByTestId("dialog-sketch-chip");
+      expect(chip).toHaveTextContent("Open sketch v2");
+      fireEvent.click(chip);
+
+      expect(await screen.findByTestId("sketch-panel")).toBeInTheDocument();
+      expect(screen.queryByTestId("dialog-pane")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("dialog-details-strip")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("dialog-sketch-chip")).not.toBeInTheDocument();
+      expect(screen.getByTestId("spec-dialog").className).not.toContain("dl-details-closed");
+      expect(screen.getByTestId("sketch-version-2")).toHaveAttribute("aria-pressed", "true");
+      expect((await screen.findByTestId("sketch-frame")).getAttribute("srcdoc")).toBe("<p>spec-a v2</p>");
+
+      fireEvent.click(screen.getByTestId("sketch-close"));
+      // Nothing filed, so Details comes back collapsed, as useDetailsOpen says.
+      expect(await screen.findByTestId("dialog-details-strip")).toBeInTheDocument();
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+    });
+
+    it("SpecDialog_AVersionWrittenWhileOpen_OpensThePanelOnIt", async () => {
+      fetchSpecDialog.mockResolvedValue(withSketches(sketchMock(1)));
+      await renderSurface();
+      await screen.findByTestId("dialog-sketch-chip");
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+
+      fetchSpecDialog.mockResolvedValue(withSketches(sketchMock(1), sketchMock(2)));
+      act(() => messages.emit({ dialogId: heldDialogId(), title: "Spec dialog", text: "Here it is.", at: new Date().toISOString() }));
+
+      expect(await screen.findByTestId("sketch-panel")).toBeInTheDocument();
+      expect(screen.getByTestId("sketch-version-2")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("SpecDialog_ATranscriptCard_OpensThePanelOnItsVersion", async () => {
+      fetchSpecDialog.mockResolvedValue(withSketches(sketchMock(1), sketchMock(2)));
+      await renderSurface();
+
+      fireEvent.click(await screen.findByTestId("dialog-mock-show-spec-a-v1"));
+
+      expect(await screen.findByTestId("sketch-panel")).toBeInTheDocument();
+      expect(screen.getByTestId("sketch-version-1")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("SpecDialog_CommandDot_ClosesTheSketchAndOpensDetails", async () => {
+      fetchSpecDialog.mockResolvedValue(withSketches(sketchMock(1)));
+      await renderSurface();
+      fireEvent.click(await screen.findByTestId("dialog-sketch-chip"));
+      await screen.findByTestId("sketch-panel");
+
+      fireEvent.keyDown(window, { key: ".", metaKey: true });
+
+      expect(await screen.findByTestId("dialog-pane")).toBeInTheDocument();
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+      expect(screen.getByTestId("dialog-sketch-chip")).toBeInTheDocument();
+    });
+
+    it("SpecDialog_ANewProposal_ClosesTheSketchAndOpensDetails", async () => {
+      fetchSpecDialog.mockResolvedValue(withSketches(sketchMock(1)));
+      await renderSurface();
+      fireEvent.click(await screen.findByTestId("dialog-sketch-chip"));
+      await screen.findByTestId("sketch-panel");
+
+      act(() => proposals.emit(proposal()));
+
+      expect(await screen.findByTestId("dialog-pane")).toBeInTheDocument();
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+    });
+
+    it("SpecDialog_AnUploadChip_ClosesTheSketchAndOpensDetails", async () => {
+      const held = withSketches(sketchMock(1));
+      held.session!.references = [{ setId: "s1", name: "site", files: 2, bytes: 2048, at: "2026-10-08T10:00:00Z" }];
+      fetchSpecDialog.mockResolvedValue(held);
+      await renderSurface();
+      fireEvent.click(await screen.findByTestId("dialog-sketch-chip"));
+      await screen.findByTestId("sketch-panel");
+
+      fireEvent.click(await screen.findByTestId("dialog-reference-open-s1"));
+
+      expect(await screen.findByTestId("dialog-pane")).toBeInTheDocument();
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+    });
+
+    it("SpecDialog_ClosingTheSketch_BringsBackADetailsStoredOpen_AndFocusesTheChip", async () => {
+      window.localStorage.setItem("codeably.dialog-details", "open");
+      const held = withSketches(sketchMock(1));
+      held.session!.proposal = proposal();
+      fetchSpecDialog.mockResolvedValue(held);
+      await renderSurface();
+      expect(await screen.findByTestId("dialog-pane")).toBeInTheDocument();
+      fireEvent.click(await screen.findByTestId("dialog-sketch-chip"));
+      expect(await screen.findByTestId("sketch-close")).toHaveFocus();
+
+      fireEvent.keyDown(screen.getByTestId("sketch-close"), { key: "Escape" });
+
+      expect(await screen.findByTestId("dialog-pane")).toBeInTheDocument();
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+      expect(screen.getByTestId("dialog-sketch-chip")).toHaveFocus();
+    });
+  });
 });
+

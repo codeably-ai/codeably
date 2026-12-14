@@ -92,7 +92,6 @@ integrations:
 state:
   active: {}
   planned:
-    2026-12-14-666ca: "SKETCH PANEL (Work it out). The agent's HTML sketch shows in the right slot with versions, Use as template and close; built only when asked. requires 666cg. -> .codeably/specs/planned/2026-12-14-666ca-sketch-panel-work-it-out.yaml"
     2026-12-14-666cb: "SKETCH LIBRARY AND SHARE LINK (dashboard, sketches). A Sketches page lists own sketches; a version is shared by a revocable no-login sandboxed link. requires 666ca, 666cc. -> .codeably/specs/planned/2026-12-14-666cb-sketch-library-share-link.yaml"
     2026-12-14-666cc: "SKETCHES IN CHAT A POC (PoC builder). The builder writes a sketch when asked, the pane switches Sketch | Preview, Build it like this names it. requires 666ca. -> .codeably/specs/planned/2026-12-14-666cc-sketch-poc-chat.yaml"
     2026-12-14-666cd: "POC CHAT VARIABLES (Chat a PoC, preview chart). Variables and secrets set beside the preview, the agent asks by name, the preview gets them like the deployment. -> .codeably/specs/planned/2026-12-14-666cd-poc-chat-variables.yaml"

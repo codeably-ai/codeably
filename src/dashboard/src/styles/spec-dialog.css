@@ -191,3 +191,32 @@
 .qb-other::placeholder { color: var(--color-app-mute); }
 .qb-send { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 8px; border: 0; cursor: pointer; color: var(--color-app-on-bright); background: var(--color-app-bright); }
 .qb-send:disabled { opacity: 0.5; cursor: default; }
+
+/* 2026-12-14-666ca: the sketch in Details' slot — the head (spec, versions, Use as template, close) over the page in a
+   sandboxed frame, as tall as the viewport allows; below 1180px it stacks under the exchange as Details does. */
+.mock-dialog.dl-shell > .dl-sketch { margin: 28px 24px 20px 16px; min-width: 0; position: sticky; top: 28px; height: calc(100vh - var(--topbar-h, 0px) - 48px); display: flex; flex-direction: column; gap: 8px; }
+.mock-dialog .dl-sketch-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.mock-dialog .dl-sketch-word { font-weight: 600; color: var(--ink); }
+.mock-dialog .dl-sketch-spec { color: var(--ink-3); font-size: 12px; }
+.mock-dialog .dl-sketch-key { font: inherit; font-size: 12px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+.mock-dialog .dl-sketch-versions { display: flex; gap: 2px; margin-right: auto; }
+.mock-dialog .dl-sketch-versions button { font-family: var(--mono); font-size: 12px; padding: 2px 7px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--ink-2); cursor: pointer; }
+.mock-dialog .dl-sketch-versions button[aria-pressed="true"] { border-color: var(--line); background: var(--panel); color: var(--ink); font-weight: 600; }
+.mock-dialog .dl-sketch-used { font-size: 12px; color: var(--ok); }
+.mock-dialog .dl-sketch-close { width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); font-size: 18px; line-height: 1; cursor: pointer; }
+.mock-dialog .dl-sketch-close:hover { background: var(--color-app-hover); color: var(--ink); }
+.mock-dialog .dl-sketch-frame { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--line); border-radius: var(--r-s, 8px); background: var(--dl-sketch-paper); }
+/* A sketch that sets no background of its own reads as a browser page does — on white, in either variant. */
+.mock-dialog { --dl-sketch-paper: #fff; }
+.mock-dialog .dl-sketch-note { margin: 0; font-size: 13px; color: var(--ink-3); }
+.mock-dialog .dl-sketch-note.bad { color: var(--bad); }
+.mock-dialog .dl-sketch-chip { font: inherit; font-size: 12px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink-2); cursor: pointer; }
+.mock-dialog .dl-sketch-chip:hover { color: var(--ink); border-color: var(--ink-3); }
+.mock-dialog .dl-sketch-shot { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+.mock-dialog :is(.dl-sketch-chip, .dl-sketch-shot, .dl-sketch-close, .dl-sketch-versions button):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+@media (max-width: 1180px) {
+  .mock-dialog.dl-shell > .dl-sketch { grid-column: 1; margin: 0 32px 28px; position: static; height: 80vh; }
+}
+@media (max-width: 760px) {
+  .mock-dialog.dl-shell > .dl-sketch { margin: 0 16px 24px; }
+}

@@ -50,7 +50,7 @@ describe("ProposalBlock review", () => {
   it("ProposalBlock names the ratified mock version", () => {
     const drafts = [{ ...proposal.drafts[0], ratifiedMock: 3 }, { ...proposal.drafts[0], specId: "2026-10-14-9000c" }];
     render(<ProposalBlock proposal={{ kind: "spec", drafts }} preview={null} />);
-    expect(screen.getByTestId("proposal-ratified-mock-2026-10-14-9000b")).toHaveTextContent("mock v3 ratified");
+    expect(screen.getByTestId("proposal-ratified-mock-2026-10-14-9000b")).toHaveTextContent("sketch v3 as template");
     expect(screen.queryByTestId("proposal-ratified-mock-2026-10-14-9000c")).toBeNull();
   });
 
@@ -68,7 +68,7 @@ describe("ProposalBlock review", () => {
 
     expect(screen.getByTestId("turn-result")).toBeInTheDocument();
     expect(screen.getByTestId("proposal-draft-2026-10-14-9000b")).toHaveTextContent("recut");
-    expect(screen.getByTestId("proposal-ratified-mock-2026-10-14-9000b")).toHaveTextContent("mock v2 ratified");
+    expect(screen.getByTestId("proposal-ratified-mock-2026-10-14-9000b")).toHaveTextContent("sketch v2 as template");
     expect(screen.getByTestId("proposal-spec-2026-10-14-9000a")).toHaveTextContent("already built · kept");
     expect(screen.getByTestId("turn-question")).toHaveTextContent("Keep CSV?");
     expect(screen.queryByTestId("turn-question-take")).toBeNull();

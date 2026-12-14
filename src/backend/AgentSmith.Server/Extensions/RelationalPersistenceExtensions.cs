@@ -164,7 +164,7 @@ internal static class RelationalPersistenceExtensions
         services.AddScoped<RunDeletionRepository>();
         services.AddScoped<Services.Lifecycle.RunDeleter>();
         // The Criteria met, delivery (2026-10-25-0099b) and spend (0fbfb) read surfaces, and the judgements Criteria met applies.
-        services.AddScoped<CriteriaMetRepository>().AddScoped<CriterionJudgementRepository>().AddScoped<DeliveryAttemptRepository>().AddScoped<DeliveryWorkRepository>().AddScoped<RunSpendRepository>(); // + 0fbfb
+        services.AddScoped<CriteriaMetRepository>().AddScoped<CriterionJudgementRepository>().AddScoped<DeliveryAttemptRepository>().AddScoped<DeliveryWorkRepository>().AddScoped<DeliveryFacetRepository>().AddScoped<DeliveryPocLinkRepository>().AddScoped<DeliveryTimeRepository>().AddScoped<RunSpendRepository>(); // + 0fbfb
         services.AddScoped<RunRetentionService>();
 
         // p0246e: the run's markdown lives in the DB; 2026-10-02-5ab2f: nothing else holds it.

@@ -1,4 +1,4 @@
-import type { DeliveryFigures, DeliveryOutcome, DeliveryPeriod } from "@/lib/deliveryApi";
+import type { DeliveryAnswerPeriod, DeliveryFigures, DeliveryOutcome } from "@/lib/deliveryApi";
 import { dateLocale } from "@/lib/i18n/dates";
 import { translator, type Language, type T, type TextKey } from "@/lib/i18n/translate";
 
@@ -33,7 +33,7 @@ export function formatDuration(w: Wording, seconds: number): string {
 export const formatUsd = (w: Wording, value: number) => w.t("delivery.usd", { value: fixed(w, value, 2) });
 export const formatRate = (w: Wording, value: number) => w.t("delivery.percent", { value: Math.round(value * 100) });
 
-export const comparedWith = (t: T, period: DeliveryPeriod) => t(`delivery.compared.${period}`);
+export const comparedWith = (t: T, period: DeliveryAnswerPeriod) => t(`delivery.compared.${period}`);
 
 type Kind = "count" | "rate" | "duration" | "money" | "ratio";
 
@@ -41,6 +41,8 @@ export interface Kpi {
   /** The figure's stable name, also its test id. */
   id: string;
   label: TextKey;
+  /** 2026-12-14-666cf: how the figure is counted. */
+  help: TextKey;
   value: (f: DeliveryFigures) => number | null;
   kind: Kind;
   /** Whether a higher value is the better one. */
@@ -48,14 +50,14 @@ export interface Kpi {
 }
 
 export const KPIS: readonly Kpi[] = [
-  { id: "ticketsWorked", label: "delivery.kpi.ticketsWorked", value: (f) => f.ticketsWorked, kind: "count", higherIsBetter: true },
-  { id: "merged", label: "delivery.kpi.merged", value: (f) => f.merged, kind: "count", higherIsBetter: true },
-  { id: "mergeRate", label: "delivery.kpi.mergeRate", value: (f) => f.mergeRate, kind: "rate", higherIsBetter: true },
-  { id: "medianTimeToMerge", label: "delivery.kpi.medianTimeToMerge", value: (f) => f.medianTimeToMergeSeconds, kind: "duration", higherIsBetter: false },
-  { id: "reworkPerTicket", label: "delivery.kpi.reworkPerTicket", value: (f) => f.reworkPerTicket, kind: "ratio", higherIsBetter: false },
-  { id: "costPerMerged", label: "delivery.kpi.costPerMerged", value: (f) => f.costPerMergedUsd, kind: "money", higherIsBetter: false },
-  { id: "spend", label: "delivery.kpi.spend", value: (f) => f.spendUsd, kind: "money", higherIsBetter: false },
-  { id: "agentHours", label: "delivery.kpi.agentHours", value: (f) => f.agentSeconds, kind: "duration", higherIsBetter: false },
+  { id: "ticketsWorked", label: "delivery.kpi.ticketsWorked", help: "delivery.kpi.ticketsWorked.help", value: (f) => f.ticketsWorked, kind: "count", higherIsBetter: true },
+  { id: "merged", label: "delivery.kpi.merged", help: "delivery.kpi.merged.help", value: (f) => f.merged, kind: "count", higherIsBetter: true },
+  { id: "mergeRate", label: "delivery.kpi.mergeRate", help: "delivery.kpi.mergeRate.help", value: (f) => f.mergeRate, kind: "rate", higherIsBetter: true },
+  { id: "medianTimeToMerge", label: "delivery.kpi.medianTimeToMerge", help: "delivery.kpi.medianTimeToMerge.help", value: (f) => f.medianTimeToMergeSeconds, kind: "duration", higherIsBetter: false },
+  { id: "reworkPerTicket", label: "delivery.kpi.reworkPerTicket", help: "delivery.kpi.reworkPerTicket.help", value: (f) => f.reworkPerTicket, kind: "ratio", higherIsBetter: false },
+  { id: "costPerMerged", label: "delivery.kpi.costPerMerged", help: "delivery.kpi.costPerMerged.help", value: (f) => f.costPerMergedUsd, kind: "money", higherIsBetter: false },
+  { id: "spend", label: "delivery.kpi.spend", help: "delivery.kpi.spend.help", value: (f) => f.spendUsd, kind: "money", higherIsBetter: false },
+  { id: "agentHours", label: "delivery.kpi.agentHours", help: "delivery.kpi.agentHours.help", value: (f) => f.agentSeconds, kind: "duration", higherIsBetter: false },
 ];
 
 export function formatValue(w: Wording, kind: Kind, value: number | null): string {
@@ -111,12 +113,15 @@ export const CAUSE_OUTCOME: Readonly<Record<string, DeliveryOutcome>> = {
 export const causeLabel = (t: T, cause: string) =>
   (CAUSES as readonly string[]).includes(cause) ? t(`delivery.cause.${cause as Cause}`) : cause;
 export const causeOutcome = (cause: string): DeliveryOutcome => CAUSE_OUTCOME[cause] ?? "failed";
+/** 2026-12-14-666cf: a known cause in plain words; null for one the page does not know. */
+export const causeHelp = (t: T, cause: string): string | null =>
+  (CAUSES as readonly string[]).includes(cause) ? t(`delivery.cause.${cause as Cause}.help`) : null;
 
 /** A UTC instant as the page writes it: "10-25 18:00". */
 export const formatAt = (iso: string) => iso.slice(5, 16).replace("T", " ");
 
 /** 2026-11-12-aeddb: the span a period covers, "11-05 → 11-12"; a day's carries its hours, "11-11 14:00 → 11-12 14:00". */
-export function formatSpan(period: DeliveryPeriod, from: string, to: string): string {
+export function formatSpan(period: DeliveryAnswerPeriod, from: string, to: string): string {
   const at = period === "day" ? formatAt : (iso: string) => iso.slice(5, 10);
   return `${at(from)} → ${at(to)}`;
 }

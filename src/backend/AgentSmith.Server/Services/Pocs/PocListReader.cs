@@ -19,18 +19,17 @@ namespace AgentSmith.Server.Services.Pocs;
 /// person is shown and its last run's failure.
 /// </summary>
 internal sealed class PocListReader(
-    CallerProjectScope scopes, ProjectAccess access, PocRepository pocs, TicketProjects projects,
+    PocVisibility visibility, ProjectAccess access, PocRepository pocs, TicketProjects projects,
     Lifetime.PocLifetimeViews lifetimes, PocLifetimeRunRepository runs, PocActAccess acts, PocTemplateAppFiles template,
     Templates.PocInstallationTemplates installationTemplates)
 {
     private static readonly string[] Write = [Permissions.PocsWrite];
-    private static readonly string[] Read = [Permissions.RunsRead];
 
     public async Task<PocListAnswer> ReadAsync(ClaimsPrincipal user, CancellationToken ct)
     {
         var config = projects.Config();
         var me = SpecDialogOwnership.PrincipalOf(user);
-        var rows = await RowsAsync(user, me, config, ct);
+        var rows = await visibility.RowsAsync(user, config, ct); // 2026-12-14-666cf: the rule shared with the Delivery page
         var latest = await pocs.LatestRevisionsAsync([.. rows.Select(p => p.Id)], ct);
         var last = await runs.RunsAsync([.. rows.Select(p => p.LastRunId).OfType<string>()], ct); // 2026-12-01-b518b
         var running = await pocs.RunningRolloutsAsync([.. rows.Select(p => p.Id)], ct); // 2026-12-02-d5ff
@@ -52,13 +51,6 @@ internal sealed class PocListReader(
             InstallationTemplate = uploaded,
         };
     }
-
-    // 2026-12-01-9351b: an installation-wide reader (runs.read globally), pocs.admin or an unenforced installation reads the
-    // PoCs of the projects it sees, as before; everyone else exactly the PoCs they own or co-make — never by a binding.
-    private async Task<IReadOnlyList<Poc>> RowsAsync(ClaimsPrincipal user, string me, AgentSmithConfig config, CancellationToken ct) =>
-        acts.IsAdmin(user) ? await pocs.ListAsync(ProjectScope.Everything, ct)
-        : access.HoldsEverywhere(user, Read) ? await pocs.ListAsync(scopes.For(user, Permissions.RunsRead, config.Projects.Keys), ct)
-        : await pocs.ListOfMakerAsync(me, ct);
 
     private static PocLastRun? LastOf(Poc poc, IReadOnlyDictionary<string, PocLastRun> last) =>
         poc.LastRunId is { } id && last.TryGetValue(id, out var run) ? run : null;

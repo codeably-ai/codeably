@@ -1,32 +1,50 @@
-import type { DeliveryFigures, DeliveryPeriod } from "@/lib/deliveryApi";
+"use client";
+
+import { useState } from "react";
+import type { DeliveryAnswerPeriod, DeliveryFigures } from "@/lib/deliveryApi";
 import { useLanguage, useT } from "@/hooks/useT";
 import { KPIS, comparedWith, formatDelta, formatValue, wording, type Kpi } from "@/lib/delivery/deliveryFormat";
 
 // 2026-10-25-0099c: the eight figures of the period, each with its change against the period before (hidden on a
 // truncated answer, whose previous period is incomplete) and a sparkline of the period's slots.
+// 2026-12-14-666cf: each tile's "?" says how its figure is counted, in a note under the tiles.
 
 export function DeliveryKpis({
   current, previous, slots, period, truncated,
-}: { current: DeliveryFigures; previous: DeliveryFigures; slots: DeliveryFigures[]; period: DeliveryPeriod; truncated: boolean }) {
+}: { current: DeliveryFigures; previous: DeliveryFigures; slots: DeliveryFigures[]; period: DeliveryAnswerPeriod; truncated: boolean }) {
   const t = useT();
+  const [open, setOpen] = useState<Kpi | null>(null);
   return (
-    <section className="kpis" aria-label={t("delivery.kpis.label")} data-testid="delivery-kpis">
-      {KPIS.map((kpi) => (
-        <Tile key={kpi.id} kpi={kpi} current={current} previous={truncated ? null : previous} slots={slots} period={period} />
-      ))}
-    </section>
+    <>
+      <section className="kpis" aria-label={t("delivery.kpis.label")} data-testid="delivery-kpis">
+        {KPIS.map((kpi) => (
+          <Tile key={kpi.id} kpi={kpi} current={current} previous={truncated ? null : previous} slots={slots} period={period}
+            open={open?.id === kpi.id} onHelp={() => setOpen(open?.id === kpi.id ? null : kpi)} />
+        ))}
+      </section>
+      {open && (
+        <div className="kpi-note" role="note" data-testid="delivery-kpi-note">
+          <b>{t(open.label)}:</b> {t(open.help)}
+        </div>
+      )}
+    </>
   );
 }
 
-function Tile({ kpi, current, previous, slots, period }: {
-  kpi: Kpi; current: DeliveryFigures; previous: DeliveryFigures | null; slots: DeliveryFigures[]; period: DeliveryPeriod;
+function Tile({ kpi, current, previous, slots, period, open, onHelp }: {
+  kpi: Kpi; current: DeliveryFigures; previous: DeliveryFigures | null; slots: DeliveryFigures[]; period: DeliveryAnswerPeriod;
+  open: boolean; onHelp: () => void;
 }) {
   const w = wording(useLanguage());
   const value = kpi.value(current);
   const delta = previous === null ? null : formatDelta(w, kpi, value, kpi.value(previous));
   return (
     <div className="kpi" data-testid={`delivery-kpi-${kpi.id}`}>
-      <div className="k">{w.t(kpi.label)}</div>
+      <div className="kh">
+        <span className="k">{w.t(kpi.label)}</span>
+        <button type="button" className="kq" aria-expanded={open} aria-label={w.t("delivery.kpi.help", { figure: w.t(kpi.label) })}
+          data-testid={`delivery-kpi-help-${kpi.id}`} onClick={onHelp}>?</button>
+      </div>
       <div className="v">{formatValue(w, kpi.kind, value)}</div>
       <div className="d">
         {delta && (

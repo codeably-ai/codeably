@@ -16,6 +16,14 @@ public interface IPocChatStore
     /// <summary>Closes every open conversation of <paramref name="pocId"/>; their transcripts stay.</summary>
     Task CloseAsync(long pocId, CancellationToken ct);
 
+    /// <summary>2026-12-14-666cm: deletes the uploads (images and file sets) of <paramref name="conversationIds"/>; the
+    /// number of files deleted.</summary>
+    Task<int> DeleteUploadsAsync(IReadOnlyCollection<string> conversationIds, CancellationToken ct);
+
+    /// <summary>2026-12-14-666cm: closes <paramref name="conversationId"/> while it is an open PoC chat with no PoC; false
+    /// when it is not one (any more).</summary>
+    Task<bool> CloseUnshapedAsync(string conversationId, CancellationToken ct);
+
     /// <summary>Of <paramref name="conversationIds"/>, those bound to a PoC whose preview was active at or after
     /// <paramref name="sinceTicks"/>: their build sandboxes are held.</summary>
     Task<IReadOnlyList<string>> PreviewActiveAsync(IReadOnlyCollection<string> conversationIds, long sinceTicks, CancellationToken ct);

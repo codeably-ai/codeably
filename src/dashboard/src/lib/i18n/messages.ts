@@ -353,6 +353,22 @@ export const coreMessages = {
     de: "Sende die ausgewählten Dateien zuerst oder brich ab.",
   },
   "dialog.composer.waitingUpload": { en: "Waiting for the upload to finish.", de: "Der Upload läuft noch." },
+  // 2026-12-14-666ce: a message held because it holds a known secret shape.
+  "dialog.secret.caught": {
+    en: "This looks like {label}, so it was not sent. The text is still here.",
+    de: "Das sieht nach {label} aus, deshalb wurde es nicht gesendet. Der Text ist noch da.",
+  },
+  "dialog.secret.name": { en: "Secret name", de: "Name des Secrets" },
+  "dialog.secret.store": { en: "Store as secret", de: "Als Secret speichern" },
+  "dialog.secret.storing": { en: "Storing…", de: "Speichere…" },
+  "dialog.secret.note": {
+    en: "Stored encrypted as a secret of {owner}; the message then reads ${{name}}. Only known key formats are caught, so a plain password still needs this by hand.",
+    de: "Wird verschlüsselt als Secret von {owner} gespeichert; in der Nachricht steht dann ${{name}}. Erkannt werden nur bekannte Key-Formate, ein einfaches Passwort speicherst du selbst.",
+  },
+  "dialog.secret.instead": {
+    en: "Store the value as a secret first and write ${{name}} in its place, or remove it.",
+    de: "Speichere den Wert zuerst als Secret und schreib stattdessen ${{name}}, oder entferne ihn.",
+  },
   "dialog.composer.over": {
     en: "{size} is more than the {left} this conversation has left. Remove an upload in the Uploads tab to make room.",
     de: "{size} ist mehr als die {left}, die dieser Unterhaltung noch bleiben. Entferne einen Upload im Tab Uploads, um Platz zu schaffen.",
@@ -1409,6 +1425,40 @@ export const coreMessages = {
   "pocs.chat.failed": { en: "That did not work: {message}", de: "Das hat nicht geklappt: {message}" },
   "pocs.chat.readAlong.title": { en: "You are reading along", de: "Du liest mit" },
   "pocs.chat.readAlong.retry": { en: "Write again", de: "Wieder schreiben" },
+  // 2026-12-14-666cd: the PoC's variables and secrets beside the preview, and the agent's request for one.
+  "pocs.chat.variables.title": { en: "Variables and secrets", de: "Variablen und Secrets" },
+  "pocs.chat.variables.close": { en: "Close", de: "Schließen" },
+  "pocs.chat.variables.intro": {
+    en: "The app reads these as environment variables, in the preview just as after publishing. Secret values are stored encrypted and never shown again.",
+    de: "Die App liest sie als Umgebungsvariablen, in der Vorschau genauso wie nach dem Veröffentlichen. Geheime Werte werden verschlüsselt gespeichert und nie wieder angezeigt.",
+  },
+  // 2026-12-14-666cm: discarding a draft PoC or a chat without one.
+  "pocs.discard.label": { en: "Discard", de: "Verwerfen" },
+  "pocs.discard.discarding": { en: "Discarding…", de: "Verwerfe…" },
+  "pocs.discard.confirm": { en: "Discard", de: "Verwerfen" },
+  "pocs.discard.keep": { en: "Keep it", de: "Behalten" },
+  "pocs.discard.askDraft": {
+    en: "Discard this PoC? Its preview, files and uploads are deleted. This cannot be undone.",
+    de: "Diesen PoC verwerfen? Vorschau, Dateien und Uploads werden gelöscht. Das lässt sich nicht rückgängig machen.",
+  },
+  "pocs.discard.askChat": {
+    en: "Discard this chat? Its uploads are deleted. This cannot be undone.",
+    de: "Diesen Chat verwerfen? Seine Uploads werden gelöscht. Das lässt sich nicht rückgängig machen.",
+  },
+  "pocs.chat.hint.noSecrets": { en: "No passwords or API keys in the chat.", de: "Keine Passwörter oder API-Keys in den Chat." },
+  "pocs.chat.hint.open": { en: "Store them under Variables and secrets", de: "Die gehören unter Variablen und Secrets" },
+  "pocs.chat.variable.asked": { en: "Variable requested", de: "Variable angefragt" },
+  "pocs.chat.variable.labelSecret": { en: "Store as PoC secret {name}", de: "Als PoC-Secret {name} speichern" },
+  "pocs.chat.variable.labelPlain": { en: "Store as PoC variable {name}", de: "Als PoC-Variable {name} speichern" },
+  "pocs.chat.variable.placeholderPlain": { en: "the value", de: "der Wert" },
+  "pocs.chat.variable.note": {
+    en: "The value is stored with the PoC and the preview restarts with it. The agent only hears that it is set.",
+    de: "Der Wert wird beim PoC gespeichert, und die Vorschau startet damit neu. Der Agent erfährt nur, dass er gesetzt ist.",
+  },
+  "pocs.chat.variable.who": {
+    en: "Someone who builds this PoC stores this value.",
+    de: "Jemand, der an diesem PoC mitbaut, speichert diesen Wert.",
+  },
   "pocs.preview.none": { en: "Your app appears here once its first version is built.", de: "Deine App erscheint hier, sobald ihre erste Version gebaut ist." },
   "pocs.preview.zip": {
     en: "This PoC came from a ZIP, so it has no live preview. Changes show at its address after Publish.",

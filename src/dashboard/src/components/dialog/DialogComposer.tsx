@@ -10,6 +10,8 @@ import { heldWhere } from "./singleHeld";
 import { sizeOf, type PickLeftOut } from "./referenceSelection";
 import type { UploadNote } from "./uploadNote";
 import { clipboardFiles } from "./clipboardFiles";
+import { findSecretShape, useSecretShapes, withReference, type SecretShapeMatch } from "@/lib/secretShapes";
+import { SecretShapeNotice, type ComposerSecretStore } from "./SecretShapeNotice";
 
 /** The image types the Image entry and the image route take (TicketImageAttachment). */
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
@@ -53,6 +55,9 @@ const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 // ticket composer passes none.
 // 2026-11-17-2772: a surface may also put controls beside the plus (home's project picker, as a model picker sits in a
 // chat composer); the text field then starts at the composer's left edge and the controls sit in one row beneath it.
+// 2026-12-14-666cd: and one entry of its own in the plus's menu, after the attachments (Chat a PoC's Variables and secrets).
+// 2026-12-14-666ce: a message holding a known secret shape is held on send, its text kept, with the shape named and — where
+// the surface passes a store — Store as secret, which moves the value there and leaves ${NAME} in the text.
 
 export function DialogComposer({
   onSend,
@@ -66,6 +71,8 @@ export function DialogComposer({
   actions,
   tools,
   placeholder,
+  menuEntry,
+  secretStore,
 }: {
   onSend: (text: string) => void;
   /** An image the operator picked. The conversation keeps it; the next turn is shown it. 2026-12-07-77d3g: absent, the
@@ -90,9 +97,15 @@ export function DialogComposer({
   tools?: ReactNode;
   /** 2026-11-16-6877a: the empty field's hint, where a surface says what sending does. */
   placeholder?: string;
+  /** 2026-12-14-666cd: the surface's own entry in the plus's menu, after the attachments. */
+  menuEntry?: { key: string; label: string; onPick: () => void };
+  /** 2026-12-14-666ce: where a caught secret is stored; absent, the notice only says what to do instead. */
+  secretStore?: ComposerSecretStore;
 }) {
   const t = useT();
   const [text, setText] = useState("");
+  const shapes = useSecretShapes();
+  const [caught, setCaught] = useState<SecretShapeMatch | null>(null);
   const [attaching, setAttaching] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const several = useRef<HTMLInputElement>(null);
@@ -151,6 +164,9 @@ export function DialogComposer({
   const send = () => {
     const said = text.trim();
     if (said.length === 0 || disabled || waiting) return;
+    const found = shapes ? findSecretShape(text, shapes) : null;
+    setCaught(found);
+    if (found) return;
     setText("");
     onSend(said);
   };
@@ -243,6 +259,7 @@ export function DialogComposer({
               { key: "folder", label: t("dialog.composer.folder"), onPick: () => openPicker(folder.current),
                 describedBy: "dialog-composer-folder-hint" },
             ] : []),
+            ...(menuEntry ? [{ key: menuEntry.key, label: menuEntry.label, onPick: () => { setAttaching(false); menuEntry.onPick(); } }] : []),
           ]}
           hint={onAttachSite
             ? { id: "dialog-composer-folder-hint", text: t("dialog.composer.folderHint") }
@@ -259,7 +276,10 @@ export function DialogComposer({
       rows={3}
       disabled={disabled}
       placeholder={placeholder ?? t("dialog.composer.placeholder")}
-      onChange={(event) => setText(event.target.value)}
+      onChange={(event) => {
+        setText(event.target.value);
+        setCaught(null);
+      }}
       onPaste={(event) => {
         if (!onAttach || disabled) return;
         const files = clipboardFiles(event.clipboardData);
@@ -329,6 +349,15 @@ export function DialogComposer({
             track(onAttachSite(files, leftOut));
           }}
         />
+      )}
+      {caught && (
+        <SecretShapeNotice key={`${caught.shape.id}-${caught.index}`} match={caught} text={text} store={secretStore}
+          onStored={(name, value) => {
+            // The field stays editable while the value is stored: the reference goes in only where the value still stands.
+            setText((current) => current.slice(caught.index, caught.index + caught.length) === value
+              ? withReference(current, caught, name) : current);
+            setCaught(null);
+          }} />
       )}
       {waiting && text.trim().length > 0 && (
         <p role="status" data-testid="dialog-composer-waiting" className="d-upload-note">

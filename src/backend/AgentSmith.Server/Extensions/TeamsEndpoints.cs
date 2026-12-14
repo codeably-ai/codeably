@@ -100,8 +100,8 @@ internal static class TeamsEndpoints
         }
 
         text = StripTeamsMention(text, json);
-        logger.LogInformation("Teams message from {FromId} in {ConversationId}: {Text}",
-            fromId, conversationId, text.WithoutChatLinkCodes()); // 2026-12-07-8c7f: never a link's six-digit code
+        logger.LogInformation("Teams message from {FromId} in {ConversationId}: {Chars} chars",
+            fromId, conversationId, text.Length); // 2026-12-14-666ce: never the text (a key, a link's code)
         await EmitChatAsync(ctx, channel: conversationId, messageType: "message",
             actioned: true, skipReason: null);
 

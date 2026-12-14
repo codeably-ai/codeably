@@ -63,10 +63,12 @@ public sealed class PocMakersEndpointTests(PocVariablesFixture fixture) : IClass
         var stop = await _client.CallAsync(Bob, HttpMethod.Post, $"/api/pocs/{poc.Id}/acts/stop", new { });
         var delete = await _client.CallAsync(Bob, HttpMethod.Post, $"/api/pocs/{poc.Id}/acts/delete", new { confirmName = "mk-acts" });
         var remove = await _client.CallAsync(Bob, HttpMethod.Post, $"/api/pocs/{poc.Id}/acts/remove", new { confirmName = "mk-acts" }); // 765fb
+        var discard = await _client.CallAsync(Bob, HttpMethod.Post, $"/api/pocs/{poc.Id}/acts/remove-draft", new { }); // 666cm
 
         stop.StatusCode.Should().Be(HttpStatusCode.Created, await stop.Content.ReadAsStringAsync());
         delete.StatusCode.Should().Be(HttpStatusCode.NotFound);
         remove.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        discard.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await GetAsync(Bob, $"/api/pocs/{poc.Id}/makers/candidates")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await AddAsync(Bob, poc.Id, "ann-person")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         var detail = await Json(await GetAsync(Bob, $"/api/pocs/{poc.Id}"));

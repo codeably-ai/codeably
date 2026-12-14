@@ -32,8 +32,8 @@ internal static class SpecDialogEndpoints
 
     internal static async Task<IResult> IngestAsync(SpecDialogMessageRequest body, HttpContext ctx)
     {
-        if (string.IsNullOrWhiteSpace(body.DialogId) || string.IsNullOrWhiteSpace(body.Text))
-            return Results.BadRequest("dialogId and text are required");
+        if (string.IsNullOrWhiteSpace(body.DialogId) || string.IsNullOrWhiteSpace(body.Text)) return Results.BadRequest("dialogId and text are required");
+        if (Security.MessageSecretRefusal.Of(ctx, body.Text) is { } secret) return secret; // 2026-12-14-666ce: before anything holds it
 
         // 2026-10-15-4a4db: a conversation of a project the caller holds no dialog.write in does not exist for them.
         var admission = await ctx.RequestServices.GetRequiredService<Security.DialogMessageScope>()

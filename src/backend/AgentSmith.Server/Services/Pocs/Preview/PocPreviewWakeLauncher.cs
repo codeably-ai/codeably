@@ -17,10 +17,12 @@ namespace AgentSmith.Server.Services.Pocs.Preview;
 /// address changed, so it is rendered at the new host. After the code review of PR #1132: every request of the workspace
 /// remembers its dashboard origin on the PoC (<see cref="RefreshAsync"/>), so a wake the chat starts frames for it too, and
 /// an up preview whose last render differs from what a render gives now (another origin, another address, a re-render
-/// that lost its claim) is rendered again — by the workspace's request or by the sleeper's next pass.
+/// that lost its claim) is rendered again — by the workspace's request or by the sleeper's next pass. 2026-12-14-666cd: what a
+/// render gives now includes the PoC's variables stamp, so a variable change renders an up preview again too.
 /// </summary>
 internal sealed class PocPreviewWakeLauncher(
-    PocPreviewGate gate, PocPreviewRepository previews, TicketProjects projects, PocPreviewFrame frame, ILogger<PocPreviewWakeLauncher> logger)
+    PocPreviewGate gate, PocPreviewRepository previews, TicketProjects projects, PocPreviewFrame frame, PocVariablesStamp stamp,
+    ILogger<PocPreviewWakeLauncher> logger)
 {
     public async Task<(PocPreviewAnswer? Answer, PocRefusal? Refusal)> WakeAsync(Poc poc, string actor, string? origin, CancellationToken ct)
     {
@@ -70,13 +72,14 @@ internal sealed class PocPreviewWakeLauncher(
         if (PocPreviewStates.IsUp(poc.PreviewState)) await RerenderWhenStaleAsync(poc, actor, ct);
     }
 
-    /// <summary>What a wake would render now, '&lt;host&gt; &lt;frame ancestors&gt;'; null when the target is gone or has no domain.</summary>
-    public string? RenderNow(Poc poc)
+    /// <summary>What a wake would render now, '&lt;host&gt; &lt;frame ancestors&gt; &lt;variables stamp&gt;'; null when the target is
+    /// gone or has no domain.</summary>
+    public async Task<string?> RenderNowAsync(Poc poc, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(poc);
         var host = projects.Config().Pocs.Targets.FirstOrDefault(t => string.Equals(t.Name, poc.Target, StringComparison.OrdinalIgnoreCase))
             ?.HostOf(PocPreviewNames.Address(poc.Address));
-        return host is null ? null : PocPreviewFrame.Rendered(host, frame.AncestorsFor(poc.PreviewOrigin));
+        return host is null ? null : PocPreviewFrame.Rendered(host, frame.AncestorsFor(poc.PreviewOrigin), await stamp.OfAsync(poc.Id, ct));
     }
 
     private async Task RememberAsync(Poc poc, string? origin, CancellationToken ct)
@@ -88,7 +91,7 @@ internal sealed class PocPreviewWakeLauncher(
 
     private async Task RerenderWhenStaleAsync(Poc poc, string actor, CancellationToken ct)
     {
-        if (RenderNow(poc) is not { } now || now == poc.PreviewRendered || await gate.LiveRunAsync(poc, ct) is not null) return;
+        if (await RenderNowAsync(poc, ct) is not { } now || now == poc.PreviewRendered || await gate.LiveRunAsync(poc, ct) is not null) return;
         await RerenderAsync(poc, actor, ct);
     }
 

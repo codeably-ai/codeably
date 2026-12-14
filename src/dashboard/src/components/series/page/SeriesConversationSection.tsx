@@ -7,6 +7,7 @@ import { useSpecDialog } from "@/hooks/useSpecDialog";
 import type { DialogIdSource } from "@/lib/specDialogSession";
 import { conversationHref } from "@/components/dialog/conversationHref";
 import { DialogComposer } from "@/components/dialog/DialogComposer";
+import { useProjectSecretStore } from "@/components/dialog/useProjectSecretStore";
 import { DialogTranscript } from "@/components/dialog/DialogTranscript";
 import { DialogWorking } from "@/components/dialog/DialogWorking";
 import { isOpenApproval } from "@/components/tickets/detail/useTicketComposer";
@@ -59,6 +60,7 @@ function OpenConversation({ detail, threadId }: { detail: SeriesRunDetail; threa
   const t = useT();
   const source = useMemo(() => threadSource(threadId), [threadId]);
   const dialog = useSpecDialog(source);
+  const secretStore = useProjectSecretStore(detail.project); // 2026-12-14-666ce
   const there = dialog.view?.session?.sessionId === detail.conversation;
   const deciding = dialog.awaitingProposal !== null || isOpenApproval(dialog.question);
   const chat = useChatWindow(dialog.entries.length);
@@ -85,7 +87,7 @@ function OpenConversation({ detail, threadId }: { detail: SeriesRunDetail; threa
         </p>
       ) : (
         <DialogComposer disabled={!there} onSend={(text) => void dialog.send(text, detail.project)}
-          onAttach={(file) => dialog.attach(file, detail.project)} note={dialog.uploadNote} />
+          onAttach={(file) => dialog.attach(file, detail.project)} note={dialog.uploadNote} secretStore={secretStore} />
       )}
     </div>
   );

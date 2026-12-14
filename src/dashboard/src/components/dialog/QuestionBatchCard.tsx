@@ -2,15 +2,52 @@
 
 import { useState } from "react";
 import { useT } from "@/hooks/useT";
-import type { SpecDialogBatchQuestion, SpecDialogQuestionPush } from "@/types/spec-dialog";
+import { SecretAnswerField, type SecretAnswerWording } from "@/components/jobs/SecretAnswerField";
+import type { SpecDialogBatchQuestion, SpecDialogPocVariable, SpecDialogQuestionPush } from "@/types/spec-dialog";
 import { batchOf, composeAnswers, initialAnswers, type BatchAnswer } from "./questionBatch";
 
 // 2026-12-07-77d3d: the questions a turn is waiting on, at the end of the conversation, as option lists — one radio row
 // per choice with its hint, the recommended one marked and picked, a "Something else…" line per question for an answer
 // in the person's own words, and one Send for all of them. A question without choices is a text line. The answers go
 // back as one ordinary message, the way a typed reply does, so the turn reads them all at once.
+// 2026-12-14-666cd: a question asking for a PoC variable is a field instead — the value goes to the surface's store
+// (`variable`), the field is cleared, and only then is "set" sent, which the server replaces by its fixed text.
 
-export function QuestionBatchCard({ question, onSend }: { question: SpecDialogQuestionPush; onSend: (answer: string) => void }) {
+/** 2026-12-14-666cd: where a PoC variable question's value is stored, whether the caller may, and the surface's words. */
+export interface QuestionVariableStore {
+  store: (variable: SpecDialogPocVariable, value: string) => Promise<unknown>;
+  mayStore: boolean;
+  wording: (variable: SpecDialogPocVariable) => SecretAnswerWording;
+}
+
+export function QuestionBatchCard({ question, onSend, variable }: {
+  question: SpecDialogQuestionPush;
+  onSend: (answer: string) => void;
+  variable?: QuestionVariableStore;
+}) {
+  if (question.pocVariable && variable) return <VariableCard question={question} asked={question.pocVariable} store={variable} onSend={onSend} />;
+  return <ChoiceCard question={question} onSend={onSend} />;
+}
+
+function VariableCard({ question, asked, store, onSend }: {
+  question: SpecDialogQuestionPush; asked: SpecDialogPocVariable; store: QuestionVariableStore; onSend: (answer: string) => void;
+}) {
+  const t = useT();
+  return (
+    <div className="qb-card" data-testid="question-variable" aria-label={t("pocs.chat.variable.asked")}>
+      <span className="qb-title">{t("pocs.chat.variable.asked")}</span>
+      <div className="qb-variable">
+        <b className="mono" data-testid="question-variable-name">{asked.name}</b>
+        {asked.secret && <span className="qb-rec"> ({t("pocs.variables.secret")})</span>}
+      </div>
+      {question.text.trim() && <p className="qb-hint">{question.text}</p>}
+      <SecretAnswerField secretName={asked.name} secret={asked.secret} mayStore={store.mayStore} wording={store.wording(asked)}
+        store={(value) => store.store(asked, value)} onStored={() => onSend("set")} />
+    </div>
+  );
+}
+
+function ChoiceCard({ question, onSend }: { question: SpecDialogQuestionPush; onSend: (answer: string) => void }) {
   const t = useT();
   const batch = batchOf(question);
   const [answers, setAnswers] = useState<BatchAnswer[]>(() => initialAnswers(batch));

@@ -33,4 +33,7 @@ public sealed record PocListItem(
 
     /// <summary>2026-12-07-77d3g: whether the caller may change it (PocActAccess.MayAct) — the card's Chat about it.</summary>
     public bool MayChange { get; init; }
+
+    /// <summary>2026-12-14-666cm: whether the caller owns it or holds pocs.admin (PocActAccess.MayManage) — a draft's Discard.</summary>
+    public bool MayManage { get; init; }
 }

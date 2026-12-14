@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "@/hooks/useT";
 import { useShellScope } from "@/hooks/useShellScope";
 import type { PocList as PocListAnswer } from "@/lib/pocsApi";
@@ -23,6 +23,7 @@ import { useOpenPocChats } from "./useOpenPocChats";
 // 2026-12-07-77d3g: Chat a PoC is the primary action, for whoever may import; Import ZIP sits beside it as a plain button.
 // 2026-12-10-8f86: the caller's chats that have no PoC yet are cards before the PoCs (on the unfiltered list), and Chat a
 // PoC resumes the newest of them; the workspace offers a new one.
+// 2026-12-14-666cm: a draft PoC and a chat without one are discarded from their card, which leaves the list at once.
 
 const ALL = "";
 
@@ -32,11 +33,17 @@ export function PocList({ list, showSettings, deleted }: { list: PocListAnswer; 
   const t = useT();
   const scope = useShellScope();
   const [state, setState] = useState(ALL);
-  const states = statesPresent(list.pocs.map((poc) => poc.state));
-  const shown = state === ALL ? list.pocs : list.pocs.filter((poc) => poc.state === state);
-  const count = (s: string) => list.pocs.filter((poc) => poc.state === s).length;
-  const chats = useOpenPocChats(list.mayImport);
+  const { chats: open, reload } = useOpenPocChats(list.mayImport);
+  // 2026-12-14-666cm: a discarded card leaves at once; the open chats are read again, the PoCs on the next load.
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
+  const drop = (key: string) => setGone((held) => new Set(held).add(key));
+  useEffect(() => setGone(new Set()), [list]); // a fresh list says what is left, a draft whose removal failed included
+  const chats = open.filter((chat) => !gone.has(`chat-${chat.dialogId}`));
+  const pocs = list.pocs.filter((poc) => !gone.has(`poc-${poc.id}`));
   const openChats = state === ALL ? chats : [];
+  const states = statesPresent(pocs.map((poc) => poc.state));
+  const shown = state === ALL ? pocs : pocs.filter((poc) => poc.state === state);
+  const count = (s: string) => pocs.filter((poc) => poc.state === s).length;
   return (
     <>
       <div className="m-head">
@@ -58,10 +65,10 @@ export function PocList({ list, showSettings, deleted }: { list: PocListAnswer; 
         )}
       </div>
       {deleted && <div className="poc-acted" role="status" data-testid="pocs-deleted">{t("pocs.deleted", { name: deleted })}</div>}
-      {list.pocs.length > 0 && (
+      {pocs.length > 0 && (
         <div className="poc-pills" role="group" aria-label={t("pocs.filter.label")} data-testid="pocs-pills">
           <Pill on={state === ALL} onClick={() => setState(ALL)} testId="pocs-pill-all">
-            {t("pocs.filter.all")} <b>{list.pocs.length}</b>
+            {t("pocs.filter.all")} <b>{pocs.length}</b>
           </Pill>
           {states.map((s) => (
             <Pill key={s} on={state === s} onClick={() => setState(s)} testId={`pocs-pill-${s}`}>
@@ -70,12 +77,14 @@ export function PocList({ list, showSettings, deleted }: { list: PocListAnswer; 
           ))}
         </div>
       )}
-      {list.pocs.length === 0 && chats.length === 0 && <PocEmpty />}
-      {list.pocs.length > 0 && shown.length === 0 && <div className="poc-empty">{t("pocs.filtered.empty")}</div>}
+      {pocs.length === 0 && chats.length === 0 && <PocEmpty />}
+      {pocs.length > 0 && shown.length === 0 && <div className="poc-empty">{t("pocs.filtered.empty")}</div>}
       {shown.length + openChats.length > 0 && (
         <div className="poc-grid" data-testid="pocs-grid">
-          {openChats.map((chat) => <PocChatCard key={chat.dialogId} chat={chat} />)}
-          {shown.map((poc) => <PocCard key={poc.id} poc={poc} />)}
+          {openChats.map((chat) => (
+            <PocChatCard key={chat.dialogId} chat={chat} onDiscarded={() => { drop(`chat-${chat.dialogId}`); reload(); }} />
+          ))}
+          {shown.map((poc) => <PocCard key={poc.id} poc={poc} onDiscarded={() => drop(`poc-${poc.id}`)} />)}
         </div>
       )}
       {/* 2026-12-01-82f2: the target's repositories and folders are operator detail; a PoC maker never sees them. */}

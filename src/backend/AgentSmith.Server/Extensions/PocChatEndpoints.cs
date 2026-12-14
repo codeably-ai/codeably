@@ -16,6 +16,8 @@ namespace AgentSmith.Server.Extensions;
 /// holds no dialog.write, so Work it out's view and message routes and its hub group are not theirs. GET pocs/chat/{dialogId}
 /// answers the conversation's view (Work it out's own reader); POST pocs/chat/{dialogId} sends a message into it under the
 /// same admission and writer claim. Anyone the conversation is not for gets the empty 404.
+/// 2026-12-14-666ce: a message holding a known secret shape answers 422 on each POST before anything opens or is stored.
+/// 2026-12-14-666cm: DELETE pocs/chat/{dialogId} discards a chat that has shaped no PoC (<see cref="PocChatDiscard"/>).
 /// 2026-12-10-8f86: GET pocs/chat lists the caller's own open conversations that have shaped no PoC yet, for the PoC list.
 /// </summary>
 internal static class PocChatEndpoints
@@ -29,6 +31,7 @@ internal static class PocChatEndpoints
         pocs.MapPost("/pocs/{pocId:long}/chat", OpenOfPocAsync).Needs(Permissions.PocsWrite).InProject(ProjectFrom.Poc);
         pocs.MapGet("/pocs/chat/{dialogId}", ReadAsync).Needs(Permissions.PocsWrite); // 2026-12-07-77d3g
         pocs.MapPost("/pocs/chat/{dialogId}", SendAsync).Needs(Permissions.PocsWrite);
+        pocs.MapDelete("/pocs/chat/{dialogId}", DiscardAsync).Needs(Permissions.PocsWrite); // 2026-12-14-666cm
         return pocs;
     }
 
@@ -45,9 +48,13 @@ internal static class PocChatEndpoints
         return Results.Ok((await reader.ReadAsync(dialogId, cancellationToken)) with { Projects = [] });
     }
 
+    internal static Task<IResult> DiscardAsync(string dialogId, ClaimsPrincipal user, PocChatDiscard discard, CancellationToken cancellationToken) =>
+        discard.DiscardAsync(user, dialogId, cancellationToken);
+
     internal static async Task<IResult> SendAsync(string dialogId, PocChatRequest? body, HttpContext ctx, SpecDialogSessionRepository sessions)
     {
         if (string.IsNullOrWhiteSpace(body?.Message)) return Results.BadRequest(new { error = "A message is required." });
+        if (MessageSecretRefusal.Of(ctx, body.Message) is { } secret) return secret; // 2026-12-14-666ce
         var session = await sessions.GetOpenByThreadAsync(Services.DispatcherDefaults.PlatformDashboard, dialogId, ctx.RequestAborted);
         var admission = ctx.RequestServices.GetRequiredService<PocChatAdmission>();
         if (session is null || !await admission.MayReadAsync(ctx.User, session, ctx.RequestAborted)) return Results.NotFound();
@@ -56,12 +63,14 @@ internal static class PocChatEndpoints
 
     internal static async Task<IResult> OpenAsync(PocChatRequest? body, HttpContext ctx, PocChatOpening opening)
     {
+        if (MessageSecretRefusal.Of(ctx, body?.Message) is { } secret) return secret; // 2026-12-14-666ce: before a conversation opens
         var (answer, refusal) = await opening.OpenNewAsync(ctx.User, body?.Target, ctx.RequestAborted);
         return answer is null ? refusal!.Answer() : await MessageAsync(ctx, answer, body?.Message);
     }
 
     internal static async Task<IResult> OpenOfPocAsync(long pocId, PocChatRequest? body, HttpContext ctx, PocChatOpening opening)
     {
+        if (MessageSecretRefusal.Of(ctx, body?.Message) is { } secret) return secret; // 2026-12-14-666ce
         var (answer, refusal) = await opening.OpenOfPocAsync(ctx.User, pocId, ctx.RequestAborted);
         return answer is null ? refusal!.Answer() : await MessageAsync(ctx, answer, body?.Message);
     }

@@ -21,12 +21,17 @@ const api = vi.hoisted(() => ({
   getPocPreviewUrl: vi.fn(),
   publishPoc: vi.fn(),
   getPocDetail: vi.fn(),
+  getPocVariables: vi.fn(),
+  putPocVariables: vi.fn(),
   replace: vi.fn(),
   uploadPocChatImage: vi.fn(),
   uploadPocChatReferences: vi.fn(),
   deletePocChatImage: vi.fn(),
   fetchRunSteps: vi.fn(),
   fetchBlob: vi.fn(),
+  push: vi.fn(),
+  discardPocChat: vi.fn(),
+  discardPocDraft: vi.fn(),
 }));
 
 vi.mock("@/lib/pocChatApi", async (original) => ({
@@ -34,7 +39,7 @@ vi.mock("@/lib/pocChatApi", async (original) => ({
   openPocChat: api.openPocChat, readPocChat: api.readPocChat, sendPocChat: api.sendPocChat,
   wakePocPreview: api.wakePocPreview, touchPocPreview: api.touchPocPreview, getPocPreviewUrl: api.getPocPreviewUrl,
   publishPoc: api.publishPoc, uploadPocChatImage: api.uploadPocChatImage, uploadPocChatReferences: api.uploadPocChatReferences,
-  deletePocChatImage: api.deletePocChatImage,
+  deletePocChatImage: api.deletePocChatImage, discardPocChat: api.discardPocChat,
 }));
 vi.mock("@/lib/referenceFilesApi", async (original) => ({
   ...(await original<typeof import("@/lib/referenceFilesApi")>()),
@@ -46,11 +51,12 @@ vi.mock("@/lib/runStepsApi", async (original) => ({
 }));
 vi.mock("@/lib/pocsApi", async (original) => ({
   ...(await original<typeof import("@/lib/pocsApi")>()),
-  getPocDetail: api.getPocDetail,
+  getPocDetail: api.getPocDetail, getPocVariables: api.getPocVariables, putPocVariables: api.putPocVariables,
+  discardPocDraft: api.discardPocDraft,
 }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
-  useRouter: () => ({ replace: api.replace, push: vi.fn(), refresh: vi.fn(), back: vi.fn(), forward: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ replace: api.replace, push: api.push, refresh: vi.fn(), back: vi.fn(), forward: vi.fn(), prefetch: vi.fn() }),
 }));
 
 const PREVIEW_URL = "https://field-visits-preview.poc.example/?codeably_view=token";
@@ -414,6 +420,116 @@ describe("PocChatWorkspace", () => {
 
     await waitFor(() => expect(api.sendPocChat).toHaveBeenCalledWith("poc-chat-1", expect.stringContaining("Database")));
     expect(api.sendPocChat.mock.calls[0][1]).toContain("No sign-in");
+  });
+
+  // 2026-12-14-666cd: Variables and secrets — the plus's menu entry and the hint's link open the panel over the preview;
+  // a conversation without a PoC offers neither.
+  it("PocChatWorkspace_TheMenuEntryAndTheHintLink_OpenTheVariablesPanel", async () => {
+    api.getPocDetail.mockResolvedValue(detail());
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "awake", runId: null });
+    api.getPocVariables.mockResolvedValue({ variables: [{ name: "MAPS_API_KEY", kind: "secret", setBy: "ann", setAt: "2026-12-14T10:00:00Z", value: null }] });
+    render(<PocChatWorkspace pocId={7} />);
+    await waitFor(() => expect(api.readPocChat).toHaveBeenCalled());
+
+    fireEvent.click(await screen.findByTestId("dialog-composer-attach"));
+    fireEvent.click(screen.getByTestId("dialog-composer-attach-variables"));
+    expect(await screen.findByTestId("poc-chat-variables")).toBeInTheDocument();
+    await waitFor(() => expect(api.getPocVariables).toHaveBeenCalledWith(7, expect.anything()));
+    fireEvent.click(screen.getByTestId("poc-chat-variables-close"));
+    expect(screen.queryByTestId("poc-chat-variables")).not.toBeInTheDocument();
+
+    expect(screen.getByTestId("poc-chat-secret-hint")).toHaveTextContent("No passwords or API keys in the chat.");
+    fireEvent.click(screen.getByTestId("poc-chat-secret-hint-open"));
+    expect(await screen.findByTestId("poc-chat-variables")).toBeInTheDocument();
+  });
+
+  it("PocChatWorkspace_AConversationWithoutAPoc_OffersNoVariables", async () => {
+    api.openPocChat.mockResolvedValue({ dialogId: "poc-chat-new", sessionId: "s-2", project: "poc-ann", pocId: null });
+    api.readPocChat.mockResolvedValue(view({ session: { ...view().session!, pocId: null } }));
+    render(<PocChatWorkspace dialogId="poc-chat-new" />);
+    await waitFor(() => expect(api.readPocChat).toHaveBeenCalled());
+
+    fireEvent.click(await screen.findByTestId("dialog-composer-attach"));
+    expect(screen.queryByTestId("dialog-composer-attach-variables")).not.toBeInTheDocument();
+    expect(screen.getByTestId("poc-chat-secret-hint")).toHaveTextContent("No passwords or API keys in the chat.");
+    expect(screen.queryByTestId("poc-chat-secret-hint-open")).not.toBeInTheDocument();
+  });
+
+  // 2026-12-14-666cm: the header offers Discard for a chat without a PoC (its route) and for a draft the caller manages
+  // (its remove-draft run); after one confirm the page goes to the PoCs list.
+  it("PocChatWorkspace_AChatWithoutAPoc_IsDiscarded_ThenThePageGoesToThePocs", async () => {
+    api.openPocChat.mockResolvedValue({ dialogId: "poc-chat-new", sessionId: "s-2", project: "poc-ann", pocId: null });
+    api.readPocChat.mockResolvedValue(view({ session: { ...view().session!, pocId: null } }));
+    api.discardPocChat.mockResolvedValue(undefined);
+    render(<PocChatWorkspace dialogId="poc-chat-new" />);
+
+    fireEvent.click(await screen.findByTestId("poc-chat-discard"));
+    fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
+
+    await waitFor(() => expect(api.push).toHaveBeenCalledWith("/pocs"));
+    expect(api.discardPocChat).toHaveBeenCalledWith("poc-chat-new");
+  });
+
+  it("PocChatWorkspace_ADraftItsCallerManages_IsDiscardedByItsRun_AReadyPocOffersNone", async () => {
+    const makers = { ownerName: "Ann", coMakers: [], mayManage: true, mayChangeOwner: false, youOwn: true };
+    api.getPocDetail.mockResolvedValue(detail({ makers }));
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "awake", runId: null });
+    api.discardPocDraft.mockResolvedValue({ runId: "r-discard" });
+    const { unmount } = render(<PocChatWorkspace pocId={7} />);
+
+    fireEvent.click(await screen.findByTestId("poc-chat-discard"));
+    fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
+    await waitFor(() => expect(api.discardPocDraft).toHaveBeenCalledWith(7));
+    unmount();
+
+    api.getPocDetail.mockResolvedValue(detail({ state: "ready", makers }));
+    render(<PocChatWorkspace pocId={7} />);
+    await waitFor(() => expect(screen.getByTestId("poc-chat-title")).toHaveTextContent("Field visits"));
+    expect(screen.queryByTestId("poc-chat-discard")).not.toBeInTheDocument();
+  });
+
+  it("PocChatWorkspace_AVariableRequest_IsStoredOnItsCard_ThenAnsweredWithSet", async () => {
+    api.getPocDetail.mockResolvedValue(detail());
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "awake", runId: null });
+    api.sendPocChat.mockResolvedValue(undefined);
+    api.putPocVariables.mockResolvedValue({ runId: "r-vars", line: "set", applyRunId: null, applyNote: null });
+    api.readPocChat.mockResolvedValue(view({
+      question: {
+        dialogId: "poc-chat-1", questionId: "q-var", kind: "freetext", text: "The map needs a key.", choices: [], at: "2026-12-14T10:00:00Z",
+        expiresAt: null, pocVariable: { name: "MAPS_API_KEY", secret: true },
+      },
+    }));
+    render(<PocChatWorkspace pocId={7} />);
+
+    const input = await screen.findByTestId("secret-answer-input");
+    expect(input).toHaveAttribute("type", "password");
+    fireEvent.change(input, { target: { value: "maps-value-1" } });
+    fireEvent.click(screen.getByTestId("secret-answer-store"));
+
+    await waitFor(() => expect(api.sendPocChat).toHaveBeenCalledWith("poc-chat-1", "set"));
+    expect(api.putPocVariables).toHaveBeenCalledWith(7, { set: [{ name: "MAPS_API_KEY", secret: true, value: "maps-value-1" }], delete: [] });
+  });
+
+  it("PocChatWorkspace_ATypedAnswerWhileAVariableWaits_ShowsTheRefusal_NotReadAlong", async () => {
+    const notYet = "MAPS_API_KEY is not stored for this question yet.";
+    api.getPocDetail.mockResolvedValue(detail());
+    api.wakePocPreview.mockResolvedValue({ pocId: 7, state: "awake", runId: null });
+    api.sendPocChat.mockRejectedValue(new ApiResponseError("/api/pocs/chat/poc-chat-1", 409, "HTTP 409", notYet));
+    api.readPocChat.mockResolvedValue(view({
+      question: {
+        dialogId: "poc-chat-1", questionId: "q-var", kind: "freetext", text: "The map needs a key.", choices: [], at: "2026-12-14T10:00:00Z",
+        expiresAt: null, pocVariable: { name: "MAPS_API_KEY", secret: true },
+      },
+    }));
+    render(<PocChatWorkspace pocId={7} />);
+    await screen.findByTestId("secret-answer-input");
+
+    fireEvent.change(screen.getByTestId("dialog-composer-text"), { target: { value: "abc123" } });
+    fireEvent.click(screen.getByTestId("dialog-composer-send"));
+
+    expect(await screen.findByTestId("poc-chat-failed")).toHaveTextContent(notYet);
+    expect(screen.queryByTestId("poc-chat-read-along")).not.toBeInTheDocument();
+    expect(screen.getByTestId("secret-answer-input")).toBeInTheDocument();
   });
 });
 

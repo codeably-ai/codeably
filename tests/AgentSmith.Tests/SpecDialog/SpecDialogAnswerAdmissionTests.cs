@@ -215,6 +215,40 @@ public sealed class SpecDialogAnswerAdmissionTests : IDisposable
         (await StoredAsync()).Should().ContainSingle().Which.Source.Should().Be("slack:T1", "the source is stored as given");
     }
 
+    // 2026-12-14-666cd: an answer to a PoC variable question is stored as its fixed text, never as what was typed; while the
+    // PoC lacks the value nothing is stored and nothing answers.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Admission_APocVariableQuestion_StoresTheFixedText_OnlyOnceThePocHoldsIt(bool stored)
+    {
+        var state = await _sessions.OpenAsync(Platform, Thread, Thread, "U1",
+            new ActiveScope { Project = "poc-ann", Repos = [] }, CancellationToken.None);
+        await _context.Set<AgentSmith.Infrastructure.Persistence.Entities.SpecDialogSession>().Where(s => s.SessionId == state.JobId)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.PocId, 7L));
+        _pending.Set(state.JobId, Question(QuestionType.FreeText) with { PocVariable = new DialogPocVariable("MAPS_API_KEY", true) }, expiresAt: null);
+        IReadOnlyList<AgentSmith.Contracts.Pocs.PocVariableState> held = stored
+            ? [new("MAPS_API_KEY", true, "ann", DateTimeOffset.UtcNow.AddMinutes(1), true)] : [];
+        var answers = new AgentSmith.Application.Services.Pocs.Variables.PocVariableAnswer(
+            Mock.Of<AgentSmith.Contracts.Pocs.IPocVariableStates>(v => v.ReadAsync(7, It.IsAny<CancellationToken>()) == Task.FromResult(held)),
+            Mock.Of<AgentSmith.Contracts.Pocs.IPocVariableStore>(v => v.ReadAsync(7, It.IsAny<CancellationToken>())
+                == Task.FromResult<AgentSmith.Contracts.Pocs.PocVariableSubject?>(new(7, "shop", "poc-ann", "main", null, null, null))));
+        var admission = new SpecDialogAnswerAdmission(_sessions, _pending, _transport.Object, pocVariables: answers);
+
+        var admitted = await admission.AdmitAsync("sk-pasted-value-0001", "U1", Platform, Thread, CancellationToken.None);
+
+        if (!stored)
+        {
+            admitted.Should().BeNull();
+            (await StoredAsync()).Should().BeEmpty();
+            _transport.Verify(t => t.PublishAnswerAsync(It.IsAny<string>(), It.IsAny<DialogAnswer>(), It.IsAny<CancellationToken>()), Times.Never);
+            return;
+        }
+        admitted!.Answered.Should().BeTrue();
+        (await StoredAsync()).Should().ContainSingle().Which.Text.Should().Be("MAPS_API_KEY is set as a PoC secret of shop (by ann).");
+        _transport.Verify(t => t.PublishAnswerAsync(state.JobId, It.Is<DialogAnswer>(a => !a.Answer.Contains("sk-pasted")), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     private async Task<string> OpenWithAsync(QuestionType type)
     {
         var state = await _sessions.OpenAsync(Platform, Thread, Thread, "U1",

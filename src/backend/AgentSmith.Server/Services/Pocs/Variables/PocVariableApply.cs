@@ -9,7 +9,8 @@ namespace AgentSmith.Server.Services.Pocs.Variables;
 /// 2026-11-23-c81ed: a variable change reaches the pod at once — after the poc-variables run succeeded, a PoC whose state
 /// apply admits (ready, stopped or failed, with a Revision) gets a poc-apply run, claimed through the run gate's HANDOVER
 /// from the variables run the route just awaited (not a fresh claim beside it). A PoC apply does not admit queues nothing
-/// and says when the change applies; 2026-12-02-765fb: an undeployed one applies it at its redeploy.
+/// and says when the change applies; 2026-12-02-765fb: an undeployed one applies it at its redeploy. 2026-12-14-666cd: a
+/// drafting one (a chat's PoC) restarts an up preview with the change (an asleep one takes it at its next wake), and its deployment takes it at the first deploy.
 /// </summary>
 internal sealed class PocVariableApply(PocRepository pocs, PocActPlan plan, PocActLauncher acts)
 {
@@ -19,6 +20,8 @@ internal sealed class PocVariableApply(PocRepository pocs, PocActPlan plan, PocA
         if (await pocs.FindAsync(pocId, ct) is not { } poc) return written;
         if (poc.State == PocStates.Undeployed)
             return written with { ApplyNote = $"'{poc.Name}' is not deployed; the change applies when a revision is deployed again." };
+        if (poc.State == PocStates.Drafting)
+            return written with { ApplyNote = DraftNote(poc.Name, poc.PreviewState) };
         if (plan.WhyNot(PocActKinds.Apply, PocActSubjects.Map(poc)) is not null)
             return written with { ApplyNote = $"'{poc.Name}' is {poc.State} and not deployed; the change applies at its next deploy." };
         var (answer, refusal) = await acts.LaunchAsync(poc, PocActKinds.Apply, new PocActRequest(), person, ct, handover: written.RunId);
@@ -27,4 +30,10 @@ internal sealed class PocVariableApply(PocRepository pocs, PocActPlan plan, PocA
             : written with { ApplyNote = $"The change was not applied at once ({refusal!.Reason}); it applies after the live run by Apply on "
                 + "the detail page, or at the next deploy." };
     }
+
+    // An up preview restarts with the change (the write queued its render); any other takes it at its next wake.
+    internal static string DraftNote(string name, string? previewState) =>
+        previewState is PocPreviewStates.Awake or PocPreviewStates.Unsynced
+            ? $"'{name}' is a draft; its preview restarts with the change, and its deployment takes it at its first deploy."
+            : $"'{name}' is a draft; its preview takes the change at its next wake, and its deployment at its first deploy.";
 }

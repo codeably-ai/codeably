@@ -1625,6 +1625,11 @@
    without in the body ink, a refusal in the colour the studio gives a broken thing. */
 .mock-dialog .d-upload-note { margin: 8px 0 0; font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
 .mock-dialog .d-upload-note.bad { color: var(--bad); }
+/* 2026-12-14-666ce: a message held for a secret shape — the shape, then the name and Store as secret on one row. */
+.mock-dialog .d-secret p { margin: 0 0 6px; }
+.mock-dialog .d-secret .d-secret-store { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-2); }
+.mock-dialog .d-secret .d-secret-store .d-input { flex: 0 1 220px; min-width: 0; font-family: var(--mono); }
+.mock-dialog .d-secret .d-secret-store p { flex-basis: 100%; margin: 0; }
 /* 2026-10-02-075db: a picked folder or file set, shown under the composer before it is sent —
    one row per top-level entry (its tick and name at the left, what it sends or why it starts
    unticked at the right), the totals in the note's own type, and Cancel/Send as the page's

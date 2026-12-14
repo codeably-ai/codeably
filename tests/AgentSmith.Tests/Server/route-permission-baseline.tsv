@@ -13,6 +13,7 @@ DELETE	/api/config/secret-values/{name}	secrets.write	-
 DELETE	/api/config/secrets/{id}	secrets.write	-
 DELETE	/api/config/trackers/{id}	config.write	-
 DELETE	/api/identity/tokens/{id}	identity.read	-
+DELETE	/api/pocs/chat/{dialogId}	pocs.write	-
 DELETE	/api/pocs/chat/{dialogId}/images/{imageId:long}	pocs.write	-
 DELETE	/api/pocs/chat/{dialogId}/references/{setId}	pocs.write	-
 DELETE	/api/pocs/{pocId:long}/image	pocs.write	poc
@@ -126,6 +127,7 @@ GET	/api/runs/{runId}/steps/{stepIndex:int}/events	runs.read	run
 GET	/api/runs/{runId}/trace	runs.read	run
 GET	/api/runs/{runId}/trace/{sequence:int}/{label}	runs.read	run
 GET	/api/runs/{runId}/trail	runs.read	run
+GET	/api/secret-shapes	identity.read	-
 GET	/api/series-runs	runs.read	across
 GET	/api/series-runs/count	runs.read	across
 GET	/api/series-runs/{id}	runs.read	seriesrun

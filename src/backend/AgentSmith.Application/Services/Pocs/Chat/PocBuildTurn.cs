@@ -30,6 +30,9 @@ public sealed class PocBuildTurn(string conversationId, string actor, long? pocI
     /// <summary>2026-12-10-0bcec: the conversation's uploads, copied under /work/uploads when the turn opened.</summary>
     public IReadOnlyList<PocBuildUpload> Uploads { get; set; } = [];
 
+    /// <summary>2026-12-14-666cd: the PoC's variables by name and kind when the turn opened — never a value.</summary>
+    public IReadOnlyList<Contracts.Pocs.PocVariableState> Variables { get; set; } = [];
+
     /// <summary>2026-12-10-0bceb: the output of the last push's red check; null once a push was checked green, went
     /// unchecked or had nothing to push.</summary>
     public string? CheckRed { get; set; }

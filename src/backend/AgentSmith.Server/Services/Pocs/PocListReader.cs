@@ -44,6 +44,7 @@ internal sealed class PocListReader(
                 LatestRevision = latest.TryGetValue(poc.Id, out var n) ? n : null,
                 Lifetime = lifetimes.Of(user, poc, config.Pocs),
                 FromZip = fromZip.Contains(poc.Id), PreviewState = poc.PreviewState, MayChange = acts.MayAct(user, poc), // 2026-12-07-77d3g
+                MayManage = acts.MayManage(user, poc), // 2026-12-14-666cm
             })], mayImport,
             [.. config.Pocs.Targets.Select(t => new PocTargetView(t.Name, t.SourceRepo, t.Root))])
         {

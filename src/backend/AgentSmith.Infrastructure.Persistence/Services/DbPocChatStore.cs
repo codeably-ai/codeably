@@ -17,6 +17,11 @@ public sealed class DbPocChatStore(IServiceScopeFactory scopeFactory) : IPocChat
 
     public Task CloseAsync(long pocId, CancellationToken ct) => With(r => r.CloseOfPocAsync(pocId, ct));
 
+    public Task<int> DeleteUploadsAsync(IReadOnlyCollection<string> conversationIds, CancellationToken ct) =>
+        With(r => r.DeleteUploadsAsync(conversationIds, ct)); // 2026-12-14-666cm
+
+    public Task<bool> CloseUnshapedAsync(string conversationId, CancellationToken ct) => With(r => r.CloseUnshapedAsync(conversationId, ct));
+
     public Task<IReadOnlyList<string>> PreviewActiveAsync(IReadOnlyCollection<string> conversationIds, long sinceTicks, CancellationToken ct) =>
         With(r => r.PreviewActiveAsync(conversationIds, sinceTicks, ct));
 

@@ -93,6 +93,10 @@ public static partial class ContextKeys
     /// <summary>2026-12-07-77d3e: what PocPreviewSeal sealed (PocSealResult) into the preview's namespace.</summary>
     public const string PocPreviewSeal = "PocPreviewSeal";
 
+    /// <summary>2026-12-14-666cd: the PoC's own variables PocPreviewSeal sealed for the app container and the variables stamp
+    /// (PocPreviewVariables) — names and a digest, for the preview's commit.</summary>
+    public const string PocPreviewVariables = "PocPreviewVariables";
+
     /// <summary>2026-12-07-77d3e: the wake's seed — the dashboard origin that asked for it, the preview's frame ancestor when
     /// dialogue.dashboard_url is not set.</summary>
     public const string PocPreviewOrigin = "PocPreviewOrigin";

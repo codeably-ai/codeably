@@ -9,7 +9,8 @@ namespace AgentSmith.Application.Services.SpecDialog;
 /// 2026-12-07-77d3f: the PoC builder's prompt — the conversation so far, whether the PoC exists yet, which answers shape_poc
 /// takes on this installation (company sign-in only on a target whose proxy signs people in), and what this turn opened.
 /// 2026-12-10-0bcec: and the conversation's uploads, each with its path under /work/uploads. 2026-12-10-0bceb: on the
-/// repair pass, the red check's output and what to do about it.
+/// repair pass, the red check's output and what to do about it. 2026-12-14-666cd: and the PoC's variables by name and kind,
+/// never a value, with request_variable as the way to ask for one.
 /// </summary>
 public sealed class PocBuildPromptFactory(PocsConfigSource config)
 {
@@ -26,7 +27,7 @@ public sealed class PocBuildPromptFactory(PocsConfigSource config)
             ## This PoC
             {State(turn)}
             {Targets()}
-            {Uploads(turn)}{Repair(pipeline)}
+            {Variables(turn)}{Uploads(turn)}{Repair(pipeline)}
             ## Your reply
             Write the reply text now — it is delivered verbatim to the conversation. Keep it short: what you built or changed,
             and what the person sees in the preview. What changed in {PocBuildPaths.Root} is pushed when the turn ends.
@@ -40,6 +41,24 @@ public sealed class PocBuildPromptFactory(PocsConfigSource config)
         { PocId: null } => "There is no PoC yet. Ask the first questions in one ask_human batch, then call shape_poc with the answers.",
         _ => $"The PoC exists and its files are in {PocBuildPaths.Root}. A small change needs no questions.",
     };
+
+    /// <summary>2026-12-14-666cd: the PoC's variables, which the app reads from process.env in the preview and the deployment
+    /// alike — names and kinds only. A value never reaches this prompt or the build sandbox.</summary>
+    internal static string Variables(PocBuildTurn? turn)
+    {
+        if (turn?.PocId is null) return string.Empty;
+        var lines = turn.Variables.Select(v => $"- {v.Name} ({(v.Secret ? "secret" : "plain")})").ToList();
+        var held = lines.Count == 0 ? "The PoC holds no variables yet." : string.Join("\n", lines);
+        return $"""
+
+            ## Variables
+            The app reads these from process.env, in the preview as after publishing. Their values are not shown to you and are
+            not in {PocBuildPaths.Root}. To need a new one (an API key, a token, a setting), call request_variable with its name;
+            never ask for a value in the chat.
+            {held}
+
+            """;
+    }
 
     /// <summary>2026-12-10-0bcec: what the person uploaded — named with its path, so the agent knows it with or without
     /// vision. Read with read_file; never copied into the PoC unless the person asks for it.</summary>

@@ -29,7 +29,8 @@ public sealed class SpecDialogAnswerAdmission(
     SpecDialogProposalState? proposals = null, // 2026-11-11-205fe
     Tickets.Text.TicketTextEditAnswers? edits = null, // 2026-11-23-31dcg: a person's turn answers the text edits put to it
     Contracts.IChatThreadMirror? mirror = null, // 2026-12-06-d153b: a person's message reaches a chat thread showing it
-    DialogDeciderGrants? grants = null) // 2026-12-07-8c7f: whether chat's own call vouched for the source
+    DialogDeciderGrants? grants = null, // 2026-12-07-8c7f: whether chat's own call vouched for the source
+    Application.Services.Pocs.Variables.PocVariableAnswer? pocVariables = null) // 2026-12-14-666cd
 {
     /// <summary>The stored message and whether it answered; null when the thread has no open session.
     /// 2026-12-06-d153b: <paramref name="source"/> is where it was written from, kept on the turn.
@@ -43,6 +44,13 @@ public sealed class SpecDialogAnswerAdmission(
         var open = await sessions.GetOpenByThreadAsync(platform, threadId, ct);
         if (open is null) return null;
         var asked = pendingQuestions.TryPeek(open.JobId, out var peeked) ? peeked : null;
+        // 2026-12-14-666cd: a PoC variable question is answered by its fixed text only — the typed one is never stored;
+        // without the value nothing is stored at all (the routes refused it first; this is the race after them).
+        if (asked is { Question.PocVariable: not null })
+        {
+            if (await FixedTextAsync(open, asked, ct) is not { } fixedText) return null;
+            text = fixedText;
+        }
         var decision = asked is null ? SpecDialogAnswerWords.DecisionIn(text) : SpecDialogAnswerWords.DecisionOn(asked.Question, text);
         var named = decision is null || asked is not null ? null // an answer to a live question names no proposal
             : proposalId ?? (proposals is null ? null : await proposals.AwaitingIdAsync(open, ct));
@@ -61,6 +69,12 @@ public sealed class SpecDialogAnswerAdmission(
             new DialogAnswer(asked.Question.QuestionId, text, null, DateTimeOffset.UtcNow, userId), ct);
         return new(state, Answered: true);
     }
+
+    // 2026-12-14-666cd: the one answer a PoC variable question takes; null while the PoC does not hold it set after the ask.
+    private async Task<string?> FixedTextAsync(ConversationState open, PendingQuestion asked, CancellationToken ct) =>
+        open.PocId is { } pocId && pocVariables is not null
+            ? await pocVariables.FixedTextAsync(pocId, asked.Question.PocVariable!, asked.AskedAt, ct)
+            : null;
 
     /// <summary>Takes back the decision recorded on the last stored message; it decided nothing.</summary>
     public Task<ConversationState> UndecideAsync(ConversationState state, CancellationToken ct) =>

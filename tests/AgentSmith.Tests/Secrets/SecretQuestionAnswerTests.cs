@@ -106,10 +106,12 @@ public sealed class SecretQuestionAnswerTests
         _checkpoints.Setup(c => c.GetByRunIdAsync("r-1", It.IsAny<CancellationToken>())).ReturnsAsync(Checkpoint());
         var transport = new Mock<IDialogueTransport>();
 
-        var result = await RunControlEndpoints.AnswerAsync("r-1", new RunControlEndpoints.AnswerRequest(Pasted), _checkpoints.Object,
+        // 2026-12-14-666ce: a value of no listed secret shape — a listed one is refused by the message guard before this rule.
+        const string plain = "pasted-into-a-message";
+        var result = await RunControlEndpoints.AnswerAsync("r-1", new RunControlEndpoints.AnswerRequest(plain), _checkpoints.Object,
             transport.Object, new SeriesLedRun(Mock.Of<ISeriesRunStore>(), new AgentSmithConfig()), new DefaultHttpContext(), Rule, default);
 
-        result.Should().BeOfType<Conflict<string>>().Which.Value.Should().Contain("store it on the question card").And.NotContain(Pasted);
+        result.Should().BeOfType<Conflict<string>>().Which.Value.Should().Contain("store it on the question card").And.NotContain(plain);
         transport.Invocations.Should().BeEmpty();
     }
 

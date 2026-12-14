@@ -107,6 +107,24 @@ public sealed class DashboardDialogChannelTests : IDisposable
         _hub.Pushes.Should().BeEmpty("opening is not announced on the dashboard");
     }
 
+    // 2026-12-14-666ce: a known secret shape is refused before anything holds it — the sentence names the shape, never the text.
+    [Fact]
+    public async Task Ingest_AMessageWithAGitHubToken_Is422NamingTheShape_AndNothingIsDispatchedOrStored()
+    {
+        await OpenAsync();
+        await _dispatched.SettleAsync();
+        var token = "ghp_" + new string('a', 36);
+        var turns = (await _sessions.GetOpenByThreadAsync(Platform, Dialog, CancellationToken.None))!.Transcript.Count;
+        var pushes = _hub.Pushes.Count;
+
+        var result = await Ingest($"use {token} for the repo", Owner);
+
+        StatusOf(result).Should().Be(StatusCodes.Status422UnprocessableEntity);
+        result.Should().BeAssignableTo<IValueHttpResult>().Which.Value!.ToString().Should().Contain("a GitHub token").And.NotContain(token);
+        (await StaysAtAsync(pushes)).Should().BeTrue("nothing is dispatched");
+        (await _sessions.GetOpenByThreadAsync(Platform, Dialog, CancellationToken.None))!.Transcript.Should().HaveCount(turns);
+    }
+
     [Fact]
     public async Task Ingest_AuthenticatedMessage_RoutesThroughTheSpecDialogRouter()
     {

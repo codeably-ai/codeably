@@ -24,7 +24,7 @@ internal static class SlackEventEndpointHandler
         }
 
         var body = await EndpointHelpers.ReadBodyAsync(ctx.Request);
-        logger.LogInformation("Slack event body ({Length} chars): {Body}", body.Length, body.WithoutChatLinkCodes());
+        logger.LogInformation("Slack event body ({Length} chars)", body.Length); // 2026-12-14-666ce: a message's text is never logged
 
         var json = JsonNode.Parse(body);
         if (json is null) return Results.BadRequest();
@@ -70,7 +70,7 @@ internal static class SlackEventEndpointHandler
             return Results.Ok();
         }
 
-        logger.LogInformation("Dispatching Slack message: text={Text}, user={UserId}, channel={ChannelId}", text.WithoutChatLinkCodes(), userId, channelId);
+        logger.LogInformation("Dispatching Slack message: {Chars} chars, user={UserId}, channel={ChannelId}", text.Length, userId, channelId); // 666ce
         await EmitChatAsync(ctx, channel: channelId ?? "?", messageType: innerType,
             actioned: true, skipReason: null);
 

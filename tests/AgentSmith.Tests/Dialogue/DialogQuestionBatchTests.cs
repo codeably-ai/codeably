@@ -63,6 +63,21 @@ public sealed class DialogQuestionBatchTests
         read.Choices.Should().BeNull();
         read.RecommendedIndex.Should().BeNull();
         read.Batch.Should().BeNull();
+        read.PocVariable.Should().BeNull();
+    }
+
+    // 2026-12-14-666cd: a request_variable question carries the variable it asks for over the stream.
+    [Fact]
+    public void StreamFields_RoundTrip_KeepThePocVariable()
+    {
+        var asked = new DialogQuestion("q", QuestionType.FreeText, "The map needs a key.", null, null, null, TimeSpan.Zero)
+        {
+            PocVariable = new DialogPocVariable("MAPS_API_KEY", true),
+        };
+        var fields = QuestionStreamFields.Of(asked).ToDictionary(e => (string)e.Name!, e => (string?)e.Value);
+
+        QuestionStreamFields.Read(BusMessage.Question("job", "q", asked.Text), fields).PocVariable
+            .Should().Be(new DialogPocVariable("MAPS_API_KEY", true));
     }
 
     [Fact]

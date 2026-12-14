@@ -33,11 +33,14 @@ internal static class PocActEndpoints
 
     internal static async Task<IResult> ActAsync(
         long pocId, string act, PocActRequest? request, ClaimsPrincipal user, PocRepository pocs, PocActAccess access,
-        PocActLauncher launcher, CancellationToken cancellationToken)
+        PocActLauncher launcher, Services.Pocs.Chat.PocChatDiscard discards, CancellationToken cancellationToken)
     {
         if (await pocs.FindAsync(pocId, cancellationToken) is not { } poc || !access.MayAct(user, poc)) return Results.NotFound();
-        if (act is AgentSmith.Contracts.Pocs.PocActKinds.Delete or AgentSmith.Contracts.Pocs.PocActKinds.Remove && !access.MayManage(user, poc))
-            return Results.NotFound(); // 9351b; 2026-12-02-765fb: both deletes
+        if (act is AgentSmith.Contracts.Pocs.PocActKinds.Delete or AgentSmith.Contracts.Pocs.PocActKinds.Remove
+                or AgentSmith.Contracts.Pocs.PocActKinds.RemoveDraft && !access.MayManage(user, poc))
+            return Results.NotFound(); // 9351b; 2026-12-02-765fb: both deletes; 2026-12-14-666cm: a draft's discard
+        if (act == AgentSmith.Contracts.Pocs.PocActKinds.RemoveDraft && await discards.TurnRunsAsync(poc.Id, cancellationToken))
+            return Results.Json(new { error = Services.Pocs.Chat.PocChatDiscard.Running }, statusCode: StatusCodes.Status409Conflict);
         var (answer, refusal) = await launcher.LaunchAsync(poc, act, request ?? new PocActRequest(), SpecDialogOwnership.PrincipalOf(user),
             cancellationToken);
         return answer is not null ? Results.Json(answer, statusCode: StatusCodes.Status201Created) : refusal!.Answer();

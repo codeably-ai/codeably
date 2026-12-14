@@ -4,6 +4,7 @@ import { pickable, projectLabel } from "@/lib/installation";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DialogComposer } from "@/components/dialog/DialogComposer";
+import { useProjectSecretStore } from "@/components/dialog/useProjectSecretStore";
 import type { PickLeftOut } from "@/components/dialog/referenceSelection";
 import { startNewDialog } from "@/lib/specDialogSession";
 import { handOver, type WorkItOutHandover } from "@/lib/workItOutHandover";
@@ -46,6 +47,7 @@ export function NewWorkComposer({ projects, read, onStart }: {
   const [images, setImages] = useState<File[]>([]);
   const [sets, setSets] = useState<Array<{ files: File[]; leftOut?: PickLeftOut }>>([]);
   const project = (picked && projects.includes(picked) ? picked : "") || pickable(projects)[0] || projects[0] || "";
+  const secretStore = useProjectSecretStore(project); // 2026-12-14-666ce
   const fileCount = images.length + sets.reduce((n, set) => n + set.files.length, 0);
   const t = useT();
 
@@ -59,6 +61,7 @@ export function NewWorkComposer({ projects, read, onStart }: {
       <DialogComposer
         onSend={send}
         disabled={project === ""}
+        secretStore={secretStore}
         placeholder={t("home.composer.placeholder")}
         onAttach={(file) => setImages((held) => [...held, file])}
         onAttachSite={(files, leftOut) => setSets((held) => [...held, { files, leftOut }])}

@@ -1,6 +1,7 @@
 # @@MARKER@@
-# Each preview's Application sets app, image, replicas, port, host, variablesChecksum, memoryLimit, storageLimit, configMap
-# and secret. The gateway is the target's pocs.targets[].gateway at Install.
+# Each preview's Application sets app, image, replicas, port, host, variablesChecksum, memoryLimit, storageLimit, configMap,
+# secret and appSecrets (the PoC's own secret names the app container reads from the secret). The gateway is the target's
+# pocs.targets[].gateway at Install.
 app: ""
 image: ""
 replicas: 0
@@ -13,6 +14,7 @@ configMap: poc-config
 secret:
   name: poc-secrets
   optional: true
+appSecrets: []
 gateway:
   name: @@GATEWAY_NAME@@
   namespace: @@GATEWAY_NAMESPACE@@

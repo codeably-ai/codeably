@@ -66,6 +66,60 @@ public sealed class AgentCatalogProjectionTests
         saved.Models.ContextGeneration.Should().BeNull("an unset role stays unset and inherits");
     }
 
+    [Fact]
+    public void OpenAndSave_EntryKeySecret_RoundTrips()
+    {
+        var agent = new AgentConfig
+        {
+            Type = "openai",
+            Catalog = new() { ["sonnet"] = new() { Model = "claude-sonnet-5", ProviderType = "anthropic", ApiKeySecret = "CLAUDE_KEY" } },
+            Models = new ModelRegistryConfig { Primary = new() { Use = "sonnet" } },
+        };
+
+        var entity = Open(agent);
+        var saved = RawConfigPatch.Agent(entity, agent);
+
+        entity.Catalog["sonnet"].KeySecret.Should().Be("CLAUDE_KEY");
+        saved.Catalog["sonnet"].ApiKeySecret.Should().Be("CLAUDE_KEY");
+        new ModelRoleChain(saved).For(TaskType.Primary).ApiKeySecret.Should().Be("CLAUDE_KEY");
+    }
+
+    [Fact]
+    public void Yaml_EntryKeySecret_ReadsAndWritesBack()
+    {
+        var yaml = new RawConfigYaml();
+        var raw = yaml.Deserialize("""
+            agents:
+              a:
+                type: openai
+                catalog:
+                  sonnet:
+                    model: claude-sonnet-5
+                    provider_type: anthropic
+                    api_key_secret: CLAUDE_KEY
+            """);
+
+        raw.Agents["a"].Catalog["sonnet"].ApiKeySecret.Should().Be("CLAUDE_KEY");
+        yaml.Serialize(raw).Should().Contain("api_key_secret: CLAUDE_KEY");
+    }
+
+    [Fact]
+    public void Open_TwoInlineRolesDifferingOnlyByKeySecret_BecomeTwoEntries()
+    {
+        var entity = Open(new AgentConfig
+        {
+            Type = "openai", Model = "gpt-5",
+            Models = new ModelRegistryConfig
+            {
+                Scout = new() { Model = "gpt-5", ApiKeySecret = "KEY_A" },
+                Planning = new() { Model = "gpt-5", ApiKeySecret = "KEY_B" },
+            },
+        });
+
+        entity.Models["scout"].Should().NotBe(entity.Models["planning"]);
+        entity.Catalog[entity.Models["planning"]].KeySecret.Should().Be("KEY_B");
+    }
+
     private static AgentEntity Open(AgentConfig agent) =>
         ConfigCatalogMapper.ToCatalog(new RawAgentSmithConfig { Agents = { ["a"] = agent } }).Agents.Single();
 

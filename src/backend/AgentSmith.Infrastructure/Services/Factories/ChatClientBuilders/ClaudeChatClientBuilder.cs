@@ -35,7 +35,7 @@ public sealed class ClaudeChatClientBuilder(ICredentialResolver credentials, Htt
 
     public IChatClient Build(AgentConfig agent, ModelAssignment assignment)
     {
-        var apiKey = ResolveApiKey(credentials, agent)
+        var apiKey = ResolveApiKey(credentials, agent, assignment)
             ?? throw new InvalidOperationException(
                 $"{AgentEnvKeys.AnthropicApiKey} (or configured ApiKeySecret) is required for type=claude.");
 
@@ -96,7 +96,8 @@ public sealed class ClaudeChatClientBuilder(ICredentialResolver credentials, Htt
         return new AnthropicClient(apiKey, http);
     }
 
-    /// <summary>2026-11-18-9ae8: the key this builder sends — also what picks the Anthropic rate tier.</summary>
-    public static string? ResolveApiKey(ICredentialResolver credentials, AgentConfig agent) =>
-        new AgentApiKey(credentials).Resolve(agent, AgentEnvKeys.AnthropicApiKey);
+    /// <summary>2026-11-18-9ae8: the key this builder sends — also what picks the Anthropic rate tier. 2026-12-14-666ck:
+    /// per model, so an Anthropic model on another provider's agent is never sized from, nor sent, that agent's key.</summary>
+    public static string? ResolveApiKey(ICredentialResolver credentials, AgentConfig agent, ModelAssignment assignment) =>
+        new AgentApiKey(credentials).Resolve(agent, assignment, AgentEnvKeys.AnthropicApiKey);
 }

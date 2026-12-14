@@ -1013,6 +1013,15 @@ export const configMessages = {
   "config.modelEditor.connection.own": { en: "the agent's own", de: "der des Agents" },
   "config.modelEditor.connection.providerPlaceholder": { en: "— the agent's provider —", de: "— der Provider des Agents —" },
   "config.modelEditor.connection.endpointHelp": { en: "blank uses the agent's", de: "leer nutzt den des Agents" },
+  "config.modelEditor.connection.keyAgents": { en: "— the agent's: {name} —", de: "— der des Agents: {name} —" },
+  "config.modelEditor.connection.keyProvider": {
+    en: "— the provider's own variables —",
+    de: "— die eigenen Variablen des Providers —",
+  },
+  "config.modelEditor.connection.agentFields": {
+    en: "API version, network timeout, runs at a time and rate limits are the agent's; set them on the Provider tab.",
+    de: "API-Version, Netzwerk-Timeout, gleichzeitige Läufe und Ratenlimits gehören zum Agent; sie stehen im Tab Provider.",
+  },
   "config.modelEditor.remove": { en: "Remove from catalog", de: "Aus dem Katalog entfernen" },
   "config.modelEditor.apply": { en: "Apply", de: "Übernehmen" },
   "config.modelEditor.addToCatalog": { en: "Add to catalog", de: "Zum Katalog hinzufügen" },

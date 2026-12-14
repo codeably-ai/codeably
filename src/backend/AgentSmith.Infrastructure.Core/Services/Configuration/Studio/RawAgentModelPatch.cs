@@ -35,6 +35,7 @@ internal static class RawAgentModelPatch
         Tier = source.Tier,
         Api = Blank(source.Api),
         ReasoningEffort = Blank(source.ReasoningEffort),
+        ApiKeySecret = Blank(source.KeySecret),
     };
 
     private static ConfigurationException UnknownRole(string role) =>

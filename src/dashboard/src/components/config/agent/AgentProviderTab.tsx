@@ -2,10 +2,11 @@
 
 import type { ConfigCapabilities, StudioAgent } from "@/lib/configApi";
 import type { ConfigCatalog } from "../useConfigCatalog";
-import { NumberField, RefSelect, SelectField, TextField } from "../formFields";
+import { NumberField, TextField } from "../formFields";
+import { AgentConnectionFields } from "./AgentConnectionFields";
 import { useT } from "@/hooks/useT";
 
-// The agent's own connection: provider, key, endpoint, api version, timeout, runs at a time (2026-11-20-24bd), the
+// The agent's own connection: provider, key, endpoint (AgentConnectionFields, 2026-12-14-666ck), api version, timeout, runs at a time (2026-11-20-24bd), the
 // per-minute budget (2026-11-22-66e4b). A catalog
 // entry answers here unless it names a provider or endpoint of its own.
 
@@ -30,29 +31,16 @@ export function AgentProviderTab({
   };
   return (
     <>
-      <SelectField
-        label={t("config.agent.provider")}
-        value={draft.provider}
-        options={capabilities?.agentProviders ?? []}
-        required
-        help={capabilities ? undefined : t("config.capabilitiesUnavailable")}
-        testId="form-field-provider"
-        onChange={(v) => onChange({ ...draft, provider: v })}
-      />
-      <RefSelect
-        label={t("config.agent.keySecret")}
-        value={draft.keySecret ?? ""}
-        options={catalog.secrets}
-        testId="form-ref-keySecret"
-        onChange={(v) => onChange({ ...draft, keySecret: v || null })}
-      />
-      <TextField
-        label={t("config.agent.endpoint")}
-        value={draft.endpoint ?? ""}
-        mono
-        testId="form-field-endpoint"
-        placeholder="https://…"
-        onChange={(v) => onChange({ ...draft, endpoint: v || undefined })}
+      <AgentConnectionFields
+        value={{ provider: draft.provider, keySecret: draft.keySecret ?? "", endpoint: draft.endpoint ?? "" }}
+        catalog={catalog}
+        capabilities={capabilities}
+        testIds={{ provider: "form-field-provider", keySecret: "form-ref-keySecret", endpoint: "form-field-endpoint" }}
+        onChange={(field, v) =>
+          onChange(field === "provider" ? { ...draft, provider: v }
+            : field === "keySecret" ? { ...draft, keySecret: v || null }
+            : { ...draft, endpoint: v || undefined })
+        }
       />
       <TextField
         label={t("config.agent.apiVersion")}

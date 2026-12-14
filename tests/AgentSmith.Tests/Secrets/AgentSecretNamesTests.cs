@@ -86,4 +86,23 @@ public sealed class AgentSecretNamesTests
     {
         AgentSecretNames.K8sSecretKeyFor("COPILOT_TOKEN_TEAM_A").Should().Be("copilot-token-team-a");
     }
+
+    [Fact]
+    public void CatalogEntryNamesItsOwnSecret_IsForwarded()
+    {
+        var config = ConfigWith(("team-a", "AGENT_KEY"));
+        config.Agents["team-a"].Catalog["sonnet"] = new CatalogModel { Model = "claude-sonnet-5", ProviderType = "anthropic", ApiKeySecret = "ENTRY_CLAUDE_KEY" };
+
+        AgentSecretNames.For(config).Should().Contain(["AGENT_KEY", "ENTRY_CLAUDE_KEY"]);
+        AgentSecretNames.NamedKeySecrets(config).Should().Equal("AGENT_KEY", "ENTRY_CLAUDE_KEY");
+    }
+
+    [Fact]
+    public void InlineRoleNamesItsOwnSecret_IsForwarded()
+    {
+        var config = ConfigWith(("team-a", null));
+        config.Agents["team-a"].Models = new ModelRegistryConfig { Scout = new ModelAssignment { Model = "m", ApiKeySecret = "ROLE_KEY" } };
+
+        AgentSecretNames.NamedKeySecrets(config).Should().Equal("ROLE_KEY");
+    }
 }

@@ -50,6 +50,8 @@ Every provider reads its key from an environment variable. `api_key_secret` on t
 
 Two agents that name two different variables can use two different keys in one installation.
 
+A model in the agent's `catalog:` may name its own `api_key_secret`. A model that names none uses the agent's key only when it runs on the agent's provider at the agent's endpoint; a model on another provider, or at an endpoint of its own, falls back to its provider's variable in the table instead (an OpenAI-compatible endpoint gets no key), so the agent's key is never sent to another provider or host. An alias such as `anthropic` for `claude` counts as the same provider.
+
 A key does not have to live in the environment. When the variable is empty, the server looks for a secret of the same name in the [Config studio](../configure-it/secrets.md#storing-a-value) and uses the value stored there. The match ignores case, so `api_key_secret: ANTHROPIC_API_KEY` finds a secret named `anthropic_api_key`. A variable that holds a value always wins. The same lookup serves the fallback variables in the table, the webhook secrets (`GITHUB_WEBHOOK_SECRET`, `GITLAB_WEBHOOK_TOKEN`, `AZDO_WEBHOOK_SECRET`), and the Slack and Teams credentials (`SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `TEAMS_APP_PASSWORD`).
 
 ## Anthropic Claude

@@ -56,7 +56,7 @@ public sealed class SecretValueEndpointTests(SecretStoreAuthorityFixture fixture
         var credentials = fixture.Server.Services.GetRequiredService<ICredentialResolver>();
         credentials.Named(name).Should().Be(Value);
         AgentSmith.Infrastructure.Services.Factories.ChatClientBuilders.ClaudeChatClientBuilder
-            .ResolveApiKey(credentials, new AgentSmith.Contracts.Models.Configuration.AgentConfig { ApiKeySecret = name })
+            .ResolveApiKey(credentials, new AgentSmith.Contracts.Models.Configuration.AgentConfig { ApiKeySecret = name }, new())
             .Should().Be(Value);
         var state = await (await SendAsync(Admin(), HttpMethod.Get, Route.TrimEnd('/'))).Content.ReadAsStringAsync();
         state.Should().Contain($"\"variable\":\"{name}\"").And.NotContain(Value);

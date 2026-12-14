@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
-import { EntityCard, secretUsers } from "../EntityCard";
+import { EntityCard, referencedSecretNames, secretUsers } from "../EntityCard";
 import type { ConfigCatalog } from "../useConfigCatalog";
 import { translator } from "@/lib/i18n/translate";
 
@@ -54,6 +54,17 @@ describe("secretUsers", () => {
     expect(secretUsers(translator("en"), catalog, [], "BOT_KEY")).toEqual(["app's machine identity"]);
     expect(secretUsers(translator("en"), catalog, [], "POC_SP", [], pocMachine)).toEqual(["the PoCs' machine identity"]);
     expect(secretUsers(translator("en"), catalog, [], "UNUSED", [], pocMachine)).toEqual([]);
+  });
+
+  // 2026-12-14-666ck: a catalog model's own key secret is its agent's use.
+  it("names an agent whose catalog model names the secret as its key", () => {
+    const catalog = {
+      ...CATALOG,
+      agents: [{ id: "openai", provider: "openai", keySecret: "OPENAI_KEY", catalog: { sonnet: { model: "claude-sonnet-5", keySecret: "CLAUDE_KEY" } } }],
+    } as unknown as ConfigCatalog;
+
+    expect(secretUsers(translator("en"), catalog, [], "CLAUDE_KEY")).toEqual(["openai"]);
+    expect(referencedSecretNames(catalog, [])).toEqual(["OPENAI_KEY", "CLAUDE_KEY", "JIRA_TOKEN"]);
   });
 
   it("keeps the catalog users", () => {

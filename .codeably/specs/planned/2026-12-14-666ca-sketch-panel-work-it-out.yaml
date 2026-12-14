@@ -28,7 +28,7 @@ facts:
   - claim: "Today the right column is DialogPane behind a draggable handle whose width the shell keeps; the exchange header (dl-head) holds title, project and identity."
     evidence: "src/dashboard/src/components/dialog/SpecDialogSurface.tsx:375,425-453,538-552"
   - claim: "2026-12-14-666cg (built first) turns that column into ONE right-side slot holding Details (open with tabs and the width handle, or a 48px strip; useDetailsOpen, ⌘./Ctrl+.), makes the head one row (← All conversations, title, project, series head) and reserves the slot for this sketch panel, one at a time."
-    evidence: ".codeably/specs/planned/2026-12-14-666cg-dialog-focus-details.yaml:45-46,50-51,71-85"
+    evidence: "observed: 2026-12-14, the planned spec 2026-12-14-666cg (dialog-focus-details), its lines 45-46, 50-51 and 71-85"
   - claim: "The UI calls it 'mock' (dialog.mock.* keys, English and German)."
     evidence: "src/dashboard/src/lib/i18n/messages.ts:495-506"
 

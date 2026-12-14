@@ -20,3 +20,27 @@ decisions:
     over: "Showing it per model, or dropping it here"
     reason: "Operator 2026-12-14: out of scope, named as a follow-up rather than silently dropped. It is stored and edited but read by no chat-client builder (AgentConfig.cs:12; readers only ConfigCatalogMapper and RawConfigPatch), so a per-model field would be a control that lies."
     decider: operator
+  - category: Architecture
+    chose: "The rule lives once as ModelAssignment.EffectiveKeySecret(agent), beside EffectiveEndpoint and EffectiveDeployment; AgentApiKey.Own/Resolve take the assignment and read it, and the OpenAI refusal names the secret it returns"
+    over: "The rule inside AgentApiKey only"
+    reason: "decider: agent (build, 2026-12-14). The OpenAI builder's refusal text needs the secret name that was named, not its value; one method answers both, and the dashboard's placeholder mirrors exactly that method."
+  - category: Implementation
+    chose: "An inline role's api_key_secret (models.<role>.api_key_secret) is honoured by the same rule and forwarded to and scrubbed from steps like a catalog entry's"
+    over: "Catalog entries only"
+    reason: "decider: agent (build, 2026-12-14). ToAssignment copies the entry's key onto ModelAssignment, so the inline form carries the key by construction; a key the runtime sends but the sandbox never receives would fail only inside a sandbox, the gap 2026-09-23-4722b closed for agents. The studio edits no inline key (scope out), the projection keeps one."
+  - category: Security
+    chose: "Provider aliases count as one provider (claude/anthropic, gemini/google) in EffectiveKeySecret and EffectiveEndpoint, and endpoints compare without case, surrounding whitespace or a trailing slash; the dashboard mirrors both"
+    over: "Comparing the type strings verbatim"
+    reason: "decider: agent (review, 2026-12-14). The dashboard offers both alias names, since capabilities list the builders' supported types verbatim, so an agent of type claude with an entry of provider anthropic would have lost its key to ANTHROPIC_API_KEY, a silent regression. The aliases name one builder, so the key still reaches the same provider."
+  - category: Implementation
+    chose: "AgentConnectionFields reports (field, value) and each caller maps the empty value to its own shape (agent: keySecret null, endpoint undefined; entry: null for all three)"
+    over: "Two value shapes inside the component"
+    reason: "decider: agent (build, 2026-12-14). The two shapes are each caller's, and the component stays one set of fields with explicit test ids."
+  - category: Process
+    chose: "The live done_when check (an agent and a catalog model on two providers, each with its own key, answering probes and a run) was not run; wire-level builder tests through the test transport and a rate-budget test stand in"
+    over: "Running it with real provider keys"
+    reason: "decider: agent (build, 2026-12-14). The local environment holds no provider keys of its own, and the operator's keys and runtime are off limits. LlmReachableCheck probes only each agent's connection-probe role, so it could not show the second model in any case; its hint now names the probe model's own key."
+  - category: Process
+    chose: "Re-grounded five planned facts of the series (666ca, 666cb twice, 666cc, 666cj) that SpecEvidenceRuleTests refused on the series' planning commit: plan citations and a grep became dated observations, the skills path took the agent-smith-skills: qualifier"
+    over: "Leaving them for the chains that build those specs"
+    reason: "decider: agent (gate, 2026-12-14). The rule failed on the base commit itself, so no spec commit of the series could pass the gate; only the evidence wording changed, no claim."

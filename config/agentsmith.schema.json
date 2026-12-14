@@ -1325,6 +1325,10 @@
           "type": "string",
           "description": "Sent as written (none, low, medium, high, xhigh, max: which ones a model takes is the provider's word). Only with api: responses."
         },
+        "api_key_secret": {
+          "type": "string",
+          "description": "The name of the variable or secret holding this model's own key. Unset: the agent's api_key_secret only when the model runs on the agent's provider at the agent's endpoint, else the provider's own variable."
+        },
         "tier": {
           "type": "string",
           "enum": ["strong", "fast"],
@@ -1364,6 +1368,10 @@
         "reasoning_effort": {
           "type": "string",
           "description": "Sent as written (none, low, medium, high, xhigh, max: which ones a model takes is the provider's word). Only with api: responses."
+        },
+        "api_key_secret": {
+          "type": "string",
+          "description": "The name of the variable or secret holding this model's own key. Unset: the agent's api_key_secret only when the model runs on the agent's provider at the agent's endpoint, else the provider's own variable."
         }
       }
     },

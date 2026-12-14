@@ -80,7 +80,7 @@ Liveness. It answers `200` whenever the listener is alive, needs no token, and c
 
 The server binds its port before anything else happens. Starting it changes no data: schema and data migrations belong to `database migrate`, which runs before it (the init container, the compose `migrate` service). `database migrate` applies each data migration once and records it, so running it again on every deploy repeats nothing. Background workers are built and started once the listener is up, and the startup probes run after that. The shipped manifests use both endpoints (`deploy/k8s/8-deployment-server.yaml`: a startup and a liveness probe on `/health/live`, a readiness probe on `/health/ready` every 2 seconds from 0; the compose healthcheck on `/health/live`).
 
-For alerting, watch `degraded` on `/api/config/findings`, and `status` and `preflight.status` on `/health`.
+For alerting, watch `degraded` on `/api/config/findings`, and `status` and `preflight.status` on `/health`. `/api/config/findings` answers at once: until the first startup probe pass has finished it says `passFinished: false` and lists only what was recorded so far, so `degraded: false` with `passFinished: false` means not yet checked, not healthy.
 
 ## Runs a server stop broke off
 

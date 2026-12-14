@@ -54,6 +54,40 @@ public sealed class ReadinessEndpointTests : IDisposable
             .Should().BeTrue("the first pass has run");
     }
 
+    // 2026-12-14-666cj: the findings read no longer waits for the pass; it answers at once, marked unfinished.
+    [Fact]
+    public async Task Findings_BeforeTheFirstPass_AnswersAtOnceMarkedUnfinished()
+    {
+        var runner = new HeldRunner();
+        await using var server = await BootedServer.StartAsync(Plan() with
+        {
+            Services = s => { s.RemoveAll<IStartupProbeRunner>(); s.AddSingleton<IStartupProbeRunner>(runner); },
+        });
+
+        var body = await server.Client.GetStringAsync("/api/config/findings")
+            .OrHang("the findings read while the first pass is still held");
+
+        body.Should().Contain("\"passFinished\":false", "a held pass must not hold the findings read");
+        runner.Release();
+    }
+
+    [Fact]
+    public async Task Findings_AfterTheFirstPass_MarkedFinished()
+    {
+        var runner = new HeldRunner();
+        await using var server = await BootedServer.StartAsync(Plan() with
+        {
+            Services = s => { s.RemoveAll<IStartupProbeRunner>(); s.AddSingleton<IStartupProbeRunner>(runner); },
+        });
+
+        runner.Release();
+        await runner.Finished;
+
+        (await TestWaits.ReachedAsync(async () =>
+                (await server.Client.GetStringAsync("/api/config/findings")).Contains("\"passFinished\":true")))
+            .Should().BeTrue("the first pass has run");
+    }
+
     private BootPlan Plan()
     {
         var dbPath = Temp(".db");

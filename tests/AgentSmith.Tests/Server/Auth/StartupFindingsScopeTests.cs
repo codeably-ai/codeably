@@ -54,7 +54,7 @@ public sealed class StartupFindingsScopeTests
 
         var answer = Read(off, Mapping(), new ClaimsPrincipal());
 
-        answer.Should().BeEquivalentTo(StartupFindingsResponse.From([Installation, OfBeta]));
+        answer.Should().BeEquivalentTo(StartupFindingsResponse.From([Installation, OfBeta], passFinished: true));
     }
 
     private static readonly StartupFinding Database =
@@ -97,7 +97,7 @@ public sealed class StartupFindingsScopeTests
         TokenAuthorityConfig auth, RoleMappingConfig mapping, ClaimsPrincipal user, params StartupFinding[] recorded) =>
         StartupFindingsEndpoints.Read(new Recorded(recorded.Length > 0 ? recorded : [Installation, OfBeta]), new NoMismatch(), null, user,
                 ProjectScopeUnderTest.Access(auth, ResolverUnderTest.Over(auth, new StoredMappingStub(mapping)), "alpha", "beta"),
-                pass: null, CancellationToken.None).GetAwaiter().GetResult()
+                pass: null)
             .Should().BeOfType<Ok<StartupFindingsResponse>>().Which.Value!;
 
     private sealed class Recorded(IReadOnlyList<StartupFinding> all) : IStartupFindings

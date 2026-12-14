@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-14-666cj: FIRST LOAD AFTER RESTART (server findings endpoint, dashboard shell). Measured locally: the findings reads waited ~11 s on the probe pass; they now answer at once marked passFinished false, read once for both banners. -> .codeably/specs/done/2026-12-14-666cj-server-restart-first-load.yaml
 - 2026-12-14-666ci: CONFIG OVERVIEW RE-ENTRY (dashboard settings overview). A return visit shows the last answer at once and re-reads behind it; measured locally, no server section holds a visit 300 ms, so no server fix. -> .codeably/specs/done/2026-12-14-666ci-config-overview-reentry-speed.yaml
 - 2026-12-14-666ck: AGENT MODEL CONNECTION (agent editor, chat-client builders). A catalog model names its own api_key_secret; the agent's key goes only to a model on its provider and endpoint; the model section shows provider, key secret and endpoint via the Provider tab's fields. -> .codeably/specs/done/2026-12-14-666ck-agent-model-connection-fields.yaml
 - 2026-12-14-21afa: CLIPBOARD PASTE IN THE COMPOSER (dashboard DialogComposer, clipboardFiles). Pasting a screenshot, a copied image or copied files into Work it out or Chat a PoC uploads them through the plus menu's own image, file and selection-card paths; Office selections stay text. -> .codeably/specs/done/2026-12-14-21afa-composer-clipboard-paste.yaml

@@ -5,6 +5,7 @@ import { AppTopBar } from "@/components/shell/AppTopBar";
 import { RenderBoundary } from "@/components/shell/RenderBoundary";
 import { DegradedBanner } from "@/components/shell/DegradedBanner";
 import { BuildMismatchBanner } from "@/components/shell/BuildMismatchBanner";
+import { FindingsProvider } from "@/components/shell/FindingsProvider";
 import { AuthMisconfigurationBanner } from "@/components/shell/AuthMisconfigurationBanner";
 import { SignInGate } from "@/components/shell/SignInGate";
 import { InstallationThemeProvider } from "@/components/shell/InstallationThemeProvider";
@@ -85,6 +86,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     {/* p0391a: the server always starts, so "it came up" no longer means
                       "it is fine" — the banner names what is down, above every route. */}
                     <main className="shell-main">
+                      {/* 2026-12-14-666cj: one findings read for both banners. */}
+                      <FindingsProvider>
                       <RenderBoundary surface="shell.surface.healthBanner">
                         <DegradedBanner />
                       </RenderBoundary>
@@ -93,6 +96,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                       <RenderBoundary surface="shell.surface.buildBanner">
                         <BuildMismatchBanner />
                       </RenderBoundary>
+                      </FindingsProvider>
                       {/* 2026-08-25-4530: the two halves of sign-in live on two
                         machines and neither can diagnose the other. This is the
                         only place that holds both, and a half-configured

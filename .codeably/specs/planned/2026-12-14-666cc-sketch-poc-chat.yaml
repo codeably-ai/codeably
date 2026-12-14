@@ -30,7 +30,7 @@ facts:
   - claim: "The right pane is PreviewFrame beside a draggable handle; the preview iframe needs allow-same-origin for the app."
     evidence: "src/dashboard/src/components/pocs/chat/PocChatWorkspace.tsx:134,176-179; src/dashboard/src/components/pocs/chat/PreviewFrame.tsx:194-203"
   - claim: "The PoC builder skill is agent-smith-skills skills/_masters/poc-builder-master/SKILL.md (1.1.0 at v5.54.0, loaded by the poc-build preset); it says nothing of sketches, and 'template' there means the installation's template app."
-    evidence: "agent-smith-skills:skills/_masters/poc-builder-master/SKILL.md:2-5,12,46,53; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.PocBuild.cs:10-17"
+    evidence: "observed: 2026-12-14, agent-smith-skills origin/main skills/_masters/poc-builder-master/SKILL.md lines 2-5, 12, 46, 53; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.PocBuild.cs lines 10-17"
 
 decisions:
   - key: "A PoC sketch is keyed by a short screen name (start-page): write_mock's parameter becomes 'name' (a spec id on a design conversation, a screen name in a PoC one), same shape; the merged callers pass 'name'. The store is unchanged."

@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DegradedBanner } from "../DegradedBanner";
+import { FindingsProvider } from "../FindingsProvider";
 import { ShellScopeContext } from "../ShellScopeProvider";
 import type { StartupFindings } from "@/lib/findingsApi";
 
@@ -53,7 +54,7 @@ describe("DegradedBanner", () => {
   it("names the unit and the reason of every blocking finding", async () => {
     findingsRequest.mockResolvedValue(findings());
 
-    render(<DegradedBanner />);
+    render(<FindingsProvider><DegradedBanner /></FindingsProvider>);
 
     const banner = await screen.findByTestId("degraded-banner");
     expect(banner).toHaveTextContent("configuration / alpha / github_trigger");
@@ -65,7 +66,7 @@ describe("DegradedBanner", () => {
       findings({ degraded: false, blocking: 0, findings: [] }),
     );
 
-    render(<DegradedBanner />);
+    render(<FindingsProvider><DegradedBanner /></FindingsProvider>);
 
     await waitFor(() => expect(findingsRequest).toHaveBeenCalled());
     expect(screen.queryByTestId("degraded-banner")).toBeNull();
@@ -76,7 +77,7 @@ describe("DegradedBanner", () => {
       throw new Error("HTTP 500");
     });
 
-    render(<DegradedBanner />);
+    render(<FindingsProvider><DegradedBanner /></FindingsProvider>);
 
     await waitFor(() => expect(findingsRequest).toHaveBeenCalled());
     expect(screen.queryByTestId("degraded-banner")).toBeNull();
@@ -86,7 +87,7 @@ describe("DegradedBanner", () => {
   it("a PoC-only caller sees no banner on a degraded server", async () => {
     findingsRequest.mockResolvedValue(findings());
 
-    render(<ShellScopeContext.Provider value="pocs"><DegradedBanner /></ShellScopeContext.Provider>);
+    render(<ShellScopeContext.Provider value="pocs"><FindingsProvider><DegradedBanner /></FindingsProvider></ShellScopeContext.Provider>);
 
     await waitFor(() => expect(findingsRequest).toHaveBeenCalled());
     expect(screen.queryByTestId("degraded-banner")).not.toBeInTheDocument();
@@ -99,7 +100,7 @@ describe("DegradedBanner", () => {
     findingsRequest.mockResolvedValueOnce(findings()).mockResolvedValue(
       findings({ degraded: false, blocking: 0, findings: [] }),
     );
-    render(<DegradedBanner />);
+    render(<FindingsProvider><DegradedBanner /></FindingsProvider>);
     await screen.findByTestId("degraded-banner");
 
     act(() => findingsChanged.forEach((listener) => listener()));

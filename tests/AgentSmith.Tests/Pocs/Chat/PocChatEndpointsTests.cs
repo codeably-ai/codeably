@@ -66,6 +66,30 @@ public sealed class PocChatEndpointsTests(PocImportFixture fixture) : IClassFixt
         (await response.Content.ReadAsStringAsync()).Should().Contain("ann-person");
     }
 
+    // 2026-12-14-666cd: while the turn waits on a PoC variable the PoC does not hold yet, a message is refused with where to
+    // store it, before anything is stored or dispatched.
+    [Fact]
+    public async Task AMessage_WhileAPocVariableQuestionWaitsWithoutItsValue_Is409WithTheSentence_AndNothingIsStored()
+    {
+        var poc = await SeedPocAsync("chat-variable");
+        var opened = await OpenAsync(Ann, poc.Id);
+        var pending = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<SpecDialogPendingQuestions>(fixture.Server.Services);
+        pending.Set(opened.SessionId, "q-var", "The map needs its key.", pocVariable: new AgentSmith.Contracts.Dialogue.DialogPocVariable("MAPS_API_KEY", true));
+        try
+        {
+            var response = await _client.CallAsync(Ann, HttpMethod.Post, $"/api/pocs/chat/{opened.DialogId}", new { message = "sk-pasted-0001" });
+
+            response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await response.Content.ReadAsStringAsync()).Should().Contain("MAPS_API_KEY is not stored for this question yet");
+            var stored = await _client.ReadAsync(db => db.Set<SpecDialogSession>().AsNoTracking().SingleAsync(s => s.SessionId == opened.SessionId));
+            stored.TranscriptJson.Should().NotContain("sk-pasted");
+        }
+        finally
+        {
+            pending.Clear(opened.SessionId);
+        }
+    }
+
     // 2026-12-10-8f86: the caller's own open conversations without a PoC, for the PoC list.
     [Fact]
     public async Task ListOpen_ShowsOnlyTheCallersOwnOpenChatsWithoutAPoc_NewestFirst()

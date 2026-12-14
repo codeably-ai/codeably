@@ -7,7 +7,12 @@ namespace AgentSmith.Server.Services.SpecDialog;
 /// 2026-09-15-cb3e: the question a turn is blocked on, and when the wait ends — null where
 /// nothing ends it but the next message, which is how a design turn's own ask_human waits.
 /// </summary>
-public sealed record PendingQuestion(DialogQuestion Question, DateTimeOffset? ExpiresAt);
+public sealed record PendingQuestion(DialogQuestion Question, DateTimeOffset? ExpiresAt)
+{
+    /// <summary>2026-12-14-666cd: when the question was set — a value a PoC variable question asks for answers it only when
+    /// stored after this.</summary>
+    public DateTimeOffset AskedAt { get; init; } = DateTimeOffset.UtcNow;
+}
 
 /// <summary>
 /// p0315b: the ask_human question a running design turn is currently blocked
@@ -46,15 +51,16 @@ public sealed class SpecDialogPendingQuestions(SpecDialogTurnGate turns)
     /// <summary>
     /// A design turn's own ask_human, which arrives off the bus as an id, a line of text and, since 2026-12-07-77d3d,
     /// the choices or the batch it asks. Nothing ends the wait but the person saying something. Returns what it holds.
+    /// 2026-12-14-666cd: or the PoC variable a request_variable asks for.
     /// </summary>
     public DialogQuestion Set(string sessionId, string questionId, string text,
         IReadOnlyList<DialogChoice>? choices = null, int? recommendedIndex = null,
-        IReadOnlyList<DialogBatchQuestion>? batch = null)
+        IReadOnlyList<DialogBatchQuestion>? batch = null, DialogPocVariable? pocVariable = null)
     {
         var typed = choices is { Count: > 0 } || batch is { Count: > 0 };
         var question = new DialogQuestion(
             questionId, typed ? QuestionType.Choice : QuestionType.FreeText, text, Context: null, Choices: choices,
-            DefaultAnswer: null, Timeout: TimeSpan.Zero, recommendedIndex) { Batch = batch };
+            DefaultAnswer: null, Timeout: TimeSpan.Zero, recommendedIndex) { Batch = batch, PocVariable = pocVariable };
         Set(sessionId, question, expiresAt: null);
         return question;
     }

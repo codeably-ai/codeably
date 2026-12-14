@@ -34,3 +34,35 @@ decisions:
     chose: "The agent learns a variable by name and kind only: the fixed answer and a prompt section listing names; values go to the preview pod and the deployment, never the build sandbox"
     over: "Exposing values to the build sandbox for local runs"
     reason: "decider: operator (told by name only). The build sandbox is documented as holding no credential."
+  - category: TradeOff
+    chose: "The preview chart change and the 're-run Install' line in upgrading.md are accepted: the app container gets one secretKeyRef per PoC secret name from the values list appSecrets, no envFrom; no live cluster was modified"
+    over: "Leaving the chart unchanged until a later release"
+    reason: "decider: operator, 2026-12-14 ('build everything through')."
+  - category: Architecture
+    chose: "A new Contracts port IPocVariableStates (name, kind, setter, set time, readable; never a value), implemented in Infrastructure over the vault states and Poc.PlainVariablesJson"
+    over: "Reading the vault and the PoC row from each caller (stamp, prompt, fixed answer)"
+    reason: "decider: claude. Application cannot reach the vault or the entity; one read serves the stamp, the builder's Variables section and PocVariableAnswer."
+  - category: Architecture
+    chose: "The not-yet refusal sits in PocChatAdmission.AdmitAsync, before the writer claim, so both routes (PocChatEndpoints and SpecDialogEndpoints.IngestAsync) refuse with one check; the dashboard reads a 409 as 'not stored yet' while its view holds a variable question, and as the writer claim otherwise"
+    over: "A check in each route; a distinct status code (the spec names 409)"
+    reason: "decider: claude (review finding). Both routes already pass the admission; without the view check a refusal would have put the page into read-along and hidden the card."
+  - category: Architecture
+    chose: "PendingQuestion.AskedAt is set when the pump receives the question; a question carrying PocVariable is relayed as a typed question even when it is free text"
+    over: "Stamping the ask time in the sandbox; relaying it as plain free text"
+    reason: "decider: claude. The server's clock judges SetAt (also server-side), and only the typed path carries the field to the card."
+  - category: Architecture
+    chose: "SecretAnswerField takes its store, permission and wording (label, note, who, placeholder) as props, defaulting to the project-secret behaviour; secret=false renders a text input for a plain variable"
+    over: "A second field component for PoC variables; a single note prop"
+    reason: "decider: claude. One field, two stores; the project-secret card is unchanged."
+  - category: Architecture
+    chose: "Reserved names (DB_*, POC_*) are left out of the variables stamp and out of the preview's unreadable check; a POC_* variable stored before 666cd may still be deleted (DB_* stays refused in every kind, request_variable never asks for either)"
+    over: "Refusing every kind for POC_*; failing a wake on an unreadable reserved name the preview never uses"
+    reason: "decider: claude (review finding). A name the preview ignores must not stale its render or fail its wake, and a person must be able to remove what they can no longer set."
+  - category: TradeOff
+    chose: "A failed RefreshAsync after a variables write is logged as a warning; the write still answers ok, and the sleeper re-renders a stale up preview on its next pass. A draft's note says 'restarts' only for an up preview, 'at its next wake' otherwise"
+    over: "Failing the write after the run succeeded"
+    reason: "decider: claude (review finding). The variables are stored by then; the stamp makes the render catch up."
+  - category: Architecture
+    chose: "Known limit: the pending question is held per server process; with several replicas, typed text that reaches a replica without the question is stored as an ordinary turn"
+    over: "Moving pending questions to Redis in this spec"
+    reason: "decider: claude. Pending questions were process-local before 666cd for every live question; 666ce's secret guard refuses a known secret shape at every intake whatever replica takes it. A shared pending store is a change of its own, not this spec's."

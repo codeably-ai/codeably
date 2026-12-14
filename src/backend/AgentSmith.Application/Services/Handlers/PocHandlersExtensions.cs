@@ -28,8 +28,10 @@ public static class PocHandlersExtensions
         services.TryAddSingleton<IPocMaskValues, NoPocMaskValues>(); // 2026-11-23-933dg
         services.TryAddSingleton<IPocVariableValues, NoPocVariableValues>();
         services.TryAddSingleton<IPocVariableStore, Pocs.Variables.NoPocVariableStore>();
+        services.TryAddSingleton<IPocVariableStates, Pocs.Variables.NoPocVariableStates>(); // 2026-12-14-666cd
         services.TryAddSingleton<IPocSealFingerprint, Pocs.Sealing.NoPocSealFingerprint>();
         services.AddSingleton<Secrets.RunMasking>().AddSingleton<Secrets.SecretNameRule>().AddSingleton<Pocs.Variables.PocVariableRules>()
+            .AddTransient<Pocs.Variables.PocVariableAnswer>() // 2026-12-14-666cd
             .AddTransient<Pocs.Sealing.PocSealPlanner>().AddTransient<Pocs.Sealing.PocSealer>()
             .AddTransient<ICommandHandler<SealPocVariablesContext>, SealPocVariablesHandler>();
         services.AddSingleton<Pocs.Database.PocDatabasePasswordMint>().AddTransient<Pocs.Database.PocDatabaseAdmin>() // 2026-12-07-77d3b

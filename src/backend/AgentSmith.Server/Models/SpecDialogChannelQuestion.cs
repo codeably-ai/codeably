@@ -30,6 +30,9 @@ public sealed record SpecDialogChannelQuestion(
     /// is then the line above them. Null for a single question.</summary>
     public IReadOnlyList<DialogBatchQuestion>? Batch { get; init; }
 
+    /// <summary>2026-12-14-666cd: the PoC variable the question asks for; the card stores it, never the chat.</summary>
+    public DialogPocVariable? PocVariable { get; init; }
+
     /// <summary>The question as this channel carries it.</summary>
     public static SpecDialogChannelQuestion From(
         string dialogId, DialogQuestion question, DateTimeOffset at,
@@ -42,6 +45,7 @@ public sealed record SpecDialogChannelQuestion(
         {
             RecommendedIndex = question.RecommendedIndex,
             Batch = question.Batch,
+            PocVariable = question.PocVariable,
         };
     }
 }

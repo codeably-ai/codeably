@@ -51,4 +51,24 @@ public sealed class PocBuildPromptFactoryTests
 
         PocBuildPromptFactory.Repair(pipeline).Should().Contain("## Fix the check").And.Contain("error TS2322").And.Contain("npm run check");
     }
+
+    // 2026-12-14-666cd: the PoC's variables by name and kind, never a value; request_variable is the way to ask for one.
+    [Fact]
+    public void Variables_ListedByNameAndKind_NeverAValue()
+    {
+        var turn = new PocBuildTurn("conv-1", "ann-person", 7)
+        {
+            Variables =
+            [
+                new AgentSmith.Contracts.Pocs.PocVariableState("MAPS_API_KEY", true, "ann", DateTimeOffset.UnixEpoch, true),
+                new AgentSmith.Contracts.Pocs.PocVariableState("LOG_LEVEL", false, "ann", DateTimeOffset.UnixEpoch, true),
+            ],
+        };
+
+        var said = PocBuildPromptFactory.Variables(turn);
+
+        said.Should().Contain("## Variables").And.Contain("- MAPS_API_KEY (secret)").And.Contain("- LOG_LEVEL (plain)")
+            .And.Contain("request_variable");
+        PocBuildPromptFactory.Variables(new PocBuildTurn("conv-1", "ann-person", null)).Should().BeEmpty("there is no PoC yet");
+    }
 }

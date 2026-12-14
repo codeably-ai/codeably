@@ -20,6 +20,10 @@ public sealed record DialogQuestion(
     /// gives once the project holds it. Null for any other question.</summary>
     public string? SecretName { get; init; }
 
+    /// <summary>2026-12-14-666cd: the PoC variable the question asks for (request_variable); its only answer is the fixed
+    /// text PocVariableAnswer gives once the PoC holds it, set after the ask. Null for any other question.</summary>
+    public DialogPocVariable? PocVariable { get; init; }
+
     /// <summary>2026-12-07-77d3d: the questions asked together and answered in one message; Text is then the line
     /// shown above them. Null for a single question.</summary>
     public IReadOnlyList<DialogBatchQuestion>? Batch { get; init; }

@@ -1383,6 +1383,27 @@ export const coreMessages = {
   "pocs.chat.failed": { en: "That did not work: {message}", de: "Das hat nicht geklappt: {message}" },
   "pocs.chat.readAlong.title": { en: "You are reading along", de: "Du liest mit" },
   "pocs.chat.readAlong.retry": { en: "Write again", de: "Wieder schreiben" },
+  // 2026-12-14-666cd: the PoC's variables and secrets beside the preview, and the agent's request for one.
+  "pocs.chat.variables.title": { en: "Variables and secrets", de: "Variablen und Secrets" },
+  "pocs.chat.variables.close": { en: "Close", de: "Schließen" },
+  "pocs.chat.variables.intro": {
+    en: "The app reads these as environment variables, in the preview just as after publishing. Secret values are stored encrypted and never shown again.",
+    de: "Die App liest sie als Umgebungsvariablen, in der Vorschau genauso wie nach dem Veröffentlichen. Geheime Werte werden verschlüsselt gespeichert und nie wieder angezeigt.",
+  },
+  "pocs.chat.hint.noSecrets": { en: "No passwords or API keys in the chat.", de: "Keine Passwörter oder API-Keys in den Chat." },
+  "pocs.chat.hint.open": { en: "Store them under Variables and secrets", de: "Die gehören unter Variablen und Secrets" },
+  "pocs.chat.variable.asked": { en: "Variable requested", de: "Variable angefragt" },
+  "pocs.chat.variable.labelSecret": { en: "Store as PoC secret {name}", de: "Als PoC-Secret {name} speichern" },
+  "pocs.chat.variable.labelPlain": { en: "Store as PoC variable {name}", de: "Als PoC-Variable {name} speichern" },
+  "pocs.chat.variable.placeholderPlain": { en: "the value", de: "der Wert" },
+  "pocs.chat.variable.note": {
+    en: "The value is stored with the PoC and the preview restarts with it. The agent only hears that it is set.",
+    de: "Der Wert wird beim PoC gespeichert, und die Vorschau startet damit neu. Der Agent erfährt nur, dass er gesetzt ist.",
+  },
+  "pocs.chat.variable.who": {
+    en: "Someone who builds this PoC stores this value.",
+    de: "Jemand, der an diesem PoC mitbaut, speichert diesen Wert.",
+  },
   "pocs.preview.none": { en: "Your app appears here once its first version is built.", de: "Deine App erscheint hier, sobald ihre erste Version gebaut ist." },
   "pocs.preview.zip": {
     en: "This PoC came from a ZIP, so it has no live preview. Changes show at its address after Publish.",

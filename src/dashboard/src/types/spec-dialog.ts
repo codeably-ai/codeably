@@ -298,6 +298,14 @@ export interface SpecDialogQuestionPush {
   /** 2026-12-07-77d3d: the questions a turn asked together and that one message answers; `text` is then the line
    *  above them. Null for a single question. */
   batch?: SpecDialogBatchQuestion[] | null;
+  /** 2026-12-14-666cd: the PoC variable the agent asks for (request_variable); the card stores it, never the chat. */
+  pocVariable?: SpecDialogPocVariable | null;
+}
+
+/** 2026-12-14-666cd: a PoC variable a question asks for, by name and kind. */
+export interface SpecDialogPocVariable {
+  name: string;
+  secret: boolean;
 }
 
 /** 2026-12-07-77d3d: one question of a batch — answered by a choice, or in words when it offers none. */

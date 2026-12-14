@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { QuestionBatchCard } from "../QuestionBatchCard";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QuestionBatchCard, type QuestionVariableStore } from "../QuestionBatchCard";
 import type { SpecDialogQuestionPush } from "@/types/spec-dialog";
 
 // 2026-12-07-77d3d: a turn's questions as option lists, answered with one Send.
@@ -80,4 +80,41 @@ describe("QuestionBatchCard", () => {
     expect(screen.getByTestId("question-batch-send").textContent).toBe("Send answer");
     expect(onSend).toHaveBeenCalledWith("Remove it");
   });
+
+  // 2026-12-14-666cd: a PoC variable question is a field: the value is stored first, then "set" is sent; a failed store
+  // sends nothing and says why.
+  it("a PoC secret question shows a password field, stores the value, then sends set", async () => {
+    const onSend = vi.fn();
+    const store = vi.fn().mockResolvedValue({});
+    render(<QuestionBatchCard question={variableQuestion()} onSend={onSend} variable={variableStore(store)} />);
+
+    const input = screen.getByTestId("secret-answer-input");
+    expect(input.getAttribute("type")).toBe("password");
+    fireEvent.change(input, { target: { value: "maps-value-1" } });
+    fireEvent.click(screen.getByTestId("secret-answer-store"));
+
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith("set"));
+    expect(store).toHaveBeenCalledWith({ name: "MAPS_API_KEY", secret: true }, "maps-value-1");
+    expect((input as HTMLInputElement).value).toBe("");
+  });
+
+  it("a failed store of a PoC variable sends nothing and shows the route's sentence", async () => {
+    const onSend = vi.fn();
+    const store = vi.fn().mockRejectedValue(new Error("MAPS_API_KEY must be at least 8 characters"));
+    render(<QuestionBatchCard question={variableQuestion()} onSend={onSend} variable={variableStore(store)} />);
+
+    fireEvent.change(screen.getByTestId("secret-answer-input"), { target: { value: "short" } });
+    fireEvent.click(screen.getByTestId("secret-answer-store"));
+
+    expect(await screen.findByTestId("secret-answer-error")).toHaveTextContent("at least 8 characters");
+    expect(onSend).not.toHaveBeenCalled();
+  });
 });
+
+function variableQuestion(): SpecDialogQuestionPush {
+  return question({ kind: "freetext", text: "The map needs a key.", batch: null, pocVariable: { name: "MAPS_API_KEY", secret: true } });
+}
+
+function variableStore(store: QuestionVariableStore["store"]): QuestionVariableStore {
+  return { store, mayStore: true, wording: () => ({ label: "Store as PoC secret MAPS_API_KEY", note: "kept with the PoC", who: "a maker" }) };
+}

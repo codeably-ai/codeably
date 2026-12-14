@@ -53,6 +53,7 @@ const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 // ticket composer passes none.
 // 2026-11-17-2772: a surface may also put controls beside the plus (home's project picker, as a model picker sits in a
 // chat composer); the text field then starts at the composer's left edge and the controls sit in one row beneath it.
+// 2026-12-14-666cd: and one entry of its own in the plus's menu, after the attachments (Chat a PoC's Variables and secrets).
 
 export function DialogComposer({
   onSend,
@@ -66,6 +67,7 @@ export function DialogComposer({
   actions,
   tools,
   placeholder,
+  menuEntry,
 }: {
   onSend: (text: string) => void;
   /** An image the operator picked. The conversation keeps it; the next turn is shown it. 2026-12-07-77d3g: absent, the
@@ -90,6 +92,8 @@ export function DialogComposer({
   tools?: ReactNode;
   /** 2026-11-16-6877a: the empty field's hint, where a surface says what sending does. */
   placeholder?: string;
+  /** 2026-12-14-666cd: the surface's own entry in the plus's menu, after the attachments. */
+  menuEntry?: { key: string; label: string; onPick: () => void };
 }) {
   const t = useT();
   const [text, setText] = useState("");
@@ -243,6 +247,7 @@ export function DialogComposer({
               { key: "folder", label: t("dialog.composer.folder"), onPick: () => openPicker(folder.current),
                 describedBy: "dialog-composer-folder-hint" },
             ] : []),
+            ...(menuEntry ? [{ key: menuEntry.key, label: menuEntry.label, onPick: () => { setAttaching(false); menuEntry.onPick(); } }] : []),
           ]}
           hint={onAttachSite
             ? { id: "dialog-composer-folder-hint", text: t("dialog.composer.folderHint") }

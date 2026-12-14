@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-14-666cd: POC CHAT VARIABLES (Chat a PoC, preview chart, live dialog). Variables and secrets panel beside the preview, request_variable asks by name with a store card and fixed answer, the preview gets the PoC's plain variables and secrets (appSecrets) and re-renders on a change. -> .codeably/specs/done/2026-12-14-666cd-poc-chat-variables.yaml
 - 2026-12-14-21afa: CLIPBOARD PASTE IN THE COMPOSER (dashboard DialogComposer, clipboardFiles). Pasting a screenshot, a copied image or copied files into Work it out or Chat a PoC uploads them through the plus menu's own image, file and selection-card paths; Office selections stay text. -> .codeably/specs/done/2026-12-14-21afa-composer-clipboard-paste.yaml
 - 2026-12-11-f9c6b: SANDBOX BUS WAKE (Sandbox.Agent RedisJobBus, server SandboxRedisChannel, per-job ACL). A pushed step or result wakes its waiter by a Redis publish instead of a 250 ms poll; the poll stays as fallback; the per-job user may publish/subscribe its own job's channels. -> .codeably/specs/done/2026-12-11-f9c6b-sandbox-bus-wake.yaml
 - 2026-12-11-f9c6a: STAGE SCOPE (spec execution prompt, run_gate_stage listing). The coding master runs the declared stages of each repository its branch changes, guarded stages listed with their globs, instead of every stage of every repository; verification unchanged. -> .codeably/specs/done/2026-12-11-f9c6a-stage-scope-changed-repos.yaml

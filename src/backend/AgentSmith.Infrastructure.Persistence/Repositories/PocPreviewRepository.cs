@@ -14,7 +14,7 @@ public sealed class PocPreviewRepository(IUnitOfWork unitOfWork, PocPreviewSlotR
     public Task<PocPreviewSubject?> ReadAsync(long pocId, CancellationToken ct) =>
         unitOfWork.Set<Poc>().AsNoTracking().Where(p => p.Id == pocId)
             .Select(p => new PocPreviewSubject(p.Id, p.Name, p.Address, p.Target, p.Branch, p.Folder, p.DatabaseKind,
-                p.PreviewState, p.PreviewActiveAtTicks, p.PreviewTemplateVersion, p.PreviewOrigin))
+                p.PreviewState, p.PreviewActiveAtTicks, p.PreviewTemplateVersion, p.PreviewOrigin, p.PlainVariablesJson))
             .FirstOrDefaultAsync(ct);
 
     public Task<string?> HolderAsync(string target, string address, string key, long self, CancellationToken ct) =>

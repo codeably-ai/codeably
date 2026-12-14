@@ -20,7 +20,7 @@ facts:
   - claim: "Each configuration load reads every config row and materialises it, uncached, so the first requests and the starting workers each pay it."
     evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/DbConfigurationLoader.cs:39-73"
   - claim: "The EF model (about sixty entity configurations) is built on first DbContext use; there is no compiled model, and the model depends on the provider (sqlite, postgresql, sqlserver), so a compiled model would be one per provider."
-    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/AgentSmithDbContext.cs:54-81 (Database.ProviderName at 59,62,80); grep UseModel/CompiledModel in src/backend: no match"
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/AgentSmithDbContext.cs:54-81 (Database.ProviderName at 59,62,80); observed: 2026-12-14, a grep for UseModel and CompiledModel in src/backend finds no match"
   - claim: "The server image is published without ReadyToRun, so every first request path is JIT-compiled after a restart."
     evidence: "src/backend/AgentSmith.Server/Dockerfile:38-39"
   - claim: "Per-request durations and EF command timings exist as log categories, held at Warning."

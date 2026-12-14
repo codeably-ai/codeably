@@ -470,3 +470,12 @@
 .mock-pocs .poc-template-item:hover, .mock-pocs .poc-template-item:focus-visible { background: var(--panel-2); }
 .mock-pocs .poc-template-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mock-pocs .poc-template-item small { color: var(--ink-3); font-size: 12px; }
+/* 2026-12-14-666cd: the PoC chat's variables and secrets — a panel over the preview pane, closed by ×; a line under the
+   composer keeps passwords and keys out of the chat and opens it. */
+.pcw-app { position: relative; }
+.pcw-vars { position: absolute; inset: 0 0 0 auto; z-index: 4; width: min(520px, 100%); box-sizing: border-box; display: flex; flex-direction: column; background: var(--color-app-panel); border-left: 1px solid var(--color-app-line-strong); box-shadow: var(--lift); }
+.pcw-vars-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--color-app-line); }
+.pcw-vars-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.pcw-hint { display: flex; gap: 6px; align-items: baseline; margin: 0 12px 10px; font-size: 12px; color: var(--color-app-mute); }
+.pcw-hint button { padding: 0; border: 0; background: none; color: var(--color-app-text); font: inherit; text-decoration: underline; cursor: pointer; }
+.qb-variable { display: flex; align-items: baseline; gap: 4px; }

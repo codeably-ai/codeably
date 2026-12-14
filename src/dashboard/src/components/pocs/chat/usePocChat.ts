@@ -100,6 +100,7 @@ export function usePocChat(pocId: number | null, initialDialogId: string | null,
     if (said && turns > said.after) setSaid(null);
   }, [said, turns]);
 
+  const waitsForVariable = Boolean(view?.question?.pocVariable);
   const send = useCallback(async (text: string) => {
     const message = text.trim();
     if (!message) return;
@@ -115,12 +116,14 @@ export function usePocChat(pocId: number | null, initialDialogId: string | null,
       }
       setSaid({ entry, after: turns });
     } catch (thrown) {
-      if (thrown instanceof ApiResponseError && thrown.status === 409) setReadAlong(thrown.reason ?? thrown.message);
+      // 2026-12-14-666cd: while a variable question waits, its 409 is "not stored yet" (refused before the claim),
+      // so the card stays and the sentence shows; read-along is the writer claim's 409 only.
+      if (thrown instanceof ApiResponseError && thrown.status === 409 && !waitsForVariable) setReadAlong(thrown.reason ?? thrown.message);
       else setFailure(reasonOf(thrown));
     } finally {
       setSending(false);
     }
-  }, [dialogId, turns]);
+  }, [dialogId, turns, waitsForVariable]);
 
   const writeAgain = useCallback(() => setReadAlong(null), []);
 

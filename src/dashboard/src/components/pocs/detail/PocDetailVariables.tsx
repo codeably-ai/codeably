@@ -17,6 +17,8 @@ import type { ActProgress } from "./useActProgress";
 // empty field, and an empty secret field keeps the stored value. Saving writes the change through a poc-variables run,
 // and the server queues an apply run at once — or says why it could not, in which case Apply or the next deploy does.
 // 2026-12-02-765fa: the cluster card shows that apply pending from the click; the answer hands its run over or drops it.
+// 2026-12-14-666cd: Chat a PoC hosts it in its variables panel, with no cluster card to follow: apply and waits are then
+// absent.
 
 export function rowsOf(views: PocVariableView[]): PocVariableInput[] {
   return views.map((view) => ({ name: view.name, secret: view.kind === "secret", value: view.value ?? "" }));
@@ -45,18 +47,19 @@ interface PocDetailVariablesProps {
   pocId: number;
   mayAct: boolean;
   onSaved: () => void;
-  apply: ApplyFollow;
+  /** The cluster card's follow; absent where no card follows the apply (the PoC chat's panel). */
+  apply?: ApplyFollow;
   /** An act or another run is under way: saving waits, so its apply never replaces that act's pending state. */
-  waits: boolean;
+  waits?: boolean;
 }
 
 /** The answer hands its apply run to the cluster card, or — not applied at once — drops the pending apply. */
-function handOver(apply: ApplyFollow, answer: PocVariablesWritten) {
-  if (answer.applyRunId) apply.queued(answer.applyRunId);
-  else apply.drop();
+function handOver(apply: ApplyFollow | undefined, answer: PocVariablesWritten) {
+  if (answer.applyRunId) apply?.queued(answer.applyRunId);
+  else apply?.drop();
 }
 
-export function PocDetailVariables({ pocId, mayAct, onSaved, apply, waits }: PocDetailVariablesProps) {
+export function PocDetailVariables({ pocId, mayAct, onSaved, apply, waits = false }: PocDetailVariablesProps) {
   const t = useT();
   const full = useShellScope() === "full"; // 2026-12-01-7cfbb: generic run pages only for a caller the whole shell is for
   const [load, setLoad] = useState<Load>({ status: "loading" });
@@ -100,7 +103,7 @@ export function PocDetailVariables({ pocId, mayAct, onSaved, apply, waits }: Poc
     setBusy(true);
     setRefusal(null);
     setWritten(null);
-    apply.begin("apply");
+    apply?.begin("apply");
     try {
       const answer = await putPocVariables(pocId, change);
       handOver(apply, answer);
@@ -109,7 +112,7 @@ export function PocDetailVariables({ pocId, mayAct, onSaved, apply, waits }: Poc
       setWritten(answer);
       await read();
     } catch (err) {
-      apply.drop();
+      apply?.drop();
       setRefusal(actRefusal(t, err));
     } finally {
       setBusy(false);

@@ -41,8 +41,9 @@ public sealed class PocPreviewTemplate(PocYamlFill fill)
         return new PocPreviewSourceView(Or(target.Argo?.RepoUrl, source.RepoUrl), Chart(target), source.Branch);
     }
 
-    /// <summary>The preview's file template for <paramref name="target"/>, the chart read at <paramref name="source"/>.</summary>
-    public PocTemplateFile Render(PocTargetConfig target, PocStarterSource source, PocPreviewConfig preview)
+    /// <summary>The preview's file template for <paramref name="target"/>, the chart read at <paramref name="source"/>.
+    /// 2026-12-14-666cd: <paramref name="appSecrets"/> the PoC secret names the app container reads from poc-secrets.</summary>
+    public PocTemplateFile Render(PocTargetConfig target, PocStarterSource source, PocPreviewConfig preview, IReadOnlyList<string>? appSecrets = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(source);
@@ -55,6 +56,7 @@ public sealed class PocPreviewTemplate(PocYamlFill fill)
             ["REPO_URL"] = Json(read.RepoUrl), ["CHART_PATH"] = Json(read.ChartPath),
             ["TARGET_REVISION"] = Json(read.Branch), ["SYNC_WAVE"] = Json(PocManifestNames.DeploymentWave),
             ["MEMORY_LIMIT"] = Json(preview.MemoryLimit), ["STORAGE_LIMIT"] = Json(preview.StorageLimit),
+            ["APP_SECRETS"] = JsonSerializer.Serialize(appSecrets ?? []),
         };
         return new PocTemplateFile(FileName, fill.Fill(Text("PocPreviewTemplate." + FileName), scalars, Empty));
     }

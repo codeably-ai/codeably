@@ -39,7 +39,8 @@ public sealed class PocPreviewCommitHandler(
         if (seal is null) return await failure.FailAsync(poc.PocId, wakes, $"The preview of '{poc.Name}' is not committed: PocPreviewSeal did not run first.", cancellationToken);
         try
         {
-            return await commit.RunAsync(new PocPreviewCommitJob(poc, target, repo, plan, seal, plain, all.Pocs.Preview, all.Pocs.Gitops), cancellationToken);
+            return await commit.RunAsync(new PocPreviewCommitJob(poc, target, repo, plan, seal, plain, all.Pocs.Preview, all.Pocs.Gitops,
+                Variables(context.Pipeline, wakes)), cancellationToken);
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or MissingCredentialException)
         {
@@ -47,6 +48,10 @@ public sealed class PocPreviewCommitHandler(
             return await failure.FailAsync(poc.PocId, wakes, $"The preview of '{poc.Name}' was not committed: {ex.Message}", cancellationToken);
         }
     }
+
+    // 2026-12-14-666cd: a wake's seal names the PoC secrets the app reads; a sleep runs no app.
+    private static PocPreviewVariables? Variables(PipelineContext pipeline, bool wakes) =>
+        wakes && pipeline.TryGet<PocPreviewVariables>(ContextKeys.PocPreviewVariables, out var variables) ? variables : null;
 
     // A sleep seals nothing: it keeps the one sealed document poc-secrets the file holds.
     private static PocSealResult? Seal(PipelineContext pipeline, bool wakes, IReadOnlyList<PocPlainVariable> plain)

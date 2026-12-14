@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-14-21afa
+goal: "Pasting an image or files into the Work it out or Chat a PoC composer uploads them exactly as the plus menu's Image and Files entries do."
+
+applies_to: "default (dashboard components/dialog DialogComposer)"
+
+requires: [2026-12-10-0bcec]
+
+facts:
+  - claim: "Work it out, Chat a PoC, home and tickets all write through one DialogComposer; it attaches only when given onAttach / onAttachSite."
+    evidence: "src/dashboard/src/components/dialog/DialogComposer.tsx:69,72; src/dashboard/src/components/dialog/SpecDialogSurface.tsx:528; src/dashboard/src/components/pocs/chat/PocChatWorkspace.tsx:169-170"
+  - claim: "The Image entry takes png, jpeg, gif and webp through onAttach; one picked file goes at once through sendOne (held check, then onAttachSite); several are shown in the selection card first; every pick is checked against the bytes left."
+    evidence: "src/dashboard/src/components/dialog/DialogComposer.tsx:106,119,173,336"
+  - claim: "The text field has onChange and onKeyDown only; nothing in the dashboard reads clipboardData."
+    evidence: "src/dashboard/src/components/dialog/DialogComposer.tsx:243"
+
+decisions:
+  - one-path: "A paste is a pick: it calls the same onAttach / sendOne / selection-card code as the menu, so size check, held check, upload note and the Send wait are unchanged. No new route."
+  - when-files: "The paste attaches when the clipboard holds files and either holds no plain text, or its plain text is only the files' names (a Finder/Explorer copy; Finder separates them by a bare CR) or one address (Safari's Copy Image), or a file is not an image. Plain text beside images only (an Office selection) pastes as text."
+  - routing: "One png/jpeg/gif/webp with onAttach → the image route; any other single file → sendOne; several → the selection card. A composer without onAttachSite (ticket, series) takes only that one image; any other paste, and every paste without onAttach, stays the field's."
+  - name: "A pasted image the browser names image.png is renamed pasted-<yyyyMMdd-HHmmss>.<ext>, so several pastes stay apart in Uploads."
+
+scope:
+  in: "A paste handler on the composer's text field; a pure helper that reads the clipboard into files or null; the rename; tests."
+  out: "Drag and drop; pasting into other text fields; new upload routes."
+
+steps:
+  - id: helper
+    action: "dialog/clipboardFiles.ts: clipboardFiles(data) → File[] | null by the when-files rule, with the rename."
+  - id: handler
+    action: "DialogComposer: onPaste on the textarea; files → preventDefault and route as decided; null → default paste. Disabled → default paste."
+
+tests:
+  - "vitest clipboardFiles: screenshot (png, no text) → one renamed file; Finder copy (files + names, LF or CR) → the files; Safari Copy Image (png + its URL) → the file; Office selection (text + png) → null; text only → null; a pdf beside text → the file"
+  - "vitest DialogComposer paste: an image calls onAttach; one pdf calls onAttachSite; three files show the selection card; text pastes into the field; over the bytes left shows the refusal note; without onAttachSite a pdf or several images stay text; without onAttach nothing is uploaded"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Live: a screenshot pasted with Cmd+V into Work it out and into Chat a PoC appears as an upload and the next reply describes it"

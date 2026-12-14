@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-21afa
+
+decisions:
+  - category: Product
+    chose: "A paste is a pick: the composer hands pasted files to the same onAttach / sendOne / selection-card code as the plus menu"
+    over: "A paste-only upload path or a new route"
+    reason: "Size check, held check, upload note and the Send wait already live on the pick path; a second path would drift from them. The operator asked for paste to behave exactly like the button."
+  - category: Product
+    chose: "Files with no plain text, with plain text that is only their names, or with any non-image file are uploads; plain text beside images only is text"
+    over: "Always uploading when the clipboard carries a file"
+    reason: "Word and Excel put a picture of the selection beside its text; uploading it would turn every pasted cell into an image. A file manager copy carries the file names as text (Finder: separated by CR) and Safari's Copy Image the image's address; neither may block the upload."
+  - category: Product
+    chose: "A composer that attaches images only (ticket, series) takes a pasted image the image route accepts and leaves every other paste to the text field"
+    over: "Swallowing the paste once files were seen"
+    reason: "Found in review: preventDefault before routing dropped a pasted PDF there with neither upload nor text."
+  - category: Product
+    chose: "A browser-named image.png is renamed pasted-<yyyyMMdd-HHmmss>.<ext>"
+    over: "Keeping the browser's name"
+    reason: "Every pasted screenshot is called image.png; in the Uploads tab and in the agent's prompt they would be indistinguishable."

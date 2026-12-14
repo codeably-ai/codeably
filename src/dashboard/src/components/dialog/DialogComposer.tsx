@@ -9,6 +9,10 @@ import { HeldFileNote } from "./HeldFileNote";
 import { heldWhere } from "./singleHeld";
 import { sizeOf, type PickLeftOut } from "./referenceSelection";
 import type { UploadNote } from "./uploadNote";
+import { clipboardFiles } from "./clipboardFiles";
+
+/** The image types the Image entry and the image route take (TicketImageAttachment). */
+const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 // 2026-09-15-cb3e: what the operator says. One path for everything they write — a design
 // message, an answer to a question, a note on a proposal — because the router reads the
@@ -124,6 +128,21 @@ export function DialogComposer({
   };
   const shown: UploadNote | null = over ? { tone: "refused", text: over } : note ?? null;
 
+  // 2026-12-14-21afa: a paste is a pick — one image the Image entry takes goes to the image route, one other file the
+  // way a single picked file goes, several to the selection card. A surface without the Files entry takes only such
+  // an image; any other paste there is left to the field. Answers whether the paste was taken.
+  const pasted = (files: File[]): boolean => {
+    const [first] = files;
+    if (files.length === 1 && IMAGE_TYPES.includes(first.type)) {
+      if (fits(files)) track(onAttach!(first));
+      return true;
+    }
+    if (!onAttachSite) return false;
+    if (files.length === 1) track(sendOne(first));
+    else setPick(files);
+    return true;
+  };
+
   const openPicker = (input: HTMLInputElement | null) => {
     setAttaching(false);
     input?.click();
@@ -170,7 +189,7 @@ export function DialogComposer({
         ref={picker}
         data-testid="dialog-composer-image"
         type="file"
-        accept="image/png,image/jpeg,image/gif,image/webp"
+        accept={IMAGE_TYPES.join(",")}
         className="hidden"
         onChange={(event) => {
           const picked = event.target.files?.[0];
@@ -241,6 +260,12 @@ export function DialogComposer({
       disabled={disabled}
       placeholder={placeholder ?? t("dialog.composer.placeholder")}
       onChange={(event) => setText(event.target.value)}
+      onPaste={(event) => {
+        if (!onAttach || disabled) return;
+        const files = clipboardFiles(event.clipboardData);
+        if (!files || !pasted(files)) return;
+        event.preventDefault();
+      }}
       onKeyDown={(event) => {
         // Enter sends, shift+enter keeps writing: a design message is often several
         // sentences, and a send on every newline would cut them into turns.

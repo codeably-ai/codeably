@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.272.0](https://github.com/codeably-ai/codeably/compare/v0.271.0...v0.272.0) (2026-12-15)
+
+
+### Features
+
+* PoC card foot on one line, Discard at the far end (2026-12-15-3e37) ([#1177](https://github.com/codeably-ai/codeably/issues/1177)) ([5bf9a82](https://github.com/codeably-ai/codeably/commit/5bf9a82d6f98b6e4fd799ff0f8024a10ce7569dd))
+
 ## [0.271.0](https://github.com/codeably-ai/codeably/compare/v0.270.0...v0.271.0) (2026-12-15)
 
 

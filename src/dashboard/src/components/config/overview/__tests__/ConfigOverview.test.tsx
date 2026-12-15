@@ -252,9 +252,10 @@ describe("ConfigOverview — focus", () => {
     try {
       await showFocus(view(), "focus=agent:alpha-agent");
       expect(screen.getByTestId("co-list").style.getPropertyValue("--co-list-w")).toBe("280px");
+      // The panel measures its width in an effect after the first paint: wait for the measured layout, not the first one.
+      await waitFor(() => expect(screen.getByTestId("co-focus-canvas")).toHaveClass("stacked"));
       const canvas = screen.getByTestId("co-focus-canvas");
       const card = screen.getByTestId("co-centre-agent:alpha-agent");
-      expect(canvas).toHaveClass("stacked");
       expect(parseFloat(canvas.style.width)).toBeLessThanOrEqual(520);
       expect(parseFloat(card.style.left) + parseFloat(card.style.width)).toBeLessThanOrEqual(parseFloat(canvas.style.width));
     } finally {

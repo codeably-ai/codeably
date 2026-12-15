@@ -73,8 +73,8 @@ public sealed class PocImportStoreTests : IDisposable
         poc.State = PocStates.Refused;
         await PocRows.AddAsync(_db, poc);
 
-        var outcome = await Imports().ReviveAsync(poc.Id, "To-do again", null, _ct);
-        var again = await Imports().ReviveAsync(poc.Id, null, null, _ct);
+        var outcome = await Revives().ReviveAsync(poc.Id, "To-do again", null, _ct);
+        var again = await Revives().ReviveAsync(poc.Id, null, null, _ct);
 
         outcome.Should().Be(PocReviveOutcome.Revived);
         again.Should().Be(PocReviveOutcome.NotRefused, "only a refused row is revived");
@@ -95,8 +95,8 @@ public sealed class PocImportStoreTests : IDisposable
         var owner = (await _db.Set<Poc>().AsNoTracking().SingleAsync(p => p.Id == over.Id)).Owner;
         var live = await Imports().LiveCountAsync(owner, over.Target, _ct);
 
-        var revived = await Imports().ReviveAsync(kept.Id, null, null, _ct);
-        var refused = await Imports().ReviveAsync(over.Id, null, live + 1, _ct);
+        var revived = await Revives().ReviveAsync(kept.Id, null, null, _ct);
+        var refused = await Revives().ReviveAsync(over.Id, null, live + 1, _ct);
 
         revived.Should().Be(PocReviveOutcome.Revived);
         refused.Should().Be(PocReviveOutcome.OverLimit);
@@ -162,6 +162,8 @@ public sealed class PocImportStoreTests : IDisposable
     }
 
     private PocImportRepository Imports() => new(_db, new SqliteUniqueViolationTranslator());
+
+    private PocReviveRepository Revives() => new(_db, Imports());
 
     private static ReferenceFile File() => new() { RelativePath = "app.zip", MediaType = "application/zip", Content = [1] };
 

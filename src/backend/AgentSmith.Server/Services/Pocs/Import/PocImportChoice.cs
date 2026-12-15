@@ -22,7 +22,7 @@ namespace AgentSmith.Server.Services.Pocs.Import;
 /// for expiry as the new-import revive is (extending refuses a refused PoC).
 /// </summary>
 internal sealed class PocImportChoice(
-    PocRepository pocs, PocImportRepository imports, PocIdentity identity, PocActAccess acts, ProjectAccess access,
+    PocRepository pocs, PocImportRepository imports, PocReviveRepository revives, PocIdentity identity, PocActAccess acts, ProjectAccess access,
     PocProjectProvisioner provisioner, PocRunGate gate, PocAddressCheck addresses, Lifetime.PocExpiry expiry)
 {
     private static readonly string[] Admin = [Permissions.PocsAdmin];
@@ -75,7 +75,7 @@ internal sealed class PocImportChoice(
     private async Task<(Poc? Poc, PocRefusal? Refusal)> ReviveAsync(
         Poc holder, string? title, int? limit, PocTargetConfig target, CancellationToken ct)
     {
-        switch (await imports.ReviveAsync(holder.Id, title, limit, ct))
+        switch (await revives.ReviveAsync(holder.Id, title, limit, ct))
         {
             case PocReviveOutcome.OverLimit:
                 return (null, PocImportRefusals.OverLimit(target, limit!.Value));

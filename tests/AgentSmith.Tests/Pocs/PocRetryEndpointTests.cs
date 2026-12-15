@@ -73,6 +73,19 @@ public sealed class PocRetryEndpointTests(PocImportFixture fixture) : IClassFixt
         (await DetailAsync(purged.Id)).GetProperty("retryRevision").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
+    // 2026-12-15-1de8b characterisation: a refused PoC is retried by uploading a fixed ZIP, never by a retry.
+    [Fact]
+    public async Task Retry_ARefusedPoc_Is409NotLive()
+    {
+        var poc = await SeedAsync(RunStatuses.Failed);
+        await RefuseAsync(poc.Id);
+
+        var response = await RetryAsync(Ann, poc.Id, 1);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("is refused; import the ZIP as a new PoC instead");
+    }
+
     private async Task<JsonElement> DetailAsync(long pocId)
     {
         var response = await _client.CallAsync(Ann, HttpMethod.Get, $"/api/pocs/{pocId}");
@@ -111,4 +124,8 @@ public sealed class PocRetryEndpointTests(PocImportFixture fixture) : IClassFixt
         });
         return poc;
     }
+
+    // 2026-12-15-1de8b: the PoC's state set to refused, nothing else changed.
+    private Task RefuseAsync(long pocId) => fixture.SeedAsync(db => db.Set<Poc>().Where(p => p.Id == pocId)
+        .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, PocStates.Refused)));
 }

@@ -281,6 +281,20 @@ describe("PocDetailPage", () => {
     expect(screen.queryByTestId("poc-detail-new-version")).not.toBeInTheDocument();
   });
 
+  // 2026-12-15-1de8b: a refused PoC offers a fixed ZIP under its reason, through the import bound to it; not to whoever may not act.
+  it("PocDetailPage_Refused_OffersAFixedZip_OnlyForWhoMayAct", async () => {
+    getDetail.mockResolvedValue(detail({ state: "refused" }));
+    const { unmount } = render(<PocDetailPage pocId={4} />);
+    await screen.findByTestId("poc-detail");
+    expect(screen.getByTestId("poc-detail-fixed-zip").querySelector("a")).toHaveAttribute("href", "/pocs/import?poc=4");
+    expect(screen.getByTestId("poc-detail-fixed-zip")).toHaveTextContent("Upload a fixed ZIP");
+    expect(screen.getByTestId("poc-detail-new-version")).toHaveAttribute("href", "/pocs/import?poc=4");
+    unmount();
+    getDetail.mockResolvedValue(detail({ state: "refused", mayAct: false }));
+    await shown();
+    expect(screen.queryByTestId("poc-detail-fixed-zip")).not.toBeInTheDocument();
+  });
+
   // 2026-12-10-8f86: a PoC without an address says why, and its chat is offered to whoever may act on it.
   it("PocDetailPage_Header_DraftingWithoutAddress_SaysNotPublished_ContinueChatIsThePrimary", async () => {
     getDetail.mockResolvedValue(detail({ state: "drafting", url: null }));
@@ -488,7 +502,7 @@ describe("PocDetailPage", () => {
     expect(screen.getByTestId("poc-deployment-4-findings")).toHaveAttribute("href", "/pocs/4/revisions/4");
     expect(screen.getByTestId("poc-deployment-1-why")).toHaveAttribute("href", "/pocs/4/rollouts/r-1");
     expect(screen.queryByTestId("poc-deployment-3-rollback")).not.toBeInTheDocument();
-    expect(screen.getByTestId("poc-deployment-3").querySelectorAll(".poc-dep-act > *")).toHaveLength(0);
+    expect(screen.getByTestId("poc-deployment-3").querySelectorAll(".poc-dep-act > :not(.poc-dep-download)")).toHaveLength(0);
     fireEvent.click(screen.getByTestId("poc-deployment-2-rollback"));
     await waitFor(() => expect(postAct).toHaveBeenCalledWith(4, "rollback", { revision: 2 }));
   });

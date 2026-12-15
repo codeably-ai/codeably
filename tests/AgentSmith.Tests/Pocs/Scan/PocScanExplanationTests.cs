@@ -24,9 +24,9 @@ public sealed class PocScanExplanationTests
         var verdict = new PocScanVerdict([new PocScanFinding("sec:1", PocScanFindingKinds.Secret, "aws-access-key", "src/config.py", 14,
             "AWS Access Key ID", "critical", "KEY = \"<secret at src/config.py:14>\"", "Remove it", [])], []);
 
-        var (text, why) = await ExplainAsync(verdict);
+        var explained = await ExplainAsync(verdict);
 
-        (text, why).Should().Be((_chats.Answer, null));
+        (explained.Text, explained.Failure, explained.Omitted).Should().Be((_chats.Answer, null, 0));
         _chats.Prompts.Should().ContainSingle().Which.Should().Contain("<secret at src/config.py:14>").And.Contain("cannot change it")
             .And.NotContain("AKIA");
     }
@@ -34,7 +34,7 @@ public sealed class PocScanExplanationTests
     [Fact]
     public async Task Explain_ACleanVerdict_MakesNoCall_AFailingCallSaysWhy()
     {
-        (await ExplainAsync(new PocScanVerdict([], []))).Should().Be(((string?)null, (string?)null));
+        (await ExplainAsync(new PocScanVerdict([], []))).Should().Be(new PocScanExplained(null, null, 0));
         _chats.Prompts.Should().BeEmpty();
 
         _chats.Fails = true;
@@ -42,8 +42,21 @@ public sealed class PocScanExplanationTests
         (await ExplainAsync(blocked)).Failure.Should().Contain("unreachable");
     }
 
-    private Task<(string? Text, string? Failure)> ExplainAsync(PocScanVerdict verdict) =>
+    [Fact]
+    public async Task ExplainAsync_ManyFindings_MaskedPromptWithinBudget()
+    {
+        var findings = Enumerable.Range(1, 5000).Select(i => new PocScanFinding($"sec:{i}", PocScanFindingKinds.Secret, "aws-access-key",
+            $"dist/main-{i}.js", 1, "AWS Access Key ID", "critical", "…KEY=\"<secret at dist/main.js:1>\"…", "Remove it", [])).ToList();
+
+        var explained = await ExplainAsync(new PocScanVerdict(findings, []), maxChars: 10_000);
+
+        _chats.Prompts.Should().ContainSingle().Which.Length.Should().BeLessThanOrEqualTo(10_000); // 2026-12-15-1de8a
+        _chats.Prompts[0].Should().Contain("pocs.scan.explain_max_chars").And.Contain($"{explained.Omitted} more finding(s)");
+        explained.Omitted.Should().BeGreaterThan(4900).And.BeLessThan(5000);
+    }
+
+    private Task<PocScanExplained> ExplainAsync(PocScanVerdict verdict, int maxChars = 40_000) =>
         new PocScanExplanation(_chats, new PocScanPrompt(), new SecretMasker(new LoadedSecretValues(new AgentSmithConfig())),
                 Mock.Of<IRunContextAccessor>(), NullLogger<PocScanExplanation>.Instance)
-            .ExplainAsync("todo", verdict, new AgentConfig { Type = "claude" }, PipelineCostTracker.GetOrCreate(new PipelineContext()), default);
+            .ExplainAsync("todo", verdict, new AgentConfig { Type = "claude" }, PipelineCostTracker.GetOrCreate(new PipelineContext()), maxChars, default);
 }

@@ -60,6 +60,8 @@ public class PocsAuthorityFixture : AuthorityFixture
         services.AddSingleton<IConfigurationLoader>(new ProjectScopeUnderTest.FixedLoader(new AgentSmithConfig
         {
             Projects = config.Projects, Pocs = Pocs,
+            // 2026-12-15-1de8d: the target's source repo has a web address, so a revision's commit link resolves.
+            Repos = new() { ["gh/poc-src"] = new RepoConnection { Name = "poc-src", Type = RepoType.GitHub, Url = "https://github.com/example/poc-src.git" } },
         }));
     };
 

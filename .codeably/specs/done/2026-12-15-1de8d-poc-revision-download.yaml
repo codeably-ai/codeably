@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-15-1de8d
+goal: "A maker downloads a PoC revision's ZIP while its upload is kept, else gets the revision's source commit link."
+
+applies_to: "default + dashboard"
+
+requires: []
+
+facts:
+  - claim: "The upload purge deletes every upload past its age, named by a revision or not."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocUploadPurgeRepository.cs:17-23"
+  - claim: "No route downloads a revision; the rollout page links GitOps commits only, and CommitSha lives in source_repo."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PocEndpoints.cs:31-49, src/backend/AgentSmith.Server/Services/Pocs/Rollouts/PocRolloutReader.cs:38,44, src/backend/AgentSmith.Application/Services/Pocs/Pipeline/PocTargetRepos.cs:15-25"
+  - claim: "MayRead includes every global reader; MayAct is pocs.admin or a maker with pocs.write."
+    evidence: "src/backend/AgentSmith.Server/Security/PocActAccess.cs:24-35"
+
+scope:
+  in: "Archive route and a download per revision."
+  out: "Download from git (a sandbox needs a run)."
+
+decisions:
+  - key: "Series 2026-12-15-1de8 a-e, cut from the reviewed 2026-12-15-9124 (six review rounds, BUILD)."
+  - key: "DOWNLOAD = STORED UPLOAD, for MayAct only (a blocked revision may hold a secret). A purged upload answers 410 naming pocs.blocked_retention_days with its CommitSha link (source repo, via PocTargetRepos.Source), if any; a branch revision answers its commit link only."
+
+steps:
+  - id: download
+    action: "Add GET /api/pocs/{pocId}/revisions/{n}/archive and a saveFile Download per revision."
+    modify:
+      - "PocRevisionEndpoints, DeploymentsTable.tsx"
+
+upgrade_impact: "nothing"
+
+proven_live: "Tests prove access and answers; a live download shows the file."
+
+tests:
+  - "ArchiveAsync_Maker_Zip"
+  - "ArchiveAsync_GlobalReaderNotMaker_403"
+  - "ArchiveAsync_PurgedUpload_410WithCommitUrl"
+  - "ArchiveAsync_BranchRevision_CommitLink"
+
+done:
+  - "A maker downloads a revision's ZIP while its upload is kept, else its CommitSha link when one exists."

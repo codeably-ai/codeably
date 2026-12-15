@@ -25,6 +25,9 @@ internal static class PocRevisionEndpoints
         // PoC's project, then PocActAccess.MayAct in the launcher.
         pocs.MapPost("/pocs/{pocId:long}/publish", PublishAsync)
             .Needs(Permissions.PocsWrite).InProject(ProjectFrom.Poc);
+        // 2026-12-15-1de8d: a revision's uploaded ZIP — read admission here, PocActAccess.MayAct in the archive (403 otherwise).
+        pocs.MapGet("/pocs/{pocId:long}/revisions/{n:int}/archive", ArchiveAsync)
+            .Needs(Permissions.PocsRead).InProject(ProjectFrom.Poc);
         // 2026-11-23-c81ec: a run's Rollout page — the PoC facts beside the run's steps.
         pocs.MapGet("/pocs/{pocId:long}/rollouts/{runId}", RolloutAsync)
             .Needs(Permissions.PocsRead).InProject(ProjectFrom.Poc);
@@ -34,6 +37,10 @@ internal static class PocRevisionEndpoints
     internal static async Task<IResult> ReadAsync(
         long pocId, int n, ClaimsPrincipal user, PocRevisionReader reader, CancellationToken cancellationToken) =>
         await reader.ReadAsync(user, pocId, n, cancellationToken) is { } answer ? Results.Ok(answer) : Results.NotFound();
+
+    internal static async Task<IResult> ArchiveAsync(
+        long pocId, int n, ClaimsPrincipal user, PocRevisionArchive archive, CancellationToken cancellationToken) =>
+        (await archive.ReadAsync(user, pocId, n, cancellationToken)).Answer();
 
     internal static async Task<IResult> RolloutAsync(
         long pocId, string runId, Services.Pocs.Rollouts.PocRolloutReader reader, CancellationToken cancellationToken) =>

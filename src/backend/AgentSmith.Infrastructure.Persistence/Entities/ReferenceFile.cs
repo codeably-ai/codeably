@@ -41,6 +41,11 @@ public sealed class ReferenceFile : EntityBase
     /// </summary>
     public string? ContentSha256 { get; set; }
 
+    /// <summary>2026-12-15-1de8c: the PocRevision that claimed this PoC upload, so a newer upload of the same person can no
+    /// longer delete it; null for every other file and for an upload no import claimed yet. No foreign key: the store is
+    /// shared with design conversations.</summary>
+    public long? ClaimedByRevisionId { get; set; }
+
     /// <summary>The file itself. Unbounded and untyped by design — see the configuration.</summary>
     public byte[] Content { get; set; } = [];
 }

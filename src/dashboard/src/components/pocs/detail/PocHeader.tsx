@@ -18,10 +18,11 @@ import { PocPicture } from "../PocPicture";
 
 const POCS_LIST_PATH = "/pocs";
 
-/** 2026-12-01-7adea: whether the page offers a new version — who may act on a live PoC whose delete is not pending; the
- *  server's replace checks the same again. 2026-12-02-765fb: a PoC that is not deployed takes one too. */
+/** 2026-12-01-7adea: whether the page offers a new version — who may act on a PoC whose delete is not pending; the
+ *  server's replace checks the same again. 2026-12-02-765fb: a PoC that is not deployed takes one too; 2026-12-15-1de8b:
+ *  so does a refused one, a fixed ZIP. */
 export function mayUploadVersion(poc: PocDetail): boolean {
-  return poc.mayAct && !poc.deletePending && poc.state !== "refused";
+  return poc.mayAct && !poc.deletePending;
 }
 
 /** 2026-12-01-e317: whether the page offers the PoC's edits (title, address, picture) — who may act on a PoC whose

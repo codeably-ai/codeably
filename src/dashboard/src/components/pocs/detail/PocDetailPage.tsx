@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { usePathname, useRouter } from "next/navigation";
 import { useT } from "@/hooks/useT";
 import { ApiResponseError } from "@/lib/apiResponse";
-import { pocRolloutPagePath, pocSectionOf, type PocSection } from "@/lib/pocRevisionPath";
+import { pocNewVersionPath, pocRolloutPagePath, pocSectionOf, type PocSection } from "@/lib/pocRevisionPath";
 import {
   getPocDetail, getPocRevisions, postPocAct, postPocExtend, postPocReminderSeen, retryPocRevision, type PocActBody,
   type PocAct, type PocDetail, type PocExtended, type PocOverruled, type PocRevisionRow,
@@ -25,7 +25,7 @@ import { LifetimeBanner } from "./LifetimeBanner";
 import { LifetimePanel } from "./LifetimePanel";
 import { PocDetailVariables } from "./PocDetailVariables";
 import { PeoplePanel } from "./PeoplePanel";
-import { PocHeader } from "./PocHeader";
+import { PocHeader, mayUploadVersion } from "./PocHeader";
 import { ReadinessSetting } from "./ReadinessSetting";
 import { TransferCard } from "./TransferCard";
 import { TransferredMark } from "./TransferredMark";
@@ -376,6 +376,12 @@ export function PocDetailView({ poc, revisions, reread, reads, issued, onRemoved
         {poc.lastFailure && !actOwnsFailure && (
           <PocFailureLine pocId={poc.id} failure={poc.lastFailure} testId="poc-detail-failure" alert busy={busy}
             onRetry={retry !== null ? () => void onRetry(retry) : undefined} />
+        )}
+        {/* 2026-12-15-1de8b: a refused PoC takes a fixed ZIP as its next revision, offered where the reason is read. */}
+        {poc.state === "refused" && mayUploadVersion(poc) && (
+          <div className="poc-meta" data-testid="poc-detail-fixed-zip">
+            <Link href={pocNewVersionPath(poc.id)}>{t("pocs.detail.fixedZip")} →</Link>
+          </div>
         )}
         {refusal && <div className="poc-refusal" role="alert" data-testid="poc-detail-refusal">{refusal}</div>}
         {stale !== null && <div className="poc-meta" role="status" data-testid="poc-detail-stale">{t("pocs.detail.stale", { message: stale })}</div>}

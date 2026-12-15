@@ -127,6 +127,27 @@ export async function downloadInstallationTemplate(fileName: string, signal?: Ab
   saveThroughALink(await res.blob(), fileName);
 }
 
+// 2026-12-15-1de8d: GET /api/pocs/{pocId}/revisions/{n}/archive — a revision's ZIP as it was uploaded, for a maker or
+// pocs.admin. An upload the purge removed (410) or a branch revision (409) answers why, with its source commit's link.
+
+export class PocArchiveUnavailable extends Error {
+  constructor(readonly reason: string, readonly commitUrl: string | null) {
+    super(reason);
+    this.name = "PocArchiveUnavailable";
+  }
+}
+
+export async function downloadPocRevision(pocId: number, revision: number, fileName: string, signal?: AbortSignal): Promise<void> {
+  const path = `${POCS_PATH}/${pocId}/revisions/${revision}/archive`;
+  const res = await apiFetch(path, { signal });
+  if (res.status === 409 || res.status === 410) {
+    const body = (await res.json().catch(() => null)) as { reason?: string; commitUrl?: string | null } | null;
+    throw new PocArchiveUnavailable(body?.reason ?? `HTTP ${res.status}`, body?.commitUrl ?? null);
+  }
+  if (!res.ok) throw await refusedAsSaid(res, path);
+  saveThroughALink(await res.blob(), fileName);
+}
+
 /** Every uploaded version, newest first. */
 export async function fetchInstallationTemplates(signal?: AbortSignal): Promise<PocTemplateVersion[]> {
   const res = await apiFetch(POC_INSTALLATION_TEMPLATE_SETTINGS_PATH, { signal });

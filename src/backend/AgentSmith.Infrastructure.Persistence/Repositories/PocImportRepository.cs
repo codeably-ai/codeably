@@ -73,12 +73,6 @@ public sealed class PocImportRepository(IUnitOfWork unitOfWork, IUniqueViolation
         return limit is { } most && await LiveCountAsync(poc.Owner, poc.Target, ct) > most ? PocInsertOutcome.OverLimit : null;
     }
 
-    /// <summary>A refused PoC of the same owner and address, imported again, goes back to importing under the new title
-    /// (2026-12-01-b518d); its key and folder stay.</summary>
-    public Task ReviveAsync(long pocId, string title, CancellationToken ct) =>
-        unitOfWork.Set<Poc>().Where(p => p.Id == pocId && p.State == PocStates.Refused)
-            .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, PocStates.Importing).SetProperty(p => p.Title, title), ct);
-
     /// <summary>The PoC's next revision, admitted; the (PocId, Number) index refuses a number taken concurrently.</summary>
     public async Task<PocRevision> AddRevisionAsync(long pocId, string session, string uploadId, string actor, CancellationToken ct)
     {
@@ -108,9 +102,13 @@ public sealed class PocImportRepository(IUnitOfWork unitOfWork, IUniqueViolation
         return revision;
     }
 
-    /// <summary>Removes a revision no run took, so a lost claim burns no number.</summary>
-    public Task DeleteUnclaimedRevisionAsync(long revisionId, CancellationToken ct) =>
-        unitOfWork.Set<PocRevision>().Where(r => r.Id == revisionId && r.RunId == null).ExecuteDeleteAsync(ct);
+    /// <summary>Removes a revision no run took, so a lost claim burns no number, and releases its upload (2026-12-15-1de8c).</summary>
+    public async Task DeleteUnclaimedRevisionAsync(long revisionId, CancellationToken ct)
+    {
+        if (await unitOfWork.Set<PocRevision>().Where(r => r.Id == revisionId && r.RunId == null).ExecuteDeleteAsync(ct) > 0)
+            await unitOfWork.Set<ReferenceFile>().Where(f => f.ClaimedByRevisionId == revisionId)
+                .ExecuteUpdateAsync(set => set.SetProperty(f => f.ClaimedByRevisionId, (long?)null), ct);
+    }
 
     /// <summary>The upload ids of <paramref name="session"/> a revision names — imported, so never replaced.</summary>
     public async Task<IReadOnlyList<string>> ImportedUploadIdsAsync(string session, CancellationToken ct) =>

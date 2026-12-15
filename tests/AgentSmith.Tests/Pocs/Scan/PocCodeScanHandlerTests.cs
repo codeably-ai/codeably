@@ -63,6 +63,32 @@ public sealed class PocCodeScanHandlerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task RunAsync_Blocked_RecordsVerdictBeforeExplaining()
+    {
+        _rig.Revision(1, PocZips.App(("app/a.py", PocZips.Text(Key))));
+
+        await _rig.Handler().ExecuteAsync(_rig.Context(1), default);
+
+        _rig.Store.Writes.Should().Equal("verdict", "explanation"); // 2026-12-15-1de8a
+        _rig.Store.Verdicts.Single().Explanation.Should().BeNull();
+        _rig.Store.Rows[1].Explanation.Should().Be(_rig.Chats.Answer);
+    }
+
+    [Fact]
+    public async Task RunAsync_ExplanationCancelled_VerdictStored()
+    {
+        _rig.Chats.Cancels = true;
+        _rig.Revision(1, PocZips.App(("app/a.py", PocZips.Text(Key))));
+
+        var act = () => _rig.Handler().ExecuteAsync(_rig.Context(1), default);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        var row = _rig.Store.Rows[1]; // 2026-12-15-1de8a: the findings survive the cancelled call
+        (row.State, row.Explanation).Should().Be((PocRevisionStates.Blocked, null));
+        PocScanVerdict.FromJson(row.VerdictJson)!.Blocks.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Scan_AFailingExplanation_LeavesTheVerdictBlocked()
     {
         _rig.Chats.Fails = true;

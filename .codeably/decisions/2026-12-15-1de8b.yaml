@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-15-1de8b
+
+decisions:
+  - category: Architecture
+    decider: agent
+    chose: "A refused PoC's re-upload is the existing bound upload and replace, routed to ReviveAsync with no title (its own kept); the NotLive refusal leaves the replace and the bound-upload admission"
+    over: "A separate re-upload endpoint, or reviving through a new import at the same address"
+    reason: "No second path: the bound import already carries the PoC's id, owner, key and address; the new-import revive stays as it was."
+  - category: Architecture
+    decider: agent
+    chose: "ReviveAsync answers Revived / NotRefused / OverLimit and, given a limit, re-counts the OWNER's live PoCs in its transaction and rolls back when over; an admin passes no limit"
+    over: "Checking the limit before the update only, or counting the caller's PoCs"
+    reason: "The re-count mirrors InsertAsync, so two concurrent revives cannot both pass; a maker or admin replacing another person's PoC adds to that person's count, not their own."
+  - category: Behaviour
+    decider: agent
+    chose: "A refused PoC's replace skips the expiry check; delete-pending, missing address, different-app and live-run checks stay"
+    over: "Keeping the expiry check"
+    reason: "Extending refuses a refused PoC, so an expired refused PoC could never be fixed; the new-import revive never checked expiry either."
+  - category: Testing
+    decider: agent
+    chose: "Retry, overrule and publish of a refused PoC are pinned at 409 NotLive by new endpoint tests; the new-import revive stays pinned by Start_New_ATakenName_IsRefused_TheOwnersRefusedNameIsReused"
+    over: "Changing NotLive's wording for those acts"
+    reason: "The spec keeps their answers as before; the pins make that a tested fact rather than an unchanged line."

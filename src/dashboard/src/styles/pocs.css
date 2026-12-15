@@ -358,6 +358,9 @@
 .mock-pocs .poc-dep-scans { color: var(--ink-2); font-size: 12.5px; min-width: 0; }
 .mock-pocs .poc-dep-act { position: relative; z-index: 1; text-align: right; }
 .mock-pocs .poc-dep-act .btn { min-height: 30px; width: 96px; justify-content: center; }
+/* 2026-12-15-1de8d: the revision's ZIP beside its action, and why it is gone when it is. */
+.mock-pocs .poc-dep-act .btn.poc-dep-download { width: auto; margin-right: 6px; }
+.mock-pocs .poc-dep-download-why { display: block; margin-top: 4px; text-align: right; }
 @media (max-width: 760px) {
   .mock-pocs .poc-dep-head { display: none; }
   .mock-pocs .poc-dep-row {

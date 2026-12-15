@@ -101,6 +101,7 @@ GET	/api/pocs/{pocId:long}/makers/candidates	pocs.write	poc
 GET	/api/pocs/{pocId:long}/preview/url	pocs.write	poc
 GET	/api/pocs/{pocId:long}/revisions	pocs.read	poc
 GET	/api/pocs/{pocId:long}/revisions/{n:int}	pocs.read	poc
+GET	/api/pocs/{pocId:long}/revisions/{n:int}/archive	pocs.read	poc
 GET	/api/pocs/{pocId:long}/rollouts/{runId}	pocs.read	poc
 GET	/api/pocs/{pocId:long}/runs/{runId}/steps	pocs.read	poc
 GET	/api/pocs/{pocId:long}/runs/{runId}/steps/{stepIndex:int}/events	pocs.read	poc

@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-15-1de8c
+
+decisions:
+  - category: Architecture
+    decider: agent
+    chose: "ReferenceFile.ClaimedByRevisionId (nullable, no foreign key), set by ClaimSetAsync right after AddRevisionAsync; success is rows affected > 0. The PoC upload's delete becomes DeleteUnclaimedSetsExceptAsync, which also keeps the named-ids list for rows from before the migration; the installation templates keep DeleteSetsExceptAsync"
+    over: "A process lock (several replicas), a cross-table NOT EXISTS in the delete (a snapshot read can miss a revision committed after it started), or claiming before the revision exists"
+    reason: "The claim and the delete meet on the same rows, so the database's row lock orders them: proven on SQL Server and Postgres by ClaimSet_ConcurrentDelete_*: the delete waits for the uncommitted claim and then deletes nothing. Observed 2026-12-15: the prod database runs plain read committed (is_read_committed_snapshot_on 0), the mode the SQL Server test ran in."
+  - category: Architecture
+    decider: agent
+    chose: "The choice returns PocChoiceResult with a PocImportUndo (inserted row, or revived with its earlier title); a lost claim deletes the revision, then deletes the inserted row or refuses the revived PoC again under its old title, and answers 410"
+    over: "Reading the PoC before the choice in the launcher, or a scoped mutable field on PocImportChoice"
+    reason: "Only the choice knows whether it inserted or revived; a 2-value Deconstruct and an implicit tuple conversion leave its other returns and PocShaper unchanged."
+  - category: Architecture
+    decider: agent
+    chose: "DeleteUnclaimedRevisionAsync releases the claim of the revision it deleted; the undos sit in PocReviveRepository"
+    over: "Leaving a released revision's upload claimed, or growing PocImportRepository past the 120-line limit"
+    reason: "A lost run gate must leave the upload replaceable and startable again (Start_ALostRunGate_ReleasesTheClaim_TheSameUploadImportsLater)."
+  - category: Testing
+    decider: agent
+    chose: "The race at the HTTP level is placed deterministically by PocUploadRaceFixture: a SaveChanges interceptor deletes a named upload while its revision is written. The provider race test is split into ClaimSet_ConcurrentDelete_SqlServer_KeepsClaimed and _Postgres_KeepsClaimed, each run when its server is handed to the suite"
+    over: "One test named for both providers, or a timing-based race over HTTP"
+    reason: "Each provider leg needs its own connection variable, as in ModelRunSlotStoreTests; both legs ran green on 2026-12-15 against throwaway SQL Server 2022 and Postgres 16 containers."
+  - category: Testing
+    decider: agent
+    chose: "Characterised by UploadStore_ANewUpload_ReplacesUnimported_KeepsImportedAndClaimed: an un-imported upload is replaced and an imported one kept (both as before), a claimed one kept (new); the import order is pinned by the existing PocImportEndpointTests, which pass unchanged"
+    over: "A separate was-column test of the old delete"
+    reason: "The old outcomes hold on every row except the claimed set, which is the change."
+  - category: Testing
+    decider: agent
+    chose: "PocChatWorkspace_WhileWaking_ShowsASpinnerAndTheWakesStep_FromItsRunSteps advances two polls before it looks, as its sibling test does; the provider race test watches the server for a session waiting on a lock instead of a fixed delay"
+    over: "Re-running the gate until the dashboard test passed, or a one-second Task.Delay (refused by WallClockRuleTests)"
+    reason: "The dashboard test failed twice in a row under the gate's parallel load and passed alone: the wake's run id resets the 5 s poll timer when it lands, which can be after a single advance, and waitFor's one real second never reaches the next poll. On merging main (release 0.272.0), main's poll-per-try loop for the same diagnosis replaced the two-advance version."

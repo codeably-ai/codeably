@@ -47,8 +47,8 @@ scope:
   out: "Quota waiting (2026-11-22-ab45 stays); build-time npm registries (separate spec, pending which app the PoC keeps); download from git (a sandbox needs a run)."
 
 decisions:
-  - key: "RE-UPLOAD IS THE BOUND REPLACE ROUTED TO ReviveAsync. The title is kept; ReviveAsync returns rows affected and re-counts the OWNER's PoCs in a transaction, rolling back over the limit. Expiry still refuses; the app check finds no validated revision. NotLive stays for retry/overrule/publish."
-  - key: "RACE CLOSED ON THE UPLOAD ROW (multi-replica; snapshot isolation hides a NOT EXISTS): after AddRevisionAsync the import claims the set (ReferenceFile.ClaimedByRevisionId, nullable); the PoC-upload delete skips claimed sets. Nothing claimed -> undo (revision, revive with captured state and title, inserted PoC row), 410."
+  - key: "RE-UPLOAD IS THE BOUND REPLACE ROUTED TO ReviveAsync. The title is kept; ReviveAsync returns rows affected and re-counts the OWNER's PoCs in a transaction, rolling back over the limit. Expiry unchecked, as on the new-import revive; the app check finds no validated revision. NotLive stays for retry/overrule/publish."
+  - key: "RACE CLOSED ON THE UPLOAD ROW (multi-replica): after AddRevisionAsync the import claims the set (ReferenceFile.ClaimedByRevisionId, nullable; rows affected > 0, whatever it held; deleting an unclaimed revision releases it); the PoC-upload delete skips claimed sets. Nothing claimed -> undo (revision, revive with captured state and title, inserted PoC row), 410."
   - key: "RECORD THEN EXPLAIN, so a failed or cancelled call still shows findings."
   - key: "ONE BUDGET IN CONFIG: pocs.scan.explain_max_chars (default 40000) — the MASKED prompt lists findings up to it and counts the rest, naming the key. The revision page groups findings by rule with counts and expands on demand."
   - key: "DOWNLOAD = STORED UPLOAD, for MayAct only (a blocked revision may hold a secret). A purged upload answers 410 naming pocs.blocked_retention_days with its CommitSha link, if any; a branch revision answers its commit link only."
@@ -81,7 +81,7 @@ steps:
 
 upgrade_impact: "Additive nullable column ReferenceFiles.ClaimedByRevisionId (safe beside old replicas) and key pocs.scan.explain_max_chars with a default; both in docs/host-it/upgrading.md."
 
-proven_live: "Tests prove rules, race and budget; only a live re-upload of the 2026-12-15 archive shows intake time and the stored verdict."
+proven_live: "Tests prove rules, race, budget; only a live re-upload of the 2026-12-15 archive shows intake time and the stored verdict."
 
 tests:
   - "ReplaceAsync_RefusedPoc_RevivesKeepingTitle"
@@ -97,7 +97,7 @@ tests:
 
 done:
   - "A refused PoC's page offers a fixed-ZIP upload that becomes its next revision."
-  - "No revision ever names an upload that is gone; Start answers 410 instead."
+  - "No import writes a revision whose upload is gone; Start answers 410."
   - "A blocked revision shows its findings even when the explanation fails; no masked prompt exceeds pocs.scan.explain_max_chars."
   - "The dominant intake phase is named with timings before and after."
   - "A maker downloads a revision's ZIP while its upload is kept, else its CommitSha link when one exists."

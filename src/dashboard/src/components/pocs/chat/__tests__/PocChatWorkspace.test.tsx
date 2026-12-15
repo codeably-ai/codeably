@@ -235,9 +235,12 @@ describe("PocChatWorkspace", () => {
 
     render(<PocChatWorkspace pocId={7} />);
     expect(await screen.findByTestId("poc-preview-stage")).toHaveTextContent("Starting the preview");
-    await act(async () => { await vi.advanceTimersByTimeAsync(WAKING_POLL_MS); });
+    // The poll restarts once the wake's run id arrives, which may land after the stage first shows: advance a poll per
+    // try instead of once, or a slow runner spends the one advance on the interval the run id replaces.
+    for (let poll = 0; poll < 3 && !screen.getByTestId("poc-preview-stage").textContent?.includes("Transferring"); poll++)
+      await act(async () => { await vi.advanceTimersByTimeAsync(WAKING_POLL_MS); });
 
-    await waitFor(() => expect(screen.getByTestId("poc-preview-stage")).toHaveTextContent("Transferring your files"));
+    expect(screen.getByTestId("poc-preview-stage")).toHaveTextContent("Transferring your files");
     expect(api.fetchRunSteps).toHaveBeenCalledWith("r-wake", undefined, 7);
     expect(screen.getByTestId("poc-preview-waking").querySelector(".pcw-spinner")).not.toBeNull();
   });

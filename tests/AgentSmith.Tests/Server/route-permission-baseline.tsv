@@ -28,6 +28,8 @@ DELETE	/api/spec-dialog/conversations/{sessionId}/shares/{shareId:long}	dialog.w
 DELETE	/api/spec-dialog/images/{imageId:long}	dialog.write	dialog
 DELETE	/api/spec-dialog/references/{setId}	dialog.write	dialog
 DELETE	/api/spec-dialog/references/{setId}/files	dialog.write	dialog
+GET	/.well-known/agent-card.json	anonymous	-
+GET	/api/a2a/agent-card.json	anonymous	-
 GET	/api/access	access.read	-
 GET	/api/access/tokens	access.read	-
 GET	/api/admin/active-runs	admin.assistant	-
@@ -172,6 +174,7 @@ GET	/api/tickets/{project}/{ticketId}/text	runs.read	route:project
 GET	/health	anonymous	-
 GET	/health/live	anonymous	-
 GET	/health/ready	anonymous	-
+POST	/api/a2a	dialog.write	tool-calls
 POST	/api/admin/config-changes	admin.repair,config.write	-
 POST	/api/admin/repairs/{kind}	admin.repair	-
 POST	/api/archive/import	archive.import	-

@@ -98,8 +98,8 @@ internal sealed class TalkCaller(
     private static string? ProjectOf(TalkRequest request, TalkView before) =>
         request.Project is null ? null : before.Projects.FirstOrDefault(p => ConfigNames.Comparer.Equals(p, request.Project));
 
-    // The id a page mints: d- and 16 hex digits.
-    private static string Mint() => "d-" + Guid.NewGuid().ToString("N")[..16];
+    // The id a page mints: d- and 16 hex digits. 2026-12-15-4d80a: A2A mints a new conversation's id the same way.
+    internal static string Mint() => "d-" + Guid.NewGuid().ToString("N")[..16];
 
     // The store's current dialogue: block, so a change in the settings reaches the next call.
     private static int WaitSecondsOf(HttpContext caller) =>

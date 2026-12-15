@@ -29,7 +29,9 @@ internal sealed class TalkViewReader
             [.. Items(view["projects"]).Select(p => Text(p, "name")).OfType<string>()],
             Text(session, "ledBy"),
             [.. Items(view["turn"]?["steps"]).Select(Step)],
-            view["turn"]?["elapsedSeconds"] is JsonValue elapsed && elapsed.TryGetValue<int>(out var seconds) ? seconds : 0);
+            view["turn"]?["elapsedSeconds"] is JsonValue elapsed && elapsed.TryGetValue<int>(out var seconds) ? seconds : 0,
+            Text(session, "sessionId"), // 2026-12-15-4d80a
+            session?["lastActivityAt"] is JsonValue at && at.TryGetValue<DateTimeOffset>(out var active) ? active : null);
     }
 
     private static Models.TurnStep Step(JsonObject step) => new(

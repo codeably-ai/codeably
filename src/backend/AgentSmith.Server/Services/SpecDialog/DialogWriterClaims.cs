@@ -6,7 +6,7 @@ namespace AgentSmith.Server.Services.SpecDialog;
 
 /// <summary>
 /// 2026-12-11-470db: one writer at a time in a Work it out conversation — the PoC chat's claim (<see cref="PocChatClaimRepository"/>),
-/// held by a SURFACE instead of a person: the page (a person, in the dashboard or a chat thread) or an agent over MCP talk.
+/// held by a SURFACE instead of a person: the page (a person, in the dashboard or a chat thread) or an agent over MCP talk or A2A (2026-12-15-4d80a).
 /// The surface that writes holds it; it never lapses, and only Take over moves it from the agent to the page.
 /// </summary>
 public sealed class DialogWriterClaims(PocChatClaimRepository claims, TimeProvider clock)
@@ -36,7 +36,7 @@ public sealed class DialogWriterClaims(PocChatClaimRepository claims, TimeProvid
 
     /// <summary>The sentence a refused message is answered with.</summary>
     public static string Led(string leader) => leader == Agent
-        ? "An agent leads this conversation over MCP. Read along, or take it over on the Work it out page."
+        ? "An agent leads this conversation over MCP or A2A. Read along, or take it over on the Work it out page."
         : "This conversation is led in the dashboard, where it was taken over. Open a new conversation to write in.";
 
     private static string HolderOf(TurnSurface surface) => Prefix + (surface == TurnSurface.Agent ? Agent : Person);

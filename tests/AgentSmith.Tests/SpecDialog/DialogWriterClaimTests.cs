@@ -46,6 +46,11 @@ public sealed class DialogWriterClaimTests : IDisposable
         (await StatusAndErrorAsync((await AdmitAsync(TurnSurface.Agent))!)).Status.Should().Be(409);
     }
 
+    // 2026-12-15-4d80a: MCP talk and A2A share the one agent claim, so the refusal names both.
+    [Fact]
+    public void Led_ByTheAgent_NamesMcpOrA2a() =>
+        DialogWriterClaims.Led(DialogWriterClaims.Agent).Should().StartWith("An agent leads this conversation over MCP or A2A.");
+
     [Fact]
     public async Task APocConversation_IsNotThisClaimsToJudge()
     {

@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-15-4d80c
+goal: "When enabled, an A2A client registers a webhook on a conversation task, and codeably POSTs the task to it as a turn starts working and when it settles. Credentials sit in the secret vault."
+
+applies_to: "default (Server/A2a from 4d80a/b, new A2aPushConfigs table in three providers, SecretScope + vault, GuardedConnectCallback, SpecDialogConversationDeleter, DialogueGlobalConfig, docs)"
+
+requires: [2026-12-15-4d80b]
+
+upgrade_impact: >
+  A migration adding table A2aPushConfigs (all three providers; additive, old instances run beside it). Push is opt-in:
+  new keys dialogue.a2a_push_enabled (false), dialogue.a2a_push_configs_per_task (5) and dialogue.a2a_push_timeout_seconds (15).
+  Enabled, any holder of dialog.write may have the server POST conversation content to a public URL of their choosing
+  (new egress; no proxy is used for it). Stored push credentials are wrapped by the master key and are covered by the
+  existing re-wrap. All of it goes into docs/host-it/upgrading.md under Unreleased.
+
+facts:
+  - claim: "Push: Create/Get/List/DeleteTaskPushNotificationConfig on a task; a config is {id, taskId, url, token, authentication{scheme,credentials}}; SendMessageConfiguration.taskPushNotificationConfig registers one inline; once a config exists the agent POSTs updates; the webhook receives a StreamResponse with Authorization: {scheme} {credentials}; at least one attempt MUST be made; a 10-30 s timeout is recommended; URLs SHOULD be checked against SSRF and credentials stored securely."
+    evidence: "observed: 2026-12-15, A2A v1.0.1 docs/specification.md §3.1.7-3.1.10, §4.3.3, §6.6, §13.2 and specification/a2a.proto TaskPushNotificationConfig"
+  - claim: "The secret vault seals values per (scope, name) under the master key ring; the master key re-wrap covers every StoredSecret row; scopes are a closed set of id-keyed kinds (poc:, project:, poc-preview:) at most 32 characters, and a kind is added as PocPreview was."
+    evidence: "src/backend/AgentSmith.Contracts/Services/ISecretVault.cs:10-27; src/backend/AgentSmith.Contracts/Models/SecretScope.cs:13-61; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/StoredSecretRepository.cs:15-53; src/backend/AgentSmith.Infrastructure.Persistence/Services/Secrets/PocSecretValues.cs:18-30"
+  - claim: "GuardedConnectCallback and RenderUrlGuard refuse every non-public address at connect and before; the web_fetch handler drops the connect guard when a proxy is configured."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/GuardedConnectCallback.cs:12-43; src/backend/AgentSmith.Application/Services/Browser/RenderUrlGuard.cs:13-38; src/backend/AgentSmith.Application/Services/Browser/PublicAddressRule.cs:12-54"
+  - claim: "A per-conversation table is an entity, a configuration applied from DialogFileConfigurations, a migration per provider, a repository, archive-test counts in three tests, and a delete call in SpecDialogConversationDeleter (no foreign keys cascade)."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Configurations/DialogFileConfigurations.cs:8-17; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogConversationDeleter.cs:31-45; tests/AgentSmith.Tests/Persistence/DataArchiveRoundTripTests.cs:33-34; tests/AgentSmith.Tests/Persistence/DataArchiveSchemaTests.cs:77; tests/AgentSmith.Tests/Persistence/DataArchiveRefusalTests.cs:103"
+  - claim: "Fire-and-forget work in the server runs on a fresh async scope and is handed to IDispatchedWork; a webhook POST is not a tracker or repository write the server-writes ratchet holds."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:71-97; tests/AgentSmith.Tests/Architecture/ServerWritesRatchetTests.cs:11-52"
+  - claim: "Series status notices are appended to a conversation later, outside any A2A message."
+    evidence: "src/backend/AgentSmith.Server/Services/Series/SeriesConversation.cs:12-18"
+
+scope:
+  in: >
+    (1) dialogue.a2a_push_enabled (false): off → the card declares pushNotifications=false and the push methods answer
+    -32003. On and a master key configured → true.
+    (2) Table A2aPushConfigs: Id, ConfigId (opaque), SessionId, DialogId, Url, AuthScheme, CreatedAt; credentials and
+    token in the vault under a new scope kind 'a2a-push:{Id}' with names 'credentials' and 'token'; three migrations;
+    repository; a config's vault values and row go with its conversation (deleter) and with
+    DeleteTaskPushNotificationConfig.
+    (3) Create (method or inline taskPushNotificationConfig): the task readable by the caller (view open), at most
+    dialogue.a2a_push_configs_per_task configs, url https only (its own check: RenderUrlGuard admits http) resolving
+    to public addresses (RenderUrlGuard), else -32602 worded for push. The inline config is checked (enabled, key,
+    cap, url) BEFORE the message is sent, so a refusal never follows an accepted message, and stored right after
+    4d80a's await-until-open with the SessionId read from the opened view. The row and its two vault values are
+    written in one transaction on Create (row saved first for its Id, then two vault sets, in the request scope's unit
+    of work) and removed in one on Delete; the deleter does the same inside its transaction; vault.Unavailable is
+    checked before Create; setBy is the caller's display name. Get/List/Delete on the task; answers never carry
+    credentials or token. The url is never logged.
+    (4) Delivery: an accepted A2A message on a task with configs, or a Create on a WORKING task, starts or joins the
+    one watch of that task on this replica (a registry keyed by dialog id; configs are read at post time), on a fresh
+    async scope handed to IDispatchedWork when one is registered; it follows 4d80b's A2aTaskStream with the caller's
+    credential and following the stream from the send's mark (never the previous reply), POSTs statusUpdate WORKING
+    once per config and the settled Task (INPUT_REQUIRED, or CANCELED when the page leads or the conversation was
+    closed or deleted — configs and credentials are re-read on every poll that sees the conversation open, and the
+    CANCELED post uses the last set read) as a StreamResponse to each config: Authorization from the config,
+    X-A2A-Notification-Token the token, a client with GuardedConnectCallback, UseProxy false, no redirects, timeout
+    dialogue.a2a_push_timeout_seconds. The watch ends at settle, after dialogue.a2a_wait_seconds without change, or on
+    a refused read (401/403: logged naming the reason, stopped).
+    (5) One attempt per event per config; a failed delivery is logged with config id and status, never url or secrets,
+    and does not stop the others; a credential the vault cannot open is logged with config id and reason and that
+    config skipped, never posted without Authorization.
+    (6) Docs list the deviations: a watch lost with its replica sends nothing (the MUST of one attempt is not held
+    across a restart); a Create served by another replica than the turn's does not see a waiting question and ends at
+    idle; a caller credential expiring mid-turn stops the watch without a post; series notices appended later are not
+    pushed; the client reads GetTask. Upgrading lines; the three keys end to end as 4d80a's keys.
+  out: >
+    (1) Retries with backoff and a durable delivery queue across replicas.
+    (2) Push for conversation changes no A2A message or Create started (dashboard turns, MCP talk, series notices).
+    (3) Delivery through an egress proxy.
+
+steps:
+  - id: table
+    action: "A2aPushConfig entity, configuration via DialogFileConfigurations, migrations for SQLite, PostgreSQL, SQL Server, repository, archive-test counts in the three tests, deleter call with vault deletes."
+  - id: vault
+    action: "SecretScope kind A2aPush 'a2a-push:{id}' (Parse, Kind); a reader opening a config's two values the way PocSecretValues opens a PoC's."
+  - id: configs
+    action: "A2aPushConfigs service: create (enabled, key, cap, url guard, vault), get, list, delete; the four JSON-RPC methods and the inline config before the send; card capability."
+  - id: delivery
+    action: "A2aPushWatch over A2aTaskStream; named client with GuardedConnectCallback, no proxy, no redirects; started by an accepted message and by Create on a WORKING task."
+  - id: config-docs
+    action: "Three keys in DialogueGlobalConfig, schema, settings docs, configApi, i18n, SettingsForm with help naming value, reason, key; docs section; upgrading.md."
+
+tests:
+  - "A2aPushConfigRepositoryTests: round trip; delete by session"
+  - "SecretScope tests: a2a-push parses and fits the column; re-wrap covers its rows"
+  - "A2aPushConfigsTests: -32003 when disabled or without a master key; refuses an http, private or loopback url and the config past the cap; an inline refusal sends no message; an inline config on an opening send is stored with the opened session; Create writes row and vault values atomically, Delete removes both; answers never carry credentials or token; -32001 for an unreadable task"
+  - "A2aPushWatchTests: WORKING then the settled Task to every config with Authorization and token headers; Create on a WORKING task starts a watch and a second Create joins it (one WORKING and one settled post per config); a deleted conversation posts CANCELED once; an unopenable credential skips that config; ends after the idle wait and on a refused read; a failed POST is logged without url or secrets and does not stop the other configs"
+  - "DialogConversationDeleteTests: a conversation's push configs and their vault values go with it; DataArchive tests count the table"
+
+definition_of_done:
+  - "With push enabled, a client registers a webhook, sends a message non-blocking and receives WORKING and the input-required Task on its webhook; registering during a running turn also delivers"
+  - "Affected test classes green; spec gate green"

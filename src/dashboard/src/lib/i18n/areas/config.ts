@@ -1590,6 +1590,25 @@ export const configMessages = {
     en: "40 by default. How long the MCP talk tool waits for a Work it out turn before it answers that the turn still runs, so the calling agent gets an answer within its client's tool-call timeout, commonly 60 seconds. The agent then calls talk again for the reply. Key: dialogue.mcp_talk_wait_seconds",
     de: "Standard 40. So lange wartet das MCP-Werkzeug talk auf einen Zug von Work it out, bevor es antwortet, dass der Zug noch läuft, damit der aufrufende Agent innerhalb des Tool-Timeouts seines Clients eine Antwort bekommt, meist 60 Sekunden. Der Agent ruft talk dann erneut für die Antwort auf. Schlüssel: dialogue.mcp_talk_wait_seconds",
   },
+  "config.dialogue.a2aEnabled.label": { en: "Answer agents over A2A", de: "Agenten über A2A antworten" },
+  "config.dialogue.a2aEnabled.help": {
+    en: "On by default. Other agents find codeably by its Agent Card and hold a Work it out conversation with it over A2A at /api/a2a. The card is public and announces this installation; off, the card and the endpoint answer 404. Key: dialogue.a2a_enabled",
+    de: "Standard an. Andere Agenten finden codeably über seine Agent Card und führen über A2A an /api/a2a ein Work-it-out-Gespräch. Die Karte ist öffentlich und kündigt diese Installation an; aus, antworten Karte und Endpunkt mit 404. Schlüssel: dialogue.a2a_enabled",
+  },
+  "config.dialogue.a2aWait.label": { en: "A2A waits for a turn (seconds)", de: "A2A wartet auf einen Zug (Sekunden)" },
+  "config.dialogue.a2aWait.help": {
+    en: "240 by default. How long a blocking A2A SendMessage waits for a Work it out turn before it answers that the task is still working, so it answers before the ingress and the dashboard's proxy cut a silent request at 300 seconds. The agent then reads the reply with GetTask. Key: dialogue.a2a_wait_seconds",
+    de: "Standard 240. So lange wartet ein blockierendes A2A-SendMessage auf einen Zug von Work it out, bevor es antwortet, dass die Aufgabe noch läuft, damit es antwortet, bevor Ingress und Proxy des Dashboards eine stille Anfrage nach 300 Sekunden abbrechen. Der Agent liest die Antwort dann mit GetTask. Schlüssel: dialogue.a2a_wait_seconds",
+  },
+  "config.dialogue.a2aCard.label": { en: "Agent Card", de: "Agent Card" },
+  "config.dialogue.a2aCard.help": {
+    en: "Give this address to the other agent; it reads what codeably offers and how to sign in there.",
+    de: "Gib diese Adresse dem anderen Agenten; dort liest er, was codeably anbietet und wie man sich anmeldet.",
+  },
+  "config.dialogue.a2aCard.none": {
+    en: "No card: set the dashboard address above.",
+    de: "Keine Karte: trage oben die Dashboard-Adresse ein.",
+  },
   "config.dialogue.mockSize.label": { en: "Mock size (characters)", de: "Mock-Größe (Zeichen)" },
   "config.dialogue.mockSize.help": {
     en: "the longest HTML mock a design conversation keeps",

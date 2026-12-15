@@ -135,6 +135,7 @@ nav:
     - 'Repos: multi-repo':        connect-your-stuff/repos-multi.md
     - AI providers:               connect-your-stuff/ai-providers.md
     - 'Agents over MCP':          connect-your-stuff/mcp.md
+    - 'Agents over A2A':          connect-your-stuff/a2a.md
 
   - Trigger it:
     - Webhooks: trigger-it/webhooks.md

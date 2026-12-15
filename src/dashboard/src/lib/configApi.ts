@@ -1137,6 +1137,10 @@ export interface DialogueSetting {
   mockVersionsPerConversation: number;
   /** 2026-12-06-9801c: how long the MCP talk tool waits for a turn before it answers that the turn still runs. */
   mcpTalkWaitSeconds?: number;
+  /** 2026-12-15-4d80a: whether the A2A Agent Card and /api/a2a answer; absent reads as on. */
+  a2aEnabled?: boolean;
+  /** 2026-12-15-4d80a: how long a blocking A2A SendMessage waits for a turn before it answers the task as still working. */
+  a2aWaitSeconds?: number;
   /** 2026-12-07-77d3d: the most questions a design turn asks together in one ask_human call. */
   questionBatchMax?: number;
   /** 2026-11-17-0207a/b/c: the series run's master budget, status cadence and question default. */

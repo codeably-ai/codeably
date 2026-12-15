@@ -151,3 +151,39 @@ describe("Dialogue settings — admin agent", () => {
     expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ adminAgent: null });
   });
 });
+
+// 2026-12-15-4d80a: A2A on or off, its wait with value, reason and key, and the Agent Card's address.
+describe("Dialogue settings — A2A", () => {
+  it("reads an absent switch as on and turns A2A off", () => {
+    const onChange = vi.fn();
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={onChange} capabilities={null} />);
+
+    const toggle = screen.getByTestId("setting-dialogue-a2a-enabled");
+    expect(toggle.getAttribute("data-selected")).toBe("true");
+    fireEvent.click(toggle);
+    expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ a2aEnabled: false });
+    expect(screen.getByText(/On by default\..*404.*Key: dialogue\.a2a_enabled/)).toBeTruthy();
+  });
+
+  it("reads an absent wait as 240 and stores the seconds", () => {
+    const onChange = vi.fn();
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={onChange} capabilities={null} />);
+
+    const field = screen.getByTestId("setting-dialogue-a2a-wait") as HTMLInputElement;
+    expect(field.value).toBe("240");
+    fireEvent.change(field, { target: { value: "120" } });
+    expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ a2aWaitSeconds: 120 });
+    expect(screen.getByText(/240 by default\..*300 seconds.*Key: dialogue\.a2a_wait_seconds/)).toBeTruthy();
+  });
+
+  it("shows the Agent Card at the dashboard address, and says to set one without it", () => {
+    const { unmount } = render(<SettingsForm settingKey="dialogue" value={{ ...dialogue, dashboardUrl: "https://codeably.example.test/" }}
+      onChange={vi.fn()} capabilities={null} />);
+    expect(screen.getByTestId("setting-dialogue-a2a-card").textContent)
+      .toBe("https://codeably.example.test/.well-known/agent-card.json");
+    unmount();
+
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={vi.fn()} capabilities={null} />);
+    expect(screen.getByTestId("setting-dialogue-a2a-card").textContent).toMatch(/set the dashboard address/);
+  });
+});

@@ -7,7 +7,7 @@ namespace AgentSmith.Tests.Architecture;
 /// 2026-11-29-c7c2b: an MCP tool reads through its route and nothing else — permissions, the project-scope 404 and
 /// model binding live in the route's pipeline, and a tool that reached a store or a provider directly would need a
 /// second copy of every one of them. So no file under Server/Mcp names a store, repository, DbContext, provider or
-/// the persistence and infrastructure assemblies.
+/// the persistence and infrastructure assemblies. 2026-12-15-4d80a: nor under Server/A2a, whose every act is a route call too.
 /// </summary>
 public sealed class McpRouteOnlyRuleTests
 {
@@ -28,6 +28,20 @@ public sealed class McpRouteOnlyRuleTests
 
         Directory.Exists(McpRoot).Should().BeTrue();
         offenders.Should().BeEmpty("a tool calls its route; the route owns every read of a store or provider");
+    }
+
+    [Fact]
+    public void A2aCode_ReferencesNoPersistenceStoreOrProviderType()
+    {
+        var root = Path.Combine(ArchitectureSources.BackendRoot, "AgentSmith.Server", "A2a");
+        var offenders = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+            .SelectMany(file => File.ReadLines(file).Select((line, i) => (file, line, number: i + 1)))
+            .Where(l => !l.line.TrimStart().StartsWith("//", StringComparison.Ordinal) && Forbidden.IsMatch(l.line))
+            .Select(l => $"{Path.GetRelativePath(ArchitectureSources.BackendRoot, l.file)}:{l.number}: {l.line.Trim()}")
+            .ToList();
+
+        Directory.Exists(root).Should().BeTrue();
+        offenders.Should().BeEmpty("an A2A method calls the conversation routes; the route owns every read of a store");
     }
 
     [Theory]

@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-15-4d80c
+
+decisions:
+  - category: Persistence
+    chose: "Push credentials and token in the existing secret vault under a new scope kind 'a2a-push:{configRowId}'; the config row holds no secret"
+    over: "Sealed envelope columns in the new table (a second secret store the master key re-wrap would skip)"
+    reason: "decider: claude (review finding). One storage location for secrets, covered by rotation; a scope kind is added the way PocPreview was, and the id-keyed text fits the 32-character column."
+  - category: Architecture
+    chose: "The replica that accepts an A2A message (or a Create on a working task) watches the task with A2aTaskStream and POSTs WORKING and the settled task; bounded by the idle wait, stopped on a refused read"
+    over: "A hook in SpecDialogMessenger on the replica running the turn"
+    reason: "decider: claude. A turn's endings are spread over the messenger, the outcome channel, the decision path and the filing sink, and a reply goes out before its draft; the view's settled rule covers them, so the watch posts what GetTask would answer. A lost watch is a documented deviation; GetTask recovers."
+  - category: Security
+    chose: "Push is opt-in (dialogue.a2a_push_enabled false); webhook URLs https resolving to public addresses, checked at create and at connect, no redirects, no proxy; at most dialogue.a2a_push_configs_per_task (5) configs per task"
+    over: "On by default; PocAddressDial (allows private ranges); the web_fetch handler (drops the guard behind a proxy)"
+    reason: "decider: claude (review finding). A client-supplied URL called by the server is new egress and an SSRF vector (§13.2); the operator turns it on. Behind a proxy the guard cannot see the destination, so push does not use one. The cap bounds the fan-out of one event; its message names the value and the key."
+  - category: Configuration
+    chose: "dialogue.a2a_push_timeout_seconds, default 15; one attempt per event"
+    over: "Hard-coded timeout; retries with backoff"
+    reason: "decider: claude. §13.2 recommends 10-30 s; retries are a MAY and would need a durable queue to survive a replica."
+  - category: Protocol
+    chose: "The token is sent as X-A2A-Notification-Token; Get/List answer configs without credentials or token; the url is never logged"
+    over: "Echoing stored secrets; logging the url"
+    reason: "decider: claude. The header is the one the reference SDKs send; a url may carry credentials in its query."
+  - category: Architecture
+    chose: "Create and Delete write the config row and its vault values directly from the request, in one transaction, setBy the caller's display name"
+    over: "A secret-write run as SecretWrite/PocVariableLauncher use"
+    reason: "decider: claude (review finding). A push config is the caller's own delivery address for its own conversation, not installation or project configuration; a run per webhook registration would make the A2A call wait on a pipeline. Not a tracker or repository write, so 'everything is a pipeline' does not reach it; recorded as the one direct vault write."
+  - category: Security
+    chose: "https only"
+    over: "http allowed"
+    reason: "decider: claude (review finding). Only public addresses are allowed, so a local http target is impossible anyway, and http would send Authorization and conversation content in clear (§13.2)."

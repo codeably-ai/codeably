@@ -63,6 +63,15 @@ spec:
                 name: agentsmith-server
                 port:
                   name: http
+          # 2026-12-15-4d80a: the A2A Agent Card where A2A clients look for it. Optional: without it
+          # the "/" catch-all reaches the dashboard, whose rewrite serves the card from the server.
+          - path: /.well-known/agent-card.json
+            pathType: Exact
+            backend:
+              service:
+                name: agentsmith-server
+                port:
+                  name: http
           # Everything else is the dashboard UI (Next.js) — including the
           # Config Studio, the primary configuration surface since p0349 moved
           # configuration into the DB.

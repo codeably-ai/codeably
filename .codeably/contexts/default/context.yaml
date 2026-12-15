@@ -92,7 +92,6 @@ integrations:
 state:
   active: {}
   planned:
-    2026-12-15-1de8a: "POC SCAN RECORD FIRST (PoC scan). A blocked verdict is stored before the explanation; the masked prompt stays within pocs.scan.explain_max_chars. -> .codeably/specs/planned/2026-12-15-1de8a-poc-scan-record-first.yaml"
     2026-12-15-1de8b: "POC REFUSED RE-UPLOAD (PoC import). A refused PoC takes a fixed ZIP from its page as its next revision. -> .codeably/specs/planned/2026-12-15-1de8b-poc-refused-reupload.yaml"
     2026-12-15-1de8c: "POC UPLOAD CLAIM (PoC import). An import claims its upload; a gone upload answers 410, never a revision. -> .codeably/specs/planned/2026-12-15-1de8c-poc-upload-claim.yaml"
     2026-12-15-1de8d: "POC REVISION DOWNLOAD (PoC detail). A maker downloads a revision ZIP, else its commit link. -> .codeably/specs/planned/2026-12-15-1de8d-poc-revision-download.yaml"

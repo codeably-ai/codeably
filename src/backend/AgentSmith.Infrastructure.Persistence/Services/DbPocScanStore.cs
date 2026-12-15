@@ -17,6 +17,9 @@ public sealed class DbPocScanStore(IServiceScopeFactory scopeFactory) : IPocScan
     public Task RecordVerdictAsync(PocScanOutcome outcome, CancellationToken ct) =>
         InScope(async r => { await r.RecordVerdictAsync(outcome, ct); return true; });
 
+    public Task RecordExplanationAsync(long pocId, int revision, string explanation, CancellationToken ct) =>
+        InScope(async r => { await r.RecordExplanationAsync(pocId, revision, explanation, ct); return true; });
+
     public Task RecordCommitAsync(long pocId, int revision, string commitSha, CancellationToken ct) =>
         InScope(async r => { await r.RecordCommitAsync(pocId, revision, commitSha, ct); return true; });
 

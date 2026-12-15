@@ -30,6 +30,16 @@ public sealed class PocScanConfigTests
     }
 
     [Fact]
+    public void Problems_ExplainMaxCharsTooSmall_IsRefusedNamingTheKey()
+    {
+        var pocs = PocsConfigTests.Sound();
+        new PocScanConfig().ExplainMaxChars.Should().Be(40000); // 2026-12-15-1de8a
+        pocs.Scan.ExplainMaxChars = 1999;
+
+        pocs.Problems().Should().ContainSingle().Which.Should().Contain("pocs.scan.explain_max_chars").And.Contain("is 1999");
+    }
+
+    [Fact]
     public void Problems_ATagOnlyOsvImage_IsRefusedNamingTheKey()
     {
         var pocs = PocsConfigTests.Sound();

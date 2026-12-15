@@ -14,6 +14,10 @@ public interface IPocScanStore
 
     Task RecordVerdictAsync(PocScanOutcome outcome, CancellationToken ct);
 
+    /// <summary>2026-12-15-1de8a: the explanation of a blocked verdict already recorded — written after the verdict, so a
+    /// failed or cancelled call never costs the findings.</summary>
+    Task RecordExplanationAsync(long pocId, int revision, string explanation, CancellationToken ct);
+
     Task RecordCommitAsync(long pocId, int revision, string commitSha, CancellationToken ct);
 
     /// <summary>2026-12-10-0e50b: the live check's verdict (notes only) and when it ran; it never changes a state.</summary>

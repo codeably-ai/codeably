@@ -2195,6 +2195,12 @@ export const coreMessages = {
     en: "secret patterns of severity high or critical at or above this confidence block and cannot be overruled; below it they are notes",
     de: "Secret-Muster mit Schweregrad hoch oder kritisch ab dieser Konfidenz blockieren und können nicht übergangen werden; darunter sind sie Hinweise",
   },
+  "pocs.revision.groupCount": { en: "{count} findings · {rule}", de: "{count} Befunde · {rule}" },
+  "config.pocs.scan.explainMaxChars": { en: "Longest scan explanation, in characters", de: "Längste Scan-Erklärung, in Zeichen" },
+  "config.pocs.scan.explainMaxChars.help": {
+    en: "a blocked upload's findings are explained by the model up to this many characters; the rest are counted, and the revision page lists them all. At least 2000",
+    de: "die Befunde eines blockierten Uploads erklärt das Modell bis zu so vielen Zeichen; der Rest wird gezählt, die Revisionsseite listet alle. Mindestens 2000",
+  },
   "config.pocs.blockedRetentionDays": { en: "Keep a blocked upload (days)", de: "Blockierten Upload aufbewahren (Tage)" },
   "config.pocs.blockedRetentionDays.help": {
     en: "how many days a blocked upload is kept before it is purged; an overrule needs it",

@@ -51,6 +51,19 @@ beforeEach(() => {
 });
 
 describe("PocRevisionDetail", () => {
+  it("PocRevisionDetail_ManyFindingsOfOneRule_GroupsThemWithACount_DrawnOnlyWhenOpened", () => {
+    const many = Array.from({ length: 300 }, (_, i) => ({ ...SECRET, id: `sec:${i}`, file: `dist/main-${i}.js` }));
+    render(<PocRevisionDetail view={view({ verdict: { blocks: [...many, finding()], notes: [], isBlocked: true, overrulable: false } })} />);
+
+    const group = screen.getByTestId("poc-finding-group-aws-access-key-id"); // 2026-12-15-1de8a
+    expect(group).toHaveTextContent("300 findings · aws-access-key-id");
+    expect(screen.queryByTestId("poc-finding-sec:0")).not.toBeInTheDocument();
+    expect(screen.getByTestId("poc-finding-osv:GHSA-1|pillow|9.5.0")).toBeInTheDocument();
+    (group as HTMLDetailsElement).open = true;
+    fireEvent(group, new Event("toggle"));
+    expect(screen.getByTestId("poc-finding-sec:0")).toBeInTheDocument();
+  });
+
   it("PocRevisionDetail_Blocked_RendersFindingsNotesAndTheExplanationAsText", () => {
     render(<PocRevisionDetail view={view({ verdict: { blocks: [SECRET, finding()], notes: [NOTE], isBlocked: true, overrulable: false } })} />);
 

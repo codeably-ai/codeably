@@ -13,9 +13,11 @@ public sealed partial class PocScanConfig
     public const string UnfixedCriticalBlockKey = "pocs.scan.unfixed_critical_block";
     public const string SecretMinConfidenceKey = "pocs.scan.secret_min_confidence";
     public const string TrivyImageKey = "pocs.scan.trivy_image";
+    public const string ExplainMaxCharsKey = "pocs.scan.explain_max_chars"; // 2026-12-15-1de8a
 
     private const int LowestConfidence = 1; // not a limit: the catalog rates pattern confidence from 1
     private const int HighestConfidence = 10; // not a limit: the catalog rates pattern confidence up to 10
+    private const int FewestExplainChars = 2000; // not a limit: below it the prompt's own text leaves no room for one finding
 
     /// <summary>2026-11-23-933dg: OSV-Scanner v2.2.4, its index digest verified against ghcr.io.</summary>
     public const string DefaultOsvImage =
@@ -42,6 +44,10 @@ public sealed partial class PocScanConfig
     /// empty runs <see cref="DefaultTrivyImage"/>.</summary>
     public string TrivyImage { get; set; } = string.Empty;
 
+    /// <summary>2026-12-15-1de8a: the longest explanation prompt of a blocked verdict, masked; the findings past it are
+    /// counted, not listed, so a verdict of thousands of findings never sends a call no model quota or context can hold.</summary>
+    public int ExplainMaxChars { get; set; } = 40000;
+
     /// <summary>2026-11-23-933dg: the OSV-Scanner image a scan runs — the key's value, or the default. A method, so the
     /// settings document never carries it.</summary>
     public string OsvImageInUse() => string.IsNullOrWhiteSpace(OsvImage) ? DefaultOsvImage : OsvImage.Trim();
@@ -66,6 +72,9 @@ public sealed partial class PocScanConfig
         if (SecretMinConfidence is < LowestConfidence or > HighestConfidence)
             yield return $"{SecretMinConfidenceKey} is {SecretMinConfidence}; it must be from {LowestConfidence} to "
                 + $"{HighestConfidence}, because the catalog rates pattern confidence from 1 to 10";
+        if (ExplainMaxChars < FewestExplainChars)
+            yield return $"{ExplainMaxCharsKey} is {ExplainMaxChars}; it must be {FewestExplainChars} or more, because the "
+                + "prompt's own text leaves no room for a finding below it";
     }
 
     private IEnumerable<string> TrivyProblems()

@@ -51,14 +51,10 @@ public sealed class ReferenceSetRepository(IUnitOfWork unitOfWork)
             .OrderBy(s => s.At).ThenBy(s => s.SetId, StringComparer.Ordinal)];
     }
 
-    /// <summary>2026-10-01-283dc: one set's files with their bytes — only its own conversation's.</summary>
-    public async Task<IReadOnlyList<(string Path, byte[] Content)>> FilesAsync(
-        string sessionId, string setId, CancellationToken ct) =>
-        [.. (await unitOfWork.Set<ReferenceFile>().AsNoTracking()
-            .Where(f => f.SessionId == sessionId && f.SetId == setId && f.Kind == ReferenceFileKind.Site)
-            .OrderBy(f => f.RelativePath)
-            .Select(f => new { f.RelativePath, f.Content }).ToListAsync(ct))
-            .Select(f => (f.RelativePath, f.Content))];
+    /// <summary>2026-10-01-283dc: one set's files with their bytes — only its own conversation's. 2026-12-15-1de8e: the
+    /// bytes are streamed (<see cref="ReferenceFileStream"/>), so a large upload reads in time linear in its size.</summary>
+    public Task<IReadOnlyList<(string Path, byte[] Content)>> FilesAsync(string sessionId, string setId, CancellationToken ct) =>
+        ReferenceFileStream.SetAsync(unitOfWork.Set<ReferenceFile>(), sessionId, setId, ct);
 
     /// <summary>2026-10-08-e8b9j: one file's bytes by its path in the set, or null.</summary>
     public async Task<byte[]?> FileAsync(string sessionId, string setId, string path, CancellationToken ct) =>

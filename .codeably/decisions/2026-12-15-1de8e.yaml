@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-15-1de8e
+
+decisions:
+  - category: Performance
+    decider: agent
+    chose: "The dominant intake phase is the read of the stored upload: ReferenceSetRepository.FilesAsync now streams each file's bytes (CommandBehavior.SequentialAccess, GetStream) in one provider-quoted query (ReferenceFileStream)"
+    over: "Upgrading Microsoft.Data.SqlClient past 5.1.6 (pulled in by EF Core 9, the private feed answers 401 locally), reading synchronously, or GetFieldValueAsync<byte[]> with SequentialAccess"
+    reason: "Measured 2026-12-15 on the 32,105,582-byte archive of run 2026-12-15T13-08-15-6f38 (1407 files): layout 2 ms, rules 4 ms, inflate 238 ms, Dockerfile 8 ms, whole in-memory intake 287 ms; the upload's async EF read 30,368 ms on a local SQL Server 2022 (sync 54 ms, sequential GetFieldValueAsync 30,141 ms, sequential stream 163 ms). In prod the step took 172 s with no event between its start and PocImported. The same read serves the import's Start and the code scan, so both get faster too."
+  - category: Testing
+    decider: agent
+    chose: "The spec's Admit_LargeArchive_DominantPhaseBounded is replaced by FilesAsync tests that prove the streamed read whole and in path order on SQLite, and a 32 MB upload on SQL Server and Postgres; the timings are recorded here"
+    over: "A test with a time bound"
+    reason: "WallClockRuleTests forbids an assertion on elapsed time outside its shrinking baseline; the 32 MB legs ran green on 2026-12-15 against SQL Server 2022 and Postgres 16 containers."

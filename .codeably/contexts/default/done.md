@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-15-1de8e: the PoC intake's dominant phase was the async read of the stored upload (32 MB: 30 s local, 172 s prod); reference-set files are now read with their bytes streamed in one query (163 ms), which also speeds the import's Start and the code scan (Persistence) -> .codeably/specs/done/2026-12-15-1de8e-poc-intake-timing.yaml
 - 2026-12-15-1de8d: a PoC revision downloads as its uploaded ZIP (GET /api/pocs/{pocId}/revisions/{n}/archive, maker or pocs.admin, 403 for a global reader); a purged upload answers 410, a branch revision 409, each with the source commit link; a ZIP button per Deployments row (PoC detail) -> .codeably/specs/done/2026-12-15-1de8d-poc-revision-download.yaml
 - 2026-12-15-1de8c: a PoC import claims its upload (ReferenceFiles.ClaimedByRevisionId, migration AddReferenceFileClaim) right after its revision; a newer upload deletes only unclaimed ones; an import whose upload is gone answers 410 and undoes revision, revive or inserted row (PoC import) -> .codeably/specs/done/2026-12-15-1de8c-poc-upload-claim.yaml
 - 2026-12-15-1de8b: a refused PoC takes a fixed ZIP from its page (bound upload + replace) as its next revision, title and key kept, within its owner's per-person limit; retry/overrule/publish still refuse it (PoC import, dashboard) -> .codeably/specs/done/2026-12-15-1de8b-poc-refused-reupload.yaml

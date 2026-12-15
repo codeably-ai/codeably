@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-15-3e37
+
+decisions:
+  - category: UI
+    chose: "Discard stays a quiet text button, last in a one-line foot, where the project's flexible width pushes it to the far end"
+    over: "A '···' menu holding Discard alone; Discard on a line of its own"
+    reason: "decider: claude (operator: 'zieh durch'). A menu for a single act costs a click and a new component (TicketMoreMenu's MoreMenu is ticket-private); the defect was the wrap that put Discard right under Continue chat, which the one-line foot removes."
+  - category: UI
+    chose: "A drafting card leaves out 'No run yet'"
+    over: "Keeping it on every card without a run"
+    reason: "decider: claude. A draft already says 'not published yet' under its title; the second line said the same and wrapped into three lines."

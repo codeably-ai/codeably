@@ -24,6 +24,8 @@ import { PocDiscard } from "./PocDiscard";
 // 2026-12-07-77d3g: 'from ZIP' and 'preview running' beside the state; a PoC in chat says it is not published yet; Chat
 // about it (Continue chat while it is in chat) opens its conversation for whoever may change it.
 // 2026-12-14-666cm: a draft offers its owner or pocs.admin Discard (the remove-draft run); a PoC past drafting has none.
+// 2026-12-15-3e37: the foot is one line — the chat link, the project (shortened first), the last run, Discard at the far
+// end; a draft leaves out 'No run yet', its 'not published yet' says it.
 
 export function PocCard({ poc, onDiscarded }: { poc: PocRow; onDiscarded?: () => void }) {
   const t = useT();
@@ -75,14 +77,14 @@ export function PocCard({ poc, onDiscarded }: { poc: PocRow; onDiscarded?: () =>
               {t(poc.state === "drafting" ? "pocs.card.continueChat" : "pocs.card.chatAbout")}
             </Link>
           )}
+          <span className="poc-project" title={poc.project}>{poc.project}</span>
+          {poc.lastRunId && full
+            ? <Link href={runPath(poc.lastRunId)} data-testid={`poc-card-${poc.id}-run`}>{t("pocs.card.lastRun")} →</Link>
+            : !poc.lastRunId && poc.state !== "drafting" && <span data-testid={`poc-card-${poc.id}-no-run`}>{t("pocs.card.noRun")}</span>}
           {poc.state === "drafting" && poc.mayManage && onDiscarded && (
             <PocDiscard question={t("pocs.discard.askDraft")} discard={() => discardPocDraft(poc.id)} onGone={onDiscarded}
               testId={`poc-card-${poc.id}-discard`} className="poc-discard" />
           )}
-          <span className="poc-project">{poc.project}</span>
-          {poc.lastRunId && full
-            ? <Link href={runPath(poc.lastRunId)} data-testid={`poc-card-${poc.id}-run`}>{t("pocs.card.lastRun")} →</Link>
-            : !poc.lastRunId && <span>{t("pocs.card.noRun")}</span>}
         </div>
       </div>
     </article>

@@ -31,4 +31,4 @@ decisions:
     decider: agent
     chose: "PocChatWorkspace_WhileWaking_ShowsASpinnerAndTheWakesStep_FromItsRunSteps advances two polls before it looks, as its sibling test does; the provider race test watches the server for a session waiting on a lock instead of a fixed delay"
     over: "Re-running the gate until the dashboard test passed, or a one-second Task.Delay (refused by WallClockRuleTests)"
-    reason: "The dashboard test failed twice in a row under the gate's parallel load and passed alone: the wake's run id resets the 5 s poll timer when it lands, which can be after a single advance, and waitFor's one real second never reaches the next poll."
+    reason: "The dashboard test failed twice in a row under the gate's parallel load and passed alone: the wake's run id resets the 5 s poll timer when it lands, which can be after a single advance, and waitFor's one real second never reaches the next poll. On merging main (release 0.272.0), main's poll-per-try loop for the same diagnosis replaced the two-advance version."

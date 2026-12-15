@@ -97,7 +97,7 @@ tests:
 
 done:
   - "A refused PoC's page offers a fixed-ZIP upload that becomes its next revision."
-  - "No import writes a revision whose upload is gone; Start answers 410."
+  - "No import writes a revision whose upload is gone; Start gets 410."
   - "A blocked revision shows its findings even when the explanation fails; no masked prompt exceeds pocs.scan.explain_max_chars."
   - "The dominant intake phase is named with timings before and after."
   - "A maker downloads a revision's ZIP while its upload is kept, else its CommitSha link when one exists."

@@ -47,7 +47,7 @@ scope:
   out: "Quota waiting (2026-11-22-ab45 stays); build-time npm registries (separate spec, pending which app the PoC keeps); download from git (a sandbox needs a run)."
 
 decisions:
-  - key: "RE-UPLOAD IS THE BOUND REPLACE ROUTED TO ReviveAsync. The title is kept; ReviveAsync returns rows affected and re-counts the OWNER's PoCs in a transaction, rolling back over the limit. Expiry unchecked, as on the new-import revive; app check finds no validated revision. NotLive stays for retry/overrule/publish."
+  - key: "RE-UPLOAD IS THE BOUND REPLACE ROUTED TO ReviveAsync. The title is kept; ReviveAsync returns rows affected and re-counts the OWNER's PoCs in a transaction, rolling back over the limit. Expiry unchecked, as on the new-import revive; the app check stays. NotLive stays for retry/overrule/publish."
   - key: "RACE CLOSED ON THE UPLOAD ROW (multi-replica): after AddRevisionAsync the import claims the set (ReferenceFile.ClaimedByRevisionId, nullable; rows affected > 0, whatever it held; deleting an unclaimed revision releases it); the PoC-upload delete skips claimed sets. Nothing claimed -> undo (revision, revive with captured state and title, inserted PoC row), 410."
   - key: "RECORD THEN EXPLAIN, so a failed or cancelled call still shows findings."
   - key: "ONE BUDGET IN CONFIG: pocs.scan.explain_max_chars (default 40000) — the MASKED prompt lists findings up to it and counts the rest, naming the key. The revision page groups findings by rule with counts and expands on demand."

@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-15-4d80b
+goal: "A2A clients stream a Work it out turn: SendStreamingMessage and SubscribeToTask answer SSE with the task, the turn's milestones where visible, and its settled state."
+
+applies_to: "default (Server/A2a endpoint and conversation tasks from 4d80a, TurnMilestoneReader, Agent Card capabilities, docs)"
+
+requires: [2026-12-15-4d80a]
+
+upgrade_impact: >
+  None beyond 4d80a: same route and permission, the card now declares streaming=true. The stream sends
+  Cache-Control: no-cache, no-transform and X-Accel-Buffering: no itself, so neither the dashboard's compressing rewrite
+  proxy nor an ingress buffers it; no deploy file changes. No config key.
+
+facts:
+  - claim: "Streaming answers text/event-stream, each event data: a JSON-RPC response whose result is a StreamResponse {task|message|statusUpdate|artifactUpdate}; the stream begins with the Task and closes at a terminal state; SubscribeToTask first sends the current Task and refuses a terminal task with -32004; TaskStatusUpdateEvent carries no artifacts."
+    evidence: "observed: 2026-12-15, A2A v1.0.1 docs/specification.md §3.1.2, §3.1.6, §9.4.2, §9.4.6 and specification/a2a.proto TaskStatusUpdateEvent"
+  - claim: "A turn's steps and whether it computes come from the in-process turn gate, so only the replica running the turn sees them; the view of another replica shows no steps and not computing."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogTurnGate.cs:18,80; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogViewReader.cs:49,52; deploy/k8s/8-deployment-server.yaml:11"
+  - claim: "talk's settled rule needs codeably to have spoken after the message, because computing is per replica; it is read against the mark taken before the send, since the route answers 202 before the dispatch stores the message."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Talk/TalkView.cs:24-30; src/backend/AgentSmith.Server/Mcp/Talk/TalkMark.cs:4-6; src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:61,80-96"
+  - claim: "TurnMilestoneReader turns the steps after a cursor into at most five lines, counting the rest, and the next cursor; talk sends them as MCP progress while it waits."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/TurnMilestoneReader.cs:16,21-40; src/backend/AgentSmith.Server/Mcp/Talk/TalkProgress.cs:13-32"
+  - claim: "The ingress cuts a request after 300 s without traffic; the dashboard's Next router compresses proxied text/* responses unless Cache-Control carries no-transform."
+    evidence: "deploy/k8s/9-ingress.yaml:11-12; src/dashboard/next.config.ts:18-28"
+
+scope:
+  in: >
+    (1) SendStreamingMessage: the send of 4d80a, then SSE: the Task built against the send's mark (SUBMITTED or
+    WORKING, never the previous reply), a statusUpdate WORKING per milestone line read (cursor 0 for a send; more than
+    five in one read send the count as a line), and the settled statusUpdate (INPUT_REQUIRED with 4d80a's status
+    message, or CANCELED — the page leads, or the conversation was closed or deleted mid-stream); then the stream
+    closes.
+    (2) SubscribeToTask: the current Task first; WORKING → milestones and the settled update as above; INPUT_REQUIRED
+    → the stream stays open until the transcript grows (a returnImmediately send just before), then follows that turn;
+    idle there → it closes with no WORKING update; when the newest message is the caller's the first Task reads
+    WORKING, not the previous reply; CANCELED → -32004; no session → -32001.
+    (3) Milestones and a waiting question appear only when the stream is served by the replica running the turn (a
+    send-started stream always is: its send runs the turn in that process); a SubscribeToTask elsewhere sends the Task
+    and the settled update alone and does not see a waiting question until the turn speaks. Documented.
+    (4) Written by hand on Response.Body with flush: a data: line per event in a JSON-RPC envelope with the request
+    id; ': keepalive' every 15 s; Cache-Control: no-cache, no-transform and X-Accel-Buffering: no. A refusal before
+    the first event is a plain JSON-RPC error: the endpoint resolves the first Task before it commits the 200.
+    (5) Idle close on a WORKING task: no change for dialogue.a2a_wait_seconds → a WORKING statusUpdate saying to
+    resubscribe, then close. A view read failing mid-stream (expired credential, refusal) → a JSON-RPC error event,
+    then close.
+    (6) Card capabilities.streaming = true; 4d80a's 'capabilities false' and '-32004 streaming' tests change; docs:
+    streaming section listing the deviations (the stream closes at INPUT_REQUIRED; SubscribeToTask on another replica
+    misses milestones and a waiting question) and that artifacts are read with GetTask after the stream;
+    dialogue.a2a_wait_seconds' help text, settings.md and agentsmith-yml.md name its second use, the stream's idle
+    close.
+  out: >
+    (1) artifactUpdate events: filed work is read with GetTask after the stream closes.
+    (2) Cross-replica milestones (a shared step store): not built; the settled update is correct on any replica.
+    (3) Push notifications: 4d80c.
+
+steps:
+  - id: events
+    action: "A2aTaskStream: IAsyncEnumerable of stream events over the view poll, the send's mark and TurnMilestoneReader, settle by TalkView.Settled(mark), idle close, read failure; unit tests with a scripted view sequence."
+  - id: methods
+    action: "A2aEndpoint: SSE writer (headers, envelope, keepalive, flush), first Task resolved before the 200; SubscribeToTask; capabilities.streaming true; 4d80a tests updated."
+  - id: docs
+    action: "docs/connect-your-stuff/a2a.md streaming section with the deviations and the per-replica milestone and waiting-question note; dialogue.a2a_wait_seconds help text (en+de), settings.md and agentsmith-yml.md name the stream idle close."
+
+tests:
+  - "A2aTaskStreamTests: first event WORKING after a send on a continued conversation; one WORKING update per milestone line, none repeated, the count when more than five; INPUT_REQUIRED for a reply, a question and a draft then end; CANCELED when the page leads and when the conversation is closed or deleted mid-stream; subscribe idle on INPUT_REQUIRED closes without WORKING; subscribe right after a returnImmediately send reads WORKING; subscribe on INPUT_REQUIRED waits for the transcript to grow; idle close after the wait; error event on a failed read; ends when the request is aborted"
+  - "A2aEndpointTests: both methods answer text/event-stream with no-transform and X-Accel-Buffering headers, JSON-RPC envelopes with the request id and keepalive comments; -32004 for a canceled task; -32001 for an unknown one; the card declares streaming"
+
+definition_of_done:
+  - "An A2A client streams a turn from send to its input-required reply, and a returnImmediately send followed by SubscribeToTask follows the turn"
+  - "Affected test classes green; spec gate green"

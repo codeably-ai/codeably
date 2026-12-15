@@ -21,7 +21,9 @@ internal sealed class TalkRoutes(McpRouteInvoker invoker, TalkViewReader views)
         SendAsync(TalkBindings.Messages, authorization, ct, (TalkBindings.Conversation, conversation),
             (TalkBindings.Message, text), (TalkBindings.Project, project), (TalkBindings.ProposalId, proposalId));
 
-    private async Task<McpRouteAnswer> SendAsync(
+    /// <summary>2026-12-15-4d80a: any bound route with the caller's credential as the agent surface; A2A's filed-work,
+    /// delete and list reads go through here.</summary>
+    public async Task<McpRouteAnswer> SendAsync(
         McpBinding binding, string? authorization, CancellationToken ct, params (string Name, string? Value)[] values)
     {
         var arguments = values.Where(v => v.Value is not null)

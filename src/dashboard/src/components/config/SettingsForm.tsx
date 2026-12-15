@@ -32,6 +32,7 @@ import { ApiScanForm } from "./ApiScanForm";
 import { TicketsForm } from "./TicketsSettingsForm";
 import { SandboxImageTrustFields } from "./SandboxImageTrustFields";
 import { PocsSettingsForm } from "./PocsSettingsForm";
+import { DialogueA2aFields } from "./DialogueA2aFields";
 import { useConfigCatalogContext, useInheritedSandbox, useOptionalConfigCatalog } from "./ConfigCatalogProvider";
 import { useT } from "@/hooks/useT";
 import type { TextKey } from "@/lib/i18n/translate";
@@ -499,6 +500,8 @@ function DialogueForm({ value, onChange }: { value: DialogueSetting; onChange: (
       <NumberField label={t("config.dialogue.mcpTalkWait.label")} value={value.mcpTalkWaitSeconds ?? 40}
         onChange={(v) => set({ mcpTalkWaitSeconds: keep(v, value.mcpTalkWaitSeconds ?? 40) })} testId="setting-dialogue-mcp-talk-wait"
         help={t("config.dialogue.mcpTalkWait.help")} />
+      {/* 2026-12-15-4d80a: A2A on or off, its wait, and the Agent Card's address. */}
+      <DialogueA2aFields value={value} set={set} />
       {/* 2026-12-07-77d3d: absent reads as the server's default, 4. */}
       <NumberField label={t("config.dialogue.questionBatch.label")} value={value.questionBatchMax ?? 4}
         onChange={(v) => set({ questionBatchMax: keep(v, value.questionBatchMax ?? 4) })} testId="setting-dialogue-question-batch"

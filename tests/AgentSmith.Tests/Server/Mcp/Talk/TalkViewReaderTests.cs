@@ -39,6 +39,15 @@ public sealed class TalkViewReaderTests
         (view.Asked, view.ProposalId).Should().Be(("Which theme?", null));
     }
 
+    // 2026-12-15-4d80a: A2A's CancelTask deletes by the session id, ListTasks orders by the last activity.
+    [Fact]
+    public void TalkViewReader_TheRoutesOwnJson_ReadsTheSessionIdAndLastActivity()
+    {
+        var view = new TalkViewReader().Read(JsonSerializer.Serialize(Offered(), new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+
+        (view.SessionId, view.LastActivityAt).Should().Be(("s1", At));
+    }
+
     // 2026-12-07-b471b: a Notice or Filing turn as the view route shows it — the shown transcript marks it, talk reads the mark.
     [Fact]
     public void TalkViewReader_AFrameworkLineOfTheShownTranscript_IsReadAsOne()

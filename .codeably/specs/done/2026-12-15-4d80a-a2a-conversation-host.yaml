@@ -1,0 +1,141 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-15-4d80a
+goal: "codeably speaks A2A 1.0 over JSON-RPC: an Agent Card and /api/a2a, where a task is a Work it out conversation whose state is read live from the conversation's view."
+
+applies_to: "default (new Server/A2a, Talk routes reused, ProjectFrom.ToolCalls guard, DialogueGlobalConfig, dashboard rewrites + proxy timeout + Dialogue settings, ingress, docs)"
+
+requires: [2026-12-06-9801c]
+
+upgrade_impact: >
+  New routes POST /api/a2a (dialog.write in any project), GET /api/a2a/agent-card.json and GET /.well-known/agent-card.json
+  (anonymous, on by default — operator choice). New config keys dialogue.a2a_enabled (true) and dialogue.a2a_wait_seconds
+  (240). The dashboard's rewrite proxy waits up to 300 s instead of Next's 30 s default (also lifts the cut on MCP talk's
+  40 s wait). The k8s ingress Exact path for /.well-known/agent-card.json is optional: without it / reaches the dashboard,
+  whose rewrite serves the card. All go into docs/host-it/upgrading.md under Unreleased.
+
+facts:
+  - claim: "A2A 1.0 JSON-RPC: PascalCase methods (SendMessage, GetTask, ListTasks, CancelTask, SubscribeToTask, push-config CRUD, GetExtendedAgentCard), camelCase fields, enums as proto names (TASK_STATE_*, ROLE_*), Part is a oneof {text|raw|url|data}, errors -32001..-32009, an empty A2A-Version header means 0.3, the version may come as a request parameter and only Major.Minor counts; AgentCard requires name, description, supportedInterfaces (each with protocolVersion), version, capabilities, defaultInputModes, defaultOutputModes, skills (each with tags); ListTasksResponse requires tasks, nextPageToken (empty only on the last page), pageSize, totalSize."
+    evidence: "observed: 2026-12-15, a2aproject/A2A v1.0.1 docs/specification.md §3.1.4, §3.6.2, §5.3-5.5, §9 and specification/a2a.proto"
+  - claim: "Streaming and push are optional by capability: undeclared, their methods MUST answer UnsupportedOperationError (-32004) and PushNotificationNotSupportedError (-32003)."
+    evidence: "observed: 2026-12-15, A2A v1.0.1 specification.md §3.3.4"
+  - claim: "Blocking SendMessage (returnImmediately unset) waits until a terminal or interrupted state (INPUT_REQUIRED, AUTH_REQUIRED)."
+    evidence: "observed: 2026-12-15, A2A v1.0.1 specification.md §3.2.2"
+  - claim: "talk already holds a Work it out conversation for an outside agent: send over POST /api/spec-dialog/messages as the agent surface, read GET /api/spec-dialog/{dialogId}, wait until settled; a turn's reply, question, offered draft and framework lines are read from the view."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Talk/TalkCaller.cs:40-83; src/backend/AgentSmith.Server/Mcp/Talk/TalkRoutes.cs:11-31; src/backend/AgentSmith.Server/Mcp/Talk/TalkView.cs:12-53; src/backend/AgentSmith.Server/Mcp/Talk/TalkTurnWait.cs:10-26"
+  - claim: "The message route answers 202 before its fire-and-forget dispatch opens the session, so a read right after a first send finds no session."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:61,80-96; src/backend/AgentSmith.Server/Mcp/Talk/TalkMark.cs:5-6"
+  - claim: "The message route refuses with 400 (missing fields), 422 (secret guard), 403 with an error body (admission), 404, 403 (not the owner) and 409 (another surface leads)."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:35-56; src/backend/AgentSmith.Server/Security/MessageSecretRefusal.cs:21; src/backend/AgentSmith.Server/Services/SpecDialog/DialogWriterAdmission.cs:20"
+  - claim: "A question a running turn waits on is held in memory on the replica running it and pushed to the page, never written to the transcript; prod runs two replicas without affinity."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogViewReader.cs:63-64; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogPendingQuestions.cs:10,19; deploy/k8s/8-deployment-server.yaml:11"
+  - claim: "An open the dispatch refuses never shows a session; its reason goes to the hub only."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/DashboardDialogOpening.cs:43-46; src/backend/AgentSmith.Server/Services/SpecDialog/DashboardDialogDispatcher.cs:66-67"
+  - claim: "TalkRouteRefusedException keeps only a message; PoC chat admission also answers 409; the writer 409 body carries leader; DELETE answers 409 while a turn runs and 204 alike to a non-owner of a ticket-bound conversation it may read."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Talk/TalkRouteRefusedException.cs:4-5; src/backend/AgentSmith.Server/Services/Pocs/Chat/PocChatAdmission.cs:34,36; src/backend/AgentSmith.Server/Services/SpecDialog/DialogWriterAdmission.cs:20; src/backend/AgentSmith.Server/Extensions/SpecDialogDeletionEndpoints.cs:62-63; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOwnership.cs:84-85,103-115"
+  - claim: "The conversation list reads the most recently created rows up to its limit (default 50, at most 200) and sorts them by activity."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogConversationList.cs:34,50; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/SpecDialogSessionRepository.cs:54-57"
+  - claim: "The page banner says 'Led by an agent over MCP' as the writer claim's text does."
+    evidence: "src/dashboard/src/lib/i18n/messages.ts:109-112; src/backend/AgentSmith.Server/Services/SpecDialog/DialogWriterClaims.cs:39"
+  - claim: "A draft is decided by sending approve or reject with the proposal id over the message route."
+    evidence: "src/backend/AgentSmith.Server/Mcp/Talk/TalkDecision.cs:4-8; src/backend/AgentSmith.Server/Mcp/Talk/TalkRoutes.cs:20-23; src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:31-32"
+  - claim: "The view answers 200 with a null session for a dialog id with no session; its session carries sessionId."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOwnership.cs:42-47; src/backend/AgentSmith.Server/Models/SpecDialogSessionView.cs:45-46"
+  - claim: "The filed-work route needs dialog.write and runs.read."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogViewEndpoints.cs:28-29"
+  - claim: "A conversation is never closed by a filing; the caller's conversations, open and closed, are listed with OpenDialogId when open, capped at 200 per read."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogConversationList.cs:34-96; src/backend/AgentSmith.Server/Models/SpecDialogSessionSummary.cs:23-26"
+  - claim: "A writer claim never lapses: the first agent message claims a conversation for the agent surface, and only Take over hands it back to the page; MCP talk and A2A share that one agent claim."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/DialogWriterClaims.cs:7-26; src/backend/AgentSmith.Server/Mcp/McpRouteInvoker.cs:26"
+  - claim: "Delete is by session id and answers 204 alike for deleted, not yours and not there; its running-turn refusal is per process."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogDeletionEndpoints.cs:12-17,43-61"
+  - claim: "ProjectFrom.ToolCalls admits dialog.write held in any one project; its routes are listed in RouteProjectScopeGuardTests; anonymous routes and the route baseline are pinned in RoutePermissionGuardTests, which also pins the count of routes outside the dashboard API."
+    evidence: "src/backend/AgentSmith.Server/Security/ProjectFrom.cs:46-57; tests/AgentSmith.Tests/Server/RouteProjectScopeGuardTests.cs:81-86; tests/AgentSmith.Tests/Server/RoutePermissionGuardTests.cs:38,260-296"
+  - claim: "The token authority is TokenAuthorityConfig.Authority; McpResourceMetadata only builds its document from it and dialogue.dashboard_url."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/TokenAuthorityConfig.cs:31,63; src/backend/AgentSmith.Server/Mcp/McpResourceMetadata.cs:16-24"
+  - claim: "The ingress cuts a silent request at 300 s; the dashboard rewrites /api and /hub with Next's proxy, whose default timeout is 30 s, and next.config sets none; the entrypoint rewrites the same sources and its test pins the list."
+    evidence: "deploy/k8s/9-ingress.yaml:11-12,25-75; src/dashboard/next.config.ts:18-27; src/dashboard/docker-entrypoint.sh:68,87-90; src/dashboard/src/lib/runtimeSettings/__tests__/dockerEntrypoint.test.ts:286"
+  - claim: "dialogue.mcp_talk_wait_seconds is declared in DialogueGlobalConfig, the config schema, two docs pages, configApi, i18n and the Dialogue settings form with its test."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/DialogueGlobalConfig.cs:110; config/agentsmith.schema.json:581; docs/configure-it/settings.md:69; docs/reference/configuration/agentsmith-yml.md:429; src/dashboard/src/lib/configApi.ts:1139; src/dashboard/src/components/config/SettingsForm.tsx:499-500; src/dashboard/src/components/config/__tests__/DialogueSettingsForm.test.tsx:45-46"
+
+scope:
+  in: >
+    (1) Agent Card at GET /api/a2a/agent-card.json and GET /.well-known/agent-card.json (anonymous, mapped inside the
+    dashboard API like /api/mcp): one skill work-it-out, JSONRPC interface at {dialogue.dashboard_url}/api/a2a, the
+    interface's protocolVersion 1.0, card version = the build version, defaultInputModes/defaultOutputModes text/plain
+    and application/json, the skill's tags, capabilities streaming=false pushNotifications=false; a bearer http scheme
+    always, openIdConnect at {authority}/.well-known/openid-configuration when the authority is set, and
+    securityRequirements naming them. No dashboard_url or a2a_enabled false → 404.
+    (2) POST /api/a2a, Needs(dialog.write) InProject(ToolCalls): JSON-RPC 2.0 dispatch of SendMessage, GetTask,
+    ListTasks, CancelTask; streaming, subscribe, push config and extended card answer their capability errors;
+    a2a_enabled false → 404 for an authenticated caller.
+    (3) Task = Work it out conversation: task id = context id = dialog id. State read from the view each call (a
+    question waiting in a running turn is visible only on the replica running it; elsewhere the task reads WORKING
+    until the turn speaks — documented, and persisting the waiting question is its own spec, 'conversation pending
+    question stored'): SUBMITTED (sent, not open yet), WORKING (no answer since the caller's last message),
+    INPUT_REQUIRED (a reply, a question, an offered draft or a framework line — the conversation waits for its
+    counterpart), CANCELED (led by the page; further messages -32004). No session on the id: -32001.
+    (4) SendMessage: no taskId/contextId opens a conversation on metadata.project, else the caller's only project,
+    else -32602 naming the allowed projects; a new conversation is awaited until open even with returnImmediately, so
+    its id resolves at once; an open the dispatch refused stays SUBMITTED and later reads -32001 (documented). The
+    state a SendMessage answers is taken against the mark read before the send (WORKING unless Settled(mark)), never
+    the previous reply. One wait budget per call, dialogue.a2a_wait_seconds from the request's arrival, covers the
+    open and the settle. taskId or contextId continues it (both and differing → -32602). Text parts are the message; a
+    data part {decide:{proposalId,decision}} decides an offered draft; file, url and raw parts → -32005. Blocking
+    waits until settled within that budget, then answers WORKING with a status text naming the value, the reason and
+    the key.
+    (5) TalkRouteRefusedException keeps the McpRouteAnswer (status, body). Route refusals map: 400 → -32602; 422
+    secret guard → -32602 with the guard's sentence, never the text; 403/404 → -32001; 409 whose body names a leader →
+    -32004 with the conversation CANCELED; any other 409 (PoC chat) → -32001. The writer claim's text and the page
+    banner 'over MCP' name MCP or A2A, both pinned by tests.
+    (6) Task carries status.message (role agent: the reply or question as text parts, a data part {proposalId,
+    openQuestions} when a draft is offered), history from the transcript (historyLength honoured), artifacts = one per
+    filed-work row (name the ticket reference, its row as a data part); a 403 from the filed-work route (no runs.read)
+    leaves artifacts out.
+    (7) GetTask. ListTasks: the caller's open conversations an agent leads (each row's view read; the window is the
+    list's 200), contextId and status filters, includeArtifacts (default false: artifacts omitted), the list read with
+    limit 200, ordered by last activity then session id, pageSize default 50 at most 100, an opaque cursor
+    nextPageToken of (lastActivityAt, sessionId) (empty on the last page), statusTimestampAfter honoured, totalSize
+    after filtering.
+    (8) CancelTask: read sessionId from the view, DELETE the conversation: 409 → -32002 'a turn runs'; 204 and read
+    again: gone → the task CANCELED; still open → -32002 'only its owner can cancel'. Cancel deletes the conversation
+    and its transcript for good; a later GetTask answers -32001. The per-process running-turn refusal means a cancel
+    served by another replica can delete mid-turn; documented.
+    (9) A2A-Version header or ?A2A-Version= query parameter on POST /api/a2a, compared on Major.Minor: 1.0 only; any
+    other or none → -32009 naming 1.0.
+    (10) experimental.proxyTimeout 300000 in next.config.ts; rewrite and entrypoint list for
+    /.well-known/agent-card.json; optional ingress Exact path; Dialogue settings a2a_enabled, a2a_wait_seconds and the
+    card URL; docs/connect-your-stuff/a2a.md naming the deviations (contextId without taskId continues the one task; a
+    blocking call answers WORKING past the wait; no task reaches COMPLETED; CancelTask deletes the conversation; a
+    waiting question is seen on the turn's replica only; a refused open reads SUBMITTED then not found); upgrading.md.
+  out: >
+    (1) SendStreamingMessage and SubscribeToTask over SSE: 4d80b.
+    (2) Push notification configs and delivery: 4d80c.
+    (3) A2A 0.3 method names and enums; gRPC and HTTP+JSON bindings; codeably calling other A2A agents (its own
+    series, a worker kind).
+
+steps:
+  - id: model
+    action: "Server/A2a: protocol records (Task, TaskStatus, Message, Part, Artifact, AgentCard, ListTasksResponse, JSON-RPC envelope, errors) with camelCase and proto enum names; serialization tests against the spec's §6 examples."
+  - id: card
+    action: "A2aAgentCard from dialogue.dashboard_url and TokenAuthorityConfig; both card routes anonymous inside the dashboard API; anonymous list and route baseline."
+  - id: conversation-task
+    action: "TalkView/TalkViewReader gain sessionId and lastActivityAt; A2aConversationTasks over TalkRoutes/TalkTurnWait: view → Task (state, status message, history, artifacts from filed work); unit tests per state."
+  - id: methods
+    action: "A2aEndpoint: JSON-RPC parse, version check, SendMessage/GetTask/ListTasks/CancelTask, refusal and error mapping (TalkRouteRefusedException carries the route answer); RouteProjectScopeGuardTests admits /api/a2a; writer-claim text and page banner."
+  - id: config-ui
+    action: "dialogue.a2a_enabled / a2a_wait_seconds in DialogueGlobalConfig, config/agentsmith.schema.json, settings.md, agentsmith-yml.md, configApi.ts, i18n en+de, SettingsForm with help naming value, reason, key, and the card URL; DialogueSettingsForm test."
+  - id: routing-docs
+    action: "next.config proxyTimeout + rewrite, docker-entrypoint list and its test (source list and fixture), ingress path; docs page, mkdocs nav, upgrading.md."
+
+tests:
+  - "A2aJsonTests: Task/Message/Part/StreamResponse/ListTasksResponse serialize as the spec's examples"
+  - "A2aAgentCardTests: card carries every required field (version, input/output modes, skill tags, interface protocolVersion 1.0), capabilities false, securityRequirements, bearer always, OIDC url with an authority; 404 without dashboard_url or when disabled"
+  - "A2aConversationTaskTests: SUBMITTED, WORKING, INPUT_REQUIRED for reply, question, draft (data part), framework line; CANCELED when the page leads; not found without a session; artifacts from filed work, none on 403"
+  - "A2aEndpointTests: parse/method/params errors; -32009 without the header; SendMessage opens with metadata.project, with the only project, refuses an unknown one naming the allowed ones; a non-blocking open is found by GetTask at once; continues by taskId; refuses differing ids; a returnImmediately send on a continued conversation answers WORKING, not the previous reply; one budget covers open and settle; version by parameter and 1.0.x accepted; a PoC-chat 409 maps to -32001; -32005 for a file part; decides a draft; secret refusal maps to -32602 without the text; a 409 whose body names a leader → -32004 and the task reads CANCELED; a refused open reads SUBMITTED then -32001; GetTask after CancelTask → -32001; blocking past the wait answers WORKING naming the key; GetTask historyLength; ListTasks lists only agent-led open conversations, filters, pages with a cursor stable under a moving row, honours statusTimestampAfter, totalSize; CancelTask deletes and answers CANCELED, -32002 on 409 and for a non-owner; -32004 streaming, -32003 push config; 404 when disabled (authenticated)"
+  - "RoutePermissionGuardTests (anonymous list, baseline) and RouteProjectScopeGuardTests cover the new routes"
+  - "Writer claim text and page banner name MCP or A2A (backend and dashboard tests)"
+  - "Dashboard: DialogueSettingsForm fields render and save; dockerEntrypoint test lists the new rewrite; next.config proxyTimeout set"
+
+definition_of_done:
+  - "An A2A 1.0 client discovers the card, holds a Work it out conversation over SendMessage/GetTask with input-required turns, decides a draft and cancels"
+  - "Affected test classes green; spec gate green"

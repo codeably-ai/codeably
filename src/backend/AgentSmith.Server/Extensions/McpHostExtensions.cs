@@ -32,7 +32,8 @@ internal static class McpHostExtensions
             .AddSingleton<AgentSurfaceNonce>(); // 2026-12-06-9801a: one per process, read by the spec-dialog ingest
         // 2026-12-06-d153b: chat's acts, made through these tools as the linked person.
         services.RemoveAll<IChatToolCalls>().AddSingleton<IChatToolCalls, Services.ChatThreads.McpChatToolCalls>();
-        return services.AddOperatorTools().AddAdminTools().AddWorkItOutTools(); // 2026-12-06-9801c
+        return services.AddOperatorTools().AddAdminTools().AddWorkItOutTools() // 2026-12-06-9801c
+            .AddA2aHost(); // 2026-12-15-4d80a: A2A reaches the same routes through the same invoker
     }
 
     internal static WebApplication MapMcpEndpoints(this WebApplication app)

@@ -15,10 +15,17 @@ namespace AgentSmith.Infrastructure.Persistence.Repositories;
 public sealed class StoredSecretRepository(IUnitOfWork unitOfWork, MasterKeyRing keys, SecretEnvelope envelope, TimeProvider time)
     : ISecretVault
 {
-    public string? Unavailable => keys.Problem ?? (keys.Current is null
-        ? $"No master key is configured: set {MasterKeyRing.Variable} (base64 of 32 bytes) or {MasterKeyRing.Variable}_FILE, "
-          + $"or {MasterKeyRing.WrappedVariable} with {MasterKeyRing.VaultKeyVariable} (Azure Key Vault)."
-        : null);
+    public string? Unavailable => UnavailableOf(keys);
+
+    /// <summary>2026-12-15-4d80c: why no value can be written or read under this ring; null when its key is there.</summary>
+    public static string? UnavailableOf(MasterKeyRing keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        return keys.Problem ?? (keys.Current is null
+            ? $"No master key is configured: set {MasterKeyRing.Variable} (base64 of 32 bytes) or {MasterKeyRing.Variable}_FILE, "
+              + $"or {MasterKeyRing.WrappedVariable} with {MasterKeyRing.VaultKeyVariable} (Azure Key Vault)."
+            : null);
+    }
 
     public string? KeySource => keys.Source;
 

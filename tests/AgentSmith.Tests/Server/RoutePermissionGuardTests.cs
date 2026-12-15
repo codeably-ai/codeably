@@ -278,6 +278,8 @@ public sealed class RoutePermissionGuardTests
             "/api/theme", "/api/theme/logo",
             // 2026-12-14-666cb: a shared sketch, opened by whoever holds the link, signed in or not.
             "/api/sketches/shared/{token}",
+            // 2026-12-15-4d80a: the A2A Agent Card, read by a client before it holds a token.
+            "/.well-known/agent-card.json", "/api/a2a/agent-card.json",
         ]);
         anonymous.Should().OnlyContain(fact => fact.AnonymousReason!.Length > 0);
         anonymous.Should().OnlyContain(fact => fact.Permissions.Count == 0);

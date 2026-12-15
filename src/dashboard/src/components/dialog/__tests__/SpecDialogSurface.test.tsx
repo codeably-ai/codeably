@@ -707,7 +707,7 @@ describe("SpecDialogSurface", () => {
     act(() => proposals.emit(proposal()));
     act(() => questions.emit(question()));
 
-    expect(await screen.findByTestId("dialog-led-by-agent")).toHaveTextContent("Led by an agent over MCP");
+    expect(await screen.findByTestId("dialog-led-by-agent")).toHaveTextContent("Led by an agent over MCP or A2A");
     expect(screen.queryByTestId("dialog-composer-text")).toBeNull();
     expect(screen.queryByTestId("dialog-decision")).toBeNull();
 

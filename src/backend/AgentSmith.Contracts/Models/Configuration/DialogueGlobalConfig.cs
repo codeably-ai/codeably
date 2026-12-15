@@ -7,7 +7,7 @@ namespace AgentSmith.Contracts.Models.Configuration;
 /// operator at the dashboard); past it an eligible ticket run checkpoints,
 /// releases its compute, and resumes when the answer arrives.
 /// </summary>
-public sealed class DialogueGlobalConfig
+public sealed partial class DialogueGlobalConfig
 {
     /// <summary>Hot in-memory wait window in seconds before an eligible run
     /// checkpoints and parks. Default 600 (10 minutes).</summary>

@@ -49,6 +49,10 @@ internal sealed class SecretStoreRig : IDisposable
     public PocSecretValues PocValues(MasterKeyRing? keys = null) => new(_services.GetRequiredService<IServiceScopeFactory>(),
         keys ?? Keys, new SecretEnvelope(), NullLogger<PocSecretValues>.Instance);
 
+    /// <summary>2026-12-15-4d80c: the A2A webhooks' values, opened for a delivery.</summary>
+    public A2aPushSecretValues PushValues(MasterKeyRing? keys = null) =>
+        new(_services.GetRequiredService<IServiceScopeFactory>(), keys ?? Keys, new SecretEnvelope());
+
     public AgentSmith.Infrastructure.Persistence.Services.DbPocVariableStore Variables() =>
         new(_services.GetRequiredService<IServiceScopeFactory>());
 

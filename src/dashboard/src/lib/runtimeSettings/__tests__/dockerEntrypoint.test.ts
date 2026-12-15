@@ -25,11 +25,17 @@ interface Rewrite {
   regex?: string;
 }
 
-/** The two proxy rules as `next build` writes them, with whatever target the build saw. */
+/** The proxy rules as `next build` writes them, with whatever target the build saw. */
 function builtRewrites(target = "http://localhost:8081"): Rewrite[] {
   return [
     { source: "/hub/:path*", destination: `${target}/hub/:path*`, regex: "^/hub(?:/(.*))?$" },
     { source: "/api/:path*", destination: `${target}/api/:path*`, regex: "^/api(?:/(.*))?$" },
+    // 2026-12-15-4d80a: the A2A Agent Card's well-known address
+    {
+      source: "/.well-known/agent-card.json",
+      destination: `${target}/.well-known/agent-card.json`,
+      regex: "^/\\.well-known/agent-card\\.json$",
+    },
   ];
 }
 
@@ -168,6 +174,7 @@ describe("the dashboard image entrypoint's backend target", () => {
     expect(destinations()).toEqual({
       "/hub/:path*": "http://server:8081/hub/:path*",
       "/api/:path*": "http://server:8081/api/:path*",
+      "/.well-known/agent-card.json": "http://server:8081/.well-known/agent-card.json",
     });
   });
 
@@ -224,6 +231,7 @@ describe("the dashboard image entrypoint's backend target", () => {
     expect(manifest.rewrites.afterFiles.map((rule) => rule.destination)).toEqual([
       "http://server:8081/hub/:path*",
       "http://server:8081/api/:path*",
+      "http://server:8081/.well-known/agent-card.json",
     ]);
   });
 
@@ -269,6 +277,11 @@ describe("the dashboard image entrypoint's backend target", () => {
     expect(runRefused({ CODEABLY_BACKEND_URL: "http://server:8081" })).toContain("/hub/:path*");
   });
 
+  // 2026-12-15-4d80a: the proxy waits as long as the ingress, so a blocking A2A call or MCP talk is not cut at 30 s.
+  it("NextConfig_TheProxyTimeout_Is300Seconds", () => {
+    expect(nextConfig.experimental?.proxyTimeout).toBe(300_000);
+  });
+
   it("NextConfig_ItsRewrites_AreExactlyTheRulesTheEntrypointRewrites", async () => {
     // The entrypoint names the two sources it rewrites and writes backend + source; a
     // rule added to next.config.ts that it does not know would keep its build-time
@@ -283,7 +296,7 @@ describe("the dashboard image entrypoint's backend target", () => {
       else process.env.CODEABLY_BACKEND_URL = previous;
     }
 
-    expect(rewrites.map((rule) => rule.source).sort()).toEqual(["/api/:path*", "/hub/:path*"]);
+    expect(rewrites.map((rule) => rule.source).sort()).toEqual(["/.well-known/agent-card.json", "/api/:path*", "/hub/:path*"]);
     for (const rule of rewrites) expect(rule.destination).toBe(`http://backend.test${rule.source}`);
     const entrypoint = readFileSync(ENTRYPOINT, "utf8");
     for (const rule of rewrites) expect(entrypoint).toContain(`"${rule.source}"`);

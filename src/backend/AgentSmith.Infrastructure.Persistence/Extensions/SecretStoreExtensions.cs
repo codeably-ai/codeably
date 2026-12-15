@@ -24,6 +24,7 @@ public static class SecretStoreExtensions
         services.AddSingleton<PocSecretValues>().AddSingleton<IPocMaskValues>(sp => sp.GetRequiredService<PocSecretValues>())
             .AddSingleton<IPocVariableValues>(sp => sp.GetRequiredService<PocSecretValues>())
             .AddSingleton<IPocSealFingerprint, PocSealFingerprint>();
+        services.AddSingleton<A2aPushSecretValues>(); // 2026-12-15-4d80c: a webhook's values, opened for its delivery only
         services.AddSingleton<PersonalTokenHasher>(); // 2026-11-29-6a82
         services.AddSingleton<IChatActSignature, ChatActSignature>(); // 2026-12-06-d153b: beside the hash key, apart from it
         services.AddSingleton<IProjectConfigRows, ProjectConfigRows>(); // 2026-11-30-9f35a

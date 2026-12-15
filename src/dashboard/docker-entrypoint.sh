@@ -65,7 +65,7 @@ backend_url="$(setting BACKEND_URL http://localhost:8081)"
 node -e '
 const fs = require("node:fs");
 const [manifestPath, backendUrl] = process.argv.slice(1);
-const PROXIED = ["/api/:path*", "/hub/:path*"];
+const PROXIED = ["/api/:path*", "/hub/:path*", "/.well-known/agent-card.json"];
 const fail = (message) => { console.error(`docker-entrypoint: ${message}`); process.exit(1); };
 
 let backend;

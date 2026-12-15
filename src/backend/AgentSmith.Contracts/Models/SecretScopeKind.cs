@@ -14,4 +14,7 @@ public enum SecretScopeKind
 
     /// <summary>One PoC's preview app — its sync token, view key and preview schema (2026-12-07-77d3e).</summary>
     PocPreview,
+
+    /// <summary>One A2A push notification config — its credentials and token, keyed by its row (2026-12-15-4d80c).</summary>
+    A2aPush,
 }

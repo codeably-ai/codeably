@@ -20,6 +20,8 @@ internal sealed class McpResourceMetadata(TokenAuthorityConfig auth, IConfigurat
 
     public string? DocumentUrl() => Document() is null ? null : $"{PublicAddress()}{DocumentPath}";
 
-    private string? PublicAddress() =>
+    /// <summary>dialogue.dashboard_url without its trailing slash; null when unset. 2026-12-15-4d80a: the A2A card's
+    /// interface address is built on it too.</summary>
+    public string? PublicAddress() =>
         loader.LoadConfig(server.ConfigPath).Dialogue.DashboardUrl is { Length: > 0 } url ? url.TrimEnd('/') : null;
 }

@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-15-4d80b
+
+decisions:
+  - category: Architecture
+    chose: "Each stream polls the conversation view once a second over the loopback route and turns new steps into milestone updates; milestones and a waiting question are visible only when the stream lands on the replica running the turn (a send-started stream always does), the settled update on any"
+    over: "Subscribing to the hub's pushes; a shared step store across replicas"
+    reason: "decider: claude (review finding). Steps and computing live in the in-process turn gate (SpecDialogTurnGate.cs:18), so a hub subscription fails the same way; the settled rule needs codeably to have spoken, which the stored transcript carries to every replica. A shared step store is its own spec if missing milestones turn out to matter."
+  - category: Protocol
+    chose: "The stream closes once the turn settles into INPUT_REQUIRED, as well as at CANCELED; a subscription on an INPUT_REQUIRED task waits for the transcript to grow"
+    over: "Holding the stream open until a terminal state"
+    reason: "decider: claude. A conversation never completes, so a stream held to a terminal state would never close; after INPUT_REQUIRED nothing happens until the client sends. The subscribe wait covers the returnImmediately-then-subscribe order. Documented as a deviation."
+  - category: Configuration
+    chose: "An SSE comment every 15 s; idle close after dialogue.a2a_wait_seconds without change"
+    over: "No bound (a dead turn would poll forever); a new stream key"
+    reason: "decider: claude. The ingress and the dashboard proxy cut only silence; a turn whose process died never settles, so a stream without change ends like a blocking send does and the client resubscribes. The interval bounds nothing and is marked so."
+  - category: Routing
+    chose: "The stream writes Cache-Control: no-cache, no-transform and X-Accel-Buffering: no; written by hand on Response.Body"
+    over: "TypedResults.ServerSentEvents; compress:false in next.config"
+    reason: "decider: claude (review finding). The SSE formatter writes no comment lines; Next's router compresses text/* unless no-transform is set, which would hold events back. Headers from the server need no deploy change."

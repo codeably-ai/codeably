@@ -14,6 +14,7 @@ public sealed record SecretScope
     private const string PocPrefix = "poc:";
     private const string ProjectPrefix = "project:";
     private const string PocPreviewPrefix = "poc-preview:";
+    private const string A2aPushPrefix = "a2a-push:";
 
     /// <summary>The Scope column's width: 'project:' plus a long id (27 characters) fits.</summary>
     public const int MaxLength = 32; // not a limit: the column width 'project:' + a 64-bit id fits in
@@ -37,6 +38,11 @@ public sealed record SecretScope
     public static SecretScope PocPreview(long pocId) =>
         new(SecretScopeKind.PocPreview, PocPreviewPrefix + pocId.ToString(CultureInfo.InvariantCulture), pocId);
 
+    /// <summary>2026-12-15-4d80c: the scope of one A2A push notification config — 'a2a-push:&lt;id&gt;', the id its
+    /// A2aPushConfigs row's, holding the webhook's credentials and token.</summary>
+    public static SecretScope A2aPush(long configRowId) =>
+        new(SecretScopeKind.A2aPush, A2aPushPrefix + configRowId.ToString(CultureInfo.InvariantCulture), configRowId);
+
     public SecretScopeKind Kind { get; }
 
     public string Text { get; }
@@ -49,6 +55,9 @@ public sealed record SecretScope
     /// <summary>2026-11-30-9f35a: the config row of the project whose value this is; null for any other scope.</summary>
     public long? ProjectEntityId => Kind == SecretScopeKind.Project ? Id : null;
 
+    /// <summary>2026-12-15-4d80c: the A2aPushConfigs row whose webhook values these are; null for any other scope.</summary>
+    public long? A2aPushConfigId => Kind == SecretScopeKind.A2aPush ? Id : null;
+
     public bool IsInstallation => Kind == SecretScopeKind.Installation;
 
     /// <summary>The scope a stored Scope column names; null when it names none.</summary>
@@ -57,6 +66,7 @@ public sealed record SecretScope
         if (string.Equals(text, InstallationText, StringComparison.Ordinal)) return Installation;
         if (IdAfter(text, PocPrefix) is { } poc) return Poc(poc);
         if (IdAfter(text, PocPreviewPrefix) is { } preview) return PocPreview(preview); // 2026-12-07-77d3e
+        if (IdAfter(text, A2aPushPrefix) is { } push) return A2aPush(push); // 2026-12-15-4d80c
         return IdAfter(text, ProjectPrefix) is { } project ? Project(project) : null;
     }
 

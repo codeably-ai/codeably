@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-15-4d80a
+
+decisions:
+  - category: Architecture
+    chose: "A2A as a second inbound agent protocol beside MCP, served by the same server and reaching the same conversation routes"
+    over: "MCP alone (talk on /api/mcp/work-it-out)"
+    reason: "decider: operator (2026-12-15: 'mit a2a geht es darum contexts zu unterstützen und nicht nur request/response zu machen. das ist eine andere art protokoll, die sollte unterstützt werden'). MCP is a tool call answered once; A2A carries a context with tasks that wait for input, stream and notify, which is what a Work it out conversation is. Recorded under 'No second path'."
+  - category: Architecture
+    chose: "A task is a Work it out conversation: task id = context id = dialog id; its state is read from GET /api/spec-dialog/{dialogId} on every call (transcript-backed state on any replica; a waiting question and milestones only on the turn's replica)"
+    over: "A task per message with an A2aTasks table (three providers, migrations, archive tests) holding marks and states"
+    reason: "decider: claude. The conversation is already stored, owned and project-scoped; a second copy of its state would drift from it and need a reconciler. Read per call, the stored transcript answers on any replica; the in-memory question and steps do not (decision below). A conversation is never complete, so a task rests in INPUT_REQUIRED and ends by CancelTask; COMPLETED is not used."
+  - category: Architecture
+    chose: "Own JSON-RPC host and protocol records in Server/A2a"
+    over: "a2a-dotnet A2A.AspNetCore 1.0.0-preview4"
+    reason: "decider: claude. The SDK is a preview and its TaskManager/ITaskStore model holds tasks in the server, which the conversation-as-task model does not have. Four methods, one envelope and a dozen records are smaller than adapting it."
+  - category: Architecture
+    chose: "Every A2A act calls the server's own routes on loopback with the caller's credential (TalkRoutes, McpRouteInvoker), as the agent surface"
+    over: "Calling the dialog services directly"
+    reason: "decider: claude. Authentication, ownership, project scope, the secret guard and the writer admission stay the route's, as for MCP; A2A adds no second path into the dialog."
+  - category: Configuration
+    chose: "dialogue.a2a_wait_seconds, default 240: how long a blocking SendMessage waits before answering WORKING with a text naming the value, the reason and the key"
+    over: "Reusing dialogue.mcp_talk_wait_seconds (40, sized for an MCP client's tool timeout); waiting unbounded as the spec's blocking mode asks"
+    reason: "decider: claude. The ingress cuts a silent request at 300 s (deploy/k8s/9-ingress.yaml:11); 240 answers before that. The reason differs from the MCP key's, so it is its own key."
+  - category: Configuration
+    chose: "dialogue.a2a_enabled, default true; false answers 404 on the card and the endpoint"
+    over: "Always on, as /api/mcp is"
+    reason: "decider: operator (2026-12-15, step 7 'ja': a dashboard entry with the card URL and A2A on/off). The card is anonymous and announces the installation, so an operator can withdraw it."
+  - category: Protocol
+    chose: "A2A-Version 1.0 only; a missing or other version answers -32009 naming 1.0"
+    over: "Also serving 0.3 (slash method names, lowercase states, kind-tagged parts)"
+    reason: "decider: claude. 1.0 is the released spec (v1.0.0 2026-03-12, v1.0.1 2026-05-28); two serializations double every record. A 0.3 client is told what to send."
+  - category: Protocol
+    chose: "First message opens on metadata.project, else on the caller's only project; several and none named → -32602 listing them. A draft is decided by a data part {decide:{proposalId,decision}}"
+    over: "Guessing a project; deciding by the bare words approve/reject"
+    reason: "decider: claude. Deterministic, and the refusal names what to send. A bare word in a text part is a message; the data part is unambiguous and mirrors talk's decide."
+  - category: Protocol
+    chose: "CancelTask deletes the conversation over its delete route; while a turn runs it answers TaskNotCancelableError"
+    over: "TaskNotCancelableError always"
+    reason: "decider: claude. The caller asks explicitly. The delete route answers 409 while a turn runs (→ -32002) and 204 alike to a non-owner, so the task is read again: still open → -32002 'only its owner can cancel'. Cancel deletes the conversation and its transcript for good; documented. No route stops a running turn, so that case is not cancelable."
+  - category: Routing
+    chose: "The card at /api/a2a/agent-card.json and /.well-known/agent-card.json; the ingress and the dashboard rewrite gain the well-known path"
+    over: "Only under /api (clients discover by the well-known URI)"
+    reason: "decider: claude. /api reaches the server everywhere today; the well-known path is what A2A discovery reads."
+  - category: Protocol
+    chose: "ListTasks lists only the caller's open conversations an agent leads, reading each row's view"
+    over: "Listing every open conversation of the caller"
+    reason: "decider: claude (review finding). A writer claim never lapses; a listed person-led or unled conversation handed to an agent would be claimed by its first A2A message and lock the person out with 409 until Take over. The cost is one loopback view read per row, inside the list's own 200-row window."
+  - category: Routing
+    chose: "experimental.proxyTimeout 300000 in the dashboard's next.config"
+    over: "A shorter A2A wait under Next's 30 s proxy default"
+    reason: "decider: claude (review finding). In compose the public /api goes through the dashboard's rewrite proxy, which cut every request at 30 s — including MCP talk's 40 s wait. 300 s matches the ingress."
+  - category: Protocol
+    chose: "A new conversation's SendMessage waits until the conversation is open, even with returnImmediately"
+    over: "Answering SUBMITTED right after the 202"
+    reason: "decider: claude (review finding). The dispatch opens the session after the route answers; a GetTask on a just-handed id would answer TaskNotFound."
+  - category: Protocol
+    chose: "A question a running turn waits on is seen as INPUT_REQUIRED only on the replica running the turn; elsewhere the task reads WORKING until the turn speaks. Persisting the waiting question is its own spec (conversation pending question stored)"
+    over: "Persisting pending questions in this spec"
+    reason: "decider: claude (review finding). SpecDialogPendingQuestions is in memory by design and serves the page, talk and the chat mirror alike; moving it is a change to the dialog, not to A2A. Documented in a2a.md."

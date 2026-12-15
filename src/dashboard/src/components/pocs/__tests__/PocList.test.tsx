@@ -354,6 +354,20 @@ describe("PocList", () => {
     expect(discardPocDraft).toHaveBeenCalledWith(3);
   });
 
+  // 2026-12-15-3e37: the foot is one line — a draft says no 'No run yet' (its 'not published yet' does) and ends with
+  // Discard, away from Continue chat; a ready card without a run still says it.
+  it("PocCard_Foot_DraftEndsWithDiscard_WithoutNoRun_AReadyCardKeepsNoRun", () => {
+    const { rerender } = render(
+      <PocCard poc={{ ...poc(3, "draft", "drafting"), mayManage: true, mayChange: true }} onDiscarded={() => undefined} />);
+    const foot = screen.getByTestId("poc-card-3-chat").parentElement!;
+    expect(foot.lastElementChild).toBe(screen.getByTestId("poc-card-3-discard"));
+    expect(foot.firstElementChild).toBe(screen.getByTestId("poc-card-3-chat"));
+    expect(screen.queryByTestId("poc-card-3-no-run")).toBeNull();
+
+    rerender(<PocCard poc={poc(4, "live", "ready")} />);
+    expect(screen.getByTestId("poc-card-4-no-run")).toHaveTextContent("No run yet");
+  });
+
   it("PocList_ARefusedDiscard_KeepsTheCard_AndSaysWhy", async () => {
     discardPocDraft.mockRejectedValue(new Error("A turn is running in this chat; discard it once it has answered."));
     render(<PocList list={list([{ ...poc(3, "draft", "drafting"), mayManage: true }])} showSettings />);

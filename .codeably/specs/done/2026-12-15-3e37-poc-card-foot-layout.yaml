@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-15-3e37
+goal: "A PoC card's foot stays on one line: the chat link first, the project shortened, Discard at the far end away from the chat link, and no 'No run yet' on a draft."
+
+applies_to: "dashboard (components/pocs/PocCard, styles/pocs.css)"
+
+requires: [2026-12-14-666cm]
+
+facts:
+  - claim: "The foot holds up to four items in a flex row with justify-content space-between and no wrap rule; Discard is a PocDiscard fragment (button, error span, dialog) placed directly after the chat link, and a card without a last run says 'No run yet'."
+    evidence: "src/dashboard/src/components/pocs/PocCard.tsx:76-89; src/dashboard/src/styles/pocs.css:42-45; src/dashboard/src/components/pocs/PocDiscard.tsx:40-47"
+  - claim: "Live on 2026-12-15 every drafting card wrapped: Discard fell under 'Continue chat', 'No run yet' broke into three lines, the project was cut. A drafting PoC says 'not published yet' under its title already."
+    evidence: "Operator screenshot 2026-12-15; src/dashboard/src/components/pocs/PocCard.tsx:41-43"
+
+decisions:
+  - no-menu: "Discard stays a quiet text button, moved to the far end; no '···' menu for a single act (TicketMoreMenu's MoreMenu is ticket-private)."
+  - no-run: "A drafting card leaves out 'No run yet': 'not published yet' already says it; other states keep it."
+  - project: "The project shrinks first (ellipsis), with the full name as its title."
+
+scope:
+  in: "PocCard foot order and its CSS; the noRun line for drafts."
+  out: "PocDiscard itself, the chat header, PocChatCard, the detail page."
+
+steps:
+  - id: foot
+    action: >-
+      PocCard foot: chat link, project (title = full name), last run or 'No run yet' (not for drafting), then Discard
+      last. pocs.css: foot aligns on the baseline, every item nowrap; the project flex 1 with min-width 0, so it takes the
+      slack and Discard lands at the far end; a discard error wraps onto a line of its own.
+
+tests:
+  - "vitest PocList: a drafting card shows no 'No run yet' and puts Discard last in its foot; a ready card without a run still says 'No run yet'"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"

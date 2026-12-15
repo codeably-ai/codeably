@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-15-3e37: POC CARD FOOT ON ONE LINE (dashboard pocs). Continue chat first, the project shrinks first with its name as title, Discard last at the far end; a draft drops 'No run yet'. -> .codeably/specs/done/2026-12-15-3e37-poc-card-foot-layout.yaml
 - 2026-12-14-666cb: SKETCH LIBRARY AND SHARE LINK (dashboard sketches, Server, Persistence). /sketches lists own Work it out and readable PoC sketches with search, chips and tags; Share in both sketch panels makes a revocable no-login link served sandboxed at /api/sketches/shared/{token}; table SketchShares. -> .codeably/specs/done/2026-12-14-666cb-sketch-library-share-link.yaml
 - 2026-12-14-666cc: SKETCHES IN CHAT A POC (PoC builder, dashboard pocs/chat). write_mock/read_mock on the PoC surface (key `name`, browser without secrets), pocs.write sketch routes by session id (shot, html, accept), Sketch | Preview switch over 666ca's panel via a door, Build it like this accepts and sends. -> .codeably/specs/done/2026-12-14-666cc-sketch-poc-chat.yaml
 - 2026-12-14-666ca: SKETCH BESIDE THE CHAT (dashboard dialog, tool text). Work it out shows a sketch (code: mock) as a clickable page in a sandboxed frame in Details' slot, with versions, spec choice, Use as template and close; a head chip and transcript cards open it; write_file's mock: wording. Skill not yet released. -> .codeably/specs/done/2026-12-14-666ca-sketch-panel-work-it-out.yaml

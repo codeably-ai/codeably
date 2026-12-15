@@ -1597,8 +1597,8 @@ export const configMessages = {
   },
   "config.dialogue.a2aWait.label": { en: "A2A waits for a turn (seconds)", de: "A2A wartet auf einen Zug (Sekunden)" },
   "config.dialogue.a2aWait.help": {
-    en: "240 by default. How long a blocking A2A SendMessage waits for a Work it out turn before it answers that the task is still working, so it answers before the ingress and the dashboard's proxy cut a silent request at 300 seconds. The agent then reads the reply with GetTask. Key: dialogue.a2a_wait_seconds",
-    de: "Standard 240. So lange wartet ein blockierendes A2A-SendMessage auf einen Zug von Work it out, bevor es antwortet, dass die Aufgabe noch läuft, damit es antwortet, bevor Ingress und Proxy des Dashboards eine stille Anfrage nach 300 Sekunden abbrechen. Der Agent liest die Antwort dann mit GetTask. Schlüssel: dialogue.a2a_wait_seconds",
+    en: "240 by default. How long a blocking A2A SendMessage waits for a Work it out turn before it answers that the task is still working, so it answers before the ingress and the dashboard's proxy cut a silent request at 300 seconds. The agent then reads the reply with GetTask. A SendStreamingMessage or SubscribeToTask stream with no change for this long closes too; the agent subscribes again. Key: dialogue.a2a_wait_seconds",
+    de: "Standard 240. So lange wartet ein blockierendes A2A-SendMessage auf einen Zug von Work it out, bevor es antwortet, dass die Aufgabe noch läuft, damit es antwortet, bevor Ingress und Proxy des Dashboards eine stille Anfrage nach 300 Sekunden abbrechen. Der Agent liest die Antwort dann mit GetTask. Ein Stream von SendStreamingMessage oder SubscribeToTask, in dem sich so lange nichts ändert, wird ebenfalls geschlossen; der Agent abonniert ihn dann neu. Schlüssel: dialogue.a2a_wait_seconds",
   },
   "config.dialogue.a2aCard.label": { en: "Agent Card", de: "Agent Card" },
   "config.dialogue.a2aCard.help": {

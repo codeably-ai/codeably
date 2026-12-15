@@ -32,7 +32,7 @@ internal sealed class A2aAgentCard(McpResourceMetadata address, TokenAuthorityCo
         var (schemes, requirements) = Security();
         return new A2aAgentCardDocument("codeably", Description,
             [new A2aAgentInterface($"{dashboard}{EndpointPath}", "JSONRPC", A2aVersion.Served)],
-            build.Version ?? Unreleased, new A2aAgentCapabilities(Streaming: false, PushNotifications: false),
+            build.Version ?? Unreleased, new A2aAgentCapabilities(Streaming: true, PushNotifications: false),
             schemes, requirements, Modes, Modes, [A2aWorkItOutSkill.Skill]);
     }
 

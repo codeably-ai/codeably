@@ -14,9 +14,12 @@ internal static class A2aHostExtensions
     internal static IServiceCollection AddA2aHost(this IServiceCollection services)
     {
         services.AddSingleton<A2aTaskComposer>().AddSingleton<A2aConversationTasks>().AddSingleton<A2aAgentCard>()
-            .AddSingleton<A2aDispatcher>()
+            .AddSingleton<A2aDispatcher>().AddSingleton<A2aMessageSender>()
             .AddSingleton<IA2aMethod, A2aSendMessage>().AddSingleton<IA2aMethod, A2aGetTask>()
-            .AddSingleton<IA2aMethod, A2aListTasks>().AddSingleton<IA2aMethod, A2aCancelTask>();
+            .AddSingleton<IA2aMethod, A2aListTasks>().AddSingleton<IA2aMethod, A2aCancelTask>()
+            // 2026-12-15-4d80b: streaming and subscription over the conversation's view, polled per stream.
+            .AddSingleton<IA2aStreamClock, A2aStreamClock>().AddSingleton<A2aTaskStream>()
+            .AddSingleton<IA2aStreamingMethod, A2aSendStreamingMessage>().AddSingleton<IA2aStreamingMethod, A2aSubscribeToTask>();
         return services;
     }
 

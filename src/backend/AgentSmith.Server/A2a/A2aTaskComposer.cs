@@ -27,6 +27,12 @@ internal sealed class A2aTaskComposer
         return new A2aTask(id, id, new A2aTaskStatus(state, message, timestamp), artifacts, History(id, view, historyLength));
     }
 
+    /// <summary>2026-12-15-4d80b: a streamed send's first Task — SUBMITTED while the conversation is not open, WORKING
+    /// once it is: the turn the message starts has not answered yet, and an earlier reply is not its answer. It carries
+    /// no history: the message may not be stored yet; GetTask reads it.</summary>
+    public A2aTask Started(string id, TalkView? view) =>
+        new(id, id, new A2aTaskStatus(view is { Open: false } ? A2aTaskStates.Submitted : A2aTaskStates.Working));
+
     private static IReadOnlyList<A2aPart> StatusParts(string state, TalkView view, TalkMark? sent)
     {
         if (state == A2aTaskStates.Canceled) return [A2aPart.OfText(TakenOverText)];

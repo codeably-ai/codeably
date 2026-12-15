@@ -5,7 +5,8 @@ using FluentAssertions;
 namespace AgentSmith.Tests.Server.A2a;
 
 /// <summary>
-/// 2026-12-15-4d80a: POST /api/a2a's JSON-RPC envelope and version check, the capability errors, and SendMessage over
+/// 2026-12-15-4d80a: POST /api/a2a's JSON-RPC envelope and version check, the capability errors (2026-12-15-4d80b:
+/// streaming and subscription are offered, so neither is one any more), and SendMessage over
 /// the faked conversation routes — it opens on a project as the agent surface, continues by the id, decides a draft,
 /// waits within one budget, and maps every route refusal to its A2A error.
 /// </summary>
@@ -68,8 +69,6 @@ public sealed class A2aEndpointTests
     }
 
     [Theory]
-    [InlineData("SendStreamingMessage", -32004)]
-    [InlineData("SubscribeToTask", -32004)]
     [InlineData("CreateTaskPushNotificationConfig", -32003)]
     [InlineData("GetTaskPushNotificationConfig", -32003)]
     [InlineData("ListTaskPushNotificationConfigs", -32003)]

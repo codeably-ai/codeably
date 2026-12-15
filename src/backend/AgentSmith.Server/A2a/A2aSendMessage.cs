@@ -1,5 +1,3 @@
-using System.Text.Json;
-using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Server.Mcp.Talk;
 
 namespace AgentSmith.Server.A2a;
@@ -10,9 +8,11 @@ namespace AgentSmith.Server.A2a;
 /// returnImmediately, so its id resolves at once; a blocking call then waits until the turn answers. Both waits share
 /// the call's one budget; past it the task reads WORKING with a status text naming the value, the reason and the key.
 /// The state answered is taken against where the message landed, never an earlier reply; a returnImmediately call
-/// still waits until the message has landed, so a GetTask after it reads this message's state.
+/// still waits until the message has landed, so a GetTask after it reads this message's state. 2026-12-15-4d80b: the
+/// send itself is <see cref="A2aMessageSender"/>'s, shared with SendStreamingMessage.
 /// </summary>
-internal sealed class A2aSendMessage(A2aConversationTasks tasks, TalkRoutes routes, TalkTurnWait wait) : IA2aMethod
+internal sealed class A2aSendMessage(A2aConversationTasks tasks, A2aMessageSender sender, TalkRoutes routes, TalkTurnWait wait)
+    : IA2aMethod
 {
     public string Name => "SendMessage";
 
@@ -20,20 +20,7 @@ internal sealed class A2aSendMessage(A2aConversationTasks tasks, TalkRoutes rout
     {
         ArgumentNullException.ThrowIfNull(call);
         var request = A2aSendRequest.Read(call.Params);
-        var conversation = request.Conversation ?? TalkCaller.Mint();
-        var before = await tasks.ViewAsync(conversation, call.Authorization, ct);
-        if (request.Conversation is not null && !before.Open) throw A2aErrors.NotFound(conversation);
-        if (before.LedByPage) throw A2aErrors.Unsupported(A2aTaskComposer.TakenOverText, conversation, A2aTaskStates.Canceled);
-        var project = request.Conversation is null ? ProjectOf(request.Project, before) : null;
-        var sent = before.Mark();
-        try
-        {
-            await routes.SayAsync(conversation, request.Says, project, request.Decide?.ProposalId, call.Authorization, ct);
-        }
-        catch (TalkRouteRefusedException refused)
-        {
-            throw A2aRefusals.Of(refused, conversation);
-        }
+        var (conversation, sent) = await sender.SendAsync(request, call, ct);
         return new A2aTaskPayload(await AnswerAsync(request, conversation, sent, call, ct));
     }
 
@@ -57,7 +44,7 @@ internal sealed class A2aSendMessage(A2aConversationTasks tasks, TalkRoutes rout
         {
             return await tasks.TaskAsync(conversation, view, landed, historyLength, withArtifacts: true, call.Authorization, ct, status);
         }
-        catch (Exception unread) when (IsUnread(unread))
+        catch (Exception unread) when (A2aMessageSender.IsUnread(unread))
         {
             return await tasks.TaskAsync(conversation, view, landed, historyLength, withArtifacts: false, call.Authorization, ct, status);
         }
@@ -70,15 +57,15 @@ internal sealed class A2aSendMessage(A2aConversationTasks tasks, TalkRoutes rout
     private async Task<(TalkView? View, TalkMark Landed)> WaitAsync(
         A2aSendRequest request, string conversation, TalkMark sent, A2aCall call, CancellationToken ct)
     {
+        var view = await sender.OpenAsync(conversation, sent, call, ct);
+        if (view is null || !view.Open) return (view, sent);
         try
         {
-            var view = await wait.UntilAsync(Read, v => v.Open || sent.WasOpen, call.Budget.Left, ct);
-            if (!view.Open) return (view, sent);
             var landed = sent with { WasOpen = true };
             Func<TalkView, bool> done = request.ReturnImmediately ? v => Landed(v, landed) : v => v.Settled(landed) || v.LedByPage;
             return (await wait.UntilAsync(Read, done, call.Budget.Left, ct), landed);
         }
-        catch (Exception unread) when (IsUnread(unread))
+        catch (Exception unread) when (A2aMessageSender.IsUnread(unread))
         {
             return (null, sent);
         }
@@ -89,18 +76,4 @@ internal sealed class A2aSendMessage(A2aConversationTasks tasks, TalkRoutes rout
     // The message is in the conversation: the transcript grew past where it was sent, the turn asks anew, or it answered.
     private static bool Landed(TalkView view, TalkMark sent) =>
         view.Transcript.Count > sent.SentAt || view.AskedId != sent.AskedBefore || view.Settled(sent) || view.LedByPage;
-
-    private static bool IsUnread(Exception failed) =>
-        failed is HttpRequestException or JsonException or TalkRouteRefusedException;
-
-    // The project as the catalog spells it, names compared as configuration names are; else the caller's only one.
-    private static string ProjectOf(string? named, TalkView before)
-    {
-        var allowed = string.Join(", ", before.Projects);
-        if (named is null)
-            return before.Projects.Count == 1 ? before.Projects[0]
-                : throw A2aErrors.Params($"Name the project to open a conversation in as metadata.project; you may in: {allowed}.");
-        return before.Projects.FirstOrDefault(p => ConfigNames.Comparer.Equals(p, named))
-            ?? throw A2aErrors.Params($"There is no project {named} you may open a conversation in; you may in: {allowed}.");
-    }
 }

@@ -19,7 +19,7 @@ internal sealed record A2aAgentCardDocument(
 /// <summary>2026-12-15-4d80a: where the agent answers, over which binding, in which protocol version.</summary>
 internal sealed record A2aAgentInterface(string Url, string ProtocolBinding, string ProtocolVersion);
 
-/// <summary>2026-12-15-4d80a: the optional capabilities; neither streaming nor push is offered.</summary>
+/// <summary>2026-12-15-4d80a: the optional capabilities; push is not offered. 2026-12-15-4d80b: streaming is.</summary>
 internal sealed record A2aAgentCapabilities(bool Streaming, bool PushNotifications);
 
 /// <summary>2026-12-15-4d80a: one skill the agent offers.</summary>

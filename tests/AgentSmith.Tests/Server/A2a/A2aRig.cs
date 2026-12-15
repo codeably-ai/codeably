@@ -6,10 +6,11 @@ using AgentSmith.Server.A2a;
 using AgentSmith.Server.Mcp;
 using AgentSmith.Server.Mcp.Talk;
 using AgentSmith.Server.Security;
+using AgentSmith.Server.Services.SpecDialog;
 using AgentSmith.Tests.Server.Mcp.Talk;
+using AgentSmith.Tests.TestHelpers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AgentSmith.Tests.Server.A2a;
 
@@ -63,16 +64,39 @@ internal sealed class A2aRig
     public static object Text(string text, string? taskId = null, string? contextId = null) =>
         new { message = new { messageId = "m1", role = "ROLE_USER", parts = new[] { new { text } }, taskId, contextId } };
 
+    public A2aStepClock Clock { get; } = new();
+
+    public CapturingLogger<A2aDispatcher> Logger { get; } = new();
+
+    /// <summary>2026-12-15-4d80b: the raw answer of a streaming call, its headers, and the HTTP context it ran on.</summary>
+    public async Task<(string Body, HttpResponse Response)> StreamAsync(string method, object parameters, CancellationToken ct = default)
+    {
+        var http = Caller(JsonSerializer.Serialize(new { jsonrpc = "2.0", id = "s-7", method, @params = parameters }));
+        http.RequestAborted = ct;
+        await (await Dispatcher().HandleAsync(http)).ExecuteAsync(http);
+        LastStatus = http.Response.StatusCode;
+        return (Encoding.UTF8.GetString(((MemoryStream)http.Response.Body).ToArray()), http.Response);
+    }
+
+    internal A2aTaskStream Stream(TalkRoutes routes) =>
+        new(routes, new TurnMilestoneReader(), new A2aTaskComposer(), Clock);
+
+    internal TalkRoutes TalkRoutes() =>
+        new(new McpRouteInvoker(new OneClient(Routes), new McpServerAddress(new LoopbackServer()), new McpRequestBuilder(), Nonce),
+            new TalkViewReader());
+
     private A2aDispatcher Dispatcher()
     {
-        var invoker = new McpRouteInvoker(new OneClient(Routes), new McpServerAddress(new LoopbackServer()), new McpRequestBuilder(), Nonce);
-        var routes = new TalkRoutes(invoker, new TalkViewReader());
+        var routes = TalkRoutes();
         var tasks = new A2aConversationTasks(routes, new A2aTaskComposer());
+        var sender = new A2aMessageSender(tasks, routes, new TalkTurnWait());
         return new A2aDispatcher(
         [
-            new A2aSendMessage(tasks, routes, new TalkTurnWait()), new A2aGetTask(tasks), new A2aListTasks(tasks, routes),
+            new A2aSendMessage(tasks, sender, routes, new TalkTurnWait()), new A2aGetTask(tasks), new A2aListTasks(tasks, routes),
             new A2aCancelTask(tasks, routes),
-        ], NullLogger<A2aDispatcher>.Instance);
+        ],
+        [new A2aSendStreamingMessage(sender, new A2aTaskComposer(), Stream(routes)), new A2aSubscribeToTask(tasks, Stream(routes))],
+        Logger);
     }
 
     private DefaultHttpContext Caller(string body)

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.273.0](https://github.com/codeably-ai/codeably/compare/v0.272.0...v0.273.0) (2026-12-15)
+
+
+### Features
+
+* A2A protocol — conversations as tasks, streaming, push (2026-12-15-4d80a..c) ([#1180](https://github.com/codeably-ai/codeably/issues/1180)) ([1d64317](https://github.com/codeably-ai/codeably/commit/1d643176c5bd02b4bbb51a61ba647f22f4eaa013))
+
 ## [0.272.0](https://github.com/codeably-ai/codeably/compare/v0.271.0...v0.272.0) (2026-12-15)
 
 

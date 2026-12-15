@@ -92,7 +92,11 @@ integrations:
 state:
   active: {}
   planned:
-    2026-12-15-9124: "POC VERSION UPLOAD AND DOWNLOAD (PoC import, scan, detail). A refused PoC takes a fixed ZIP as its next revision; revisions download as ZIP; the upload/import race and the unbounded blocked-scan explanation are closed. -> .codeably/specs/planned/2026-12-15-9124-poc-version-upload-download.yaml"
+    2026-12-15-1de8a: "POC SCAN RECORD FIRST (PoC scan). A blocked verdict is stored before the explanation; the masked prompt stays within pocs.scan.explain_max_chars. -> .codeably/specs/planned/2026-12-15-1de8a-poc-scan-record-first.yaml"
+    2026-12-15-1de8b: "POC REFUSED RE-UPLOAD (PoC import). A refused PoC takes a fixed ZIP from its page as its next revision. -> .codeably/specs/planned/2026-12-15-1de8b-poc-refused-reupload.yaml"
+    2026-12-15-1de8c: "POC UPLOAD CLAIM (PoC import). An import claims its upload; a gone upload answers 410, never a revision. -> .codeably/specs/planned/2026-12-15-1de8c-poc-upload-claim.yaml"
+    2026-12-15-1de8d: "POC REVISION DOWNLOAD (PoC detail). A maker downloads a revision ZIP, else its commit link. -> .codeably/specs/planned/2026-12-15-1de8d-poc-revision-download.yaml"
+    2026-12-15-1de8e: "POC INTAKE TIMING (PoC intake). The dominant intake phase on a large archive measured and fixed. -> .codeably/specs/planned/2026-12-15-1de8e-poc-intake-timing.yaml"
     2026-12-14-666cl: "POC DEPLOY TIMINGS (PoC deploy). The CI build stage split into queue, build, scan and push times from the CI host before optimising. -> .codeably/specs/planned/2026-12-14-666cl-poc-deploy-timings.yaml"
     2026-12-14-ae5a: "DELIVERY AGENT SECONDS FROM SEGMENTS (delivery). A run's agent seconds sum its launches instead of the last launch only. requires 666cf. -> .codeably/specs/planned/2026-12-14-ae5a-delivery-agent-seconds-segments.yaml"
     2026-11-29-8070: "MCP CLIENT TOOL PINS (p0342 client, mcp-servers entity). An external server's tool is used only while its hash matches the admin-approved pin; drift withheld and shown. p0306's client half. requires p0342. -> .codeably/specs/planned/2026-11-29-8070-mcp-client-tool-pins.yaml"

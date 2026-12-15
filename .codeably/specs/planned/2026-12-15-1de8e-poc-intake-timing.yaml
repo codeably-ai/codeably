@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-15-1de8e
+goal: "The PoC intake's dominant phase on a large archive is measured and fixed."
+
+applies_to: "default + dashboard"
+
+requires: []
+
+facts:
+  - claim: "observed 2026-12-15: run 2026-12-15T13-08-15-6f38 sent a 6,308,102-char explanation prompt (~1.58M tokens) against 250,000 tokens/min and waited until cancelled; no verdict was stored. Its intake took 172 s for 1407 files / 42.9 MB."
+    evidence: "observed: 2026-12-15 prod DB RunEvents 686585-686594, RunSteps of that run"
+
+assumptions:
+  - claim: "The 172 s intake has one dominant phase (DB read, inflate, identity compare)."
+    check: "Time the phases on the 2026-12-15 archive first."
+
+scope:
+  in: "Phase timings of PocIntakeHandler on the 2026-12-15 archive; the fix of the dominant phase."
+  out: "Other run steps."
+
+decisions:
+  - key: "Series 2026-12-15-1de8 a-e, cut from the reviewed 2026-12-15-9124 (six review rounds, BUILD)."
+  - key: "MEASURE BEFORE FIXING: the 172 s are not explained by the code read so far."
+
+steps:
+  - id: intake
+    action: "Time the intake phases on the archive; fix the dominant one."
+
+upgrade_impact: "nothing"
+
+proven_live: "A local timing proves the fix; a live re-upload confirms it."
+
+tests:
+  - "Admit_LargeArchive_DominantPhaseBounded"
+
+done:
+  - "The dominant intake phase is named with timings before and after."

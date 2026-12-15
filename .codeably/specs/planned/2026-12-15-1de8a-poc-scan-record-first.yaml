@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-15-1de8a
+goal: "A blocked PoC scan stores its verdict before the model explains it, and the explanation prompt stays within a configured budget, so a scan can no longer hang unsaved."
+
+applies_to: "default + dashboard"
+
+requires: []
+
+facts:
+  - claim: "A blocked verdict is explained BEFORE it is recorded; the prompt lists every finding. Snippets are already cut to ±80 chars, so prompt size grows with the finding count."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Scan/PocScanGate.cs:28-30, src/backend/AgentSmith.Application/Services/Pocs/Scan/PocScanPrompt.cs:19-29, src/backend/AgentSmith.Infrastructure/Services/Pocs/PocLineMasker.cs:12-13,42-47"
+  - claim: "A call larger than a minute's quota keeps waiting and retrying."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/RateLimiting/QuotaShortfallNotice.cs:6-12,23-27"
+  - claim: "observed 2026-12-15: run 2026-12-15T13-08-15-6f38 sent a 6,308,102-char explanation prompt (~1.58M tokens) against 250,000 tokens/min and waited until cancelled; no verdict was stored. Its intake took 172 s for 1407 files / 42.9 MB."
+    evidence: "observed: 2026-12-15 prod DB RunEvents 686585-686594, RunSteps of that run"
+  - claim: "The revision page renders every blocking finding."
+    evidence: "src/dashboard/src/components/pocs/blocked/ScanSection.tsx:47"
+  - claim: "InsertAsync re-counts the owner's PoCs inside a transaction; the explanation masks the prompt after building it."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocImportRepository.cs:41-73, src/backend/AgentSmith.Application/Services/Pocs/Scan/PocScanExplanation.cs:36"
+
+scope:
+  in: "Record-then-explain; masked prompt budget; grouped findings on the revision page."
+  out: "Quota waiting for other callers (2026-11-22-ab45 stays)."
+
+decisions:
+  - key: "Series 2026-12-15-1de8 a-e, cut from the reviewed 2026-12-15-9124 (six review rounds, BUILD)."
+  - key: "RECORD THEN EXPLAIN, so a failed or cancelled call still shows findings."
+  - key: "ONE BUDGET IN CONFIG: pocs.scan.explain_max_chars (default 40000) — masking moves per finding so the MASKED prompt lists findings up to it and counts the rest; the run result names the key when it cut. The revision page groups findings by rule with counts and expands on demand."
+
+steps:
+  - id: characterise
+    action: "Pin today's explain-then-record order."
+  - id: scan
+    action: "Record first, then explain within explain_max_chars; add the key with its PocsSettingsForm field; group findings on the page."
+    new:
+      - "IPocScanStore.RecordExplanationAsync"
+    modify:
+      - "PocScanGate.RunAsync, PocScanPrompt.For, PocScanExplanation, PocScanConfig, ScanSection.tsx"
+
+upgrade_impact: "Key pocs.scan.explain_max_chars with a default; line in docs/host-it/upgrading.md."
+
+proven_live: "Tests prove order and budget; a live re-upload of the 2026-12-15 archive shows the stored verdict."
+
+tests:
+  - "RunAsync_Blocked_RecordsVerdictBeforeExplaining"
+  - "RunAsync_ExplanationCancelled_VerdictStored"
+  - "ExplainAsync_ManyFindings_MaskedPromptWithinBudget"
+
+done:
+  - "A blocked revision shows its findings even when the explanation fails or is cancelled."
+  - "No masked prompt exceeds pocs.scan.explain_max_chars; a cut names the key in the run result."

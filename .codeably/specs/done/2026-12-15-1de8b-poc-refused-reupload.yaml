@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-15-1de8b
+goal: "A refused PoC takes a fixed ZIP from its own page as its next revision, keeping title, owner and address."
+
+applies_to: "default + dashboard"
+
+requires: []
+
+facts:
+  - claim: "A replace into a refused PoC is refused ('import the ZIP as a new PoC instead'); retry already tells a refused revision to 'upload a fixed ZIP', which has no route."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Import/PocImportChoice.cs:34, src/backend/AgentSmith.Server/Services/Pocs/Import/PocImportRefusals.cs:50-51, src/backend/AgentSmith.Server/Services/Pocs/Revisions/PocRetryRule.cs:32"
+  - claim: "Only a NEW import at the same address by a maker revives a refused PoC; ReviveAsync sets importing and overwrites the title, with no transactional limit re-count."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Import/PocAddressCheck.cs:33-34, src/backend/AgentSmith.Server/Services/Pocs/Import/PocImportChoice.cs:52-57,66-72, src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocImportRepository.cs:76-80"
+  - claim: "A refused PoC keeps its LiveName, so its address stays its own; the per-person count skips refused PoCs."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocImportRepository.cs:26-32"
+  - claim: "A bound upload is admitted only for a live PoC, and the page hides 'new version' on a refused one."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Import/PocUploadAdmission.cs:48-53, src/dashboard/src/components/pocs/detail/PocHeader.tsx:23-25"
+  - claim: "InsertAsync re-counts the owner's PoCs inside a transaction; the explanation masks the prompt after building it."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocImportRepository.cs:41-73, src/backend/AgentSmith.Application/Services/Pocs/Scan/PocScanExplanation.cs:36"
+
+scope:
+  in: "Bound upload and replace into a refused PoC; the page's upload button."
+  out: "The upload/import race (1de8c)."
+
+decisions:
+  - key: "Series 2026-12-15-1de8 a-e, cut from the reviewed 2026-12-15-9124 (six review rounds, BUILD)."
+  - key: "RE-UPLOAD IS THE BOUND REPLACE ROUTED TO ReviveAsync. The title is kept; ReviveAsync returns rows affected and re-counts the OWNER's PoCs in a transaction, rolling back over the limit. Expiry unchecked, as on the new-import revive (extend refuses refused PoCs); the app check stays. NotLive stays for retry/overrule/publish."
+
+steps:
+  - id: characterise
+    action: "Pin NotLive (replace/retry/overrule/publish) and the new-import revive."
+  - id: reupload
+    action: "Admit bound upload and replace for a refused PoC via ReviveAsync; offer 'Upload a fixed ZIP' under the refusal banner."
+    modify:
+      - "PocUploadAdmission.BoundAsync, PocImportChoice.ReplaceAsync, PocImportRepository.ReviveAsync, PocHeader.mayUploadVersion"
+
+upgrade_impact: "nothing"
+
+proven_live: "Tests prove the rules; a live re-upload into a refused PoC shows the flow."
+
+tests:
+  - "ReplaceAsync_RefusedPoc_RevivesKeepingTitle"
+  - "ReplaceAsync_RefusedPocOwnerAtLimit_Refused"
+  - "BoundAsync_RefusedPocByAdmin_Admitted"
+
+done:
+  - "A refused PoC's page offers a fixed-ZIP upload that becomes its next revision."
+  - "Retry, overrule and publish of a refused PoC answer as before."

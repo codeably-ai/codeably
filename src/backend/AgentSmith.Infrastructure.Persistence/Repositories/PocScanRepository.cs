@@ -56,6 +56,11 @@ public sealed class PocScanRepository(IUnitOfWork unitOfWork)
             .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, to), ct);
     }
 
+    /// <summary>2026-12-15-1de8a: the explanation of a blocked verdict, after the verdict is stored.</summary>
+    public Task RecordExplanationAsync(long pocId, int revision, string explanation, CancellationToken ct) =>
+        unitOfWork.Set<PocRevision>().Where(r => r.PocId == pocId && r.Number == revision && r.State == PocRevisionStates.Blocked)
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.Explanation, explanation), ct);
+
     /// <summary>2026-12-10-0e50b: the live check's verdict and time — notes only, so no state changes.</summary>
     public Task RecordLiveAsync(PocLiveOutcome outcome, CancellationToken ct)
     {

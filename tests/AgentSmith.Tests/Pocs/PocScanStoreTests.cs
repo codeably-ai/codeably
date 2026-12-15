@@ -66,6 +66,20 @@ public sealed class PocScanStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task RecordExplanation_ABlockedRevision_AddsTheText_AnyOtherStateIsLeft()
+    {
+        var poc = await SeedAsync(PocStates.Importing);
+        await Scans().RecordVerdictAsync(new PocScanOutcome(poc.Id, 1, PocRevisionStates.Blocked, "{}", null), _ct);
+
+        await Scans().RecordExplanationAsync(poc.Id, 1, "why", _ct); // 2026-12-15-1de8a: after the verdict
+
+        (await _db.Set<PocRevision>().AsNoTracking().SingleAsync()).Explanation.Should().Be("why");
+        await Scans().RecordVerdictAsync(new PocScanOutcome(poc.Id, 1, PocRevisionStates.Overruled, "{}", null), _ct);
+        await Scans().RecordExplanationAsync(poc.Id, 1, "late", _ct);
+        (await _db.Set<PocRevision>().AsNoTracking().SingleAsync()).Explanation.Should().Be("why");
+    }
+
+    [Fact]
     public async Task RecordCommit_StoresTheSha()
     {
         var poc = await SeedAsync(PocStates.Importing);

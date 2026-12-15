@@ -12,6 +12,8 @@ public sealed class NoPocScanStore : IPocScanStore
 
     public Task RecordVerdictAsync(PocScanOutcome outcome, CancellationToken ct) => Task.CompletedTask;
 
+    public Task RecordExplanationAsync(long pocId, int revision, string explanation, CancellationToken ct) => Task.CompletedTask;
+
     public Task RecordCommitAsync(long pocId, int revision, string commitSha, CancellationToken ct) => Task.CompletedTask;
 
     public Task RecordLiveAsync(PocLiveOutcome outcome, CancellationToken ct) => Task.CompletedTask;

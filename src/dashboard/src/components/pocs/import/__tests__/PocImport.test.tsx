@@ -207,6 +207,20 @@ describe("PocImportFlow", () => {
     expect(screen.getByTestId("poc-import-drop")).toBeInTheDocument();
   });
 
+  // 2026-12-15-1de8c: an upload a newer one replaced before Start took it answers 410; the page says so and starts nothing.
+  it("PocImport_StartGone_ShowsTheServersSentence_AndNoRun", async () => {
+    const sentence = "The upload u-1 was replaced by a newer upload before this import could take it; nothing was imported.";
+    upload.mockResolvedValue(answer());
+    importUpload.mockRejectedValue(new ApiResponseError("/api/pocs/uploads/u-1/import", 410, "HTTP 410", sentence));
+    await drop();
+    fireEvent.change(screen.getByTestId("poc-import-title"), { target: { value: "Rota" } });
+
+    fireEvent.click(screen.getByTestId("poc-import-start"));
+
+    expect(await screen.findByTestId("poc-import-refusal")).toHaveTextContent(sentence);
+    expect(screen.queryByTestId("poc-import-started")).not.toBeInTheDocument();
+  });
+
   it("PocImport_SeveralTargets_AsksForOneFirst_AndSendsIt", async () => {
     upload.mockResolvedValue(answer({ target: "lab" }));
     importUpload.mockResolvedValue({ pocId: 9, revision: 1, runId: "r-45" });

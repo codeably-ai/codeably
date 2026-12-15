@@ -55,12 +55,23 @@ internal sealed class FakeScanStore : IPocScanStore, IPocIntakeStore, IPocBuildS
     public Task RecordVerdictAsync(PocScanOutcome outcome, CancellationToken ct)
     {
         Verdicts.Add(outcome);
+        Writes.Add("verdict");
         var row = Rows[outcome.Revision];
         var blocked = outcome.State == PocRevisionStates.Blocked;
         (row.State, row.VerdictJson, row.BlockedStage) = (outcome.State, outcome.VerdictJson, blocked ? PocScanStages.Code : null);
         if (blocked) row.Explanation = outcome.Explanation;
         if (blocked && PocState is PocStates.Importing or PocStates.Blocked) PocState = PocStates.Blocked;
         if (!blocked && PocState == PocStates.Blocked) PocState = PocStates.Importing;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>2026-12-15-1de8a: what was recorded, in order — "verdict" or "explanation".</summary>
+    internal List<string> Writes { get; } = [];
+
+    public Task RecordExplanationAsync(long pocId, int revision, string explanation, CancellationToken ct)
+    {
+        Writes.Add("explanation");
+        if (Rows[revision].State == PocRevisionStates.Blocked) Rows[revision].Explanation = explanation;
         return Task.CompletedTask;
     }
 

@@ -51,14 +51,10 @@ public sealed class ReferenceSetRepository(IUnitOfWork unitOfWork)
             .OrderBy(s => s.At).ThenBy(s => s.SetId, StringComparer.Ordinal)];
     }
 
-    /// <summary>2026-10-01-283dc: one set's files with their bytes — only its own conversation's.</summary>
-    public async Task<IReadOnlyList<(string Path, byte[] Content)>> FilesAsync(
-        string sessionId, string setId, CancellationToken ct) =>
-        [.. (await unitOfWork.Set<ReferenceFile>().AsNoTracking()
-            .Where(f => f.SessionId == sessionId && f.SetId == setId && f.Kind == ReferenceFileKind.Site)
-            .OrderBy(f => f.RelativePath)
-            .Select(f => new { f.RelativePath, f.Content }).ToListAsync(ct))
-            .Select(f => (f.RelativePath, f.Content))];
+    /// <summary>2026-10-01-283dc: one set's files with their bytes — only its own conversation's. 2026-12-15-1de8e: the
+    /// bytes are streamed (<see cref="ReferenceFileStream"/>), so a large upload reads in time linear in its size.</summary>
+    public Task<IReadOnlyList<(string Path, byte[] Content)>> FilesAsync(string sessionId, string setId, CancellationToken ct) =>
+        ReferenceFileStream.SetAsync(unitOfWork.Set<ReferenceFile>(), sessionId, setId, ct);
 
     /// <summary>2026-10-08-e8b9j: one file's bytes by its path in the set, or null.</summary>
     public async Task<byte[]?> FileAsync(string sessionId, string setId, string path, CancellationToken ct) =>
@@ -81,6 +77,18 @@ public sealed class ReferenceSetRepository(IUnitOfWork unitOfWork)
             .Where(f => f.SessionId == sessionId && f.SetId == setId && f.Kind == ReferenceFileKind.Site && f.Length <= maxBytes)
             .Select(f => new { f.RelativePath, f.Content }).ToListAsync(ct))
             .Select(f => (f.RelativePath, f.Content))];
+
+    /// <summary>2026-12-15-1de8c: marks the set as claimed by <paramref name="revisionId"/>; the rows it touched, 0 when the
+    /// set is gone.</summary>
+    public Task<int> ClaimSetAsync(string sessionId, string setId, long revisionId, CancellationToken ct) =>
+        unitOfWork.Set<ReferenceFile>().Where(f => f.SessionId == sessionId && f.SetId == setId)
+            .ExecuteUpdateAsync(set => set.SetProperty(f => f.ClaimedByRevisionId, revisionId), ct);
+
+    /// <summary>2026-12-15-1de8c: <see cref="DeleteSetsExceptAsync"/> that also keeps every claimed set, so an import that
+    /// claimed its upload keeps it whichever statement runs first.</summary>
+    public Task<int> DeleteUnclaimedSetsExceptAsync(string sessionId, IReadOnlyCollection<string> keep, CancellationToken ct) =>
+        unitOfWork.Set<ReferenceFile>().Where(f => f.SessionId == sessionId && !keep.Contains(f.SetId) && f.ClaimedByRevisionId == null)
+            .ExecuteDeleteAsync(ct);
 
     /// <summary>2026-11-23-933db: deletes the session's sets except <paramref name="keep"/> — a PoC upload replaces the
     /// person's earlier un-imported ones, so a person holds at most one pending upload.</summary>

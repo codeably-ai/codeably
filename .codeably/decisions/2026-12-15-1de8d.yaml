@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-15-1de8d
+
+decisions:
+  - category: Security
+    decider: agent
+    chose: "The download serves the stored upload to PocActAccess.MayAct only (a maker or pocs.admin); a global reader admitted to the PoC gets 403 with the reason"
+    over: "Every reader of the PoC (MayRead)"
+    reason: "A blocked revision is kept precisely because it may hold a secret; the revision page shows findings masked, the ZIP would not be."
+  - category: Architecture
+    decider: agent
+    chose: "A purged upload answers 410 and a branch revision 409, both as JSON {reason, commitUrl}; the link is the source repo's web URL plus /commit/<sha>, through PocRolloutReader.CommitUrl (made internal) and PocTargetRepos.Source"
+    over: "A plain-text refusal like PocRefusal, or a second commit-link builder"
+    reason: "The page needs the link apart from the sentence; one builder already answers GitHub, Azure DevOps and GitLab links."
+  - category: UX
+    decider: agent
+    chose: "A ZIP button on every Deployments row for whoever may act, saved through a link (saveThroughALink, as the template download); when it is gone, the sentence and Open the commit show under the button"
+    over: "Hiding the button for branch revisions"
+    reason: "The revision rows carry no source; a branch revision's answer is its commit link, which the spec asks for."
+  - category: Testing
+    decider: agent
+    chose: "PocsAuthorityFixture's config gains a repos-catalog entry for the target's source repo (gh/poc-src, a GitHub URL), so the endpoint tests see a real commit link; the route baseline gains the archive row"
+    over: "A unit test of the archive service with mocked access and store"
+    reason: "The status codes and the link are proven over HTTP with the real access rules; all 1384 PoC tests pass with the entry."

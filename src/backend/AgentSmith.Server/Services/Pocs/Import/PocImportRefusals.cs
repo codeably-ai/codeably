@@ -54,6 +54,11 @@ internal static class PocImportRefusals
     public static PocRefusal DeletePending(Poc poc) =>
         PocRefusal.Conflict($"A delete of '{poc.Name}' is pending; once Argo CD pruned it, import the ZIP as a new PoC.");
 
+    /// <summary>2026-12-15-1de8c: a newer upload of the same person replaced this one before the import claimed it.</summary>
+    public static PocRefusal Replaced(string uploadId) =>
+        new(StatusCodes.Status410Gone, $"The upload {uploadId} was replaced by a newer upload before this import could take it; "
+            + "nothing was imported. Upload the ZIP again and start once.");
+
     public static PocRefusal Purged(int revision, int days) =>
         new(StatusCodes.Status410Gone, $"The upload of revision {revision} was purged after {days} days "
             + $"({PocsConfig.BlockedRetentionDaysKey}); import the ZIP again.");

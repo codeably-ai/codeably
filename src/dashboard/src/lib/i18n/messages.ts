@@ -1560,6 +1560,7 @@ export const coreMessages = {
     de: "Leg das neue ZIP ab. Es wird die nächste Revision dieses PoCs; Titel, Adresse und Variablen bleiben.",
   },
   "pocs.detail.newVersion": { en: "Import new version", de: "Neue Version importieren" },
+  "pocs.detail.fixedZip": { en: "Upload a fixed ZIP", de: "Korrigiertes ZIP hochladen" },
   // 2026-12-02-765fd: the PoC page's tabs, its header and the Running, Settings and People tabs.
   // 2026-12-02-765fe: a revision's code scan and image scan, told apart.
   "pocs.scan.code": { en: "Code scan", de: "Code-Scan" },
@@ -1636,6 +1637,8 @@ export const coreMessages = {
   },
   "pocs.deployments.findings": { en: "Findings", de: "Funde" },
   "pocs.deployments.why": { en: "Why", de: "Warum" },
+  "pocs.deployments.download": { en: "ZIP", de: "ZIP" },
+  "pocs.deployments.commit": { en: "Open the commit", de: "Commit öffnen" },
   "pocs.audit.others": { en: "Other activity", de: "Weitere Aktivität" },
   "pocs.header.open": { en: "Open", de: "Öffnen" },
   "pocs.header.notPublished": { en: "Not published yet", de: "Noch nicht veröffentlicht" }, // 2026-12-10-8f86
@@ -2194,6 +2197,12 @@ export const coreMessages = {
   "config.pocs.scan.secretMinConfidence.help": {
     en: "secret patterns of severity high or critical at or above this confidence block and cannot be overruled; below it they are notes",
     de: "Secret-Muster mit Schweregrad hoch oder kritisch ab dieser Konfidenz blockieren und können nicht übergangen werden; darunter sind sie Hinweise",
+  },
+  "pocs.revision.groupCount": { en: "{count} findings · {rule}", de: "{count} Befunde · {rule}" },
+  "config.pocs.scan.explainMaxChars": { en: "Longest scan explanation, in characters", de: "Längste Scan-Erklärung, in Zeichen" },
+  "config.pocs.scan.explainMaxChars.help": {
+    en: "a blocked upload's findings are explained by the model up to this many characters; the rest are counted, and the revision page lists them all. At least 2000",
+    de: "die Befunde eines blockierten Uploads erklärt das Modell bis zu so vielen Zeichen; der Rest wird gezählt, die Revisionsseite listet alle. Mindestens 2000",
   },
   "config.pocs.blockedRetentionDays": { en: "Keep a blocked upload (days)", de: "Blockierten Upload aufbewahren (Tage)" },
   "config.pocs.blockedRetentionDays.help": {

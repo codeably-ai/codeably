@@ -235,6 +235,7 @@ describe("PocsSettingsForm", () => {
     expect(screen.getByTestId("setting-pocs-scan-osvImage")).toHaveValue("");
     expect(screen.getByTestId("setting-pocs-scan-timeoutSeconds")).toHaveValue(300);
     expect(screen.getByTestId("setting-pocs-scan-secretMinConfidence")).toHaveValue(8);
+    expect(screen.getByTestId("setting-pocs-scan-explainMaxChars")).toHaveValue(40000); // 2026-12-15-1de8a
     expect(screen.getByTestId("setting-pocs-blockedRetentionDays")).toHaveValue(7);
 
     const image = "ghcr.io/google/osv-scanner@sha256:" + "a".repeat(64);
@@ -242,10 +243,11 @@ describe("PocsSettingsForm", () => {
     fireEvent.change(screen.getByTestId("setting-pocs-scan-timeoutSeconds"), { target: { value: "600" } });
     fireEvent.click(screen.getByTestId("setting-pocs-scan-unfixedCriticalBlock"));
     fireEvent.change(screen.getByTestId("setting-pocs-scan-secretMinConfidence"), { target: { value: "9" } });
+    fireEvent.change(screen.getByTestId("setting-pocs-scan-explainMaxChars"), { target: { value: "20000" } });
     fireEvent.change(screen.getByTestId("setting-pocs-blockedRetentionDays"), { target: { value: "14" } });
 
     const saved = JSON.parse(JSON.stringify(seen[seen.length - 1])) as PocsSetting;
-    expect(saved.scan).toEqual({ osvImage: image, timeoutSeconds: 600, unfixedCriticalBlock: false, secretMinConfidence: 9, trivyImage: "" });
+    expect(saved.scan).toEqual({ osvImage: image, timeoutSeconds: 600, unfixedCriticalBlock: false, secretMinConfidence: 9, trivyImage: "", explainMaxChars: 20000 });
     expect(saved.blockedRetentionDays).toBe(14);
     expect(saved.archive).toEqual(POC_ARCHIVE_DEFAULTS);
   });

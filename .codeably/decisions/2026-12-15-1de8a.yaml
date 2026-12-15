@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-15-1de8a
+
+decisions:
+  - category: Architecture
+    decider: agent
+    chose: "Record the blocked verdict first (explanation null), then ask for the explanation and add it with RecordExplanationAsync, which writes only while the revision is still blocked"
+    over: "Explaining first and recording verdict and explanation in one write (933dc)"
+    reason: "Observed 2026-12-15: a cancelled explanation call left no verdict at all. Recording first keeps the findings whatever the model call does; the PoC state transition stays in RecordVerdictAsync."
+  - category: Architecture
+    decider: agent
+    chose: "One budget, pocs.scan.explain_max_chars (default 40000, at least 2000), applied to the masked prompt: each finding is masked on its own and listed while it fits, blocks before notes; the rest are counted in a closing line naming the key, and the run result names it too"
+    over: "Cutting snippets around the match (already done by PocLineMasker at ±80 chars) or failing the call once the quota layer says it cannot fit"
+    reason: "Review round 1 showed the 6.3M chars came from the finding count, not snippet length; the quota layer is shared (2026-11-22-ab45) and knows deployments, not roles. A limit in config with a dashboard field, per the limit rule."
+  - category: UX
+    decider: agent
+    chose: "The revision page groups blocking findings of one rule behind a details line with the count, drawn only once opened; a rule with one finding shows as before"
+    over: "Rendering every finding (thousands on a minified bundle) or capping the list"
+    reason: "Recording first makes a huge verdict visible; grouping keeps the page usable without a second limit."
+  - category: Testing
+    decider: agent
+    chose: "The order is pinned by the new RunAsync_Blocked_RecordsVerdictBeforeExplaining and RunAsync_ExplanationCancelled_VerdictStored; the old explain-then-record order is not committed as a test of its own"
+    over: "A characterisation test of the old order committed and then flipped"
+    reason: "The flip is the change; the existing Scan_AFailingExplanation and Scan_AnAwsKey tests kept passing unchanged, which is the characterisation that today's outcomes hold."

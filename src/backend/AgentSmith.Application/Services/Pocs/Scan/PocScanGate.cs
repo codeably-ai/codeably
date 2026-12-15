@@ -1,5 +1,6 @@
 using AgentSmith.Application.Models;
 using AgentSmith.Contracts.Commands;
+using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Pocs;
 using AgentSmith.Domain.Models;
 
@@ -10,7 +11,8 @@ namespace AgentSmith.Application.Services.Pocs.Scan;
 /// agent's explanation, blocks a PoC that never reached ready and ends the run blocked, nothing committed. An overrule
 /// run passes only when every block is a vulnerability whose id the overrules lifted under 'code'; a new or secret block
 /// stores the new verdict and stays blocked. A passing revision is validated (or overruled), and a blocked PoC goes back
-/// to importing.
+/// to importing. 2026-12-15-1de8a: the verdict is recorded before the explanation is asked for, and the explanation's
+/// prompt is held to pocs.scan.explain_max_chars.
 /// </summary>
 public sealed class PocScanGate(
     PocCodeScanner scanner, PocScanExplanation explanation, IPocScanStore store, PocOverruledPublisher overruled,
@@ -25,11 +27,15 @@ public sealed class PocScanGate(
         if (verdict is null) return CommandResult.Fail($"The code scan of revision {subject.Revision} of '{subject.PocName}' could not run: {failure}");
         var lifted = PocOverruledIds.FromJson(subject.OverruledIdsJson).Of(PocScanStages.Code);
         if (Passes(verdict, lifted, context.Seeds.Overrule)) return await PassAsync(context, subject, verdict, timed, ct);
-        var (text, why) = await explanation.ExplainAsync(subject.PocName, verdict, context.Project.Agent,
-            PipelineCostTracker.GetOrCreate(context.Pipeline), ct);
-        await store.RecordVerdictAsync(timed(new PocScanOutcome(subject.PocId, subject.Revision, PocRevisionStates.Blocked, verdict.ToJson(), text)), ct);
+        // 2026-12-15-1de8a: the verdict first, so a failed or cancelled explanation never costs the findings.
+        await store.RecordVerdictAsync(timed(new PocScanOutcome(subject.PocId, subject.Revision, PocRevisionStates.Blocked, verdict.ToJson(), null)), ct);
+        var explained = await explanation.ExplainAsync(subject.PocName, verdict, context.Project.Agent,
+            PipelineCostTracker.GetOrCreate(context.Pipeline), scan.ExplainMaxChars, ct);
+        if (explained.Text is { } text) await store.RecordExplanationAsync(subject.PocId, subject.Revision, text, ct);
         return CommandResult.Fail($"Revision {subject.Revision} of '{subject.PocName}' is blocked by {verdict.Blocks.Count} "
-            + $"finding(s); nothing was committed.{(why is null ? string.Empty : $" No explanation was written: {why}")}");
+            + $"finding(s); nothing was committed.{(explained.Failure is { } why ? $" No explanation was written: {why}" : string.Empty)}"
+            + (explained.Omitted > 0 ? $" The explanation left {explained.Omitted} finding(s) out to stay within "
+                + $"{PocScanConfig.ExplainMaxCharsKey} ({scan.ExplainMaxChars} characters); the revision page lists them all." : string.Empty));
     }
 
     private static bool Passes(PocScanVerdict verdict, IReadOnlyList<string> lifted, bool overrule) =>

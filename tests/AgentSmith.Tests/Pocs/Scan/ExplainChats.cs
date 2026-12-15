@@ -15,6 +15,9 @@ internal sealed class ExplainChats : IChatClientFactory, IChatClient
 
     internal bool Fails { get; set; }
 
+    /// <summary>2026-12-15-1de8a: the call is cancelled, as when the run is cancelled while it waits.</summary>
+    internal bool Cancels { get; set; }
+
     public IChatClient Create(AgentConfig agent, TaskType task, int? maxIterations = null, MasterLoopHooks? masterLoopHooks = null) => this;
 
     public int GetMaxOutputTokens(AgentConfig agent, TaskType task) => 2048;
@@ -25,6 +28,7 @@ internal sealed class ExplainChats : IChatClientFactory, IChatClient
     {
         Prompts.Add(string.Join("\n", messages.Select(m => m.Text)));
         if (Fails) throw new HttpRequestException("the model is unreachable");
+        if (Cancels) throw new OperationCanceledException("the run was cancelled");
         return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, Answer)));
     }
 

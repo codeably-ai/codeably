@@ -17,10 +17,12 @@ namespace AgentSmith.Server.Services.Pocs.Import;
 /// 2026-11-23-933dg: variables posted with Start are checked before anything is written, then written by a poc-variables
 /// run in the PoC's project (claimed through the run gate, awaited) before poc-deploy is queued with that run handed
 /// over; a failed write answers its line and queues nothing, so the same upload can be started again.
+/// 2026-12-15-1de8c: the revision claims its upload before anything is queued; an upload a newer one deleted first
+/// answers 410 and takes back the revision and whatever the choice wrote.
 /// </summary>
 internal sealed class PocImportLauncher(
     TicketProjects projects, PocUploadStore uploads, PocArchiveReader reader, PocImportRepository imports, PocRepository pocs,
-    PocImportChoice choice, PocRunGate gate, PocVariableLauncher variables)
+    PocImportChoice choice, PocRunGate gate, PocVariableLauncher variables, PocReviveRepository revives)
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
@@ -50,15 +52,27 @@ internal sealed class PocImportLauncher(
         var admitted = reader.Admit(archive, config.Archive);
         if (admitted.Refusal is { } refusal) return (null, new PocRefusal(StatusCodes.Status422UnprocessableEntity, refusal));
         if (await variables.CheckAsync(null, Entries(request), ct) is { } unwritable) return (null, unwritable);
-        var (poc, refused) = request.Choice?.Trim().ToLowerInvariant() switch
+        var chosen = request.Choice?.Trim().ToLowerInvariant() switch
         {
             "replace" => await choice.ReplaceAsync(user, request, target, admitted, config, ct),
             "new" => await choice.NewAsync(user, request, target, config, ct),
             _ => (null, PocImportRefusals.BadChoice),
         };
-        if (poc is null) return (null, refused);
+        if (chosen.Poc is not { } poc) return (null, chosen.Refusal);
         var actor = SpecDialogOwnership.PrincipalOf(user);
-        return await QueueAsync(poc, await imports.AddRevisionAsync(poc.Id, session, uploadId, actor, ct), actor, true, request, ct);
+        var revision = await imports.AddRevisionAsync(poc.Id, session, uploadId, actor, ct);
+        if (await uploads.ClaimAsync(session, uploadId, revision.Id, ct)) return await QueueAsync(poc, revision, actor, true, request, ct);
+        await UndoAsync(revision, chosen.Undo, ct);
+        return (null, PocImportRefusals.Replaced(uploadId));
+    }
+
+    // 2026-12-15-1de8c: a newer upload deleted this one before the import claimed it — nothing this import wrote stays.
+    private async Task UndoAsync(PocRevision revision, PocImportUndo? undo, CancellationToken ct)
+    {
+        await imports.DeleteUnclaimedRevisionAsync(revision.Id, ct);
+        if (undo is null) return;
+        if (undo.RevivedFromTitle is { } title) await revives.UnreviveAsync(undo.PocId, title, ct);
+        else await revives.DeleteInsertedAsync(undo.PocId, ct);
     }
 
     private async Task<(PocImportAnswer?, PocRefusal?)> RetryAsync(

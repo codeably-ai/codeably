@@ -7,7 +7,7 @@ namespace AgentSmith.Infrastructure.Persistence.Repositories;
 
 /// <summary>2026-12-15-1de8b: a refused Poc row brought back to importing — by a new import at its address or by a fixed
 /// ZIP from its page — with the owner's per-person count re-checked the way <see cref="PocImportRepository.InsertAsync"/>
-/// re-checks a new row's.</summary>
+/// re-checks a new row's. 2026-12-15-1de8c: and the two undos of an import whose upload was gone before it claimed it.</summary>
 public sealed class PocReviveRepository(IUnitOfWork unitOfWork, PocImportRepository imports)
 {
     /// <summary>A refused PoC goes back to importing (2026-12-01-b518d), under <paramref name="title"/> when one is given
@@ -34,4 +34,13 @@ public sealed class PocReviveRepository(IUnitOfWork unitOfWork, PocImportReposit
         await transaction.CommitAsync(ct);
         return PocReviveOutcome.Revived;
     }
+
+    /// <summary>2026-12-15-1de8c: undoes a revive whose upload was gone — refused again under <paramref name="title"/>.</summary>
+    public Task UnreviveAsync(long pocId, string title, CancellationToken ct) =>
+        unitOfWork.Set<Poc>().Where(p => p.Id == pocId && p.State == PocStates.Importing)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, PocStates.Refused).SetProperty(p => p.Title, title), ct);
+
+    /// <summary>2026-12-15-1de8c: removes a PoC row this import inserted and no revision names, when its upload is gone.</summary>
+    public Task DeleteInsertedAsync(long pocId, CancellationToken ct) => unitOfWork.Set<Poc>()
+        .Where(p => p.Id == pocId && !unitOfWork.Set<PocRevision>().Any(r => r.PocId == pocId)).ExecuteDeleteAsync(ct);
 }

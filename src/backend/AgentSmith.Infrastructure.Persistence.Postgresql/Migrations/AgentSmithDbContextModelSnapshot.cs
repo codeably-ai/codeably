@@ -2041,6 +2041,9 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
                     NpgsqlPropertyBuilderExtensions.HasIdentityOptions(b.Property<long>("Id"), 1000000000L, null, null, null, null, null);
 
+                    b.Property<long?>("ClaimedByRevisionId")
+                        .HasColumnType("bigint");
+
                     b.Property<byte[]>("Content")
                         .IsRequired()
                         .HasColumnType("bytea");

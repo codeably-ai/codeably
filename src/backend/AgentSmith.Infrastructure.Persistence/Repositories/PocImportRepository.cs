@@ -102,9 +102,13 @@ public sealed class PocImportRepository(IUnitOfWork unitOfWork, IUniqueViolation
         return revision;
     }
 
-    /// <summary>Removes a revision no run took, so a lost claim burns no number.</summary>
-    public Task DeleteUnclaimedRevisionAsync(long revisionId, CancellationToken ct) =>
-        unitOfWork.Set<PocRevision>().Where(r => r.Id == revisionId && r.RunId == null).ExecuteDeleteAsync(ct);
+    /// <summary>Removes a revision no run took, so a lost claim burns no number, and releases its upload (2026-12-15-1de8c).</summary>
+    public async Task DeleteUnclaimedRevisionAsync(long revisionId, CancellationToken ct)
+    {
+        if (await unitOfWork.Set<PocRevision>().Where(r => r.Id == revisionId && r.RunId == null).ExecuteDeleteAsync(ct) > 0)
+            await unitOfWork.Set<ReferenceFile>().Where(f => f.ClaimedByRevisionId == revisionId)
+                .ExecuteUpdateAsync(set => set.SetProperty(f => f.ClaimedByRevisionId, (long?)null), ct);
+    }
 
     /// <summary>The upload ids of <paramref name="session"/> a revision names — imported, so never replaced.</summary>
     public async Task<IReadOnlyList<string>> ImportedUploadIdsAsync(string session, CancellationToken ct) =>

@@ -66,6 +66,59 @@ public sealed class PocImportStoreTests : IDisposable
         (await Imports().OwnsInProjectAsync("ann-person", "poc-ann", _ct)).Should().BeTrue();
     }
 
+    // 2026-12-15-1de8c characterisation: a new upload deletes the person's earlier uploads no revision names (was and is);
+    // a set a revision claimed stays even when no revision names it by id yet (new).
+    [Fact]
+    public async Task UploadStore_ANewUpload_ReplacesUnimported_KeepsImportedAndClaimed()
+    {
+        var store = new AgentSmith.Server.Services.Pocs.Import.PocUploadStore(new ReferenceSetRepository(_db), Imports());
+        var poc = await PocRows.AddAsync(_db, PocRows.Poc("todo", "poc-ann"));
+        var imported = await store.ReplaceAsync("s", "a.zip", [1], _ct);
+        await Imports().AddRevisionAsync(poc.Id, "s", imported, "ann-sub", _ct);
+        var claimed = await store.ReplaceAsync("s", "b.zip", [2], _ct);
+        (await store.ClaimAsync("s", claimed, 99, _ct)).Should().BeTrue();
+        var pending = await store.ReplaceAsync("s", "c.zip", [3], _ct);
+
+        var latest = await store.ReplaceAsync("s", "d.zip", [4], _ct);
+
+        (await store.ReadAsync("s", imported, _ct)).Should().NotBeNull();
+        (await store.ReadAsync("s", claimed, _ct)).Should().NotBeNull();
+        (await store.ReadAsync("s", pending, _ct)).Should().BeNull();
+        (await store.ReadAsync("s", latest, _ct)).Should().NotBeNull();
+        (await store.ClaimAsync("s", pending, 100, _ct)).Should().BeFalse("a gone upload claims nothing");
+    }
+
+    [Fact]
+    public async Task DeleteUnclaimedRevision_ReleasesClaim()
+    {
+        var sets = new ReferenceSetRepository(_db);
+        var poc = await PocRows.AddAsync(_db, PocRows.Poc("todo", "poc-ann"));
+        var upload = (await sets.AddAsync("s", [File()], _ct)).SetId;
+        var revision = await Imports().AddRevisionAsync(poc.Id, "s", upload, "ann-sub", _ct);
+        await sets.ClaimSetAsync("s", upload, revision.Id, _ct);
+
+        await Imports().DeleteUnclaimedRevisionAsync(revision.Id, _ct);
+
+        (await _db.Set<ReferenceFile>().AsNoTracking().SingleAsync(f => f.SetId == upload)).ClaimedByRevisionId.Should().BeNull();
+        (await sets.DeleteUnclaimedSetsExceptAsync("s", [], _ct)).Should().Be(1, "a released upload is replaced like any other");
+    }
+
+    [Fact]
+    public async Task UndoRevive_AndDeleteInserted_TakeBackWhatTheChoiceWrote()
+    {
+        var revived = PocRows.Poc("revived", "poc-ann");
+        revived.State = PocStates.Refused;
+        await PocRows.AddAsync(_db, revived);
+        var inserted = await PocRows.AddAsync(_db, PocRows.Poc("inserted", "poc-ann"));
+        await Revives().ReviveAsync(revived.Id, "New title", null, _ct);
+
+        await Revives().UnreviveAsync(revived.Id, "revived", _ct);
+        await Revives().DeleteInsertedAsync(inserted.Id, _ct);
+
+        var row = await _db.Set<Poc>().AsNoTracking().SingleAsync();
+        (row.Id, row.State, row.Title).Should().Be((revived.Id, PocStates.Refused, "revived"));
+    }
+
     [Fact]
     public async Task Revive_ARefusedPoc_GoesBackToImporting()
     {

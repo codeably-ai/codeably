@@ -27,7 +27,7 @@ internal sealed class PocImportChoice(
 {
     private static readonly string[] Admin = [Permissions.PocsAdmin];
 
-    public async Task<(Poc? Poc, PocRefusal? Refusal)> ReplaceAsync(
+    public async Task<PocChoiceResult> ReplaceAsync(
         ClaimsPrincipal user, PocImportRequest request, PocTargetConfig target, PocArchiveAdmission admitted, PocsConfig config, CancellationToken ct)
     {
         var poc = request.PocId is { } id ? await pocs.FindAsync(id, ct) : null;
@@ -46,7 +46,7 @@ internal sealed class PocImportChoice(
         return await ReviveAsync(poc, null, admin ? null : target.PerPersonLimit, target, ct);
     }
 
-    public async Task<(Poc? Poc, PocRefusal? Refusal)> NewAsync(
+    public async Task<PocChoiceResult> NewAsync(
         ClaimsPrincipal user, PocImportRequest request, PocTargetConfig target, PocsConfig config, CancellationToken ct,
         string state = PocStates.Importing) // 2026-12-07-77d3f: a chat-built PoC is created a draft
     {
@@ -72,7 +72,7 @@ internal sealed class PocImportChoice(
     }
 
     // A revived PoC keeps its key and folder; a new import gives it the new title, a replace keeps its own (null).
-    private async Task<(Poc? Poc, PocRefusal? Refusal)> ReviveAsync(
+    private async Task<PocChoiceResult> ReviveAsync(
         Poc holder, string? title, int? limit, PocTargetConfig target, CancellationToken ct)
     {
         switch (await revives.ReviveAsync(holder.Id, title, limit, ct))
@@ -82,16 +82,17 @@ internal sealed class PocImportChoice(
             case PocReviveOutcome.NotRefused:
                 return (null, PocRefusal.Conflict($"'{holder.Name}' changed while it was imported again; reload it and try once more."));
         }
+        var undo = PocImportUndo.Revived(holder.Id, holder.Title);
         (holder.State, holder.Title) = (PocStates.Importing, title ?? holder.Title);
-        return (holder, null);
+        return new(holder, null, undo);
     }
 
     // 2026-12-01-b518d: the row's key '<id>-<slug>' and its folder are minted once its id is known, in the insert's transaction.
-    private async Task<(Poc? Poc, PocRefusal? Refusal)> InsertAsync(
+    private async Task<PocChoiceResult> InsertAsync(
         Poc row, int? limit, PocTargetConfig target, bool admin, CancellationToken ct) =>
         await imports.InsertAsync(row, limit, Mint(target), ct) switch
         {
-            PocInsertOutcome.Inserted => (row, null),
+            PocInsertOutcome.Inserted => new(row, null, PocImportUndo.Inserted(row.Id)),
             PocInsertOutcome.AddressTaken => (null, PocAddressCheck.Taken(row.Address, target.Name, admin)),
             PocInsertOutcome.KeyTaken => (null, PocImportRefusals.KeyTaken(target.Name)),
             _ => (null, PocImportRefusals.OverLimit(target, limit!.Value + 1)),

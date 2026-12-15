@@ -82,6 +82,18 @@ public sealed class ReferenceSetRepository(IUnitOfWork unitOfWork)
             .Select(f => new { f.RelativePath, f.Content }).ToListAsync(ct))
             .Select(f => (f.RelativePath, f.Content))];
 
+    /// <summary>2026-12-15-1de8c: marks the set as claimed by <paramref name="revisionId"/>; the rows it touched, 0 when the
+    /// set is gone.</summary>
+    public Task<int> ClaimSetAsync(string sessionId, string setId, long revisionId, CancellationToken ct) =>
+        unitOfWork.Set<ReferenceFile>().Where(f => f.SessionId == sessionId && f.SetId == setId)
+            .ExecuteUpdateAsync(set => set.SetProperty(f => f.ClaimedByRevisionId, revisionId), ct);
+
+    /// <summary>2026-12-15-1de8c: <see cref="DeleteSetsExceptAsync"/> that also keeps every claimed set, so an import that
+    /// claimed its upload keeps it whichever statement runs first.</summary>
+    public Task<int> DeleteUnclaimedSetsExceptAsync(string sessionId, IReadOnlyCollection<string> keep, CancellationToken ct) =>
+        unitOfWork.Set<ReferenceFile>().Where(f => f.SessionId == sessionId && !keep.Contains(f.SetId) && f.ClaimedByRevisionId == null)
+            .ExecuteDeleteAsync(ct);
+
     /// <summary>2026-11-23-933db: deletes the session's sets except <paramref name="keep"/> — a PoC upload replaces the
     /// person's earlier un-imported ones, so a person holds at most one pending upload.</summary>
     public Task<int> DeleteSetsExceptAsync(string sessionId, IReadOnlyCollection<string> keep, CancellationToken ct) =>

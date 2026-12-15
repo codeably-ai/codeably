@@ -235,6 +235,8 @@ describe("PocChatWorkspace", () => {
 
     render(<PocChatWorkspace pocId={7} />);
     expect(await screen.findByTestId("poc-preview-stage")).toHaveTextContent("Starting the preview");
+    // Two polls: the wake's run id resets the poll's timer when it lands, which under load can be after the first.
+    await act(async () => { await vi.advanceTimersByTimeAsync(WAKING_POLL_MS); });
     await act(async () => { await vi.advanceTimersByTimeAsync(WAKING_POLL_MS); });
 
     await waitFor(() => expect(screen.getByTestId("poc-preview-stage")).toHaveTextContent("Transferring your files"));

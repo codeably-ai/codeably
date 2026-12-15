@@ -19,11 +19,15 @@ internal sealed class PocUploadStore(ReferenceSetRepository files, PocImportRepo
     public async Task<string> ReplaceAsync(string session, string fileName, byte[] archive, CancellationToken ct)
     {
         var imported = await imports.ImportedUploadIdsAsync(session, ct);
-        await files.DeleteSetsExceptAsync(session, imported, ct);
+        await files.DeleteUnclaimedSetsExceptAsync(session, imported, ct); // 2026-12-15-1de8c: a claimed upload stays
         var stored = await files.AddAsync(session,
             [new ReferenceFile { RelativePath = StoredName(fileName), MediaType = ZipMediaType, Content = archive }], ct);
         return stored.SetId;
     }
+
+    /// <summary>2026-12-15-1de8c: claims the upload for <paramref name="revisionId"/>; false when it is gone.</summary>
+    public async Task<bool> ClaimAsync(string session, string uploadId, long revisionId, CancellationToken ct) =>
+        await files.ClaimSetAsync(session, uploadId, revisionId, ct) > 0;
 
     /// <summary>The session's upload: its file name and bytes, or null when it is not the session's or is gone.</summary>
     public async Task<(string FileName, byte[] Archive)?> ReadAsync(string session, string uploadId, CancellationToken ct) =>

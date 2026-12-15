@@ -230,7 +230,7 @@ public sealed class ChatClientFactory(
         IChatClient bare, AgentConfig agent, ModelAssignment assignment, string providerType)
     {
         var scope = ModelQuotaKey.For(agent, assignment, providerType); // 2026-11-22-66e4a: one budget per deployment
-        string? Key() => ClaudeChatClientBuilder.ResolveApiKey(credentials, agent);
+        string? Key() => ClaudeChatClientBuilder.ResolveApiKey(credentials, agent, assignment);
         var options = budgets?.For(agent, scope, providerType, Key) ?? LlmRateBudget.For(agent, providerType, Key);
         var limiter = rateLimiterRegistry.GetOrCreate(scope, options);
         return new RateLimitingChatClient(

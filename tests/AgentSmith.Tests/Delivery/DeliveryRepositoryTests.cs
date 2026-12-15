@@ -168,13 +168,13 @@ public sealed class DeliveryRepositoryTests : IDisposable
     private async Task<DeliveryAttemptRead> ReadAsync(ProjectScope scope, int ceiling = 100)
     {
         await using var ctx = Context();
-        return await new DeliveryAttemptRepository(ctx).ReadAsync(scope, From, To, ceiling, CancellationToken.None);
+        return await new DeliveryAttemptRepository(ctx).ReadAsync(scope, From, To, null, ceiling, CancellationToken.None);
     }
 
     private async Task<DeliveryAttemptRead> DerivationsAsync(ProjectScope scope, int ceiling = 100)
     {
         await using var ctx = Context();
-        return await new DeliveryAttemptRepository(ctx).DerivationsAsync(scope, From, To, ceiling, CancellationToken.None);
+        return await new DeliveryAttemptRepository(ctx).DerivationsAsync(scope, From, To, null, ceiling, CancellationToken.None);
     }
 
     private string Seed(string project, DateTimeOffset at, string pipeline = "code", string ticket = "T-1", string? cause = null)

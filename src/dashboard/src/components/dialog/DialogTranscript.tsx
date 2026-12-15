@@ -8,6 +8,8 @@ import { isDecision, type DialogEntry } from "@/hooks/useSpecDialog";
 import type { SpecDialogImage, SpecDialogReferenceSet } from "@/types/spec-dialog";
 import { ImageViewer } from "./ImageViewer";
 import { MockShot } from "./MockShot";
+import type { SketchRef } from "./sketch/sketchKeys";
+import type { SketchDoor } from "./sketch/sketchDoor";
 import { TurnMessage } from "./TurnMessage";
 import { turnProposalOf } from "./turnProposal";
 import { DialogDocumentCard } from "./DialogDocumentCard";
@@ -56,8 +58,14 @@ export function DialogTranscript({
   times = false,
   imagePath = specDialogImageUrl,
   onRemoveImage,
+  onOpenSketch,
+  sketchDoor,
 }: {
   entries: DialogEntry[];
+  /** 2026-12-14-666cc: where a sketch card reads its version — Work it out's mock routes by default. */
+  sketchDoor?: SketchDoor;
+  /** 2026-12-14-666ca: opens a sketch version beside the chat; absent, its card offers the download only. */
+  onOpenSketch?: (ref: SketchRef) => void;
   /** 2026-12-11-4f08: takes an attached image out of the conversation; absent offers no Remove. */
   onRemoveImage?: (imageId: number) => void;
   /** 2026-12-10-0bcec: where an attached image is read from — Work it out's route by default; a PoC conversation's
@@ -93,6 +101,7 @@ export function DialogTranscript({
           <Notice key={entry.key} text={entry.text} />
         ) : (
           <Turn key={entry.key} entry={entry} onOpenUpload={onOpenUpload} imagePath={imagePath} onRemoveImage={onRemoveImage}
+            onOpenSketch={onOpenSketch} sketchDoor={sketchDoor}
             at={times && stamped(entries, from + i) ? entry.at : undefined} />
         ),
       )}
@@ -100,14 +109,14 @@ export function DialogTranscript({
   );
 }
 
-function Turn({ entry, onOpenUpload, at, imagePath, onRemoveImage }: {
+function Turn({ entry, onOpenUpload, at, imagePath, onRemoveImage, onOpenSketch, sketchDoor }: {
   entry: DialogEntry; onOpenUpload?: (setId: string) => void; at?: string; imagePath: (imageId: number) => string;
-  onRemoveImage?: (imageId: number) => void;
+  onRemoveImage?: (imageId: number) => void; onOpenSketch?: (ref: SketchRef) => void; sketchDoor?: SketchDoor;
 }) {
   if (entry.kind === "decision" && isDecision(entry.decision)) return <Decision entry={entry} />;
   if (entry.kind === "image" && entry.image) return <Attached image={entry.image} path={imagePath(entry.image.id)} onRemove={onRemoveImage} />;
   if (entry.kind === "reference" && entry.reference) return <ReferenceSetChip set={entry.reference} onOpen={onOpenUpload} />;
-  if (entry.kind === "mock" && entry.mock) return <MockShot mock={entry.mock} />;
+  if (entry.kind === "mock" && entry.mock) return <MockShot mock={entry.mock} onOpen={onOpenSketch} door={sketchDoor} />;
   const mine = entry.kind !== "agent";
   const said = entry.text.trim().length > 0;
   return (

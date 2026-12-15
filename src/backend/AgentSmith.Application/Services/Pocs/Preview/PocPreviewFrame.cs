@@ -13,8 +13,9 @@ public sealed class PocPreviewFrame(PocsConfigSource config)
         return OriginOf(rememberedOrigin) ?? Nobody;
     }
 
-    /// <summary>What a wake rendered, as Poc.PreviewRendered keeps it: '&lt;host&gt; &lt;frame ancestors&gt;'.</summary>
-    public static string Rendered(string host, string ancestors) => $"{host} {ancestors}";
+    /// <summary>What a wake rendered, as Poc.PreviewRendered keeps it: '&lt;host&gt; &lt;frame ancestors&gt; &lt;variables stamp&gt;'
+    /// (2026-12-14-666cd: the stamp of <see cref="PocVariablesStamp"/>, so a variable change renders an up preview again).</summary>
+    public static string Rendered(string host, string ancestors, string variables) => $"{host} {ancestors} {variables}";
 
     /// <summary>The scheme, host and port of a URL; null for anything but an absolute http(s) URL.</summary>
     public static string? OriginOf(string? url) =>

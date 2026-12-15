@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-14-666cl
+goal: "A PoC deploy's build stage is split into CI queue, build, scan and push times read from the CI host, so the slow part is measured before anything is optimised."
+
+applies_to: "default (Application Pocs/Build, Infrastructure pipeline runners, Persistence PocRevision, Server PoC revision read, dashboard PoC revision story)"
+
+requires: [2026-11-23-933dd, 2026-12-01-7cfbc, 2026-12-02-765fe]
+
+facts:
+  - claim: "Each pipeline step is timed as a whole; a PoC run's CI build step covers queue, build, scan and push together."
+    evidence: "src/backend/AgentSmith.Application/Services/PipelineStepRunner.cs:62-67; src/backend/AgentSmith.Infrastructure.Persistence/Entities/RunStep.cs:36"
+  - claim: "Intake, code scan, source commit, build, seal, GitOps commit and rollout follow are steps of their own, so each already has its duration."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Poc.cs:10-22,29-40"
+  - claim: "The revision story already shows ten stages with each step's duration; build shows the whole CI step, image scan and push show none."
+    evidence: "src/dashboard/src/lib/pocChain.ts:16,53-56,107-118; src/dashboard/src/components/pocs/story/ChainStages.tsx:34; src/dashboard/src/components/pocs/story/chainWords.ts:8-12"
+  - claim: "The CI run is polled every 15 s and asked about an approval after 3 min pending; codeably keeps the run's id and URL but never reads its job timings."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/PocBuildDefaults.cs:17,24; src/backend/AgentSmith.Application/Services/Pocs/Build/PocBuildFollow.cs:16-31; src/backend/AgentSmith.Infrastructure.Persistence/Entities/PocRevision.cs:62-64"
+  - claim: "IPipelineRunner has one implementation per host and default members for what a host may not answer; Azure already reads the build timeline, GitHub and GitLab already read a run's jobs."
+    evidence: "src/backend/AgentSmith.Contracts/Providers/IPipelineRunner.cs:10-27; src/backend/AgentSmith.Infrastructure/Services/Providers/Pipelines/AzurePipelineRunner.cs:72; src/backend/AgentSmith.Infrastructure/Services/Providers/Pipelines/GitHubRunFailures.cs:17; src/backend/AgentSmith.Infrastructure/Services/Providers/Pipelines/GitLabPipelineRunner.cs:46"
+  - claim: "The three templates name their jobs build, scan and push."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocPipeline/azure.yml:22,49,77; src/backend/AgentSmith.Application/Resources/PocPipeline/gitlab.yml:8,29,50; src/backend/AgentSmith.Application/Resources/PocPipeline/github.yml:37,59,80"
+  - claim: "The CI templates build without a layer cache and pass the image between three sequential jobs as a gzipped tar; Trivy's cache lives in the job workspace."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocPipeline/build.sh:2-5; src/backend/AgentSmith.Application/Resources/PocPipeline/scan.sh:5,18; src/backend/AgentSmith.Application/Resources/PocPipeline/push.sh:3-10"
+  - claim: "The only measured PoC duration on the revision is CodeScanMs; image scan, live check and rollout are point-in-time stamps."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/PocRevision.cs:74-94"
+
+decisions:
+  - measure-first: "Operator 2026-12-14: deploys work but are slow; measure, then optimise. No optimisation is in this spec; the candidates in the facts go into a follow-up spec chosen by the numbers."
+  - ci-jobs: "Job timings are read from the CI host's API (Azure DevOps timeline, GitHub jobs, GitLab jobs) once the run ends, through the existing build follow; no timing script inside the CI templates."
+  - run-steps-stay: "Every other phase keeps the duration its run step already records; nothing stamps commit or rollout a second time."
+  - one-column: "The job times are one nullable JSON column on PocRevision (CiJobsJson: run created, and per job started and finished), written once per build."
+  - best-effort: "A timing read that fails or finds no job leaves the column null and logs it; it never fails or slows a deploy beyond one read."
+
+scope:
+  in: "The finished CI run's job times read per host, stored on the revision, served with the revision and shown as the build, image scan and push stage durations plus a queue line on build."
+  out: "Any change to the CI templates, polling intervals or rollout; new timing for steps the run already times; Delivery figures (2026-12-14-666cf may read these once they exist)."
+
+steps:
+  - id: ci-timeline
+    action: >-
+      IPipelineRunner.ReadJobTimesAsync(runId, ct) → PipelineJobTimes? (run created; per job name started, finished),
+      default null. Azure: build timeline records of type Job; GitHub: the latest attempt's jobs plus the run's
+      created_at; GitLab: the pipeline's jobs plus its created_at. PocBuildRun reads it once the follow returns a
+      settled state and stores it through IPocBuildStore.RecordJobTimesAsync (NoPocBuildStore does nothing).
+  - id: store
+    action: >-
+      PocRevision.CiJobsJson; migration AddPocRevisionCiJobs for sqlite, postgresql and sqlserver;
+      PocBuildRepository writes it. upgrading.md ## Unreleased line (migration, no permission or key).
+  - id: serve
+    action: "PocRevisionReader / PocRevisionAnswer carry ciJobs {queuedSeconds, build, scan, push seconds}; configApi or the PoC API type mirrors it."
+  - id: show
+    action: >-
+      pocChain: when ciJobs is present, build, imageScan and push take their seconds from it and build's line adds the
+      queue time; without it build keeps the whole step's duration as today.
+
+tests:
+  - "Per host (recorded API answer): a finished run maps to queue, build, scan and push seconds; a run without the three jobs maps to null"
+  - "PocBuildRun: job times stored after a settled run; a throwing timing read leaves the build's outcome unchanged"
+  - "PocRevisionReader: ciJobs served from CiJobsJson; null when unset"
+  - "vitest pocChain/RevisionStory: with ciJobs the three stages show their durations and build shows the queue; without, today's display"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Live (operator, after release): three real deploys show the split; the slowest phase is named in the follow-up spec"

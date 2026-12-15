@@ -18,9 +18,12 @@ export function isOpenToEveryone(pathname: string): boolean {
   return [IDENTITY_PATH, SIGNIN_CALLBACK_PATH].some((open) => pathname === open || pathname.startsWith(`${open}/`));
 }
 
-/** Whether a PoC-only caller may stay on this route. */
+/** 2026-12-14-666cb: the Sketches page, where a PoC maker finds their PoC conversations' sketches. */
+export const SKETCHES_HOME = "/sketches";
+
+/** Whether a PoC-only caller may stay on this route: /pocs/** and the Sketches page. */
 export function isPocsRoute(pathname: string): boolean {
-  return pathname === POCS_HOME || pathname.startsWith(`${POCS_HOME}/`);
+  return [POCS_HOME, SKETCHES_HOME].some((home) => pathname === home || pathname.startsWith(`${home}/`));
 }
 
 export function ShellScopeGate({ children }: { children: ReactNode }) {

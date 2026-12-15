@@ -1,0 +1,32 @@
+spec: 2026-12-14-ae5a
+goal: "Delivery counts a run's agent seconds as the sum of its launches (RunSegment) instead of the last launch's FinishedAt - StartedAt, so a resumed run is no longer undercounted."
+applies_to: default
+requires: [2026-12-14-666cf]
+follows: "Named as a follow-up in 2026-12-14-666cf's decisions: agent hours undercount resumed runs."
+
+facts:
+  - claim: "Run.DurationSeconds has no writer; Delivery falls back to FinishedAt - StartedAt, and a relaunch resets StartedAt, so a resumed run counts its last launch only."
+    evidence: "src/backend/AgentSmith.Server/Services/Delivery/DeliveryAttemptOutcome.cs:60-65; src/backend/AgentSmith.Infrastructure.Persistence/Services/QueuedRunProjection.cs:24"
+  - claim: "Every launch is a RunSegment with StartedAt, EndedAt (null while running) and EndStatus."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/RunSegment.cs:8-27"
+
+scope:
+  in: >-
+    Agent seconds of a run = sum over its segments of (EndedAt ?? now) - StartedAt; the time between segments (parked on a
+    person, queued) is not agent time. A run with no segment rows (older than 9a59j) keeps today's FinishedAt - StartedAt
+    fallback. The figure's definition text on the Delivery page says it sums launches.
+  out: "Writing Run.DurationSeconds; any change to step time accounting."
+
+steps:
+  - id: query
+    action: "Read segment sums per run in the delivery query (one grouped query, no per-row reads)."
+  - id: seconds
+    action: "SecondsOf uses the segment sum when present, else the fallback."
+  - id: text
+    action: "Update the KPI definition text (en, de)."
+  - id: tests
+    action: "Tests: resumed run with two segments and a park counts both launches without the park; running segment counts to now; run without segments keeps the fallback."
+
+done_when:
+  - "A run parked once and resumed shows agent seconds equal to the sum of both launches."
+  - "Delivery's existing tests pass; the new tests cover the three cases above."

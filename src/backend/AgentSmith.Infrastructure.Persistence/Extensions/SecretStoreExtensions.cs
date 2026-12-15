@@ -28,6 +28,7 @@ public static class SecretStoreExtensions
         services.AddSingleton<IChatActSignature, ChatActSignature>(); // 2026-12-06-d153b: beside the hash key, apart from it
         services.AddSingleton<IProjectConfigRows, ProjectConfigRows>(); // 2026-11-30-9f35a
         services.AddSingleton<IProjectSecretStates, ProjectSecretStates>(); // 2026-11-30-9f35d
+        services.AddSingleton<IPocVariableStates, Services.DbPocVariableStates>(); // 2026-12-14-666cd
         return services;
     }
 }

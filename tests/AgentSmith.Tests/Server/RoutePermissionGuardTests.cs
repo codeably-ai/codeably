@@ -276,6 +276,8 @@ public sealed class RoutePermissionGuardTests
             "/api/mcp/oauth-protected-resource",
             // 2026-12-03-2ab4b: the installation's look and logo, read by the shell before sign-in.
             "/api/theme", "/api/theme/logo",
+            // 2026-12-14-666cb: a shared sketch, opened by whoever holds the link, signed in or not.
+            "/api/sketches/shared/{token}",
         ]);
         anonymous.Should().OnlyContain(fact => fact.AnonymousReason!.Length > 0);
         anonymous.Should().OnlyContain(fact => fact.Permissions.Count == 0);

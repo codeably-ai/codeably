@@ -1,6 +1,6 @@
 "use client";
 
-import { useFindings } from "@/lib/useFindings";
+import { useShellFindings } from "./FindingsProvider";
 import { useT } from "@/hooks/useT";
 import { useShellScope } from "@/hooks/useShellScope";
 
@@ -13,7 +13,8 @@ export function DegradedBanner() {
   // 2026-12-01-82f2: a PoC-only or not-yet-admitted caller has no use for, and no way to act on, the server's health.
   const scope = useShellScope();
   // 2026-12-02-b4ac: only a full-scope caller listens on the hub, so a cleared finding disappears straight away.
-  const findings = useFindings(scope === "full");
+  // 2026-12-14-666cj: the read is the shell's one (FindingsProvider), shared with the build banner.
+  const findings = useShellFindings();
   const t = useT();
   if (scope !== "full" || findings === null || !findings.degraded) return null;
 

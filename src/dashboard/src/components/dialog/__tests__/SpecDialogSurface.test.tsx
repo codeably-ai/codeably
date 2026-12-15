@@ -120,8 +120,15 @@ const deleteSpecDialogImage = vi.fn<(dialogId: string, imageId: number) => Promi
 const takeOverSpecDialog = vi.fn<(dialogId: string) => Promise<void>>(async () => {}); // 2026-12-11-470db
 // 2026-10-09-86e1: stored bytes are fetched with the bearer token and drawn from an object URL.
 vi.mock("@/lib/referenceFilesApi", () => ({
-  fetchBlob: (path: string) => Promise.resolve(new Blob([path])),
+  // 2026-12-14-666cc: a sketch's page is read through its door's html path.
+  fetchBlob: (path: string) => {
+    const page = /^\/mocks\/[^/]+\/([^/]+)\/(\d+)\/html$/.exec(path);
+    return Promise.resolve(new Blob([page ? `<p>${page[1]} v${page[2]}</p>` : path]));
+  },
   fetchHeldContent: () => Promise.resolve([]),
+  fetchReferenceFiles: () => Promise.resolve([]),
+  // 2026-12-14-666ca: a sketch's page and screenshot.
+  mockPath: (sessionId: string, specId: string, version: number, part: string) => `/mocks/${sessionId}/${specId}/${version}/${part}`,
 }));
 
 // 2026-10-13-9a59r: a ticket-bound conversation's approval card reads what approving does.
@@ -502,6 +509,11 @@ function found(
 
 afterEach(() => cleanup());
 
+/** 2026-12-14-666cg: a conversation that filed nothing starts with Details collapsed; the strip opens it. */
+async function openDetails() {
+  fireEvent.click(await screen.findByTestId("dialog-details-strip"));
+}
+
 async function renderSurface() {
   render(<SpecDialogSurface />);
   await waitFor(() => expect(fetchSpecDialog).toHaveBeenCalled());
@@ -870,6 +882,7 @@ describe("SpecDialogSurface", () => {
   // 2026-11-17-d762c: the pane is a plain right column — no card, its tabs words rather than filled buttons.
   it("SpecDialog_ThePane_IsNoCardAndItsTabsAreWords", async () => {
     await renderSurface();
+    await openDetails(); // 2026-12-14-666cg: nothing filed, so Details starts collapsed
 
     const pane = await screen.findByTestId("dialog-pane");
     expect(pane.className.split(/\s+/)).not.toContain("ecard");
@@ -890,6 +903,7 @@ describe("SpecDialogSurface", () => {
     const base = view();
     fetchSpecDialog.mockResolvedValue(view({ session: { ...base.session!, scope: both }, projects: [both] }));
     await renderSurface();
+    await openDetails(); // 2026-12-14-666cg: nothing filed, so Details starts collapsed
     fireEvent.click(await screen.findByTestId("dialog-tab-scope"));
 
     for (const repo of ["repo-a", "repo-b"]) {
@@ -926,6 +940,7 @@ describe("SpecDialogSurface", () => {
     const base = view();
     fetchSpecDialog.mockResolvedValue(view({ session: { ...base.session!, scope: project }, projects: [project] }));
     await renderSurface();
+    await openDetails(); // 2026-12-14-666cg: nothing filed, so Details starts collapsed
     fireEvent.click(await screen.findByTestId("dialog-tab-scope"));
 
     const heading = screen.getByTestId(`dialog-scope-project-${projectName}`)
@@ -944,6 +959,7 @@ describe("SpecDialogSurface", () => {
 
   it("SpecDialog_TheScopeColumn_NamesTheRepositoriesAndTheTemplates", async () => {
     await renderSurface();
+    await openDetails(); // 2026-12-14-666cg: nothing filed, so Details starts collapsed
 
     const scope = screen.getByTestId("dialog-scope");
     expect(scope).toHaveTextContent("repo-a");
@@ -1021,20 +1037,6 @@ describe("SpecDialogSurface", () => {
         heldDialogId(), "a widget that reads the ledger", "sample"));
   });
 
-  it("SpecDialogSurface_StartNew_ReturnsToTheNewWorkComposer", async () => {
-    fetchSpecDialog.mockResolvedValue(view({ session: null, projects: [SAMPLE_SCOPE, OTHER] }));
-    await renderSurface();
-    fireEvent.change(await screen.findByTestId("home-composer-project"), { target: { value: "other" } });
-    fireEvent.change(screen.getByTestId("dialog-composer-text"), { target: { value: "a widget" } });
-    fireEvent.click(screen.getByTestId("dialog-composer-send"));
-    await waitFor(() => expect(screen.queryByTestId("dialog-new-work")).not.toBeInTheDocument());
-
-    fireEvent.click(screen.getByTestId("dialog-new"));
-
-    // A new conversation that kept the last one's pick would open on a project it never asked about.
-    expect(await screen.findByTestId("dialog-new-work")).toBeInTheDocument();
-    expect(await screen.findByTestId("home-composer-project")).toHaveValue("sample");
-  });
 
   it("SpecDialogSurface_ProjectPickedInTheChoice_PostsOnThatProject", async () => {
     fetchSpecDialog.mockResolvedValue(view({ session: null, projects: [SAMPLE_SCOPE, OTHER] }));
@@ -1055,36 +1057,6 @@ describe("SpecDialogSurface", () => {
         heldDialogId(), "a widget that reads the ledger", "other"));
   });
 
-  // 2026-09-22-2a86: the control used to post "/spec other" as message text, which the server
-  // parsed back into an opening command. It mints a tab now, and the FIRST message opens the
-  // conversation on the picked project — one route, carrying what the page holds.
-  // 2026-09-23-6e3f: in the other ORDER. The pick used to be made in the list before the click;
-  // it is made in the choice the click returns to, and the subject — one route, no command text,
-  // the picked project on the post — is unchanged.
-  it("Page_TheNewConversationControl_CallsTheRouteAndPostsNoCommandText", async () => {
-    const other = { name: "other", repos: [], templates: [] };
-    fetchSpecDialog.mockResolvedValue(view({ session: null, projects: [SAMPLE_SCOPE, other] }));
-    await renderSurface();
-    const first = heldDialogId();
-
-    fireEvent.click(screen.getByTestId("dialog-new"));
-
-    await waitFor(() => expect(heldDialogId()).not.toBe(first));
-    expect(postSpecDialogMessage).not.toHaveBeenCalled();
-    fireEvent.change(await screen.findByTestId("home-composer-project"), {
-      target: { value: "other" },
-    });
-    fireEvent.change(await screen.findByTestId("dialog-composer-text"), {
-      target: { value: "a widget that reads the ledger" },
-    });
-    fireEvent.click(screen.getByTestId("dialog-composer-send"));
-
-    await waitFor(() =>
-      expect(postSpecDialogMessage).toHaveBeenCalledWith(
-        heldDialogId(), "a widget that reads the ledger", "other"));
-    expect(postSpecDialogMessage.mock.calls.map((call) => call[1]))
-      .not.toContainEqual(expect.stringMatching(/^\/spec/));
-  });
 
   function conversation(overrides: Partial<SpecDialogSessionSummary> = {}): SpecDialogSessionSummary {
     return {
@@ -1098,128 +1070,13 @@ describe("SpecDialogSurface", () => {
     return { role: "user", text, at: "2026-09-15T09:00:00Z" };
   }
 
-  // 2026-11-17-d762a: the project is plain text in the row's muted line — no chip, nothing boxed in the bar.
-  // 2026-12-07-0861: rows on different projects each name theirs.
-  it("SpecDialog_AConversationsProject_IsPlainTextNotAChip", async () => {
-    const projectName = "a-project-name-with-no-space-in-it-at-all";
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({ project: projectName }), conversation({ sessionId: "s-8", project: "another" })]));
-    await renderSurface();
 
-    const row = await screen.findByTestId("dialog-conversation-s-9");
-    expect(within(row).getByTestId("dialog-conversation-project-s-9")).toHaveTextContent(projectName);
-    expect(row.querySelector(".ec-mark")).toBeNull();
-    expect(screen.getByTestId("dialog-controls").querySelector(".ecard, .btn")).toBeNull();
-  });
 
-  it("SpecDialog_TheConversationList_NamesEachByTitleAndWhatItFiled", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({ outcome: { kind: "epic", tickets: 3, partial: true } }),
-    ]));
-    await renderSurface();
 
-    const row = await screen.findByTestId("dialog-conversation-s-9");
-    expect(row).toHaveTextContent("a widget that reads the ledger");
-    // 2026-12-07-0861: one project for every row is said once, above them.
-    expect(screen.getByTestId("dialog-conversations-project")).toHaveTextContent("sample");
-    expect(within(row).getByTestId("dialog-conversation-outcome")).toHaveTextContent(/^epic partly filed · 3 tickets$/);
-  });
 
-  // 2026-09-17-c7aed: the list reads as a history, by the calendar day of the last thing said.
-  // 2026-09-21-f237c: ONE list under one heading, whatever days the rows fall on. The four day
-  // headings cost a line each and carried only what a per-row timestamp carries, and they were
-  // uneven by construction. This case keeps the aria-current assertions the grouping case held —
-  // the negative half is the only one of its kind in the tree.
-  it("SpecDialog_ConversationsFromAnyNumberOfDays_AreOneListUnderOneHeading", async () => {
-    const now = new Date();
-    const daysAgo = (days: number) =>
-      new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, 12).toISOString();
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({ sessionId: "s-1", lastActivityAt: now.toISOString() }),
-      conversation({ sessionId: "s-2", lastActivityAt: daysAgo(1) }),
-      conversation({ sessionId: "s-3", lastActivityAt: daysAgo(3) }),
-      conversation({ sessionId: "s-4", lastActivityAt: daysAgo(30) }),
-    ]));
-    await renderSurface();
 
-    await screen.findByTestId("dialog-conversation-s-4");
-    expect(screen.queryAllByTestId("dialog-conversation-day")).toEqual([]);
-    const rows = [...screen.getByTestId("dialog-conversations")
-      .querySelectorAll<HTMLElement>(".dl-conv")];
-    expect(rows.map((row) => row.dataset.testid)).toEqual([
-      "dialog-conversation-s-1", "dialog-conversation-s-2",
-      "dialog-conversation-s-3", "dialog-conversation-s-4",
-    ]);
-  });
 
-  it("SpecDialog_TheConversations_MarkTheCurrentOne", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({ sessionId: "s-1" }),
-      conversation({ sessionId: "s-2" }),
-    ]));
-    await renderSurface();
 
-    await screen.findByTestId("dialog-conversation-s-2");
-    expect(screen.getByTestId("dialog-conversation-s-1")).toHaveAttribute("aria-current", "true");
-    expect(screen.getByTestId("dialog-conversation-s-2")).not.toHaveAttribute("aria-current");
-  });
-
-  // Every row says when it was last active, not only today's — that is what the day headings
-  // were carrying for the older ones.
-  it("SpecDialog_ARow_SaysWhenItWasLastActive", async () => {
-    const now = new Date();
-    const daysAgo = (days: number) =>
-      new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, 12).toISOString();
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({ sessionId: "s-2", lastActivityAt: daysAgo(1) }),
-      conversation({ sessionId: "s-3", lastActivityAt: daysAgo(3) }),
-      conversation({ sessionId: "s-4", lastActivityAt: daysAgo(40) }),
-    ]));
-    await renderSurface();
-
-    expect(await screen.findByTestId("dialog-conversation-s-2")).toHaveTextContent("yesterday");
-    expect(screen.getByTestId("dialog-conversation-s-3")).toHaveTextContent("3 days ago");
-    expect(screen.getByTestId("dialog-conversation-s-4")).toHaveTextContent("1mo ago");
-  });
-
-  // On the day you are working, the clock is what tells two conversations apart.
-  it("SpecDialog_ARowFromToday_KeepsItsClockTime", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({ sessionId: "s-1", lastActivityAt: new Date().toISOString() }),
-    ]));
-    await renderSurface();
-
-    expect(await screen.findByTestId("dialog-conversation-s-1")).toHaveTextContent(/\d{1,2}:\d{2}/);
-  });
-
-  // Twenty is how many a person scans in a panel. The rest are a link away, since f237b.
-  it("SpecDialog_MoreThanTwentyConversations_DrawsTwenty", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing(
-      Array.from({ length: 30 }, (_unused, index) =>
-        conversation({ sessionId: `s-${index}` }))));
-    await renderSurface();
-
-    await screen.findByTestId("dialog-conversation-s-0");
-    expect(screen.getByTestId("dialog-conversations")
-      .querySelectorAll(".dl-conv")).toHaveLength(20);
-    expect(screen.queryByTestId("dialog-conversation-s-25")).not.toBeInTheDocument();
-  });
-
-  // But never without the one being read: today every row is drawn, so the aria-current mark is
-  // always on a row, and f237b made a twenty-first conversation very reachable.
-  it("SpecDialog_AnOpenConversationBelowTheTwentieth_IsDrawnAsWell", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      ...Array.from({ length: 25 }, (_unused, index) =>
-        conversation({ sessionId: `s-other-${index}` })),
-      conversation({ sessionId: "s-1", title: "the one being read" }),
-    ]));
-    await renderSurface();
-
-    expect(await screen.findByTestId("dialog-conversation-s-1"))
-      .toHaveAttribute("aria-current", "true");
-    expect(screen.getByTestId("dialog-conversations")
-      .querySelectorAll(".dl-conv")).toHaveLength(21);
-  });
 
   // The cap is taken on the way to the screen and never on the array behind it: the predicate
   // and the pane heading both read that array, and a slice would make this conversation
@@ -1258,63 +1115,9 @@ describe("SpecDialogSurface", () => {
     expect(fetchSpecDialogConversations).toHaveBeenCalledTimes(listed);
   });
 
-  // 2026-11-17-d762a: the bar's row is one line with an ellipsis, like a settings nav row; the whole subject is
-  // its tooltip, so nothing is lost to the cut.
-  it("SpecDialog_ALongSubject_IsOneLineWithTheWholeSubjectAsItsTooltip", async () => {
-    const subject = "a subject long enough to need a second line";
-    fetchSpecDialogConversations.mockResolvedValue(listing([conversation({ sessionId: "s-1", subject })]));
-    await renderSurface();
 
-    const name = (await screen.findByTestId("dialog-conversation-s-1")).querySelector("span");
-    expect(name?.className).toBe("dl-conv-title");
-    expect(name).toHaveAttribute("title", subject);
-  });
 
-  it("SpecDialog_AConversationWithAnOutcome_ShowsIt_OneWithoutShowsNone", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({ sessionId: "s-7", outcome: { kind: "bug", tickets: 1, partial: false } }),
-      conversation({ sessionId: "s-8", outcome: null }),
-    ]));
-    await renderSurface();
 
-    const filed = await screen.findByTestId("dialog-conversation-s-7");
-    expect(within(filed).getByTestId("dialog-conversation-outcome")).toHaveTextContent("bug filed");
-    expect(within(screen.getByTestId("dialog-conversation-s-8"))
-      .queryByTestId("dialog-conversation-outcome")).toBeNull();
-  });
-
-  // The spec said every opening resumes onto a fresh dialog id; since 2026-09-17-c7aeb's review
-  // only a CLOSED conversation does — an open one is returned to (the test below this one).
-  it("Page_OpeningAConversationFromTheList_CallsTheRouteAndPostsNoCommandText", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([conversation({ openDialogId: null })]));
-    await renderSurface();
-    const first = heldDialogId();
-
-    fireEvent.click(await screen.findByTestId("dialog-conversation-s-9"));
-
-    await waitFor(() => expect(resumeSpecDialogConversation).toHaveBeenCalled());
-    const fresh = heldDialogId();
-    expect(fresh).not.toBe(first);
-    expect(resumeSpecDialogConversation.mock.calls).toEqual([["s-9", fresh]]);
-    expect(postSpecDialogMessage).not.toHaveBeenCalled();
-  });
-
-  // 2026-09-17-c7aeb: a dialog id is a tab, not a conversation. Opening a past one mints a
-  // fresh id and resumes onto it, and that id's first read comes BEFORE the resume has moved
-  // anything there — a re-seed spent on it left the page with no transcript at all.
-  // Found by review: a conversation left mid-turn could not be reopened. The click was a resume,
-  // a resume is refused while a turn runs, and the page had already left the tab the reply and a
-  // waiting approval were going to. An open conversation is somewhere; the page goes there.
-  it("SpecDialog_OpeningAnOpenConversation_ReturnsToItsDialogAndResumesNothing", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([conversation({ openDialogId: "d-where-it-lives" })]));
-    await renderSurface();
-
-    fireEvent.click(await screen.findByTestId("dialog-conversation-s-9"));
-
-    await waitFor(() => expect(heldDialogId()).toBe("d-where-it-lives"));
-    expect(resumeSpecDialogConversation).not.toHaveBeenCalled();
-    expect(postSpecDialogMessage).not.toHaveBeenCalled();
-  });
 
   // The list stands beside the conversation. A failed read of it used to put the page-wide
   // failure over a dialog that was working.
@@ -1330,16 +1133,15 @@ describe("SpecDialogSurface", () => {
     warn.mockRestore();
   });
 
+  // 2026-12-14-666cg: opened by its address, the picker's way in, now the bar is gone.
   it("SpecDialog_OpeningAPastConversation_ShowsItsTranscriptAfterTheResume", async () => {
     let resumed = false;
     resumeSpecDialogConversation.mockImplementation(async () => {
       resumed = true;
     });
     fetchSpecDialogConversations.mockResolvedValue(listing([conversation()]));
-    await renderSurface();
-    const first = heldDialogId();
+    searchParams.current = new URLSearchParams({ open: "s-9" });
     fetchSpecDialog.mockImplementation(async (dialogId: string) => {
-      if (dialogId === first) return view();
       if (!resumed) return view({ dialogId, session: null });
       const base = view({ dialogId });
       return {
@@ -1351,11 +1153,9 @@ describe("SpecDialogSurface", () => {
       };
     });
 
-    fireEvent.click(await screen.findByTestId("dialog-conversation-s-9"));
-    await waitFor(() => expect(heldDialogId()).not.toBe(first));
-    const fresh = heldDialogId();
+    await renderSurface();
     await waitFor(() =>
-      expect(resumeSpecDialogConversation).toHaveBeenCalledWith("s-9", fresh));
+      expect(resumeSpecDialogConversation).toHaveBeenCalledWith("s-9", heldDialogId()));
 
     // 2026-09-22-2a86: the route answers when the move is DONE, so the read that follows it is
     // what seeds the transcript. There is no framework reply to wait for any more.
@@ -1365,29 +1165,19 @@ describe("SpecDialogSurface", () => {
     expect(postSpecDialogMessage).not.toHaveBeenCalled();
   });
 
-  it("SpecDialog_ClickingTheConversationAlreadyOpen_DoesNothing", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([conversation({ sessionId: "s-1" })]));
-    await renderSurface();
-    const first = heldDialogId();
-
-    fireEvent.click(await screen.findByTestId("dialog-conversation-s-1"));
-    await act(async () => {});
-
-    expect(heldDialogId()).toBe(first);
-    expect(postSpecDialogMessage).not.toHaveBeenCalled();
-    expect(screen.getByTestId("dialog-conversation-s-1")).toHaveAttribute("aria-current", "true");
-  });
 
   // 2026-09-17-042em: the read the session opening triggers races the first append, so the
   // conversation the operator is IN was listed as untitled with zero turns for as long as the
   // conversation ran. The reply is sent after the turn is appended, so the read it triggers is
   // the first one that can see the turn — and the row it renders is the point, not the call.
+  // 2026-12-14-666cg: with the bar gone the heading is where the listed title shows.
   it("SpecDialog_AfterAReply_TheRunningConversationIsListedWithItsTitleAndTurns", async () => {
     fetchSpecDialogConversations.mockResolvedValue(listing([
       conversation({ sessionId: "s-1", title: null, turns: 0 }),
     ]));
     await renderSurface();
-    expect(await screen.findByTestId("dialog-conversation-s-1")).toHaveTextContent("untitled s-1");
+    await waitFor(() => expect(fetchSpecDialogConversations).toHaveBeenCalled());
+    expect(await screen.findByTestId("dialog-heading")).toHaveTextContent("New conversation");
 
     fetchSpecDialogConversations.mockResolvedValue(listing([
       conversation({ sessionId: "s-1", title: "a widget that reads the ledger", turns: 2 }),
@@ -1397,9 +1187,8 @@ describe("SpecDialogSurface", () => {
     }));
 
     await waitFor(() =>
-      expect(screen.getByTestId("dialog-conversation-s-1")).toHaveTextContent(
+      expect(screen.getByTestId("dialog-heading")).toHaveTextContent(
         "a widget that reads the ledger"));
-    expect(screen.getByTestId("dialog-conversation-s-1")).toHaveTextContent("2 turns");
   });
 
   // One read goes out per framework message, so they overlap; without a sequence number of its
@@ -1422,12 +1211,12 @@ describe("SpecDialogSurface", () => {
       dialogId: heldDialogId(), title: "Spec dialog", text: "two", at: new Date().toISOString(),
     }));
     await waitFor(() =>
-      expect(screen.getByTestId("dialog-conversation-s-1")).toHaveTextContent("the newest title"));
+      expect(screen.getByTestId("dialog-heading")).toHaveTextContent("the newest title"));
 
     await act(async () => releaseStale(
       listing([conversation({ sessionId: "s-1", title: "two replies ago", turns: 1 })])));
 
-    expect(screen.getByTestId("dialog-conversation-s-1")).toHaveTextContent("the newest title");
+    expect(screen.getByTestId("dialog-heading")).toHaveTextContent("the newest title");
     expect(screen.queryByText("two replies ago")).not.toBeInTheDocument();
   });
 
@@ -1473,8 +1262,6 @@ describe("SpecDialogSurface", () => {
 
     expect(await screen.findByTestId("dialog-heading"))
       .toHaveTextContent("Das Widget, das das Hauptbuch liest");
-    expect(screen.getByTestId("dialog-conversation-s-1"))
-      .toHaveTextContent("Das Widget, das das Hauptbuch liest");
   });
 
   it("SpecDialog_AConversationWithout_HeadsWithTheFirstLineAsBefore", async () => {
@@ -1489,93 +1276,10 @@ describe("SpecDialogSurface", () => {
         .toHaveTextContent("a widget that reads the ledger"));
   });
 
-  // 2026-09-21-f237a: the column is 220px wide and truncates, so the opening sentence is the
-  // part every conversation of a working session has in common. The row says what it is about.
-  it("SpecDialog_ARowWithASubject_ShowsItInTheColumn", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({
-        sessionId: "s-1", title: "Ich brauche alle libraries aktualisiert",
-        subject: "Aktualisierung aller Projektbibliotheken",
-      }),
-    ]));
 
-    await renderSurface();
 
-    expect(await screen.findByTestId("dialog-conversation-s-1"))
-      .toHaveTextContent("Aktualisierung aller Projektbibliotheken");
-    expect(screen.getByTestId("dialog-conversation-s-1"))
-      .not.toHaveTextContent("Ich brauche alle libraries aktualisiert");
-  });
 
-  // Nothing is backfilled, so every conversation older than the mint keeps the row it had.
-  it("SpecDialog_ARowWithoutASubject_ShowsTheFirstLineAsBefore", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({ sessionId: "s-1", title: "a widget that reads the ledger", subject: null }),
-    ]));
 
-    await renderSurface();
-
-    expect(await screen.findByTestId("dialog-conversation-s-1"))
-      .toHaveTextContent("a widget that reads the ledger");
-  });
-
-  // The delete asks about the sentence the person WROTE, in the words they wrote it in — the
-  // opposite preference to the row above it, over the same two strings.
-  it("SpecDialog_ARowWithBoth_NamesTheFirstLineOnItsDeleteControl", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({
-        sessionId: "s-1", title: "Ich brauche alle libraries aktualisiert",
-        subject: "Aktualisierung aller Projektbibliotheken",
-      }),
-    ]));
-
-    await renderSurface();
-
-    expect(await screen.findByTestId("dialog-delete-s-1"))
-      .toHaveAttribute("aria-label", "Delete Ich brauche alle libraries aktualisiert");
-  });
-
-  // A conversation opened with nothing but a pasted block has no first line at all. Asking about
-  // "untitled s-1" beside a row that is showing its subject is worse than asking about the subject.
-  it("SpecDialog_ARowWithASubjectAndNoTitle_NamesTheSubjectOnItsDeleteControl", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({
-        sessionId: "s-1", title: null, subject: "Aktualisierung aller Projektbibliotheken",
-      }),
-    ]));
-
-    await renderSurface();
-
-    expect(await screen.findByTestId("dialog-delete-s-1"))
-      .toHaveAttribute("aria-label", "Delete Aktualisierung aller Projektbibliotheken");
-  });
-
-  // The row is read from the LIST, which is re-read when the predicate says the page is behind —
-  // so a conversation that was listed without a name says what it is about from the reply on.
-  it("SpecDialog_AfterAReply_TheRowSaysWhatTheConversationIsAbout", async () => {
-    fetchSpecDialog.mockResolvedValue(view({
-      session: { ...view().session!, transcript: [turn("one"), turn("two")] },
-    }));
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({ sessionId: "s-1", title: null, subject: null, turns: 0 }),
-    ]));
-    await renderSurface();
-    await waitFor(() => expect(fetchSpecDialogConversations).toHaveBeenCalled());
-
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({
-        sessionId: "s-1", title: null, subject: "Aktualisierung aller Projektbibliotheken",
-        turns: 2,
-      }),
-    ]));
-    act(() => messages.emit({
-      dialogId: heldDialogId(), title: "Spec dialog", text: "a reply", at: new Date().toISOString(),
-    }));
-
-    // The row exists before the re-read lands, so wait for its text, not for the row.
-    await waitFor(() => expect(screen.getByTestId("dialog-conversation-s-1"))
-      .toHaveTextContent("Aktualisierung aller Projektbibliotheken"));
-  });
 
   // The defect this spec closes: the title of a conversation opened with a fenced block is null
   // for GOOD, so before this the page paid the expensive read on every reply for its whole life,
@@ -1668,176 +1372,14 @@ describe("SpecDialogSurface", () => {
       expect(fetchSpecDialogConversations.mock.calls.length).toBeGreaterThan(listed));
   });
 
-  // 2026-09-18-7a05, rewritten by 2026-09-20-4b0ab: an operator clears a conversation they
-  // started by mistake, and is told first what the deletion does NOT undo. This was seven spies
-  // on window.confirm — the browser's own prompt, because no modal primitive existed — and it
-  // is now a dialog this page draws, so the warning is read off the page instead of off the
-  // argument a spy caught. The wording itself has a unit test of its own now
-  // (conversationDelete.test.ts); what is pinned HERE is that the ask carries the warning this
-  // conversation's filing earns, and that the answer given to it is acted on.
-  function answer(decision: "confirm" | "cancel") {
-    fireEvent.click(screen.getByTestId(`confirm-dialog-${decision}`));
-  }
 
-  /** Open the ask for a conversation with this outcome and read what it says, then clear the
-   *  page again so the next outcome starts from nothing. */
-  async function askedAbout(outcome: SpecDialogSessionSummary["outcome"]): Promise<string> {
-    fetchSpecDialogConversations.mockResolvedValue(listing([conversation({ sessionId: "s-9", outcome })]));
-    await renderSurface();
-    fireEvent.click(await screen.findByTestId("dialog-delete-s-9"));
-    const said = (await screen.findByTestId("confirm-dialog")).textContent ?? "";
-    cleanup();
-    __forgetDialogIdForTests();
-    return said;
-  }
 
-  it("SpecDialog_DeletingAConversationWithTurns_AsksInThePage", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([conversation({ sessionId: "s-9", turns: 3 })]));
-    await renderSurface();
 
-    fireEvent.click(await screen.findByTestId("dialog-delete-s-9"));
 
-    // A dialog element on this page, not a prompt the browser named and drew.
-    const asked = await screen.findByTestId("confirm-dialog");
-    expect(asked.tagName).toBe("DIALOG");
-    expect(asked).toHaveTextContent("Delete \u201Ca widget that reads the ledger\u201D?");
-    // And the click that opened it deleted nothing on its own.
-    expect(deleteSpecDialogConversation).not.toHaveBeenCalled();
-  });
 
-  // The three variants the removed spies asserted out of the browser prompt, now asserted out
-  // of the rendered dialog: a spec (and the epic parent) names a sentence in the ticket that
-  // stops resolving, a bug is not given a sentence it never had, and a filing whose kind is
-  // gone falls back to the one true of every filing.
-  it("SpecDialog_TheAsk_CarriesTheWarningForWhatThatConversationFiled", async () => {
-    const spec = await askedAbout({ kind: "spec", tickets: 1, partial: false });
-    expect(spec).toContain("Delete \u201Ca widget that reads the ledger\u201D?");
-    expect(spec).toContain("This cannot be undone");
-    expect(spec).toContain("The tickets it filed stay in the tracker");
-    expect(spec).toContain("the specification approved here stays with them");
-    expect(spec).toContain(
-      "the sentence in the ticket that names this conversation will stop resolving");
 
-    const bug = await askedAbout({ kind: "bug", tickets: 1, partial: false });
-    expect(bug).toContain("The tickets it filed stay in the tracker");
-    expect(bug).not.toContain("names this conversation");
-    expect(bug).not.toContain("stop resolving");
 
-    const noKind = await askedAbout({ kind: null, tickets: 2, partial: false });
-    expect(noKind).toContain(
-      "Whatever it filed stays in the tracker, and the map from this conversation to it stops"
-      + " resolving.");
-  });
 
-  it("SpecDialog_CancellingTheAsk_DeletesNothing", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([conversation({ sessionId: "s-9" })]));
-    await renderSurface();
-    fireEvent.click(await screen.findByTestId("dialog-delete-s-9"));
-    await screen.findByTestId("confirm-dialog");
-
-    answer("cancel");
-
-    await waitFor(() => expect(screen.queryByTestId("confirm-dialog")).toBeNull());
-    expect(deleteSpecDialogConversation).not.toHaveBeenCalled();
-    // And the row it was asked about is still there.
-    expect(screen.getByTestId("dialog-conversation-s-9")).toBeInTheDocument();
-  });
-
-  it("SpecDialog_ConfirmingTheAsk_DeletesThatConversation", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({ sessionId: "s-9" }),
-      conversation({ sessionId: "s-8", title: "another conversation" }),
-    ]));
-    await renderSurface();
-    fireEvent.click(await screen.findByTestId("dialog-delete-s-9"));
-    await screen.findByTestId("confirm-dialog");
-
-    answer("confirm");
-
-    await waitFor(() => expect(deleteSpecDialogConversation).toHaveBeenCalledWith("s-9"));
-    // THAT conversation and no other: the ask carries which row it is about.
-    expect(deleteSpecDialogConversation).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(screen.queryByTestId("confirm-dialog")).toBeNull());
-  });
-
-  it("SpecDialog_DeletingAnEmptyConversation_AsksNothing", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({ sessionId: "s-9", title: null, turns: 0 }),
-    ]));
-    await renderSurface();
-
-    fireEvent.click(await screen.findByTestId("dialog-delete-s-9"));
-
-    await waitFor(() => expect(deleteSpecDialogConversation).toHaveBeenCalledWith("s-9"));
-    expect(screen.queryByTestId("confirm-dialog")).toBeNull();
-  });
-
-  // The list is re-read on a reply while the listed row is behind, and that read's sequence guard
-  // drops a read superseded by a NEWER one — not one issued BEFORE the delete and landing after.
-  it("SpecDialog_AListReadInFlightWhenTheDeleteLands_DoesNotBringTheRowBack", async () => {
-    // The conversation open here is not listed at all, so every reply re-reads the list.
-    fetchSpecDialogConversations.mockResolvedValue(listing([conversation({ sessionId: "s-9" })]));
-    await renderSurface();
-    await screen.findByTestId("dialog-conversation-s-9");
-
-    let releaseStale: (page: ReturnType<typeof listing>) => void = () => {};
-    fetchSpecDialogConversations.mockReturnValueOnce(
-      new Promise<ReturnType<typeof listing>>((resolve) => { releaseStale = resolve; }));
-    act(() => messages.emit({
-      dialogId: heldDialogId(), title: "Spec dialog", text: "a reply", at: new Date().toISOString(),
-    }));
-
-    fireEvent.click(screen.getByTestId("dialog-delete-s-9"));
-    await screen.findByTestId("confirm-dialog");
-    answer("confirm");
-    await waitFor(() => expect(screen.queryByTestId("dialog-conversation-s-9")).toBeNull());
-
-    await act(async () => releaseStale([conversation({ sessionId: "s-9" })]));
-
-    expect(screen.queryByTestId("dialog-conversation-s-9")).toBeNull();
-  });
-
-  // The held dialog id now names a dead thread, so the surface leaves it: every pane is cleared
-  // and a fresh id is minted, in the one act the new-conversation switch already performs.
-  it("SpecDialog_DeletingTheOpenConversation_EmptiesEveryPaneAndChangesTheHeldDialogId", async () => {
-    fetchSpecDialog.mockResolvedValue(view({
-      session: { ...view().session!, transcript: [turn("a widget that reads the ledger")] },
-    }));
-    fetchSpecDialogConversations.mockResolvedValue(listing([conversation({ sessionId: "s-1" })]));
-    await renderSurface();
-    const first = heldDialogId();
-    act(() => proposals.emit(proposal()));
-    expect(await screen.findByTestId("dialog-proposal")).toBeInTheDocument();
-    fetchSpecDialog.mockImplementation(async (dialogId: string) =>
-      view({ dialogId, session: null }));
-
-    fireEvent.click(await screen.findByTestId("dialog-delete-s-1"));
-    await screen.findByTestId("confirm-dialog");
-    answer("confirm");
-
-    await waitFor(() => expect(deleteSpecDialogConversation).toHaveBeenCalledWith("s-1"));
-    await waitFor(() => expect(heldDialogId()).not.toBe(first));
-    await waitFor(() => expect(screen.queryByTestId("dialog-turn-user")).toBeNull());
-    expect(screen.queryByTestId("dialog-proposal")).toBeNull();
-  });
-
-  // The row was a button, and a control nested in a button is invalid markup that warns. The two
-  // controls are siblings, so the delete needs no propagation trick and the row never opens.
-  it("SpecDialog_TheDeleteControl_DoesNotOpenTheConversation", async () => {
-    fetchSpecDialogConversations.mockResolvedValue(listing([
-      conversation({ sessionId: "s-9", openDialogId: null }),
-    ]));
-    await renderSurface();
-    const first = heldDialogId();
-
-    fireEvent.click(await screen.findByTestId("dialog-delete-s-9"));
-    await screen.findByTestId("confirm-dialog");
-    answer("confirm");
-
-    await waitFor(() => expect(deleteSpecDialogConversation).toHaveBeenCalledWith("s-9"));
-    expect(postSpecDialogMessage).not.toHaveBeenCalled();
-    expect(heldDialogId()).toBe(first);
-  });
 
   // The filing's own read went: the filing NOTICE is a framework message, so the list follows it
   // like every other reply — one mechanism, not two.
@@ -1859,6 +1401,27 @@ describe("SpecDialogSurface", () => {
 
   // 2026-09-21-f237b: the conversations page hands a conversation to this surface by its address.
   // Opening one is a hook callback and never was an address, so the address hands it to the hook.
+  // 2026-12-14-666cg: one conversation in focus — no conversations' bar, and the head links back to the picker.
+  it("SpecDialog_TheFocusedConversation_HasNoBarAndLinksBackToThePicker", async () => {
+    await renderSurface();
+
+    expect(await screen.findByTestId("dialog-back")).toHaveAttribute("href", "/spec-dialog/conversations");
+    expect(screen.getByTestId("dialog-back")).toHaveTextContent("All conversations");
+    expect(screen.queryByTestId("dialog-controls")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("dialog-new")).not.toBeInTheDocument();
+  });
+
+  // 2026-12-14-666cg: nothing filed, so Details starts as its strip; opened, the shell drops the collapsed track.
+  it("SpecDialog_NothingFiled_DetailsStartsCollapsedAndOpensFromTheStrip", async () => {
+    await renderSurface();
+
+    fireEvent.click(await screen.findByTestId("dialog-details-strip"));
+
+    expect(await screen.findByTestId("dialog-pane")).toBeInTheDocument();
+    expect(screen.getByTestId("spec-dialog").className).not.toContain("dl-details-closed");
+    expect(window.localStorage.getItem("codeably.dialog-details")).toBe("open");
+  });
+
   it("SpecDialog_AnAddressCarryingASessionId_OpensThatConversation", async () => {
     searchParams.current = new URLSearchParams({ open: "s-42" });
 
@@ -1962,38 +1525,6 @@ describe("SpecDialogSurface", () => {
     expect(screen.queryByTestId("dialog-exchange-project")).not.toBeInTheDocument();
   });
 
-  // A REGRESSION GUARD on the same subject as before: a new conversation can be started on a
-  // project OTHER than the one open here, and the header naming the open session's project did
-  // not make the choice follow it.
-  // 2026-09-23-6e3f: the order is reversed — New first, and the project picked in the choice the
-  // fresh tab lands on. The read is keyed by dialog id, because the conversation is open on the
-  // id the page arrived with and a fresh one has nothing open.
-  it("SpecDialog_NewConversation_StillUsesThePickedProjectWhileASessionIsOpen", async () => {
-    const projects = [SAMPLE_SCOPE, { name: "other", repos: ["repo-b"], templates: [] }];
-    const arrived: { id: string | null } = { id: null };
-    fetchSpecDialog.mockImplementation(async (dialogId: string) => {
-      arrived.id ??= dialogId;
-      return dialogId === arrived.id
-        ? view({ projects })
-        : view({ projects, session: null });
-    });
-    await renderSurface();
-    expect(await screen.findByTestId("dialog-exchange-project")).toHaveTextContent("sample");
-
-    fireEvent.click(screen.getByTestId("dialog-new"));
-
-    fireEvent.change(await screen.findByTestId("home-composer-project"), {
-      target: { value: "other" },
-    });
-    fireEvent.change(await screen.findByTestId("dialog-composer-text"), {
-      target: { value: "a widget that reads the ledger" },
-    });
-    fireEvent.click(screen.getByTestId("dialog-composer-send"));
-
-    await waitFor(() =>
-      expect(postSpecDialogMessage).toHaveBeenCalledWith(
-        expect.any(String), "a widget that reads the ledger", "other"));
-  });
 
   // 2026-09-15-cb3e, found by review: nothing is pushed when a wait expires — the confirmer
   // stops waiting and clears its entry. A card that kept its button turned a click into an
@@ -2650,16 +2181,16 @@ describe("SpecDialogSurface", () => {
       ],
     })));
 
+    // 2026-12-14-666cg: a card says the state as its status word and the reason as its sentence.
     await screen.findByTestId("dialog-filed");
-    expect(screen.getByTestId("dialog-filed-start-https://tracker/7")).toHaveTextContent(
-      "started — moved into the trigger status 'To Do'.",
+    expect(screen.getByTestId("dialog-filed-status-https://tracker/7")).toHaveTextContent(/^started$/);
+    expect(screen.getByTestId("dialog-filed-line-https://tracker/7")).toHaveTextContent(
+      "moved into the trigger status 'To Do'.",
     );
-    expect(screen.getByTestId("dialog-filed-start-https://tracker/8")).toHaveTextContent(
-      "not started — nothing would route it",
-    );
-    expect(screen.getByTestId("dialog-filed-start-https://tracker/9")).toHaveTextContent(
-      "record — a record of a slice, not work",
-    );
+    expect(screen.getByTestId("dialog-filed-status-https://tracker/8")).toHaveTextContent(/^not started$/);
+    expect(screen.getByTestId("dialog-filed-line-https://tracker/8")).toHaveTextContent("nothing would route it");
+    expect(screen.getByTestId("dialog-filed-status-https://tracker/9")).toHaveTextContent(/^record$/);
+    expect(screen.getByTestId("dialog-filed-line-https://tracker/9")).toHaveTextContent("a record of a slice, not work");
   });
 
   // 2026-09-22-9519: THE PANE LEARNS WITHOUT A RELOAD. The filing push is what filing said at
@@ -2676,22 +2207,24 @@ describe("SpecDialogSurface", () => {
       key: "SAMPLE-412",
       start: { state: "NotStarted" as const, reason: "nothing would route it" },
     };
-    fetchFiledWork.mockResolvedValue(filedWork({ start: filed.start }));
+    // 2026-12-14-666cg: no run took it up, so the card's word is its start state.
+    fetchFiledWork.mockResolvedValue(filedWork({ start: filed.start, runs: [] }));
 
     act(() => filings.emit(filing({ filed: [filed] })));
 
     await waitFor(() =>
-      expect(screen.getByTestId("dialog-filed-start-https://tracker/7"))
-        .toHaveTextContent("not started — nothing would route it"));
+      expect(screen.getByTestId("dialog-filed-status-https://tracker/7")).toHaveTextContent("not started"));
+    expect(screen.getByTestId("dialog-filed-line-https://tracker/7")).toHaveTextContent("nothing would route it");
 
     fetchFiledWork.mockResolvedValue(filedWork({
-      start: { state: "Withdrawn", reason: "closed from the conversation that filed it" },
+      start: { state: "Withdrawn", reason: "closed from the conversation that filed it" }, runs: [],
     }));
     act(() => filedWorkChanged.emit(undefined));
 
     await waitFor(() =>
-      expect(screen.getByTestId("dialog-filed-start-https://tracker/7"))
-        .toHaveTextContent("withdrawn — closed from the conversation that filed it"));
+      expect(screen.getByTestId("dialog-filed-status-https://tracker/7")).toHaveTextContent("withdrawn"));
+    expect(screen.getByTestId("dialog-filed-line-https://tracker/7"))
+      .toHaveTextContent("closed from the conversation that filed it");
   });
 
   // A filing written before that spec carries no start state; the panel says nothing about it
@@ -2702,7 +2235,8 @@ describe("SpecDialogSurface", () => {
     act(() => filings.emit(filing()));
 
     expect(await screen.findByTestId("dialog-filed")).toHaveTextContent("p9001: the spec");
-    expect(screen.queryByTestId("dialog-filed-start-https://tracker/7")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("dialog-filed-status-https://tracker/7")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("dialog-filed-line-https://tracker/7")).not.toBeInTheDocument();
   });
 
   it("SpecDialog_AFilingWithoutNotes_StillShowsTheFiledPanel", async () => {
@@ -3166,6 +2700,7 @@ describe("SpecDialogSurface", () => {
 
   it("SpecDialog_ATabWithNothingToShow_IsNotOffered", async () => {
     await renderSurface();
+    await openDetails(); // 2026-12-14-666cg: nothing filed, so Details starts collapsed
 
     expect(screen.getByTestId("dialog-tab-scope")).toBeInTheDocument();
     expect(screen.queryByTestId("dialog-tab-proposal")).toBeNull();
@@ -3272,22 +2807,6 @@ describe("SpecDialogSurface", () => {
     expect(screen.getAllByTestId("turn-spec-lines")).toHaveLength(1);
   });
 
-  // Found by review: the draft-only flag outlived the conversation it was set in, so a card on
-  // the next conversation took a turn of its own instead of the reply it followed.
-  it("SpecDialog_ANewConversation_ForgetsThatTheLastReplyWasOnlyADraft", async () => {
-    await renderSurface();
-    act(() => messages.emit({ dialogId: heldDialogId(), title: "Spec dialog", text: "", at: new Date().toISOString() }));
-    const first = heldDialogId();
-    reloadedWith({ transcript: [{ role: "assistant", text: "Server first.", at: "2026-09-15T10:02:00Z" }] });
-
-    fireEvent.click(screen.getByTestId("dialog-new"));
-    await waitFor(() => expect(heldDialogId()).not.toBe(first));
-    await screen.findByTestId("dialog-turn-agent");
-    act(() => proposals.emit(proposal()));
-
-    expect(within(await screen.findByTestId("dialog-turn-agent")).getByTestId("turn-spec-lines")).toBeInTheDocument();
-    expect(screen.queryByTestId("dialog-turn-card")).toBeNull();
-  });
 
   // Found by review: the speaker was an aria-label on a div with no role, every card's link read
   // "Inspect →", and the pane's tabs pointed at no panel. 2026-11-12-92e9c: no Inspect is left in a turn.
@@ -3423,9 +2942,10 @@ describe("SpecDialogSurface", () => {
   // The two stopped states ask opposite things of the operator, so they do not share a mark
   // any more than 042ej let them share a sentence.
   it("SpecDialog_ASpecStoppedRed_AndOneHandedBack_CarryDifferentMarks", async () => {
+    // The read is set before the render, so the second page cannot draw the first page's answer under load.
     const markOf = async (status: string) => {
-      await renderSurface();
       fetchFiledWork.mockResolvedValue(stoppedSpec(status, "why it stopped"));
+      await renderSurface();
       act(() => filings.emit(filing()));
       const row = await screen.findByTestId("dialog-filed-spec-p9001a");
       return row.querySelector(".ec-mark") as HTMLElement;
@@ -3563,6 +3083,7 @@ describe("SpecDialogSurface", () => {
   // a list of what a conversation may read is not one.
   it("SpecDialog_TheScopePane_SaysWhatItIsOnceBesideItsTab", async () => {
     await renderSurface();
+    await openDetails(); // 2026-12-14-666cg: nothing filed, so Details starts collapsed
 
     const pane = await screen.findByTestId("dialog-pane");
     fireEvent.click(screen.getByTestId("dialog-tab-scope"));
@@ -3686,10 +3207,9 @@ describe("SpecDialogSurface", () => {
       ],
     })));
 
-    const ticketState = (await screen.findByTestId("dialog-filed-start-https://tracker/7"))
-      .firstElementChild as HTMLElement;
-    expect(ticketState).toHaveTextContent("started");
-    expect(ticketState.className.split(/\s+/)).toContain("font-semibold");
+    // 2026-12-14-666cg: the card's status word is the newest run's; its reason is the card's sentence.
+    expect(await screen.findByTestId("dialog-filed-status-https://tracker/7")).toHaveTextContent("running");
+    expect(screen.getByTestId("dialog-filed-line-https://tracker/7")).toHaveTextContent("it already triggers");
 
     const run = await screen.findByTestId("dialog-filed-run-2026-09-17T09-00-00-0001");
     const status = run.querySelector(".ec-mark") as HTMLElement;
@@ -3794,6 +3314,7 @@ describe("SpecDialogSurface", () => {
 
   it("SpecDialog_APushForAnotherDialog_ChangesNothing", async () => {
     await renderSurface();
+    await openDetails(); // 2026-12-14-666cg: nothing filed, so Details starts collapsed
 
     act(() => proposals.emit(proposal({ dialogId: "someone-elses-dialog" })));
 
@@ -3912,6 +3433,7 @@ describe("SpecDialogSurface", () => {
     withSet.session!.uploadCapBytes = 100 * 1024 * 1024;
     fetchSpecDialog.mockResolvedValue(withSet);
     await renderSurface();
+    await openDetails(); // 2026-12-14-666cg: nothing filed, so Details starts collapsed
     expect(await screen.findByTestId("dialog-reference-s1")).toBeInTheDocument();
 
     fireEvent.click(await screen.findByRole("tab", { name: /Uploads/ }));
@@ -4040,6 +3562,7 @@ describe("Inspecting reaches the pane", () => {
   // stop a keyboard has to pass through on its way to the controls inside it.
   it("DialogPane_ThePanel_IsFocusableWithoutJoiningTheTabOrder", async () => {
     await renderSurface();
+    await openDetails(); // 2026-12-14-666cg: nothing filed, so Details starts collapsed
 
     expect(screen.getByRole("tabpanel")).toHaveAttribute("tabindex", "-1");
   });
@@ -4453,7 +3976,8 @@ describe("The ticket search", () => {
     ]);
   });
 
-  it("SpecDialogSurface_PickedTicket_RidesTheFirstMessageAndIsClearedOnStartNew", async () => {
+  // 2026-12-14-666cg: the bar's New conversation, which cleared the pick, left with the bar.
+  it("SpecDialogSurface_PickedTicket_RidesTheFirstMessage", async () => {
     searchTickets.mockResolvedValue(found([JIRA_HIT]));
     await renderSurface();
 
@@ -4475,11 +3999,6 @@ describe("The ticket search", () => {
         "DPG-1239",
       ),
     );
-
-    // A new conversation that kept the last one's ticket would open on it without ever asking.
-    fireEvent.click(screen.getByTestId("dialog-new"));
-    await waitFor(() =>
-      expect(screen.queryByTestId("dialog-ticket-picked")).not.toBeInTheDocument());
   });
 
   it("SpecDialogSurface_ABoundConversation_IsMarkedInTheDialogList", async () => {
@@ -4500,12 +4019,9 @@ describe("The ticket search", () => {
     );
     searchTickets.mockResolvedValue(found([JIRA_HIT]));
     await renderSurface();
+    await waitFor(() => expect(fetchSpecDialogConversations).toHaveBeenCalled());
 
-    // The row names the ticket the way the TRACKER spells it, not the collapsed spec key.
-    await waitFor(() =>
-      expect(screen.getByTestId("dialog-conversation-ticket-s-7").textContent).toBe("DPG-1239"));
-
-    // And a result for a ticket that already has one says so, rather than offering to open a
+    // A result for a ticket that already has one says so, rather than offering to open a
     // second the unique index would refuse anyway.
     await type("cannot log in");
     await waitFor(() =>
@@ -4626,6 +4142,7 @@ describe("The ticket search", () => {
       }),
     );
     await renderSurface();
+    await openDetails(); // 2026-12-14-666cg: nothing filed, so Details starts collapsed
 
     fireEvent.click(screen.getByTestId("dialog-tab-scope"));
     expect(screen.getByTestId("dialog-scope-ticket").textContent).toContain("DPG-1239");
@@ -4641,6 +4158,7 @@ describe("The ticket search", () => {
   it("SpecDialogScopePanel_AnUnboundConversation_IsUntouchedByThisSpec", async () => {
     fetchSpecDialog.mockResolvedValue(view());
     await renderSurface();
+    await openDetails(); // 2026-12-14-666cg: nothing filed, so Details starts collapsed
 
     fireEvent.click(screen.getByTestId("dialog-tab-scope"));
     expect(screen.queryByTestId("dialog-scope-ticket")).not.toBeInTheDocument();
@@ -4766,6 +4284,7 @@ describe("The ticket search", () => {
     });
     await waitFor(() => expect(screen.getByTestId("dialog-ticket-hit-DPG-1239")).toBeInTheDocument());
     fireEvent.click(screen.getByTestId("dialog-ticket-hit-DPG-1239"));
+    await openDetails(); // 2026-12-14-666cg: nothing filed, so Details starts collapsed
 
     fireEvent.click(screen.getByTestId("dialog-tab-scope"));
     const starting = await screen.findByTestId("dialog-scope-starting");
@@ -4778,20 +4297,6 @@ describe("The ticket search", () => {
       .not.toContain("No conversation is open on this page yet");
   });
 
-  it("SpecDialogSurface_StartingANewConversation_ClearsTheTypedTicketText", async () => {
-    searchTickets.mockResolvedValue(found([JIRA_HIT]));
-    await renderSurface();
-
-    await type("cannot log in");
-    await waitFor(() => expect(screen.getByTestId("dialog-ticket-hit-DPG-1239")).toBeInTheDocument());
-
-    fireEvent.click(screen.getByTestId("dialog-new"));
-
-    // The field holds its own text, so the surface clearing its state was never enough.
-    await waitFor(() =>
-      expect((screen.getByTestId("dialog-ticket-query") as HTMLInputElement).value).toBe(""));
-    expect(screen.queryByTestId("dialog-ticket-hit-DPG-1239")).not.toBeInTheDocument();
-  });
 });
 
 // 2026-11-17-d6fba: a first message typed on the home page is handed over and sent here, through this page's own
@@ -4883,10 +4388,131 @@ describe("A new conversation reads like new work", () => {
   it("OpenConversation_KeepsTheExchangeAndThePane", async () => {
     fetchSpecDialog.mockResolvedValue(view());
     await renderSurface();
+    await openDetails(); // 2026-12-14-666cg: nothing filed, so Details starts collapsed
 
     expect(await screen.findByTestId("dialog-heading")).toBeInTheDocument();
     expect(screen.getByTestId("dialog-tab-scope")).toBeInTheDocument();
     expect(screen.queryByTestId("dialog-new-work")).not.toBeInTheDocument();
     expect(screen.getByTestId("spec-dialog").className).not.toContain("dl-fresh");
   });
+
+  // 2026-12-14-666ca: the sketch shares Details' slot, one at a time.
+  describe("the sketch beside the chat", () => {
+    const sketchMock = (version: number, specId = "spec-a") =>
+      ({ specId, version, name: `${specId}-mock-v${version}`, at: `2026-12-14T10:0${version}:00Z`, hasShot: false });
+    function withSketches(...mocks: ReturnType<typeof sketchMock>[]) {
+      const held = view();
+      held.session!.mocks = mocks;
+      return held;
+    }
+
+    it("SpecDialog_NoSketch_NoChipAndNoPanel", async () => {
+      await renderSurface();
+      await screen.findByTestId("dialog-details-strip");
+      expect(screen.queryByTestId("dialog-sketch-chip")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+    });
+
+    it("SpecDialog_TheChipOpensTheSketchInTheSlot_CloseBringsDetailsBack", async () => {
+      fetchSpecDialog.mockResolvedValue(withSketches(sketchMock(1), sketchMock(2)));
+      await renderSurface();
+
+      const chip = await screen.findByTestId("dialog-sketch-chip");
+      expect(chip).toHaveTextContent("Open sketch v2");
+      fireEvent.click(chip);
+
+      expect(await screen.findByTestId("sketch-panel")).toBeInTheDocument();
+      expect(screen.queryByTestId("dialog-pane")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("dialog-details-strip")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("dialog-sketch-chip")).not.toBeInTheDocument();
+      expect(screen.getByTestId("spec-dialog").className).not.toContain("dl-details-closed");
+      expect(screen.getByTestId("sketch-version-2")).toHaveAttribute("aria-pressed", "true");
+      expect((await screen.findByTestId("sketch-frame")).getAttribute("srcdoc")).toBe("<p>spec-a v2</p>");
+
+      fireEvent.click(screen.getByTestId("sketch-close"));
+      // Nothing filed, so Details comes back collapsed, as useDetailsOpen says.
+      expect(await screen.findByTestId("dialog-details-strip")).toBeInTheDocument();
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+    });
+
+    it("SpecDialog_AVersionWrittenWhileOpen_OpensThePanelOnIt", async () => {
+      fetchSpecDialog.mockResolvedValue(withSketches(sketchMock(1)));
+      await renderSurface();
+      await screen.findByTestId("dialog-sketch-chip");
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+
+      fetchSpecDialog.mockResolvedValue(withSketches(sketchMock(1), sketchMock(2)));
+      act(() => messages.emit({ dialogId: heldDialogId(), title: "Spec dialog", text: "Here it is.", at: new Date().toISOString() }));
+
+      expect(await screen.findByTestId("sketch-panel")).toBeInTheDocument();
+      expect(screen.getByTestId("sketch-version-2")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("SpecDialog_ATranscriptCard_OpensThePanelOnItsVersion", async () => {
+      fetchSpecDialog.mockResolvedValue(withSketches(sketchMock(1), sketchMock(2)));
+      await renderSurface();
+
+      fireEvent.click(await screen.findByTestId("dialog-mock-show-spec-a-v1"));
+
+      expect(await screen.findByTestId("sketch-panel")).toBeInTheDocument();
+      expect(screen.getByTestId("sketch-version-1")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("SpecDialog_CommandDot_ClosesTheSketchAndOpensDetails", async () => {
+      fetchSpecDialog.mockResolvedValue(withSketches(sketchMock(1)));
+      await renderSurface();
+      fireEvent.click(await screen.findByTestId("dialog-sketch-chip"));
+      await screen.findByTestId("sketch-panel");
+
+      fireEvent.keyDown(window, { key: ".", metaKey: true });
+
+      expect(await screen.findByTestId("dialog-pane")).toBeInTheDocument();
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+      expect(screen.getByTestId("dialog-sketch-chip")).toBeInTheDocument();
+    });
+
+    it("SpecDialog_ANewProposal_ClosesTheSketchAndOpensDetails", async () => {
+      fetchSpecDialog.mockResolvedValue(withSketches(sketchMock(1)));
+      await renderSurface();
+      fireEvent.click(await screen.findByTestId("dialog-sketch-chip"));
+      await screen.findByTestId("sketch-panel");
+
+      act(() => proposals.emit(proposal()));
+
+      expect(await screen.findByTestId("dialog-pane")).toBeInTheDocument();
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+    });
+
+    it("SpecDialog_AnUploadChip_ClosesTheSketchAndOpensDetails", async () => {
+      const held = withSketches(sketchMock(1));
+      held.session!.references = [{ setId: "s1", name: "site", files: 2, bytes: 2048, at: "2026-10-08T10:00:00Z" }];
+      fetchSpecDialog.mockResolvedValue(held);
+      await renderSurface();
+      fireEvent.click(await screen.findByTestId("dialog-sketch-chip"));
+      await screen.findByTestId("sketch-panel");
+
+      fireEvent.click(await screen.findByTestId("dialog-reference-open-s1"));
+
+      expect(await screen.findByTestId("dialog-pane")).toBeInTheDocument();
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+    });
+
+    it("SpecDialog_ClosingTheSketch_BringsBackADetailsStoredOpen_AndFocusesTheChip", async () => {
+      window.localStorage.setItem("codeably.dialog-details", "open");
+      const held = withSketches(sketchMock(1));
+      held.session!.proposal = proposal();
+      fetchSpecDialog.mockResolvedValue(held);
+      await renderSurface();
+      expect(await screen.findByTestId("dialog-pane")).toBeInTheDocument();
+      fireEvent.click(await screen.findByTestId("dialog-sketch-chip"));
+      expect(await screen.findByTestId("sketch-close")).toHaveFocus();
+
+      fireEvent.keyDown(screen.getByTestId("sketch-close"), { key: "Escape" });
+
+      expect(await screen.findByTestId("dialog-pane")).toBeInTheDocument();
+      expect(screen.queryByTestId("sketch-panel")).not.toBeInTheDocument();
+      expect(screen.getByTestId("dialog-sketch-chip")).toHaveFocus();
+    });
+  });
 });
+

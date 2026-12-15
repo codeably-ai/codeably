@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666ci
+
+decisions:
+  - category: Architecture
+    chose: "Keep the last overview answer in the dashboard for the tab and re-read behind it on every mount"
+    over: "Reading on every mount with a blank page until it lands (today), or a server-side cache of the facts"
+    reason: "The facts are already read once per visit and never polled; showing the previous answer while the same read runs changes no freshness rule and removes the wait the operator sees. A server cache would be a second freshness rule across replicas."
+  - category: Process
+    chose: "Measure first and choose the server fix from the numbers; record them here before building it"
+    over: "Parallelising or caching the seven sections on a guess"
+    reason: "Code alone shows seven sequential sections, four configuration loads and a full ticket list read per request, but not which one dominates, nor why a second visit is slower than the first; the existing request and EF command logs answer that without new code."
+  - category: Process
+    chose: "The implementing agent measures on a local stack of its own (a separate compose project or dotnet run with a scratch sqlite), with row counts recorded beside the numbers"
+    over: "Measuring on the operator's deployment"
+    reason: "Operator 2026-12-14 (delegated): the operator's runtime is theirs; a local stack is repeatable and the before/after pair runs on the same rows."
+    decider: operator
+  - category: Process
+    chose: "The server fix is conditional: built only for a section or cause measured to hold the second visit 300 ms or more, from a fixed candidate list each tied to the measurement that selects it"
+    over: "An open 'fix what the numbers name' step, or building every candidate"
+    reason: "Operator 2026-12-14: make the fix step conditional but concrete. The re-entry change removes the visible wait on its own; a server change without a measured cause is a guess."
+    decider: operator
+  - category: Process
+    chose: "Measured 2026-12-14 on a local stack of the agent's own; no visit is held 300 ms or more by the server, so no server fix is built"
+    over: "Building one of the candidate server fixes (one configuration load per read, side-by-side sections, the PoC section's second rollout read)"
+    decider: agent
+    reason: >-
+      Measured 2026-12-14. Stack: the server published Release on 127.0.0.1:5181 over a fresh SQLite file
+      in the scratch dir, no Redis; the dashboard's standalone build on 127.0.0.1:3181; Chrome headless through playwright-core,
+      client-side navigation /config -> /tickets -> /config, three rounds; a throwaway Stopwatch patch per section and per
+      configuration load (not committed). Rows: Runs 4000 (2000 tickets over 8 projects), ConfigEntities 42 (3 agents, 2 trackers,
+      8 repos, 8 projects), Pocs 0 (PoCs off, so the PoC section answers null in about 1 ms and the
+      PoC candidate, its second running-rollouts read, was not measured).
+      Server, per overview read (request ms | EF commands, summed ms | configuration loads | activity ms):
+      first after start 294 | 63, 19 | 5 | 216 (JIT); then 64 | 64, 12 | 4 | 56; 48 | 35, 2 | 4 | 36; 31 | 34, 2 | 4 | 27; 30 | 34, 2 | 4 | 27.
+      Each configuration load took 0-2 ms (21 ms twice while the server warmed); every other section 0-2 ms. The activity section
+      (the ticket list read) is the whole cost.
+      Browser, return visit before the change (time from the click to the overview shown | overview queued, waiting ms | PoC setting
+      waiting ms): 285 | 0, 51 | 4; 128 | 1, 33 | 2; 129 | 1, 33 | 3. Every return showed the loading line. About 85 ms of each is
+      the route change before the reads start. The tickets page's ticket list read (31-54 ms) had ended before the overview read
+      started in every round, so no overlap was seen.
+      After the change, same stack and rows: 93, 92, 87 ms from the click to the overview shown, no loading line; the re-read
+      behind it waits 23-24 ms. With these rows nothing comes near 300 ms; a much larger ticket history would grow only the
+      activity section, which reads the full ticket list.
+  - category: Implementation
+    chose: "A kept answer is marked not fresh until this mount's read lands: the ?focus= repair waits for it, and a failed PoC setting read keeps the PoCs the kept answer had"
+    over: "Treating the kept answer as the current one"
+    reason: "decider: agent (review, 2026-12-14). Repairing ?focus= against a stale answer would drop a focus the fresh one holds (a PoC target added meanwhile), and a failed PoC read would remove the PoC cards without a word, against 'a failed re-read keeps the shown answer'."

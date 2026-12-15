@@ -60,6 +60,8 @@ On **PoCs**, choose **Chat a PoC**:
 
 Drag the line between chat and preview to give either side more room; your browser remembers the width.
 
+**Sketch first.** Ask for a sketch ("show me the start page first") and the agent draws the screen as a clickable page instead of building it. Once the chat holds a sketch, a **Sketch | Preview** switch heads the right half; a new version shows up there as it is written. **Build it like this** tells the agent to build the screen from the version you see, and the right half goes back to the preview.
+
 **What you never see.** The agent checks every change before it reaches the preview. If the code does not compile, the agent gets the error and repairs it. If it still fails, the preview keeps the last working version and the chat says in one sentence that the change is not shown yet. A preview that is restarting shows an "Updating the app" page, not an error.
 
 **Sleep and wake.** A preview that nobody looks at goes to sleep after a few minutes (`pocs.preview.idle_seconds`). Opening the PoC's chat again wakes it. A PoC that came from a ZIP has no live preview: changes to it show at its address after Publish.

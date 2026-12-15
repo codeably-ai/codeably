@@ -19,6 +19,8 @@ import type { SeriesRunView } from "@/types/series";
 import { DialogScopePanel } from "./DialogScopePanel";
 import { DialogUploadsPanel } from "./DialogUploadsPanel";
 import type { DialogPaneTab } from "./DialogPaneTab";
+import { DialogDetailsStrip } from "./DialogDetailsStrip";
+import { useDetailsShortcut } from "./useDetailsOpen";
 export type { DialogPaneTab } from "./DialogPaneTab";
 
 // 2026-09-15-6d9c: the right-hand column shows what the conversation is currently about —
@@ -30,6 +32,8 @@ export type { DialogPaneTab } from "./DialogPaneTab";
 // 2026-09-17-042ef: the pane is the Projects page's panel card and its tabs are the studio's
 // own drawer tabs — the selected state is read off aria-selected, which the tablist already
 // carries, so nothing on this page has to maintain a second flag for it.
+// 2026-12-14-666cg: the pane is Details, and it collapses: closed, it is a 48px strip (DialogDetailsStrip); open, » at
+// the end of the tab row folds it. ⌘. or Ctrl+. toggles it while it is drawn.
 
 
 
@@ -55,6 +59,9 @@ export function DialogPane({
   dialogId = null,
   onRefresh,
   series = null,
+  open = true,
+  onToggle,
+  focusToggle = false,
 }: {
   session: SpecDialogSession | null;
   projects: SpecDialogProject[];
@@ -76,8 +83,15 @@ export function DialogPane({
   onRefresh?: () => Promise<void>;
   /** 2026-11-17-0207e: the series the conversation's filing runs as; null when it filed none. */
   series?: SeriesRunView | null;
+  /** 2026-12-14-666cg: whether Details is open; collapsed it is the strip. */
+  open?: boolean;
+  /** 2026-12-14-666cg: folds or opens Details; without it the pane cannot collapse. */
+  onToggle?: () => void;
+  /** 2026-12-14-666cg: the person toggled, so the strip or » that appears takes the focus. */
+  focusToggle?: boolean;
 }) {
   const t = useT();
+  useDetailsShortcut(onToggle !== undefined, onToggle ?? noop);
   const shownProposal = focus?.tab === "proposal" && focus.proposal ? focus.proposal : proposal;
   const offered: DialogPaneTab[] = [
     ...(shownProposal ? (["proposal"] as const) : []),
@@ -100,6 +114,10 @@ export function DialogPane({
   const ids = useId();
   const tabId = (offer: DialogPaneTab) => `${ids}-tab-${offer}`;
   const panelId = `${ids}-panel`;
+  if (!open && onToggle) {
+    const filedCount = work?.tickets.length || filed?.filed.length || 0;
+    return <DialogDetailsStrip filedCount={filedCount} series={series} onOpen={onToggle} autoFocus={focusToggle} />;
+  }
 
   return (
     // 2026-11-12-92e9c: the inspect mark (2026-09-20-4b0ae) left with Inspect.
@@ -107,6 +125,7 @@ export function DialogPane({
     <aside
       ref={paneRef}
       data-testid="dialog-pane"
+      aria-label={t("dialog.details.word")}
       data-tab={tab}
       className="dl-side d-pane"
     >
@@ -118,6 +137,8 @@ export function DialogPane({
         onPick={(offer) => onFocus({ tab: offer })}
         status={statusOf(t, tab, shownProposal, proposal, filed)}
         bad={tab === "filed" && !!filed?.error}
+        onCollapse={onToggle}
+        focusCollapse={focusToggle}
       />
       {/* 2026-09-20-4b0ae: tabIndex minus one is focusable programmatically and only so — it
           keeps the panel out of the tab order the tablist and the controls inside it already
@@ -151,6 +172,8 @@ export function DialogPane({
   );
 }
 
+
+function noop() {}
 
 function hasUploads(session: SpecDialogSession | null): boolean {
   return (session?.references?.length ?? 0) + (session?.images?.length ?? 0) > 0;

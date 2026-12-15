@@ -1,0 +1,102 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-14-666ca
+goal: "Work it out shows the agent's HTML sketch as a clickable page in the right-side slot in place of Details, with versions, Use as template and close; built only when asked."
+
+applies_to: "default (dashboard dialog: SpecDialogSurface, a new sketch panel, MockShot, i18n; Application Tools: write_mock and the merged write_file wording) + agent-smith-skills design-partner-master"
+
+requires: [2026-12-14-666cg]
+
+facts:
+  - claim: "write_mock stores the whole page as the key's next version, renders it in the conversation's browser and keeps the desktop screenshot; a failed render keeps the version without one."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/MockWriteToolHost.cs:27-49"
+  - claim: "On a design turn the model never sees write_mock or read_mock by name: write_file takes mock:<spec_id> and read_file takes mock:/mock:<spec_id>[/v<n>]; the visible wording is write_file's and read_file's, so WriteMock's own description (its 'use it when' sentence) never reaches the model."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.Dialog.cs:24-25,32; src/backend/AgentSmith.Application/Services/Tools/MergedDialogTools.cs:48-81; src/backend/AgentSmith.Application/Services/Tools/MergedTools.cs:59,66-67; tests/AgentSmith.PipelineHarness/Presets/Golden/design-turn-unbound.golden.txt:404,747,753"
+  - claim: "2026-11-10-14a3h moved the mock guidance out of the design-partner skill into the tool description, and a test pins that the skill carries no '**Authoring a mock.**' section; the pinned skill (v5.54.0) mentions no mock at all."
+    evidence: ".codeably/decisions/2026-11-10-14a3h.yaml:10-12; tests/AgentSmith.Tests/Skills/SeriesSkillRulesTests.cs:35-38; src/backend/AgentSmith.Infrastructure.Core/AgentSmith.Infrastructure.Core.csproj:54"
+  - claim: "A skill change reaches the product only through a skills release and a pin bump: the csproj version, the tarball under Infrastructure.Core/Resources, the two design-turn golden files and EmbeddedCatalogReferencesTests."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/AgentSmith.Infrastructure.Core.csproj:54-58; git show --stat 89a332e84"
+  - claim: "The conversation view carries every mock version (spec id, version, name, at, hasShot) and the ratified version per spec; the dashboard places each version into the transcript as a mock entry."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogHoldings.cs:36-37,41-43; src/dashboard/src/types/spec-dialog.ts:55,149-152; src/dashboard/src/hooks/useSpecDialog.ts:61-64,805-807"
+  - claim: "Today a version shows as a screenshot card with 'Open HTML', which downloads the page; the proposal shows a screenshot strip with Ratify until filed. Nothing renders the page itself."
+    evidence: "src/dashboard/src/components/dialog/MockShot.tsx:13-51; src/dashboard/src/components/dialog/MockVersions.tsx:25-29,72-77; src/dashboard/src/components/dialog/DialogProposalPanel.tsx:166-173; src/dashboard/src/components/dialog/DialogTranscript.tsx:110"
+  - claim: "The page's HTML is served only to a caller who reaches the conversation, as an octet-stream attachment with nosniff and CSP sandbox; the dashboard fetches it as a blob through the bearer token."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogMockEndpoints.cs:19-26,42-51,68-72; src/dashboard/src/lib/referenceFilesApi.ts:40-46"
+  - claim: "Ratify appends a MockRatified user turn after a reach check, refused only while the turn computes; the newest ratification per spec wins."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/MockRatification.cs:22-40; src/backend/AgentSmith.Server/Services/SpecDialog/RatifiedMocks.cs:12-19; src/dashboard/src/lib/specDialogApi.ts:122-123"
+  - claim: "The dashboard's API token lives in sessionStorage and is sent as a bearer header, never as a cookie, so a frame with an opaque origin can neither read it nor send it."
+    evidence: "src/dashboard/src/lib/auth/createAuthorityClient.ts:49; src/dashboard/src/lib/apiResponse.ts:157,186"
+  - claim: "Today the right column is DialogPane behind a draggable handle whose width the shell keeps; the exchange header (dl-head) holds title, project and identity."
+    evidence: "src/dashboard/src/components/dialog/SpecDialogSurface.tsx:375,425-453,538-552"
+  - claim: "2026-12-14-666cg (built first) turns that column into ONE right-side slot holding Details (open with tabs and the width handle, or a 48px strip; useDetailsOpen, ⌘./Ctrl+.), makes the head one row (← All conversations, title, project, series head) and reserves the slot for this sketch panel, one at a time."
+    evidence: "src/dashboard/src/components/dialog/SpecDialogSurface.tsx:330-336,402-418,520-538; src/dashboard/src/components/dialog/useDetailsOpen.ts:43,79"
+  - claim: "The UI calls it 'mock' (dialog.mock.* keys, English and German)."
+    evidence: "src/dashboard/src/lib/i18n/messages.ts:495-506"
+
+decisions:
+  - frame: "Operator decided: fetched HTML in <iframe sandbox='allow-scripts allow-forms' srcdoc>, never allow-same-origin; the frame's origin is opaque, so it reaches no token and no dashboard storage."
+  - word: "UI word Sketch / Skizze; code, routes and store keep 'mock'. The existing dialog.mock.* texts change wording, keys stay."
+  - panel: "Operator decided: version switch v1..vN, Use as template (= ratify, hidden once filed as today), close ×; no desktop/mobile toggle. Share comes with 2026-12-14-666cb."
+  - one-side: "Operator decided (2026-12-14, aligned with 666cg): the sketch panel lives in 666cg's right-side slot, one at a time with Details — no second right column. Sketch open: the slot holds the panel at Details' open width with its handle; no strip. Closing it brings Details back as useDetailsOpen says. Opening Details (strip, », ⌘./Ctrl+., a new filing, an upload chip, a proposal card focus) closes the sketch. A chip 'Open sketch vN' in the one-row head reopens it; no chip and no panel without a sketch. Below 1180px the panel stacks under the exchange where Details does."
+  - keys: "A conversation can hold sketches of several spec ids: the panel opens on the newest written version and offers a key choice only when there is more than one."
+  - opening: "A version written after the page loaded opens the panel on it; a transcript card opens the panel on its own version; Open HTML stays as download."
+  - skill-split: "Operator decided: the skill states WHEN (only when asked; when the request is about a screen and the look is open, offer once in one sentence, never build unasked); write_file's mock: sentence states WHAT the person sees. Reverses 14a3h R13 for the when-rule only."
+
+scope:
+  in: >-
+    A sketch panel in 666cg's right-side slot with a sandboxed srcdoc frame, version switch, key choice, Use as
+    template, close; the head chip; transcript card opens the panel; wording Sketch/Skizze; write_file's mock: and
+    WriteMock's descriptions; a design-partner-master paragraph in agent-smith-skills, released and pinned.
+  out: >-
+    Share links and the sketch library (2026-12-14-666cb); Chat a PoC (2026-12-14-666cc); a desktop/mobile toggle;
+    serving the page inline from any route; new routes.
+
+steps:
+  - id: frame
+    action: >-
+      SketchFrame: fetchMockHtmlBlob → text → <iframe sandbox="allow-scripts allow-forms" srcDoc>, title from the key and
+      version; refetch on version change; a fetch failure shows one sentence, never the HTML as text.
+  - id: panel
+    action: >-
+      SketchPanel(sessionId, mocks, ratified, filed, onRatified, onClose): header with key choice (only with >1 key),
+      v1..vN switch, Use as template (ratifySpecMock, hidden on the ratified version and once filed, refusal shown as in
+      MockVersions), ×. Pure helper sketchKeys(mocks) groups by spec id, newest first.
+  - id: surface
+    action: >-
+      SpecDialogSurface holds the shown sketch (key, version) or null: while set, 666cg's slot renders SketchPanel in
+      place of DialogPane/DialogDetailsStrip, on the open track with the same handle and width; a new version arriving
+      sets it; every path that opens Details (useDetailsOpen's toggle, ⌘./Ctrl+., a filing nudge, an upload focus, a
+      DialogPane focus) clears it. The one-row head shows 'Open sketch vN' (newest) while none is shown and the session
+      holds a sketch.
+  - id: card
+    action: "MockShot's card opens the panel on its version (click on the screenshot or a new Open button); Open HTML stays."
+  - id: words
+    action: "dialog.mock.* texts say Sketch/Skizze; new keys for the panel, chip, close, key choice and frame title, en and de."
+  - id: tool-text
+    action: >-
+      MergedDialogTools.WriteFile's mock: sentence and WriteMock's description say the person sees the page as a
+      clickable sketch beside the chat, with its versions; golden files design-turn-*.golden.txt updated.
+  - id: skill
+    action: >-
+      agent-smith-skills (separate PR, title feat(design-partner-master): …): one 'Sketches' paragraph — build a sketch
+      (write_file mock:<spec_id>) only when the person asks; when the request is about a screen and its look is open,
+      offer once in one sentence; never build unasked. Not headed '**Authoring a mock.**'. Bump the skill version; release.
+  - id: pin
+    action: >-
+      Pin the released catalog: SkillsCatalogVersion and SkillsCatalogSha256, tarball, golden files,
+      EmbeddedCatalogReferencesTests (one release and one pin with 666cc's paragraph when both ship together); a
+      SeriesSkillRulesTests-style assertion quotes the sentence.
+
+tests:
+  - "vitest SketchFrame: the frame carries sandbox exactly 'allow-scripts allow-forms' and srcdoc from the fetched blob; no src"
+  - "vitest sketchKeys: groups by spec id, newest version first, newest key first"
+  - "vitest SketchPanel: version switch refetches; Use as template posts ratify for the shown version; hidden on the ratified one and when filed; × calls onClose"
+  - "vitest SpecDialogSurface: no sketch → no chip, no panel; with one → chip 'Open sketch vN'; open → neither DialogPane nor the Details strip rendered, one slot; close → Details back in its stored state"
+  - "vitest SpecDialogSurface: a new version in the view opens the panel on it; ⌘. or the strip, a proposal card focus and an upload chip each close it and open Details"
+  - "vitest MockShot: clicking the card opens the panel on that version"
+  - "vitest i18n: the new keys have en and de"
+  - "MergedToolsTests / golden: write_file's mock: wording"
+  - "SkillRules test: the pinned design-partner-master carries the sketch sentence"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Live: asked for a page, the agent writes a sketch and it opens as a clickable page beside the chat; asked about logic only, the agent builds none"

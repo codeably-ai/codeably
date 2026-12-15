@@ -102,6 +102,15 @@ public sealed class PocBuildCheckoutTests
     }
 
     // 2026-12-10-0bceb: the dev image's packages are linked in, never over a node_modules the folder has.
+    // 2026-12-14-666cd: the turn knows the PoC's variables by name and kind.
+    [Fact]
+    public async Task Open_FillsTheTurnsVariables_ByNameAndKind()
+    {
+        await Checkout().OpenAsync(_turn, CancellationToken.None);
+
+        _turn.Variables.Should().ContainSingle().Which.Should().Match<PocVariableState>(v => v.Name == "MAPS_API_KEY" && v.Secret);
+    }
+
     [Fact]
     public async Task Open_LinksTheDevImagesPackages_OnlyWhereTheFolderHasNone()
     {
@@ -111,6 +120,8 @@ public sealed class PocBuildCheckoutTests
         link.Should().Contain("ln -s /opt/poc-app/node_modules /work/poc/node_modules")
             .And.Contain("[ -e /work/poc/node_modules ] || [ -L /work/poc/node_modules ] ||", "an existing node_modules stays");
     }
+
+    private static readonly IReadOnlyList<PocVariableState> Held = [new PocVariableState("MAPS_API_KEY", true, "ann", DateTimeOffset.UnixEpoch, true)];
 
     private PocBuildCheckout Checkout()
     {
@@ -125,6 +136,7 @@ public sealed class PocBuildCheckoutTests
             readers, new PocBuildManifest(), _wakes.Object, new PocsConfigSource(),
             new PocBuildUploads(_sets.Object, new ReferenceSetMaterialiser(_sets.Object, readers, new SandboxBinaryFileWriter()), readers,
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<PocBuildUploads>.Instance),
-            new PocChangeCheck(new PocsConfigSource()));
+            new PocChangeCheck(new PocsConfigSource()), Mock.Of<IPocVariableStates>(v => v.ReadAsync(It.IsAny<long>(), It.IsAny<CancellationToken>())
+                == Task.FromResult(Held)));
     }
 }

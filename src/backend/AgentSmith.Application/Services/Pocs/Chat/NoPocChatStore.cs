@@ -13,6 +13,9 @@ public sealed class NoPocChatStore : IPocChatStore
 
     public Task CloseAsync(long pocId, CancellationToken ct) => Task.CompletedTask;
 
+    public Task<int> DeleteUploadsAsync(IReadOnlyCollection<string> conversationIds, CancellationToken ct) => Task.FromResult(0);
+
+
     public Task<IReadOnlyList<string>> PreviewActiveAsync(IReadOnlyCollection<string> conversationIds, long sinceTicks, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<string>>([]);
 }

@@ -49,6 +49,21 @@ public sealed class InProcessStepEnvironmentTests
         environment.Should().ContainKey("REDIS_URL");
     }
 
-    private static Dictionary<string, string?> Host(params (string Name, string Value)[] variables) =>
+    [Fact]
+    public void InProcessStepEnvironment_CatalogEntrysKeySecret_IsRemoved()
+    {
+        var config = new AgentSmithConfig();
+        config.Agents["own"] = new AgentConfig
+        {
+            Type = "openai", Catalog = new() { ["sonnet"] = new CatalogModel { Model = "c", ApiKeySecret = "ENTRY_MODEL_KEY" } },
+        };
+        var environment = Host(("ENTRY_MODEL_KEY", "k"), ("PATH", "/usr/bin"));
+
+        InProcessStepEnvironment.For(config, []).Scrub(environment);
+
+        environment.Keys.Should().Equal("PATH");
+    }
+
+        private static Dictionary<string, string?> Host(params (string Name, string Value)[] variables) =>
         variables.ToDictionary(v => v.Name, v => (string?)v.Value);
 }

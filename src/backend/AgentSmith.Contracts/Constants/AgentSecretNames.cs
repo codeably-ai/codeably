@@ -31,9 +31,8 @@ public static partial class AgentSecretNames
         var names = new List<string>(AgentSecretBinding.All.Select(b => b.EnvVar));
         var seen = names.ToHashSet(StringComparer.Ordinal);
 
-        foreach (var agent in config?.Agents.Values ?? Enumerable.Empty<AgentConfig>())
+        foreach (var named in NamedKeySecrets(config))
         {
-            var named = agent.ApiKeySecret;
             if (string.IsNullOrWhiteSpace(named) || !seen.Add(named)) continue;
             if (!SecretKeyCharset.IsMatch(K8sSecretKeyFor(named)))
                 throw new InvalidOperationException(
@@ -44,6 +43,17 @@ public static partial class AgentSecretNames
 
         return names;
     }
+
+    /// <summary>
+    /// 2026-12-14-666ck: every <c>api_key_secret</c> the configuration names — each agent's, then its catalog entries'
+    /// and inline roles' — in declaration order, blanks and duplicates included.
+    /// </summary>
+    public static IEnumerable<string> NamedKeySecrets(AgentSmithConfig? config) =>
+        (config?.Agents.Values ?? Enumerable.Empty<AgentConfig>())
+            .SelectMany(agent => new[] { agent.ApiKeySecret }
+                .Concat(agent.Catalog.Values.Select(entry => entry.ApiKeySecret))
+                .Concat(ModelRoleSlots.All.Select(slot => agent.Models is { } r ? slot.Get(r)?.ApiKeySecret : null)))
+            .OfType<string>().Where(name => !string.IsNullOrWhiteSpace(name));
 
     /// <summary>
     /// The key an environment variable takes inside the operator-managed secret. The eleven

@@ -1625,6 +1625,11 @@
    without in the body ink, a refusal in the colour the studio gives a broken thing. */
 .mock-dialog .d-upload-note { margin: 8px 0 0; font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
 .mock-dialog .d-upload-note.bad { color: var(--bad); }
+/* 2026-12-14-666ce: a message held for a secret shape — the shape, then the name and Store as secret on one row. */
+.mock-dialog .d-secret p { margin: 0 0 6px; }
+.mock-dialog .d-secret .d-secret-store { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-2); }
+.mock-dialog .d-secret .d-secret-store .d-input { flex: 0 1 220px; min-width: 0; font-family: var(--mono); }
+.mock-dialog .d-secret .d-secret-store p { flex-basis: 100%; margin: 0; }
 /* 2026-10-02-075db: a picked folder or file set, shown under the composer before it is sent —
    one row per top-level entry (its tick and name at the left, what it sends or why it starts
    unticked at the right), the totals in the note's own type, and Cancel/Send as the page's
@@ -1985,3 +1990,55 @@
 .mock-delivery .tip b { font-weight: 600; }
 .mock-delivery .tip .m { font-family: var(--mono); font-size: 11px; opacity: 0.8; }
 @media (max-width: 560px) { .mock-delivery .axis, .mock-delivery .trow { grid-template-columns: 170px 1fr; } }
+
+/* 2026-12-14-666cf: the Delivery filter bar, the figures' definitions, where the time went, the causes as buttons and a
+   row's runs (the approved delivery mock), in the dashboard's tokens. */
+.mock-delivery .filterbar { border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 10px; background: var(--panel); }
+.mock-delivery .fb-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.mock-delivery .fb-label { font-size: 12px; color: var(--ink-3); width: 84px; }
+.mock-delivery .filterbar input[type="search"] { flex: 1 1 280px; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); padding: 7px 10px; font: inherit; font-size: 13px; }
+.mock-delivery .fb-dates { display: inline-flex; gap: 6px; align-items: center; }
+.mock-delivery .fb-dates input { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); padding: 5px 8px; font: inherit; font-size: 12px; font-family: var(--mono); }
+.mock-delivery .chip .n { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+.mock-delivery .chip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.mock-delivery .dot.delivered { background: var(--ok); }
+.mock-delivery .dot.shortfall { background: var(--ok-wash); box-shadow: inset 0 0 0 1.5px var(--ok); }
+.mock-delivery .dot.failed { background: var(--bad); }
+.mock-delivery .dot.cancelled { background: var(--idle); }
+.mock-delivery .dot.running, .mock-delivery .dot.queued { background: var(--run); }
+.mock-delivery .dot.waiting { background: var(--person); }
+.mock-delivery .fb-foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-top: 1px solid var(--line-2); padding-top: 10px; font-size: 12px; color: var(--ink-2); }
+.mock-delivery .fb-foot .grow { flex: 1; }
+.mock-delivery .fb-foot .warn { color: var(--run); }
+.mock-delivery .link { font: inherit; font-size: 12px; background: none; border: 0; color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink-3); padding: 4px; cursor: pointer; }
+.mock-delivery .ghost { font: inherit; font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); padding: 6px 10px; cursor: pointer; }
+.mock-delivery .kpi .kh { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.mock-delivery .kq { font: inherit; background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-2); width: 20px; height: 20px; font-size: 11px; padding: 0; cursor: pointer; }
+.mock-delivery .kpi-note { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.mock-delivery .kpi-note b { color: var(--ink); }
+.mock-delivery .tsplit { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--line-2); }
+.mock-delivery .tkeys { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 12px; color: var(--ink-2); }
+.mock-delivery .tkeys b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+.mock-delivery .tkeys i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+.mock-delivery .part.llm { background: var(--ink); }
+.mock-delivery .part.sandbox { background: var(--ink-3); }
+.mock-delivery .part.waiting { background: var(--person); }
+.mock-delivery .part.ciDeploy { background: var(--run); }
+.mock-delivery .part.other { background: var(--idle); }
+.mock-delivery button.hbar { font: inherit; width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; color: inherit; cursor: pointer; grid-template-columns: minmax(180px, 300px) 1fr 50px; }
+.mock-delivery button.hbar[aria-pressed="true"] { background: var(--panel); border-color: var(--line); }
+.mock-delivery .hbar .why small { display: block; font-size: 11.5px; color: var(--ink-3); }
+.mock-delivery .sortb { font: inherit; background: none; border: 0; color: inherit; padding: 0; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.mock-delivery .caret { font: inherit; background: none; border: 0; color: var(--ink-3); padding: 0 2px; cursor: pointer; }
+.mock-delivery .runs-row > td { background: var(--panel); }
+.mock-delivery .runs { display: grid; gap: 10px; }
+.mock-delivery .runs-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 13px; }
+.mock-delivery .runs-head a, .mock-delivery .run a { text-decoration: underline; text-decoration-color: var(--ink-3); font-size: 12px; }
+.mock-delivery .run { display: grid; grid-template-columns: 28px 130px 1fr 280px 70px 60px; gap: 10px; align-items: start; font-size: 12.5px; border-top: 1px solid var(--line-2); padding-top: 10px; }
+.mock-delivery .run .n { color: var(--ink-3); }
+.mock-delivery .run .why { color: var(--ink-2); line-height: 1.45; }
+.mock-delivery .run .why small { display: block; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+.mock-delivery .run .split { font-size: 11px; color: var(--ink-2); line-height: 1.6; }
+.mock-delivery .run .num { text-align: right; font-variant-numeric: tabular-nums; }
+.mock-delivery .filterbar input:focus-visible, .mock-delivery .kq:focus-visible, .mock-delivery .sortb:focus-visible, .mock-delivery .caret:focus-visible, .mock-delivery button.hbar:focus-visible, .mock-delivery .link:focus-visible, .mock-delivery .ghost:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 900px) { .mock-delivery .run { grid-template-columns: 28px 1fr; } }

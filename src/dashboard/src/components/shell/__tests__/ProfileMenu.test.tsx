@@ -284,6 +284,26 @@ describe("ProfileMenu", () => {
     resetThemeChoice();
   });
 
+  // 2026-12-14-666ch: the theme choices are rows of their own above light and dark, each with its whole name.
+  it("Profile_ThemeChoice_RowsAboveLightAndDark_WithFullNames", () => {
+    memoryStorage();
+    resetThemeChoice();
+    resetAppearance();
+    renderProfile("", false, theme({ light: { colors: COLORS, brandSidebar: null }, dark: { colors: COLORS, brandSidebar: null } }));
+    open();
+    const rows = screen.getByTestId("profile-theme");
+    const lightDark = screen.getByTestId("profile-appearance");
+    expect(lightDark.contains(rows)).toBe(false);
+    expect(rows.compareDocumentPosition(lightDark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId("profile-theme-codeably")).toHaveTextContent(/^codeably$/);
+    expect(screen.getByTestId("profile-theme-installation")).toHaveTextContent(/^Example Co$/);
+    fireEvent.click(screen.getByTestId("profile-appearance-light"));
+    open();
+    expect(screen.getByTestId("profile-appearance-light")).toHaveAttribute("aria-checked", "true");
+    resetThemeChoice();
+    resetAppearance();
+  });
+
   // 2026-12-08-456f: a light-only theme fixes light while it is chosen; codeably frees light and dark again.
   it("Profile_ThemeChoice_Codeably_FreesAPinnedLightAndDark", () => {
     memoryStorage();

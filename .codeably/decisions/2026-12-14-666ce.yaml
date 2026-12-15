@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666ce
+
+decisions:
+  - category: Security
+    chose: "The guard runs at the four synchronous intakes (spec-dialog messages route, the three PoC chat routes before they open a conversation, run answer route, chat-channel dispatcher), before admission writes anything"
+    over: "One check inside DashboardDialogDispatcher or the answer admission"
+    reason: "decider: claude. The dispatcher runs fire-and-forget after the route answered 202, so a refusal there reaches no caller (talk and MCP would read it as accepted); the run answer route and the front desk never pass it. Every MCP and linked-thread path already ends at the messages route, so four call sites cover every person's intake with one guard class."
+  - category: Architecture
+    chose: "One shape list, embedded in Application and served by GET /api/secret-shapes; vitest reads the same file from disk to prove the JS engine"
+    over: "A committed TS mirror checked like gen:hub-events; a server-only check the client calls per message"
+    reason: "decider: claude. A served file cannot drift from the server's; a mirror needs a new gate step (the gate runs gen:hub-events only). A per-message check endpoint would send the secret to the server to ask whether it is one. The shared fixtures are what prove both regex engines read each pattern alike."
+  - category: Security
+    chose: "A guard on known secret shapes is kept and is not the heuristic the memory note forbids"
+    over: "No guard, relying on masking and the hint line"
+    reason: >-
+      decider: claude. feedback_no_heuristic_for_missing_data forbids guessing around a missing structured field. Here the
+      structured field exists and is the main path: the variables panel and request card (666cd) and the project secret
+      field (9f35d) keep values typed, named and out of the transcript. The guard guesses nothing about the data: it
+      matches published, fixed credential formats (vendor prefixes, PEM headers, JWT structure) and only refuses at the
+      boundary, pointing the person to that field. No entropy scoring or 'looks random' rule, which would be the heuristic.
+  - category: Product
+    chose: "Store as moves the matched value into the store and replaces it with ${NAME} in the kept text; the person sends again"
+    over: "Silently masking and sending; storing without showing the text"
+    reason: "decider: operator, 2026-12-14 (brief): the person sees what is sent, and the value ends in the one store of the surface."
+  - category: Security
+    chose: "A refusal names the shape, never the text, and nothing is logged, stored, dispatched or mirrored"
+    over: "Echoing the message for the person to correct"
+    reason: "decider: claude. The refusal itself is a stored notice on some paths (talk, chat threads); echoing would put the value where the guard keeps it out."
+  - category: Scope
+    chose: "Tracker comments and the series master's own messages are not guarded"
+    over: "Guarding webhook comment text"
+    reason: "decider: claude. A tracker comment is stored by the tracker before codeably sees it, so a refusal protects nothing there; the master's text is agent output, masked by SecretValueMaskingChatClient for stored values."
+  - category: Product
+    chose: "Honest limit stated in the UI copy and docs: a plain password or an unlisted key format passes"
+    over: "Claiming the chat is secret-safe"
+    reason: "decider: claude. SecretMasker masks only values the server stores; the guard catches only listed shapes; the hint line and the request card carry the rest."
+  - category: Security
+    chose: "Password=, Bearer and the other shapes also refuse pasted example strings; the refusal offers to store the value as a secret"
+    over: "Exempting example strings"
+    reason: "decider: operator, 2026-12-14 ('build everything through'). The refusal points to the store, so an example costs one click."
+  - category: Implementation
+    chose: "Every quantifier in secret-shapes.json is bounded (scheme 31, user and password 256, JWT parts 512/8192/1024, key bodies 255 to 16384); both suites run a long paste of near starts (no timing assertion: the wall-clock rule). Measured in .NET on 450k characters: about 200 ms for the whole list. No regex match timeout"
+    over: "Unbounded quantifiers; .NET RegexOptions.NonBacktracking; a match timeout"
+    reason: "decider: claude (review finding: url-credentials took 14 s on 200k characters in .NET and 16 s in Node). NonBacktracking refuses the bounded counts (automaton over its node limit) and would not protect the composer's engine; a timeout is a new limit that would need a config key. Bounded patterns fix both engines."
+  - category: Implementation
+    chose: "Shapes tightened against prose and code: password= needs no spaces around '=' and a non-identifier before the keyword; the OpenAI key needs a digit with 8 characters either side; a bearer token needs a digit; a private key without its END line takes only the base64 body; value_group names the group whose span Store as replaces"
+    over: "The spec's looser forms ('Password=/pwd= with a value not starting ${', any 'sk-' run)"
+    reason: "decider: claude (review finding). The guard runs on every Work it out message; 'options.Password = config.Password' and 'sk-some-long-hyphenated-identifier' were refused. Connection strings, .env lines and query strings still match."
+  - category: Security
+    chose: "SlackMessageDispatcher refuses only a message bound for the front desk; a linked thread's message is refused by the messages route its MCP call reaches, and the thread shows that refusal; a plain channel message stays unanswered"
+    over: "Refusing before the window, as the spec's intakes step says"
+    reason: "decider: claude (review finding). Checking before the window answered plain channel messages that were never going anywhere, against the class's own rule; the window's calls already end at the guarded route and post its refusal in the thread."
+  - category: Security
+    chose: "The Slack event handler and the Teams endpoint log a message's length, not its text (and not the Slack event body)"
+    over: "Leaving the two existing log lines, which carried the text before the guard ran"
+    reason: "decider: claude (review finding). The decision 'nothing logs the text' was broken upstream of the guard; ChatLinkRedaction stays for its tests and any later log."
+  - category: Implementation
+    chose: "ComposerSecretStore is {owner, mayStore, who?, store(name, value)} with one note wording naming the owner; no 'kind' field"
+    over: "The spec's {kind, store}"
+    reason: "decider: claude. The PoC and project wordings came out the same once the owner is named; 'who' carries the one difference (who may store it)."
+  - category: Implementation
+    chose: "The intakes share one helper, MessageSecretRefusal.Of, which uses the container's guard or, without services, the embedded list"
+    over: "A guard parameter on every endpoint"
+    reason: "decider: claude. The endpoints are called directly in tests with a bare DefaultHttpContext; the fallback reads the same embedded file, so the route is never unguarded."

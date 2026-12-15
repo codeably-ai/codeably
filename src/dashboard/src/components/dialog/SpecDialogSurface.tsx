@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import type { SpecDialogHeldContent } from "@/types/spec-dialog";
+import type { SpecDialogHeldContent, SpecDialogMock } from "@/types/spec-dialog";
 import { fetchHeldContent } from "@/lib/referenceFilesApi";
 import type { TicketProjectRead, TicketSearchFound } from "@/lib/specDialogApi";
 import {
@@ -26,15 +26,19 @@ import { NewWorkComposer } from "@/components/home/HomeComposer";
 import { pickable } from "@/lib/installation";
 import { NewWorkHead } from "@/components/home/HomeView";
 import "@/styles/spec-dialog.css";
-import { ConfirmDialog, useConfirmDialog } from "./ConfirmDialog";
-import { deletionWarning } from "./conversationDelete";
+import Link from "next/link";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { DialogComposer } from "./DialogComposer";
-import { DialogConversations } from "./DialogConversations";
 import { DialogDecisionBar, asideKey, decides } from "./DialogDecisionBar";
 import { DialogLedByAgent } from "./DialogLedByAgent";
 import { useDialogLead } from "./useDialogLead";
-import { DialogPaneHandle, paneWidthStyle, useBarWidth, usePaneWidth } from "./DialogPaneHandle";
+import { DialogPaneHandle, paneWidthStyle, usePaneWidth } from "./DialogPaneHandle";
 import { DialogPane, useDialogPaneFocus } from "./DialogPane";
+import { useDetailsOpen, useDetailsShortcut } from "./useDetailsOpen";
+import { SketchPanel } from "./sketch/SketchPanel";
+import { newestSketch, type SketchRef } from "./sketch/sketchKeys";
+import { useSketch } from "./sketch/useSketch";
+import { workItOutDoor } from "./sketch/sketchDoor";
 import { useSeriesRun } from "@/hooks/useSeriesRun";
 import { DialogSeriesHead } from "./DialogSeriesHead";
 import { DialogProjectChoice, type ProjectsRead } from "./DialogProjectChoice";
@@ -46,6 +50,7 @@ import { DialogWorking } from "./DialogWorking";
 import { QuestionBatchCard } from "./QuestionBatchCard";
 import { batchOf } from "./questionBatch";
 import { useComposerHandover } from "./useComposerHandover";
+import { useProjectSecretStore } from "./useProjectSecretStore";
 
 // 2026-09-15-cb3e: the design conversation, in the dashboard.
 // 2026-09-17-c7aed: Work it out, in three columns — the caller's conversations, the exchange,
@@ -57,8 +62,13 @@ import { useComposerHandover } from "./useComposerHandover";
 // neighbours, and rather than under the config studio's, whose .main caps at 1000px, below
 // the width the third column appears at. The columns themselves stay container-queried: the
 // surface collapses by the width the shell leaves it, not by the window's.
+// 2026-12-14-666cg: one conversation in focus. The conversations' bar left for the picker at /spec-dialog/conversations,
+// which the head links back to; the exchange is centred, and the pane is Details, which collapses to a strip. Every
+// address this page is handed (?open=&on=, ?ticket=&project=, ?ticket=, the home composer's hand-over) is unchanged.
 
 export const WORK_IT_OUT = "Work it out";
+
+const NO_MOCKS: SpecDialogMock[] = [];
 
 /** The address the conversations page links to: which conversation to open, and — when the row
  *  said it was open — the dialog id it is already living on. */
@@ -161,15 +171,9 @@ function useTicketHandover(
       .catch(() => {})
       .finally(() => router.replace("/spec-dialog"));
   }, [ticketId, project, router]);
-  // 2026-09-27-5c1eb: the address is consumed ONCE. Nothing cleared `pending` before, so every
-  // message carried the ticket and the dispatcher re-read it from its tracker on each one; and a
-  // new conversation started from this page would have inherited the last one's ticket.
-  const forget = useCallback(() => {
-    setPending(null);
-    setFound(null);
-    setReason(null);
-  }, []);
-  return { pending, found, reason, forget };
+  // 2026-12-14-666cg: the bar's New conversation, which cleared these for the next conversation (5c1eb), left with the
+  // bar; a new conversation starts on the home page, which mounts this surface afresh.
+  return { pending, found, reason };
 }
 
 /** Why the ticket did not name one project — a reason, never an accusation. */
@@ -214,7 +218,6 @@ export function SpecDialogSurface() {
     pending: pendingTicket,
     found: addressedTicket,
     reason: noProject,
-    forget: forgetAddressedTicket,
   } = useTicketHandover(dialog.open, dialog.startNew);
   const ticketReason = noProject ? whyNoProject(t, noProject) : null;
   // The picked project lives here rather than in the list, because SENDING needs it too: a
@@ -257,6 +260,7 @@ export function SpecDialogSurface() {
   const fromTicket = ticketProjects.length === 1 ? ticketProjects[0] : "";
   const project =
     picked || pendingTicket?.project || fromTicket || (pickable(projects).length === 1 ? pickable(projects)[0].name : "");
+  const secretStore = useProjectSecretStore(project); // 2026-12-14-666ce
   // Several routed projects: the choice is narrowed to them, because the others are on trackers
   // that do not hold this ticket and would bind a different board's ticket of the same number.
   const offered =
@@ -268,6 +272,8 @@ export function SpecDialogSurface() {
   // narrowing above exists to close, entered from its empty side.
   const strandedTicket = pickedTicket !== null && pickedTicket.projects.length === 0;
   const session = dialog.view?.session ?? null;
+  const mocks = session?.mocks ?? NO_MOCKS;
+  const sketch = useSketch(session?.sessionId ?? null, mocks);
   const mustPick = !session && project === "";
   // 2026-09-27-481bd: the pane branched on whether a SESSION was open and on nothing else, so
   // between picking and sending it offered every project as a candidate while the composer, which
@@ -292,17 +298,23 @@ export function SpecDialogSurface() {
     if (!dialog.working) setChattingOn(null);
   }, [dialog.working]);
   const [paneWidth, setPaneWidth] = usePaneWidth();
-  const [barWidth, setBarWidth] = useBarWidth(); // 2026-12-07-0861
   // 2026-11-12-92e9c: Inspect left with the controls inside a turn (2026-09-20-4b0ae's acknowledgement with it); the
   // pane is still scrolled to when an upload chip opens it.
   const pane = useRef<HTMLElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   // 2026-10-09-86e1: a transcript chip opens its upload in the pane — the tab, the row, its files
   // — the way an inspect lands the reader on a proposal; at narrow widths the pane is below.
+  // 2026-12-14-666cg: a collapsed Details is opened first, and the scroll waits until the pane is drawn.
+  const [scrollTo, setScrollTo] = useState(0);
   const openUpload = (setId: string) => {
+    sketch.close();
     setFocus({ tab: "uploads", setId });
-    pane.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    details.reveal();
+    setScrollTo((n) => n + 1);
   };
+  useEffect(() => {
+    if (scrollTo > 0) pane.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [scrollTo]);
   // 2026-09-17-042ej: the conversation follows what it filed. A read of its own rather than a
   // field on the dialog view, which is refetched after every reply.
   const work = useFiledWork(dialog.dialogId, dialog.filed);
@@ -312,19 +324,6 @@ export function SpecDialogSurface() {
     const image = session?.images?.find((held) => held.id === imageId);
     if (image) void uploads.remove({ kind: "image", image });
   };
-  // 2026-09-20-4b0ab: asking is the SURFACE's job, because a hook cannot render. The rule that
-  // decides whether a conversation needs confirming, and what the warning says, stays where it
-  // was; what changes is that the warning is now put to the reader in a dialog this page drew.
-  const confirmation = useConfirmDialog();
-  async function remove(sessionId: string) {
-    // The list renders a delete only for a row it holds, so the lookup finds one; a caller
-    // that reached this with an id the list does not hold deletes without confirming, which is
-    // what the hook did before the asking moved here.
-    const listed = dialog.conversations.find((held) => held.sessionId === sessionId);
-    const warning = listed ? deletionWarning(t, listed) : null;
-    if (warning !== null && !(await confirmation.ask(warning, { confirmLabel: t("common.delete") }))) return;
-    await dialog.remove(sessionId);
-  }
   // 2026-09-20-4b0af: the heading says what the conversation is ABOUT, and falls back to the
   // first line the person wrote — which is what it always said. The subject rides the SESSION,
   // re-read after every reply, so the heading corrects itself on the next read; the list keeps
@@ -339,6 +338,43 @@ export function SpecDialogSurface() {
   // 2026-11-17-0207e: the series its filing runs as, read again with every message the series posts.
   // 2026-11-19-1b72a: and with every refetch of the filed work's runs, since the series no longer posts its table.
   const { series, act: actOnSeries } = useSeriesRun(session ? dialog.dialogId : null, dialog.entries.length, work);
+  // 2026-12-14-666cg: Details open or collapsed — the person's stored choice, collapsed while nothing is proposed or
+  // filed and no series runs, opened by a proposal or a filing that arrives here.
+  const filedCount = work?.tickets.length || dialog.filed?.filed.length || 0;
+  const outcome = dialog.proposal || dialog.filed ? `${dialog.proposal?.at ?? ""}|${dialog.filed?.at ?? ""}` : null;
+  const details = useDetailsOpen(filedCount > 0 || series !== null || dialog.proposal !== null,
+    session?.sessionId ?? null, outcome);
+  // 2026-12-14-666ca: the sketch shares Details' slot, one at a time. A version written while the page is open shows
+  // itself; every path that opens Details — ⌘./Ctrl+., an upload chip, a new proposal or filing — closes it.
+  const shownSketch = sketch.shown && mocks.some((m) => m.specId === sketch.shown?.specId && m.version === sketch.shown.version)
+    ? sketch.shown : null;
+  const newest = newestSketch(mocks);
+  const slotOpen = details.open || shownSketch !== null;
+  useDetailsShortcut(shownSketch !== null, () => {
+    sketch.close();
+    details.reveal();
+  });
+  // A NEW proposal or filing, by its id — not a re-dated one: a ratification refreshes the proposal's time, and Use as
+  // template must not close the panel it was pressed in. Whichever of a new version and a new outcome lands last wins.
+  const drafted = dialog.proposal || dialog.filed
+    ? `${dialog.proposal?.proposalId ?? dialog.proposal?.at ?? ""}|${dialog.filed?.at ?? ""}` : null;
+  const draftedSeen = useRef(drafted);
+  const closeSketch = sketch.close;
+  useEffect(() => {
+    if (draftedSeen.current === drafted) return;
+    draftedSeen.current = drafted;
+    if (drafted !== null) closeSketch();
+  }, [drafted, closeSketch]);
+  // Focus follows the person: into the panel they opened, back to the chip once they close it.
+  const [sketchFocus, setSketchFocus] = useState<"panel" | "chip" | null>(null);
+  const showSketch = (ref: SketchRef) => {
+    setSketchFocus("panel");
+    sketch.show(ref);
+  };
+  const closeSketchByHand = () => {
+    setSketchFocus("chip");
+    sketch.close();
+  };
   // Which tickets already have a conversation, from the list this page already holds — so a result
   // row says so instead of offering to open a second one the unique index would refuse anyway.
   const boundTickets = new Set(
@@ -368,30 +404,12 @@ export function SpecDialogSurface() {
   ) : null;
 
   return (
-    // 2026-11-17-d762a: the conversations' bar | the exchange | the pane, in the ticket page's frame (8d1ca): the bar
-    // beside an icon-only app sidebar, the page's name in the bar rather than a page head over three cards.
+    // 2026-11-17-d762a: the exchange | the pane, in the ticket page's frame (8d1ca).
     // 2026-11-17-76f1: a new conversation has no pane — nothing is read, proposed or filed yet — so the shell drops
     // its column and the composer stands where the home page's does.
-    <div className={`mock-shell mock-dialog dl-shell${fresh ? " dl-fresh" : ""}`} data-testid="spec-dialog" style={paneWidthStyle(fresh ? null : paneWidth, barWidth)}>
-      <DialogConversations
-        dialogId={dialog.dialogId}
-        sessionHere={session?.sessionId ?? null}
-        conversations={dialog.conversations}
-        totals={dialog.conversationTotals}
-        onResize={setBarWidth}
-        onStartNew={() => {
-          // 2026-09-23-6e3f: the pick is cleared HERE, where it lives. The hook mints the
-          // dialog id and clears the view, but it holds no reference to the pick — and a
-          // new conversation that kept the last one's project would open on it without
-          // ever having asked.
-          setPicked("");
-          setPickedTicket(null);
-          forgetAddressedTicket();
-          void dialog.startNew();
-        }}
-        onOpen={(sessionId, openDialogId) => void dialog.open(sessionId, openDialogId)}
-        onDelete={(sessionId) => void remove(sessionId)}
-      />
+    // 2026-12-14-666cg: no conversations' bar; Details collapsed is a 48px strip in the pane's place, with no handle.
+    <div className={`mock-shell mock-dialog dl-shell${fresh ? " dl-fresh" : ""}${!fresh && !slotOpen ? " dl-details-closed" : ""}`}
+      data-testid="spec-dialog" style={paneWidthStyle(fresh || !slotOpen ? null : paneWidth)}>
       {fresh ? (
         <main className="main dl-page mock-home" data-testid="dialog-new-work">
           {dialog.failure && <FailedSurface surface={t("shell.surface.workItOut")} error={dialog.failure} />}
@@ -424,24 +442,36 @@ export function SpecDialogSurface() {
             happened (8d1cb): the heading as lines, the turns, and the composer under one hairline. */}
         <section className="dl-exchange" data-testid="dialog-exchange">
           <div className="dl-head">
-            {/* 2026-09-17-042em: the header names the open session's PROJECT — this is
-                where a person reads what the conversation they are in is about.
-                2026-09-23-6e3f: and the choice that picks one for the NEXT conversation is
-                this column's empty state, so the two are never on screen together and
-                neither can be read as the other. */}
-            <h1 data-testid="dialog-heading" className="dl-title">
-              {title ?? t("dialog.surface.newConversation")}
-            </h1>
-            <div className="dl-sub">
+            {/* 2026-12-14-666cg: back to the picker, the title, the project and the series on one row. */}
+            <div className="dl-head-row">
+              <Link href="/spec-dialog/conversations" className="dl-back" data-testid="dialog-back">
+                {t("dialog.surface.back")}
+              </Link>
+              {/* 2026-09-17-042em: the header names the open session's PROJECT — this is
+                  where a person reads what the conversation they are in is about.
+                  2026-09-23-6e3f: and the choice that picks one for the NEXT conversation is
+                  this column's empty state, so the two are never on screen together and
+                  neither can be read as the other. */}
+              <h1 data-testid="dialog-heading" className="dl-title">
+                {title ?? t("dialog.surface.newConversation")}
+              </h1>
               {session && (
-                <span data-testid="dialog-exchange-project">
+                <span data-testid="dialog-exchange-project" className="dl-sub">
                   {t("dialog.surface.in")} <span className="given">{session.scope.name}</span>
                 </span>
               )}
+              {series && <span className="dl-sub"><DialogSeriesHead series={series} onAct={actOnSeries} /></span>}
+              {newest && !shownSketch && (
+                <button type="button" className="dl-sketch-chip" onClick={() => showSketch(newest)} autoFocus={sketchFocus === "chip"}
+                  data-testid="dialog-sketch-chip">
+                  {t("dialog.sketch.chip", { version: newest.version })}
+                </button>
+              )}
+            </div>
+            <div className="dl-sub">
               {/* The dialog id IS the session key: a page that lost it would open a second
                   conversation beside one still running, and an operator comparing two tabs
                   needs to see which is which. */}
-              {series && <DialogSeriesHead series={series} onAct={actOnSeries} />}
               <span data-testid="dialog-identity" className="mono">
                 {session
                   ? t("dialog.surface.identity", { session: session.sessionId, dialog: dialog.dialogId ?? "" })
@@ -485,6 +515,7 @@ export function SpecDialogSurface() {
                   greeting={<DialogGreeting />}
                   onOpenUpload={openUpload}
                   onRemoveImage={removeImage}
+                  onOpenSketch={session ? showSketch : undefined}
                 />
                 {uploads.note && (
                   <p role="alert" data-testid="dialog-transcript-remove-note" className="d-upload-note bad">{uploads.note}</p>
@@ -530,13 +561,27 @@ export function SpecDialogSurface() {
               note={dialog.uploadNote}
               left={leftOf(session)}
               loadHeld={session && dialog.dialogId ? heldOn(dialog.dialogId) : undefined}
+              secretStore={secretStore}
             />
           )}
         </section>
       </main>
       )}
-      {!fresh && <DialogPaneHandle onResize={setPaneWidth} />}
-      {!fresh && <DialogPane
+      {!fresh && slotOpen && <DialogPaneHandle onResize={setPaneWidth} />}
+      {!fresh && shownSketch && session && (
+        <SketchPanel
+          door={workItOutDoor(session.sessionId)}
+          mocks={mocks}
+          shown={shownSketch}
+          onShow={sketch.show}
+          ratified={session.ratifiedMocks ?? null}
+          filed={dialog.filed !== null}
+          onRatified={dialog.refresh}
+          onClose={closeSketchByHand}
+          focusOnOpen={sketchFocus === "panel"}
+        />
+      )}
+      {!fresh && !shownSketch && <DialogPane
         session={session}
         projects={settled ? projects.filter((held) => held.name === project) : offered}
         starting={session ? null : pickedTicket}
@@ -550,10 +595,12 @@ export function SpecDialogSurface() {
         dialogId={dialog.dialogId}
         onRefresh={dialog.refresh}
         series={series}
+        open={details.open}
+        onToggle={details.toggle}
+        focusToggle={details.toggled}
       />}
       {/* Inside this page's shell, because that is what the confirmation's rules are scoped
           to; showModal lifts it to the top layer without moving it in the DOM. */}
-      <ConfirmDialog {...confirmation.dialog} />
       <ConfirmDialog {...uploads.dialog} />
     </div>
   );

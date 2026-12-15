@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666cf
+
+decisions:
+  - category: Product
+    chose: "Build the operator-approved mock (https://claude.ai/artifact/8ePwuYGNq3KLpCDSbkRZG2, approved 2026-12-14): filter bar, KPI definitions, where the time went, explained end causes, sortable table with expandable runs"
+    over: "A reduced first cut"
+    reason: "The operator approved the mock as the target."
+  - category: Architecture
+    chose: "Filter on the server; kind, project and search narrow the SQL window before the ceiling, outcome and started-by filter the rows read"
+    over: "Filtering the full answer in the browser"
+    reason: "The answer is bounded by a 5000-row ceiling; a client filter would filter a truncated set and could not say how many matches the ceiling dropped."
+  - category: Architecture
+    chose: "Chip counts from one grouped count over the whole window, faceted (each chip counts with the other dimensions' selections)"
+    over: "Counting the rows read"
+    reason: "Counts over the read rows would shrink silently when the ceiling bites; a grouped count returns few rows and stays whole."
+  - category: Product
+    chose: "spec-derive and poc-build runs contribute cost, agent time and time split and are listed under their row, but are not attempts"
+    over: "Making every counted run an attempt with an outcome"
+    reason: "decider: operator (delegated choice, 2026-12-14). Keeps 7000c's rule; a successful build turn deploys nothing, so calling it delivered would overstate PoC delivery; cost and agent time still show."
+  - category: Product
+    chose: "A PoC attempt (poc-deploy, poc-publish) is delivered when its run ended success; the PoC row counts as merged-or-deployed at the first such finish in the span"
+    over: "Reading PocRevision.RolloutState"
+    reason: "The rollout follow fails the run unless the rollout ended deployed, so run success already means deployed; RolloutState is rewritten by later acts and would move closed spans."
+  - category: Architecture
+    chose: "Map deploy/publish runs to PoCs by the existing three links (revision RunId, audit entry RunId, LastRunId) and poc-build runs by the PoC conversation's transcript turn RunId; turns before shape_poc are left out"
+    over: "PocRevision.RunId alone, or a new PocId column on runs"
+    reason: "decider: agent. A retry or overrule overwrites PocRevision.RunId, so RunId alone loses earlier runs; the three links are the rule PocRepository.NamesRunAsync already applies. A run column would be a second link to keep in step (No second path)."
+  - category: Product
+    chose: "Where the time went: LLM, sandbox & tests, waiting for people, CI & deploy, plus an honest Other (active segment time no measure covers, floored at 0); code-run PR CI left out"
+    over: "Four parts only, or estimating code-run CI"
+    reason: "decider: operator (delegated choice, 2026-12-14) for Other. Shares over four parts alone would overstate each; PR CI has no recorded start or duration, so it is named as missing rather than guessed."
+  - category: Architecture
+    chose: "Base the split on RunSegment spans, not on the run's agent seconds"
+    over: "Agent seconds minus the measured parts"
+    reason: "decider: agent. Run.DurationSeconds has no writer and a relaunch resets StartedAt, so agent seconds cover the last launch only while step sums cover all; the subtraction would go negative on every resumed run."
+  - category: Product
+    chose: "PoC rows follow the PoC visibility rule (owner and co-makers; pocs.admin all; an installation-wide reader its projects' PoCs), extracted from PocListReader and reused"
+    over: "The runs.read project scope the ticket rows use"
+    reason: "decider: operator (delegated choice, 2026-12-14). A PoC lives in its owner's poc- project, which a co-maker's runs.read scope does not hold; one rule for who sees a PoC, not two."
+  - category: Product
+    chose: "PoC projects never appear as project chips; PoCs are reached through Kind = PoC, and a project selection leaves PoC rows out"
+    over: "A chip per personal poc- project"
+    reason: "decider: operator (delegated choice, 2026-12-14). Personal poc- projects would flood the chips with one entry per maker."
+  - category: Architecture
+    chose: "Custom range as from/to UTC dates with day slots (hour slots for one day), winning over period/offset when given; a range ends by today and starts no earlier than a month at MaxOffset reaches (30 x 1001 days back), else 400 naming from/to and both dates"
+    over: "Bounded by the row ceiling alone (the spec's first wording), or a configured maximum range, or replacing period/offset"
+    reason: "decider: agent. Found in review: the ceiling bounds rows read, not slots, so 0001-01-01..9999-12-31 overflowed DateTimeOffset (500) and a millennium range built millions of slots. Reusing MaxOffset's reach adds no new limit or config key. period/offset stay because the period switch and the MCP find tool's delivery binding use them."
+  - category: Product
+    chose: "A row may consist of contributing runs only (a spec derived without an attempt yet, a PoC only built); it shows in the table and in spend, agent hours and the time split, but not in Tickets worked"
+    over: "Dropping contribution-only rows, or counting them as worked"
+    reason: "decider: agent. Follows the operator's choice that contributing runs are not attempts: their cost must show, yet a row with no attempt has no outcome to count."
+  - category: Product
+    chose: "The outcome filter is run-level: it keeps the attempts of the chosen outcomes and drops contributing runs (they have none); started-by filters attempts and contributing runs alike"
+    over: "Filtering whole rows by their last outcome"
+    reason: "decider: agent. A chip's count is then the runs it shows; the faceted counts are taken over the same run rows."
+  - category: Architecture
+    chose: "Chip counts cover the current span in the caller's whole runs.read scope; the project selection narrows the other dimensions' counts like any facet. The ceiling applies per kind read (code, spec, PoC) and Truncated says when any bit"
+    over: "Counting the previous span too, or one shared ceiling"
+    reason: "decider: agent. The chips filter the rows shown, which are the current span's; a per-kind read keeps a busy kind from starving the others."
+  - category: Product
+    chose: "A poc-build run's row and project are its PoC's; PoC rows stay in By project under their poc- project; run links on a PoC row are the usual run links"
+    over: "A PoC bucket in By project, or hiding the run links from co-makers"
+    reason: "decider: agent. By project lists what the rows hold and was not part of this spec. A co-maker without runs.read in the owner's poc- project may be refused by the run page; the row itself already shows what the run did (starter, time, cost)."
+  - category: Product
+    chose: "Who started a run: the PoC record's person (audit actor, revision importer, transcript author before the turn), else the attempt row's actor, its channel, the run's trigger, else 'unknown'; principals are named by the PoC's owner or maker name; empty columns name nobody, in the counts and the rows alike; starters compare as config names"
+    over: "The raw principal, or a separate 'system' bucket"
+    reason: "decider: agent. The chips read as people where the records name one; found in review: an empty actor and a case-only difference made a chip count disagree with the rows."
+  - category: Product
+    chose: "A refused link (a value the server answers 400 to) shows a Reset that returns to the period's current span, unfiltered; the search field keeps what was typed while the address catches up"
+    over: "Showing only the failure line"
+    reason: "decider: agent. Found in review: the filter bar renders only with an answer, so a stale copied link had no way back but editing the address."
+  - category: Process
+    chose: "Converted the evidence of the planned specs 2026-12-14-666ca, 666cb, 666cc and 666cj to the 'observed:' form so SpecEvidence_EveryPlannedFact_Resolves passes"
+    over: "Leaving the gate red for a spec this one does not touch"
+    reason: "decider: agent. The series planning commit 65c753302 left facts citing files that do not exist on this tree (a sibling planned spec, the skills repo); the gate blocks every spec commit on the branch until they read as observations."
+  - category: Scope
+    chose: "Agent hours still undercount a run that was resumed (agent seconds cover its last launch only); the time split already reads every segment. Fixing agent hours is a follow-up spec the operator writes: agent hours from RunSegment spans"
+    over: "Fixing it here"
+    reason: "decider: operator (2026-12-14): out of scope for this spec, named as its own follow-up."

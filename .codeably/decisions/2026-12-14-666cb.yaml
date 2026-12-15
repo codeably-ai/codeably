@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666cb
+
+decisions:
+  - category: Architecture
+    chose: "A new table SketchShares with migration AddSketchShares holds the share links"
+    over: "Rows in the ReferenceFile store"
+    reason: "decider: operator (2026-12-14). No share link exists today, so no existing store is replaced; a link has a lifecycle (created, revoked, by whom) that a byte row does not."
+  - category: Security
+    chose: "A share link is same-domain, needs no login, carries 32 random bytes, is revocable and serves one fixed version as text/html inline with CSP 'sandbox allow-scripts allow-forms', nosniff, Referrer-Policy no-referrer and X-Robots-Tag noindex; revoked or unknown answers one plain 'no longer available' page"
+    over: "A separate sharing domain, or a link that follows the newest version"
+    reason: "decider: operator (2026-12-14), apart from no-referrer and noindex, which keep the token out of other sites' logs and search indexes. The sandbox gives the page an opaque origin, so it runs beside the dashboard without reaching it."
+  - category: Security
+    chose: "The token is stored as is, not hashed"
+    over: "Storing a hash as personal access tokens do"
+    reason: "It grants read of one page whose HTML the same database already holds, so a copied table reveals nothing new; storing it lets the library copy the link again."
+  - category: Architecture
+    chose: "Creating and revoking a share is a direct server write"
+    over: "A pipeline step with a run id"
+    reason: "'Everything is a pipeline' covers writes to a tracker or a repository; a share writes codeably's own table, as ratifying a mock does. ServerWritesScanner matches tracker and repository write members only, so the ratchet is unaffected."
+  - category: Architecture
+    chose: "GET /api/sketches/shared/{token}, under /api"
+    over: "A short path outside /api"
+    reason: "The dashboard host forwards only /api and /hub to the server; a path outside them would need a Next route or ingress change."
+  - category: Architecture
+    chose: "Two doors over one library and one share store: Work it out sketches on dialog.write routes with their reach rule unchanged, PoC sketches on pocs.write routes reached by PocChatAdmission.MayReadAsync (666cc's family under /api/pocs/sketches/{sessionId})"
+    over: "Switching the Work it out mock routes to the principal overload so they also answer for PoC conversations"
+    reason: "decider: agent (review, 2026-12-14). Route permissions are AND-ed, so a dialog.write route never answers a PoC maker holding pocs.write alone (operator decision below); 0bcec already gives PoC conversations their own pocs.write routes over Work it out's bodies. Bodies are shared, so no rule is copied."
+  - category: Scope
+    chose: "The Sketches item and page show to a caller holding dialog.write anywhere or pocs.write (with PoCs on), right after Work it out; a PoC-only caller sees PoCs and Sketches and may stay on /sketches; the page merges the doors the caller holds; search and chips run in the page"
+    over: "Sketches under dialog.write only, or a server-side search"
+    reason: "decider: operator (2026-12-14) for pocs.write visibility, the gate and the chips. Each conversation's versions are already capped by the dialogue mock caps, so the answer is small."
+  - category: Security
+    chose: "Anyone who can reach the conversation may create, list and revoke its share links, on either door"
+    over: "Only the share's creator, or only the conversation's owner, may revoke"
+    reason: "decider: operator (2026-12-14). A share id of another conversation answers 404, so reach on one conversation revokes nothing elsewhere."
+  - category: Scope
+    chose: "Share sits in both sketch panels, Work it out's and the PoC's; this spec requires 2026-12-14-666cc"
+    over: "Sharing PoC sketches from the library only"
+    reason: "decider: operator (2026-12-14)."
+  - category: Security
+    chose: "The shared page also answers Cache-Control: no-store"
+    over: "The headers the spec lists only"
+    reason: "decider: agent. A revoked link must stop at once; a cached copy in a proxy or the browser would keep showing it."
+  - category: Implementation
+    chose: "A tile's author is the conversation owner's principal (UserId) as stored"
+    over: "Resolving a display name"
+    reason: "decider: agent. A conversation row stores no name and the spec names the owner; a name lookup would be a second identity read for a list."
+  - category: Implementation
+    chose: "The library reads conversations holding a mock page in one query per door (SketchLibraryReadRepository) and the pages without bytes; the PoC door reads every PoC conversation holding a sketch, then keeps those MayReadAsync admits"
+    over: "Filtering PoC conversations by owner and co-maker in SQL"
+    reason: "decider: agent. MayReadAsync is the one reach rule for PoC conversations (owner, co-makers, pocs.admin, the opener before shaping); copying it into SQL would be a second rule that can drift."
+  - category: Implementation
+    chose: "The share list route answers the key's unrevoked links of every version; the panel shows the shown version's"
+    over: "A list route per version"
+    reason: "decider: agent. One read per key serves the version switch without a read per click."
+  - category: Implementation
+    chose: "The page reads both doors always; a 403 or 404 door adds nothing"
+    over: "Choosing the doors from the identity's permissions first"
+    reason: "decider: agent. The server decides reach; a refusal is cheap and the identity may be unknown (no sign-in), where the spec reads both anyway."
+  - category: Implementation
+    chose: "In the PoC-only rail Sketches follows PoCs; elsewhere it follows Work it out, and a caller without Work it out sees it after PoCs"
+    over: "One fixed rail position"
+    reason: "decider: agent, from the spec's shell step (after work-it-out, or after pocs in the pocs scope)."
+  - category: Implementation
+    chose: "The token column keeps each provider's default collation (case-insensitive on SQL Server)"
+    over: "A binary collation per provider"
+    reason: "decider: agent (review nit). A case-insensitive match still leaves about 225 bits of a 256-bit token; a per-provider collation adds provider-specific configuration for no reachable gain."

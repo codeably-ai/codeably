@@ -29,9 +29,9 @@ public sealed class CopilotChatClientBuilder(
 
     public IChatClient Build(AgentConfig agent, ModelAssignment assignment)
     {
-        var seatToken = ResolveSeatToken(agent)
+        var seatToken = ResolveSeatToken(agent, assignment)
             ?? throw new InvalidOperationException(
-                $"A seat token is required for type=copilot. Set the agent's api_key_secret to the "
+                $"A seat token is required for type=copilot. Set the agent's (or the model's own) api_key_secret to the "
                 + $"name of an environment variable or secret holding it, or set {AgentEnvKeys.CopilotGitHubToken} "
                 + $"(or GH_TOKEN / {AgentEnvKeys.GitHubToken}). Copilot rejects org-owned PATs, so the "
                 + "token must belong to a person with a seat.");
@@ -54,8 +54,8 @@ public sealed class CopilotChatClientBuilder(
     /// The agent's own secret first — a seat belongs to a person, so two agents naming two
     /// secrets are two seats. The SDK's own precedence is the fallback for a single-seat host.
     /// </summary>
-    private string? ResolveSeatToken(AgentConfig agent) =>
-        new AgentApiKey(credentials).Resolve(agent, AgentEnvKeys.CopilotGitHubToken, GhToken, AgentEnvKeys.GitHubToken);
+    private string? ResolveSeatToken(AgentConfig agent, ModelAssignment assignment) =>
+        new AgentApiKey(credentials).Resolve(agent, assignment, AgentEnvKeys.CopilotGitHubToken, GhToken, AgentEnvKeys.GitHubToken);
 
     private const string GhToken = "GH_TOKEN";
 }

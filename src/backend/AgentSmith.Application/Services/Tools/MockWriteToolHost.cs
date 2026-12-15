@@ -14,6 +14,8 @@ namespace AgentSmith.Application.Services.Tools;
 /// numbered versions. Each write is stored, rendered through render_reference's machinery in the
 /// conversation's browser and shown to the loop; its desktop screenshot is kept for the operator.
 /// The transcript keeps text only, so read_mock is how a later turn revises the page it wrote.
+/// 2026-12-14-666cc: the key is a parameter named <c>name</c> — a spec id in a design conversation, a short screen name
+/// (start-page) in a PoC one; the store keys pages by that string alone, so one tool serves both.
 /// </summary>
 public sealed partial class MockWriteToolHost(
     RenderReferenceServices services, RenderReferenceScope scope,
@@ -24,19 +26,19 @@ public sealed partial class MockWriteToolHost(
     public IEnumerable<AIFunction> GetTools(SkillExecutionPhase? stage, string? investigatorMode) =>
         [AIFunctionFactory.Create(WriteMock, name: "write_mock"), AIFunctionFactory.Create(ReadMock, name: "read_mock")];
 
-    [Description("Stores a whole HTML page as the next version of a spec's mock, renders it in the browser and shows desktop (1440x900) and mobile (390x844) screenshots; the operator sees the desktop one in the conversation. Write the whole page every time — CSS and script inline — never a fragment or a diff. Use it when the question is how a page should look; say which version you showed and ask what to change.")]
+    [Description("Stores a whole HTML page as the next version of a spec's mock, renders it in the browser and shows desktop (1440x900) and mobile (390x844) screenshots; the person sees the page itself beside the chat, clickable, with its versions. Write the whole page every time — CSS and script inline — never a fragment or a diff. Say which version you showed and ask what to change.")]
     public async Task<string> WriteMock(
-        [Description("The spec the mock belongs to — the id the proposal names for it.")] string spec_id,
+        [Description("What the sketch is of: in a design conversation the spec id the proposal names; in a PoC conversation a short screen name such as start-page.")] string name,
         [Description("The whole page, at most dialogue.mock_max_chars characters.")] string html,
         CancellationToken ct = default)
     {
-        if (Refusal(spec_id, html) is { } refused) return $"Error: write_mock refused, nothing was stored: {refused}.";
+        if (Refusal(name, html) is { } refused) return $"Error: write_mock refused, nothing was stored: {refused}.";
         await scope.Serial.WaitAsync(ct);
         try
         {
-            var (version, capped) = await mocks.AddAsync(scope.Conversation!, spec_id, html, ct);
+            var (version, capped) = await mocks.AddAsync(scope.Conversation!, name, html, ct);
             if (version is null) return $"Error: write_mock refused, nothing was stored: {capped}.";
-            var head = $"Stored {spec_id} mock v{version.Version} ({version.Name}.html).";
+            var head = $"Stored {name} mock v{version.Version} ({version.Name}.html).";
             var (output, failure) = await RenderAsync(version, html, ct);
             if (output is null) return $"{head} The version is kept without a screenshot; the render failed: {failure}";
             if (DesktopShot(output) is { } shot) await mocks.SetShotAsync(scope.Conversation!, version.SetId, shot, ct);
@@ -48,23 +50,23 @@ public sealed partial class MockWriteToolHost(
         }
     }
 
-    [Description("Without spec_id: lists every mock version written in this conversation. With spec_id: returns that version's whole HTML (the newest when version is omitted) — read it before writing the next version.")]
+    [Description("Without name: lists every mock version written in this conversation. With name: returns that version's whole HTML (the newest when version is omitted) — read it before writing the next version.")]
     public async Task<string> ReadMock(
-        [Description("The spec whose mock to read; omit to list every version.")] string? spec_id = null,
+        [Description("The spec id or screen name whose mock to read; omit to list every version.")] string? name = null,
         [Description("The version number; omit for the newest.")] int? version = null,
         CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(spec_id)) return Listing(await reader.ListAsync(scope.Conversation!, ct));
-        var page = await reader.HtmlAsync(scope.Conversation!, spec_id, version, ct);
+        if (string.IsNullOrWhiteSpace(name)) return Listing(await reader.ListAsync(scope.Conversation!, ct));
+        var page = await reader.HtmlAsync(scope.Conversation!, name, version, ct);
         return page is null
-            ? $"Error: this conversation holds no mock {(version is { } n ? $"v{n} " : string.Empty)}of {spec_id}."
-            : $"{spec_id} mock v{page.Version.Version} ({page.Version.Name}.html):\n{page.Html}";
+            ? $"Error: this conversation holds no mock {(version is { } n ? $"v{n} " : string.Empty)}of {name}."
+            : $"{name} mock v{page.Version.Version} ({page.Version.Name}.html):\n{page.Html}";
     }
 
-    private static string? Refusal(string specId, string html)
+    private static string? Refusal(string name, string html)
     {
-        if (!SpecIdShape().IsMatch(specId ?? string.Empty))
-            return $"'{specId}' is not a spec id (a letter or digit, then letters, digits or '-', at most 64)";
+        if (!SpecIdShape().IsMatch(name ?? string.Empty))
+            return $"'{name}' is not a spec id or screen name (a letter or digit, then letters, digits or '-', at most 64)";
         // 2026-11-17-f9b0c: the size cap is the store's (dialogue.mock_max_chars); it refuses with value and key.
         return string.IsNullOrWhiteSpace(html) ? "the page is empty" : null;
     }

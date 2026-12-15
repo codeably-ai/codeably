@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-14-666cj
+goal: "The first dashboard load after a server restart is measured locally request by request; a cause holding it 1 s or more is fixed without work at startup."
+
+applies_to: "default (Server startup, hosting and first requests; dashboard shell loads)"
+
+requires: [2026-11-22-747db, 2026-10-29-7f2d, 2026-12-01-7cfbb]
+
+facts:
+  - claim: "At ApplicationStarted about thirty workers are built and started at once, each on a thread of its own, together with the startup probe pass."
+    evidence: "src/backend/AgentSmith.Server/Services/Hosting/WorkerLauncher.cs:30-35,54-58; src/backend/AgentSmith.Server/Extensions/StartupProbeRunExtensions.cs:22"
+  - claim: "The probes run one after another, each bounded at 10 s."
+    evidence: "src/backend/AgentSmith.Server/Services/Startup/StartupProbeRunner.cs:21,24-26"
+  - claim: "Readiness answers 503 until the probe pass completes or 15 s have passed; a pod behind a readiness probe on it takes no traffic until then."
+    evidence: "src/backend/AgentSmith.Server/Extensions/WebApplicationExtensions.cs:36-48; src/backend/AgentSmith.Server/Services/Startup/StartupProbePass.cs:12,24; deploy/k8s/8-deployment-server.yaml:229"
+  - claim: "A findings read waits for the probe pass up to 15 s; the shell reads findings twice on load (degraded and build banners, each its own useFindings)."
+    evidence: "src/backend/AgentSmith.Server/Extensions/StartupFindingsEndpoints.cs:46; src/dashboard/src/lib/useFindings.ts:45,57; src/dashboard/src/components/shell/DegradedBanner.tsx:16; src/dashboard/src/components/shell/BuildMismatchBanner.tsx:20"
+  - claim: "The root layout loads on every route: nine catalog lists, the changes count, theme, auth requirements, caller identity and the hub connection; outside /config also the full ticket list and the hub's overview subscription."
+    evidence: "src/dashboard/src/app/layout.tsx:62-68; src/dashboard/src/components/config/useConfigCatalog.ts:95-108; src/dashboard/src/components/config/ConfigCatalogProvider.tsx:41-46; src/dashboard/src/lib/tickets/TicketListProvider.tsx:46,56,63,85-86; src/dashboard/src/components/shell/ShellScopeProvider.tsx:26-31"
+  - claim: "Each configuration load reads every config row and materialises it, uncached, so the first requests and the starting workers each pay it."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/DbConfigurationLoader.cs:39-73"
+  - claim: "The EF model (about sixty entity configurations) is built on first DbContext use; there is no compiled model, and the model depends on the provider (sqlite, postgresql, sqlserver), so a compiled model would be one per provider."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/AgentSmithDbContext.cs:54-81; observed: 2026-12-14, Database.ProviderName at lines 59, 62 and 80, and a grep for UseModel or CompiledModel in src/backend finds no match"
+  - claim: "The server image is published without ReadyToRun, so every first request path is JIT-compiled after a restart."
+    evidence: "src/backend/AgentSmith.Server/Dockerfile:38-39"
+  - claim: "Per-request durations and EF command timings exist as log categories, held at Warning."
+    evidence: "src/backend/AgentSmith.Server/appsettings.json:8-9"
+  - claim: "Startup changes nothing: workers start after the bind, probes after the bind (operator rule, 2026-11-22-747db); no fix may move work into startup."
+    evidence: "src/backend/AgentSmith.Server/Services/Startup/ServerHostFactory.cs:42-44; src/backend/AgentSmith.Server/Services/Hosting/WorkerLauncher.cs:6-11"
+
+decisions:
+  - measure-first: "No fix is chosen before the measurement; it is recorded in decisions/2026-12-14-666cj.yaml with the numbers, then built. Nothing is built for a cause under 1 s."
+  - local-only: "Operator 2026-12-14: measured by the implementing agent on a local published build of its own, never against the operator's deployment."
+  - no-startup-work: "No warm-up, preload or migration at startup. A fix changes what a request or a worker does, or how the image is built."
+
+scope:
+  in: >-
+    A local measurement of the first load after a restart against a second load: the time from process start to the bind, to
+    readiness, and to each shell request's answer (browser: queued vs waiting; server: request duration, EF command time,
+    configuration loads, worker starts in the same window); the fix the numbers name.
+  out: >-
+    Work at startup; changing the probe or readiness budgets without a measured reason; the overview page's own read
+    (2026-12-14-666ci).
+
+steps:
+  - id: measure
+    action: >-
+      Local stack only, never the operator's deployment or containers, and nothing started under a name or port the
+      operator's runtime uses (the example compose fixes Redis at 127.0.0.1:6379 and the network agentsmith-sandbox, so
+      it is not used). Server: dotnet publish src/backend/AgentSmith.Server -c Release -o <scratch>/server; dotnet
+      <scratch>/server/AgentSmith.Server.dll database migrate --config <scratch>/codeably.yml (sqlite file under
+      <scratch>), then the server with --config and --urls http://127.0.0.1:<free port>. Dashboard: CODEABLY_BACKEND_URL
+      at that address, pnpm --dir src/dashboard build, then next start on another free port. Log levels as args:
+      --Logging:LogLevel:Microsoft.AspNetCore.Hosting.Diagnostics=Information and
+      --Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command=Information.
+      The published Release build is what the image runs (no ReadyToRun), so JIT shows as it does there. Five rounds
+      of: stop and start the server process; poll /health/live and /health/ready every 100 ms; as soon as live answers,
+      load the dashboard home with Playwright and save a HAR; load it again. Record per round: process start → 'Now
+      listening' (log timestamps) → first /health/ready 200; per shell request its HAR queued/waiting and its server
+      duration; EF command time and configuration loads in the same window; the worker starts and the probe pass end.
+      Write the table, the request that holds the first load and why, into decisions/2026-12-14-666cj.yaml.
+  - id: fix
+    action: >-
+      Conditional: built only for a cause measured to add 1 s or more to the first load over the second; otherwise the
+      decision says so and nothing is built. Candidate per measurement — JIT dominates (first-request server durations
+      far above the second's with little EF time): PublishReadyToRun in the server Dockerfile, image size before/after
+      recorded; EF model build dominates (the first DbContext command's request carries it): a compiled model per
+      provider, regenerated by the same script that adds a migration, with a test that the compiled model equals the
+      runtime one; the two findings reads waiting up to 15 s on the probe pass hold
+      browser connections other shell reads queue behind: the shell reads findings once (one useFindings shared by both
+      banners), and the read answers at once marked 'pass unfinished' — never as clean — then re-reads on the
+      FindingsChanged nudge or its 30 s poll (supersedes 2026-10-29-7f2d's wait; the decision says so); repeated configuration loads in one
+      request dominate: one load per request in the readers named; worker first passes overlap and slow the first
+      requests (thread-pool or DB contention in the window): those workers start after a delay that is a config key
+      with its reason, value and key in its log line. The measurement that selects each is written beside it.
+  - id: upgrading
+    action: "A config key or a changed default goes under ## Unreleased in docs/host-it/upgrading.md."
+
+tests:
+  - "Per the fix built: a test that pins it (the compiled model per provider equals the runtime model; the findings route answers at once marked pass-unfinished and both banners share one read; a worker's start delay comes from its config key and is logged with it; ImageBuild test that the Dockerfile publishes ReadyToRun)"
+  - "Boot-under-failure tests stay green: the listener binds before any worker or probe runs"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Measured again on the same local build and rows: when a fix was built, the first load's slowest shell request is down by the amount recorded in the decision"

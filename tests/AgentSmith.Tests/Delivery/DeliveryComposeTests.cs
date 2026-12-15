@@ -78,7 +78,7 @@ public sealed class DeliveryComposeTests
             Record("alpha", "T-1", PrReviewStates.Closed, T.AddHours(2)),
         }.ToLookup(r => (r.Project, r.TicketId));
 
-        var ticket = new DeliveryTicketComposer().Compose(attempts, span, records).Should().ContainSingle().Subject;
+        var ticket = new DeliveryTicketComposer().Compose(attempts, [], span, records).Should().ContainSingle().Subject;
 
         ticket.Attempts.Select(a => a.Row.RunId).Should().Equal(Id(T.AddHours(1)), Id(T.AddHours(2)));
         ticket.MergedAt.Should().Be(T.AddHours(3), "before the first attempt and after the span do not count");
@@ -89,7 +89,7 @@ public sealed class DeliveryComposeTests
     {
         var records = Array.Empty<PrReviewRecordView>().ToLookup(r => (r.Project, r.TicketId));
 
-        new DeliveryTicketComposer().Compose([Attempt(Id(T.AddDays(-1)), "alpha", "T-1")], Span(T, T.AddDays(1)), records)
+        new DeliveryTicketComposer().Compose([Attempt(Id(T.AddDays(-1)), "alpha", "T-1")], [], Span(T, T.AddDays(1)), records)
             .Should().BeEmpty();
     }
 
@@ -100,8 +100,8 @@ public sealed class DeliveryComposeTests
         var open = new DeliveryTicket("alpha", "T-2", [Attempt(Id(T), "alpha", "T-2", cost: 2m)], null);
         var calculator = new DeliveryFiguresCalculator();
 
-        var figures = calculator.Of([merged, open], []);
-        var none = calculator.Of([], []);
+        var figures = calculator.Of([merged, open]);
+        var none = calculator.Of([]);
 
         (figures.TicketsWorked, figures.Attempts, figures.Merged).Should().Be((2, 3, 1));
         figures.MergeRate.Should().Be(0.5);
@@ -111,35 +111,43 @@ public sealed class DeliveryComposeTests
         (none.MergeRate, none.MedianTimeToMergeSeconds, none.ReworkPerTicket, none.CostPerMergedUsd).Should().Be((null, null, null, null));
     }
 
-    /// <summary>2026-10-26-7000c: a derivation's cost and time count in what the span spent, never as an attempt.</summary>
+    /// <summary>2026-10-26-7000c: a derivation's cost and time count in what the span spent, never as an attempt.
+    /// 2026-12-14-666cf: it rides on its ticket's row, or makes a row that is no ticket worked.</summary>
     [Fact]
     public void DeliveryFigures_Derivation_CountsInSpendAndCostPerMerged_NotInAttempts()
     {
-        var merged = new DeliveryTicket("alpha", "T-1", [Attempt(Id(T), "alpha", "T-1", cost: 4m)], T.AddHours(4));
-        var open = new DeliveryTicket("alpha", "T-2", [Attempt(Id(T), "alpha", "T-2", cost: 2m)], null);
-        DeliveryDerivation[] derivations = [Derivation("alpha", "T-1", 1.5m, 120), Derivation("alpha", "T-9", 0.5m, 30)];
+        var span = Span(T, T.AddDays(1));
+        var records = new[] { Record("alpha", "T-1", PrReviewStates.Merged, T.AddHours(4)) }.ToLookup(r => (r.Project, r.TicketId));
+        DeliveryAttempt[] attempts = [Attempt(Id(T), "alpha", "T-1", cost: 4m), Attempt(Id(T), "alpha", "T-2", cost: 2m)];
+        DeliveryContribution[] derivations = [Derivation("alpha", "T-1", 1.5m, 120), Derivation("alpha", "T-9", 0.5m, 30)];
+        var composer = new DeliveryTicketComposer();
 
-        var was = new DeliveryFiguresCalculator().Of([merged, open], []);
-        var now = new DeliveryFiguresCalculator().Of([merged, open], derivations);
+        var was = new DeliveryFiguresCalculator().Of(composer.Compose(attempts, [], span, records));
+        var now = new DeliveryFiguresCalculator().Of(composer.Compose(attempts, derivations, span, records));
 
         (was.SpendUsd, was.CostPerMergedUsd, was.AgentSeconds).Should().Be((6m, 6m, 120d));
         (now.SpendUsd, now.CostPerMergedUsd, now.AgentSeconds).Should().Be((8m, 8m, 270d));
         (now.TicketsWorked, now.Attempts, now.Merged, now.MergeRate, now.ReworkPerTicket)
             .Should().Be((was.TicketsWorked, was.Attempts, was.Merged, was.MergeRate, was.ReworkPerTicket));
-        new DeliveryProjectRows(new DeliveryFiguresCalculator()).Of([merged, open], derivations)
+        new DeliveryProjectRows(new DeliveryFiguresCalculator()).Of(composer.Compose(attempts, derivations, span, records))
             .Should().ContainSingle().Which.CostPerMergedUsd.Should().Be(8m);
     }
 
     [Fact]
     public void DeliveryTicketViews_TicketsDerivation_AddsToItsCostAndAgentTime()
     {
-        var ticket = new DeliveryTicket("alpha", "T-1", [Attempt(Id(T), "alpha", "T-1", cost: 4m)], null);
+        var records = Array.Empty<PrReviewRecordView>().ToLookup(r => (r.Project, r.TicketId));
+        var rows = new DeliveryTicketComposer().Compose([Attempt(Id(T), "alpha", "T-1", cost: 4m)],
+            [Derivation("alpha", "T-1", 1.5m, 120), Derivation("beta", "T-1", 9m, 900)], Span(T, T.AddDays(1)), records);
 
-        var view = new DeliveryTicketViews().Of([ticket], [Derivation("alpha", "T-1", 1.5m, 120), Derivation("beta", "T-1", 9m, 900)],
-            new Dictionary<(string, string), string>(), T.AddHours(1)).Single();
+        var views = new DeliveryTicketViews().Of(rows, new Dictionary<(string, string), string>(), T.AddHours(1));
 
+        var view = views.Single(v => v.Project == "alpha");
         (view.CostUsd, view.AgentSeconds).Should().Be((5.5m, 180d));
         view.Attempts.Should().ContainSingle("a derivation is no bar on the timeline");
+        view.Contributing.Should().ContainSingle().Which.Pipeline.Should().Be("spec-derive");
+        var specOnly = views.Single(v => v.Project == "beta");
+        (specOnly.Kind, specOnly.Attempts.Count, specOnly.CostUsd).Should().Be(("spec", 0, 9m));
     }
 
     [Fact]
@@ -147,9 +155,43 @@ public sealed class DeliveryComposeTests
     {
         var now = T.AddMinutes(30);
 
-        _outcome.Derivation(Row("d1", "running", finished: false), now).Seconds.Should().Be(1800);
-        _outcome.Derivation(Row("d2", "queued", finished: false), now).Seconds.Should().Be(0);
-        _outcome.Derivation(Row("d3", "success"), now).Should().Be(new DeliveryDerivation("d3", "alpha", "T-1", 1m, 600));
+        _outcome.Contribution(Row("d1", "running", finished: false), now).Seconds.Should().Be(1800);
+        _outcome.Contribution(Row("d2", "queued", finished: false), now).Seconds.Should().Be(0);
+        _outcome.Contribution(Row("d3", "success"), now).Should().Be(
+            new DeliveryContribution("d3", "alpha", "T-1", "", 1m, 600, T, T.AddMinutes(10), Title: "title"));
+    }
+
+    /// <summary>2026-12-14-666cf: a PoC row is merged at its first delivered deploy's finish, by the span's end; a build
+    /// turn adds cost and time and is no attempt.</summary>
+    [Fact]
+    public void DeliveryTicketComposer_PocRow_DeployedAtTheFirstDeliveredFinish_BuildTurnIsNoAttempt()
+    {
+        var records = Array.Empty<PrReviewRecordView>().ToLookup(r => (r.Project, r.TicketId));
+        var failed = PocAttempt(Id(T.AddHours(1)), "failed", T.AddHours(2));
+        var delivered = PocAttempt(Id(T.AddHours(3)), "delivered", T.AddHours(4));
+        var late = PocAttempt(Id(T.AddHours(22)), "delivered", T.AddDays(2));
+        var turn = new DeliveryContribution(Id(T.AddHours(5)), "poc-lena", "poc:7", "poc-build", 0.5m, 300, T.AddHours(5), T.AddHours(6));
+
+        var row = new DeliveryTicketComposer().Compose([late, delivered, failed], [turn], Span(T, T.AddDays(1)), records).Single();
+        var figures = new DeliveryFiguresCalculator().Of([row]);
+
+        (row.Kind, row.MergedAt, row.Attempts.Count).Should().Be(("poc", T.AddHours(4), 3));
+        (figures.Attempts, figures.Merged, figures.SpendUsd).Should().Be((3, 1, 3.5m));
+    }
+
+    [Fact]
+    public void DeliveryRunFilter_OutcomeAndStarter_FilterTheRunsRead()
+    {
+        var mine = Attempt(Id(T), "alpha", "T-1") with { StartedBy = "lena" };
+        var theirs = Attempt(Id(T.AddHours(1)), "alpha", "T-2") with { StartedBy = "tom" };
+        var set = new DeliveryRunSet([mine, theirs], [Derivation("alpha", "T-1", 1m, 60) with { StartedBy = "lena" }], false);
+        var filter = new DeliveryRunFilter();
+
+        var byStarter = filter.Apply(set, DeliveryFilter.None with { StartedBy = ["lena"] });
+        var byOutcome = filter.Apply(set, DeliveryFilter.None with { Outcomes = ["delivered"] });
+
+        (byStarter.Attempts.Single(), byStarter.Contributions.Count).Should().Be((mine, 1));
+        (byOutcome.Attempts.Count, byOutcome.Contributions.Count).Should().Be((2, 0), "a contributing run has no outcome");
     }
 
     [Fact]
@@ -200,7 +242,8 @@ public sealed class DeliveryComposeTests
     public async Task DeliveryEndpoint_NegativeOffset_IsABadRequest()
     {
         var answer = await DeliveryEndpoints.GetAsync(
-            "week", -1, null, new ClaimsPrincipal(), null!, null!, new DeliveryWindowFactory(TimeProvider.System), null!, CancellationToken.None);
+            new DeliveryQueryParameters("week", -1), new ClaimsPrincipal(), null!, null!, new DeliveryFilterParser(),
+            new DeliveryWindowFactory(TimeProvider.System), null!, null!, CancellationToken.None);
 
         answer.Should().BeAssignableTo<IStatusCodeHttpResult>().Which.StatusCode.Should().Be(400);
     }
@@ -228,8 +271,12 @@ public sealed class DeliveryComposeTests
         new(new DeliveryAttemptRow(id, project, ticket, null, "success", null, ParseId(id), null, 60, cost, null),
             "delivered", "success", rework, 60, 0, 0, [], []);
 
-    private static DeliveryDerivation Derivation(string project, string ticket, decimal cost, double seconds) =>
-        new(Id(T.AddMinutes(5)), project, ticket, cost, seconds);
+    private static DeliveryAttempt PocAttempt(string id, string outcome, DateTimeOffset finished) =>
+        new(new DeliveryAttemptRow(id, "poc-lena", "poc:7", "Board", outcome == "delivered" ? "success" : "failed", null,
+            ParseId(id), finished, 60, 1m, null, "poc-deploy"), outcome, outcome, false, 60, 0, 0, [], []);
+
+    private static DeliveryContribution Derivation(string project, string ticket, decimal cost, double seconds) =>
+        new(Id(T.AddMinutes(5)), project, ticket, "spec-derive", cost, seconds, T.AddMinutes(5), T.AddMinutes(6));
 
     private static DateTimeOffset ParseId(string id) => DateTimeOffset.ParseExact(
         id[..19], "yyyy-MM-ddTHH-mm-ss", System.Globalization.CultureInfo.InvariantCulture,

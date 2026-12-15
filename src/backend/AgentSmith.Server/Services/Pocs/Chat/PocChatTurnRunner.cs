@@ -14,6 +14,7 @@ namespace AgentSmith.Server.Services.Pocs.Chat;
 /// 2026-12-07-77d3f: one turn of a PoC conversation — the spec-dialog turn's plumbing (question pump, reading and activity
 /// flows, thread store, gate, ending) around preset poc-build. Its one sandbox entry is the conversation's build sandbox
 /// (<see cref="PocBuildTurnSandbox"/>), opened by the PocBuildCheckout step and kept for the next turn when this one ends.
+/// 2026-12-14-666cc: the turn carries the sketch the person last accepted, so the prompt names it.
 /// </summary>
 public sealed class PocChatTurnRunner(
     SpecDialogTurnScope turnScope, ServerContext serverContext, ExecutePipelineUseCase pipelineUseCase,
@@ -28,7 +29,7 @@ public sealed class PocChatTurnRunner(
         ConversationState state, TurnPoster poster, SpecDialogReplySlot slot, CancellationToken cancellationToken)
     {
         var project = turnScope.Project(state.Project);
-        await using var turn = new PocBuildTurn(state.JobId, poster.Id, state.PocId);
+        await using var turn = new PocBuildTurn(state.JobId, poster.Id, state.PocId) { Sketch = AcceptedSketch(state.Transcript) };
         var request = new PipelineRequest(ProjectName: state.Project, PipelineName: PipelinePresets.PocBuildName, Headless: true,
             Context: await SeedsAsync(state, poster, slot, project, turn, cancellationToken));
         using var pumpCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -52,6 +53,13 @@ public sealed class PocChatTurnRunner(
             pendingQuestions.Clear(state.JobId);
         }
     }
+
+    /// <summary>2026-12-14-666cc: the sketch Build it like this named — the acceptance right before the message this turn
+    /// answers; null otherwise, so an acceptance whose message never followed, or one already built, is not built again.</summary>
+    internal static PocBuildSketch? AcceptedSketch(IReadOnlyList<TranscriptTurn> transcript) =>
+        transcript.Count >= 2 && transcript[^1].Role == TranscriptRole.User
+            && transcript[^2] is { Kind: SpecDialogTurnKind.MockRatified, Mock: { } mock }
+            ? new PocBuildSketch(mock.SpecId, mock.Version) : null;
 
     private async Task<Dictionary<string, object>> SeedsAsync(
         ConversationState state, TurnPoster poster, SpecDialogReplySlot slot, ResolvedProject project, PocBuildTurn turn, CancellationToken ct)

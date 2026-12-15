@@ -209,6 +209,38 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
         Queued(poc.Id).Select(q => q.PipelineName).Should().Contain(PipelinePresets.PocPreviewWakeName);
     }
 
+    // 2026-12-14-666cd: a variable written renders an up preview again, so it restarts with the change; an asleep one takes
+    // it at its next wake and queues nothing now.
+    [Fact]
+    public async Task VariablesWrite_OnAnUpPreview_QueuesTheReRender_AnAsleepOneNothing()
+    {
+        var up = await SeedAsync("pv-vars-up", PocPreviewStates.Awake, activeAt: DateTimeOffset.UtcNow.UtcTicks);
+        var asleep = await SeedAsync("pv-vars-asleep", PocPreviewStates.Asleep);
+
+        foreach (var poc in new[] { up, asleep })
+            (await _client.CallAsync(Ann, HttpMethod.Put, $"/api/pocs/{poc.Id}/variables",
+                new { set = new[] { new { name = "LOG_LEVEL", secret = false, value = "debug" } } })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        Queued(up.Id).Select(q => q.PipelineName).Should().Contain(PipelinePresets.PocPreviewWakeName);
+        Queued(asleep.Id).Should().NotContain(q => q.PipelineName == PipelinePresets.PocPreviewWakeName);
+    }
+
+    [Fact]
+    public async Task Sleeper_AnUpPreviewWhoseVariablesChanged_IsRenderedAgain_AnUnchangedOneIsNot()
+    {
+        var changed = await SeedAsync("pv-vars-changed", PocPreviewStates.Awake, activeAt: DateTimeOffset.UtcNow.UtcTicks);
+        var same = await SeedAsync("pv-vars-same", PocPreviewStates.Awake, activeAt: DateTimeOffset.UtcNow.UtcTicks);
+        var plain = PocPlainVariables.ToJson([new PocPlainVariable("LOG_LEVEL", "debug", "ann-person", DateTimeOffset.UtcNow)]);
+        await _client.ReadAsync(db => db.Set<Poc>().Where(p => p.Id == changed.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.PlainVariablesJson, plain)));
+
+        await using (var scope = fixture.Server.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<PocPreviewSleeper>().RunAsync(fixture.Pocs.Preview, default);
+
+        Queued(changed.Id).Should().ContainSingle().Which.PipelineName.Should().Be(PipelinePresets.PocPreviewWakeName);
+        Queued(same.Id).Should().BeEmpty();
+    }
+
     [Fact]
     public async Task HostedPass_WithPocsOff_PutsNothingToSleep()
     {
@@ -252,7 +284,7 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
         });
         if (!rendered) return poc;
         await using var scope = fixture.Server.Services.CreateAsyncScope();
-        var now = scope.ServiceProvider.GetRequiredService<PocPreviewWakeLauncher>().RenderNow(poc);
+        var now = await scope.ServiceProvider.GetRequiredService<PocPreviewWakeLauncher>().RenderNowAsync(poc, default);
         return await _client.ReadAsync(async db =>
         {
             await db.Set<Poc>().Where(p => p.Id == poc.Id).ExecuteUpdateAsync(set => set.SetProperty(p => p.PreviewRendered, now));

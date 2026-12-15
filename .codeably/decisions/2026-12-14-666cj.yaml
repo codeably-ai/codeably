@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666cj
+
+decisions:
+  - category: Process
+    chose: "Measure the first load after a restart request by request before choosing a fix"
+    over: "Picking one of the candidates (ReadyToRun, compiled EF model, staggered workers, findings not waiting) from code alone"
+    reason: "Code shows several costs landing in the same seconds — thirty workers and the probe pass at ApplicationStarted, readiness held up to 15 s, two findings reads waiting for the pass, an uncached configuration load per caller, the EF model built on first use, no ReadyToRun — but not which one the operator waits on. The request and EF command log categories already measure it without new code."
+  - category: Architecture
+    chose: "No fix adds work at startup: no warm-up, preload or repair before or at the bind"
+    over: "A warm-up hosted service that touches EF, the configuration and the hot endpoints after start"
+    reason: "Operator rule (2026-11-22-747da/747db): starting the server changes nothing, workers start after the bind, and a startup step that fails leaves nothing working. A warm-up would also compete with the very first requests it is meant to help."
+  - category: Process
+    chose: "The implementing agent measures on a local published Release build of its own (scratch sqlite, free ports), five restart rounds, a HAR per load"
+    over: "Measuring on the operator's deployment, or on the example compose (fixed Redis port and network shared with a running operator stack)"
+    reason: "Operator 2026-12-14 (delegated): the operator's runtime is theirs. The published Release build is the image's code without ReadyToRun, so JIT shows as in production; the same build and rows serve the before/after pair."
+    decider: operator
+  - category: Process
+    chose: "The fix is conditional: built only for a cause measured to add 1 s or more to the first load, from a fixed candidate list (ReadyToRun, compiled EF model per provider, one shared non-waiting findings read, one configuration load per request, delayed worker starts), each tied to the measurement that selects it"
+    over: "An open 'fix what the numbers name' step"
+    reason: "Operator 2026-12-14: make the fix step conditional but concrete. A non-waiting findings read answers 'pass unfinished', never clean, so 2026-10-29-7f2d's guarantee (no unchecked server reported clean) holds while its wait goes."
+    decider: operator
+  - category: Process
+    chose: "Measured 2026-12-14: the two findings reads hold the first load after a restart for about 11 s; that one cause is fixed, nothing else is"
+    over: "ReadyToRun, a compiled EF model, one configuration load per request or delayed worker starts"
+    decider: agent
+    reason: >-
+      Stack: the server published Release on 127.0.0.1:5181 over a fresh SQLite file in the scratch dir (Runs 4000 over 8
+      projects, ConfigEntities 42, Pocs 0), no Redis and no provider keys (none available locally; the operator's are off
+      limits), a throwaway Stopwatch line per configuration load (not committed); the dashboard's standalone build on
+      127.0.0.1:3181; Chrome headless through playwright-core. Five rounds of: start the server, poll /health/live and
+      /health/ready every 100 ms, load the home page as soon as live answers, wait 20 s, load it again.
+      Before, per round (process start -> 'Now listening' | live | ready = probe pass end | first load: findings read 1 waiting,
+      findings read 2 queued in the browser behind it | slowest other request | second load slowest):
+      r1 1.02 s | 1.92 s | 13.66 s | 11038 ms, 11046 ms | 361 ms | 103 ms;
+      r2 0.82 | 1.48 | 13.40 | 11319, 11322 | 258 | 96;
+      r3 1.09 | 1.74 | 13.65 | 11311, 11315 | 244 | 102;
+      r4 3.49 | 4.16 | 16.00 | 11331, 11334 | 252 | 114;
+      r5 0.83 | 1.83 | 13.57 | 10998, 11006 | 434 | 126.
+      Every other shell request of the first load (29 in all: nine catalog lists, theme, auth requirements, tickets, runs, the
+      hub negotiate) answered within 0.45 s, queued at most 51 ms, so JIT, the EF model build, the 45 configuration loads of
+      the whole run (0-2 ms each) and the worker starts add well under 1 s together; none of their candidates is built. The
+      findings reads waited for the probe pass (about 12 s here, much of it the Redis and provider probes timing out, since
+      the local stack has neither), and Chrome held the second, identical read behind the first. A later /api/tickets read
+      at about 15 s is a refresh, not part of the load.
+      After, same build and rows (findings read: queued, waiting, end | slowest early request | second load slowest):
+      r1 47, 18, 298 ms | 692 ms | 111 ms; r2 7, 4, 97 | 283 | 101; r3 3, 4, 83 | 241 | 91; r4 1, 10, 161 | 900 | 120;
+      r5 4, 11, 116 | 363 | 107. One findings read, answered at once marked passFinished false; the FindingsChanged nudge
+      re-read it at 9.7-11.4 s when the pass recorded its findings. The first load's slowest shell request went from about
+      11.0-11.3 s to 0.24-0.9 s.
+  - category: Architecture
+    chose: "The findings read answers at once with passFinished (StartupProbePass.IsComplete); it no longer waits for the pass, which supersedes 2026-10-29-7f2d's wait. Readiness still waits"
+    over: "Shortening the read budget, or answering 'not degraded' early with no marker"
+    decider: agent
+    reason: "7f2d's guarantee was that an unchecked server is never reported clean; the marker keeps it without the wait, and the degraded banner still shows only what was recorded. IsComplete, not IsSettled: a spent budget settles readiness but does not finish the pass. Tests that assert on what the pass records wait for the pass before reading (FirstPassFindings), as the dashboard's next read would."
+  - category: Implementation
+    chose: "FindingsProvider in the shell holds the one useFindings read (live for a full-scope caller) and both banners read it through useShellFindings"
+    over: "A module-level shared store inside useFindings"
+    decider: agent
+    reason: "The two banners sit side by side in the layout; a provider above them is the shell's existing pattern for once-read state (ShellScopeProvider, ConfigCatalogProvider). The build banner now follows the hub for a full-scope caller too, which only makes it faster."
+  - category: Scope
+    chose: "The dashboard does not show passFinished; the degraded banner shows what was recorded, as it did while the read waited"
+    over: "A 'still checking' line in the banner"
+    decider: agent
+    reason: "The spec asks the read to answer at once and never as clean; the dashboard never claimed clean (no banner is not a verdict), and the nudge brings the pass's findings in when it records them. A checking line would be new UI the spec did not ask for. The response's passFinished has no default, so no future answer can claim a finished pass by omission."

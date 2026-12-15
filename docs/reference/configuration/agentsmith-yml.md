@@ -71,7 +71,7 @@ One entry per LLM configuration. A project names one with `agent:`.
 |-----|-------------|
 | `type` | `claude` (alias `anthropic`), `openai`, `azure_openai`, `gemini` (alias `google`), `ollama`, `copilot`, `external_worker`. See [AI providers](../../connect-your-stuff/ai-providers.md) |
 | `endpoint`, `api_version` | provider endpoint: Azure OpenAI, Ollama, or with `type: openai` any OpenAI-compatible server (see [OpenAI-compatible servers](../../connect-your-stuff/ai-providers.md#openai-compatible-servers)) |
-| `api_key_secret` | the name of the environment variable holding the key, when the provider default isn't it. With `type: openai` and an `endpoint` there is no default |
+| `api_key_secret` | the name of the environment variable holding the key, when the provider default isn't it. With `type: openai` and an `endpoint` there is no default. It reaches a catalog model only on the agent's provider at the agent's endpoint |
 | `catalog.<entry>` | the models the agent may call, declared once each, see below |
 | `models.<role>` | which model each role uses, see below |
 | `model`, `deployment` | the inline form: the agent's own model, which an unset `primary` answers with. The config studio saves the catalog form and clears these |
@@ -103,6 +103,8 @@ catalog:
     tier: strong                   # optional: strong | fast, your word for the model
     api: responses                 # optional: chat_completions (default) | responses
     reasoning_effort: medium       # optional, only with api: responses; sent as written
+    api_key_secret: CLAUDE_KEY     # optional: its own key; unset takes the agent's only on the
+                                   #   agent's provider at the agent's endpoint, else the provider's variable
 ```
 
 `api: responses` calls the model on the OpenAI Responses API instead of Chat Completions. Use it for a reasoning model that calls tools: a GPT-6 model calls tools on Chat Completions only at effort `none`, or not at all. The call is stateless (`store: false`), and the model's encrypted reasoning items are sent back with every tool result in the same loop. On Azure the request goes to `{endpoint}/openai/v1/responses` with the deployment as the model and no `api-version`. `reasoning_effort` is sent as you write it (`none`, `low`, `medium`, `high`, `xhigh` or `max`; which ones a model takes is up to the provider). On Chat Completions it is refused, because gpt-5.6 fails with tools at any effort other than `none`. Reasoning tokens are billed inside the output tokens and recorded per call.

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CalendarDays, ChartColumn, CirclePlay, Clock, GitFork, GitPullRequest, Inbox, LayoutGrid, MessagesSquare, PanelLeft, Plus, Rocket, Ticket, Terminal,
+  CalendarDays, ChartColumn, CirclePlay, Clock, GitFork, GitPullRequest, Inbox, LayoutGrid, MessagesSquare, PanelLeft, Plus, Rocket, Shapes, Ticket, Terminal,
 } from "lucide-react";
 import { useJobsHub } from "@/hooks/useJobsHub";
 import { useOpenPrCount } from "@/hooks/useOpenPrCount";
@@ -30,6 +30,7 @@ import { usePocsFeature } from "@/hooks/usePocsFeature";
 import { POCS_HOME } from "@/lib/pocAccess";
 import { useShellScope } from "@/hooks/useShellScope";
 import { sidebarItems, type SidebarItemId } from "./sidebarItems";
+import { SKETCHES_HOME } from "./ShellScopeGate";
 import { ProfileMenu } from "./ProfileMenu";
 import { useInstallationTheme } from "./InstallationThemeProvider";
 import { themeLogoUrl, type ThemeAnswer } from "@/lib/installationTheme";
@@ -53,7 +54,7 @@ export function AppSidebar() {
   const pathname = usePathname() ?? "/";
   const [chosen, toggle] = useSidebarCollapsed();
   // 2026-11-17-8d1ca: a ticket page has its own section bar beside this one, so the sidebar shows icons only there.
-  // 2026-11-17-d762a: and so does Work it out, whose conversations are its bar.
+  // 2026-12-14-666cg: Work it out no longer does — its conversations' bar became the picker.
   const ownBar = hasSectionBar(pathname);
   const collapsed = chosen || ownBar;
   // 2026-12-01-7cfbb: the counts and the runs overview are read only for a caller the whole shell is for.
@@ -86,6 +87,14 @@ export function AppSidebar() {
   const onTickets = pathname === TICKETS_PATH;
   const yourMoveActive = onTickets && ticketFilter.filter === "needs-you";
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const sketches = show("sketches") && <SidebarItem
+    label={t("shell.nav.sketches")}
+    href={SKETCHES_HOME}
+    icon={Shapes}
+    active={under(SKETCHES_HOME)}
+    collapsed={collapsed}
+    testId="sidebar-sketches"
+  />;
 
   const chooseTickets = (bucket: TicketBucketFilter) => (event: React.MouseEvent) => {
     if (isModified(event)) return;
@@ -143,14 +152,17 @@ export function AppSidebar() {
         {!collapsed && <span>{t("shell.nav.newWork")}</span>}
       </Link>}
 
+      {/* 2026-12-14-666cg: the conversation picker; a conversation open under /spec-dialog marks it too. */}
       {show("work-it-out") && <SidebarItem
         label={t("shell.nav.workItOut")}
-        href="/spec-dialog"
+        href="/spec-dialog/conversations"
         icon={MessagesSquare}
         active={under("/spec-dialog")}
         collapsed={collapsed}
         testId="sidebar-work-it-out"
       />}
+      {/* 2026-12-14-666cb: Sketches right after Work it out; without Work it out (a PoC maker) it follows PoCs. */}
+      {show("work-it-out") && sketches}
       {/* 2026-11-23-31dcc: every series a conversation filed, directly below the conversations that file them. */}
       {show("series") && <SidebarItem
         label={t("series.nav")}
@@ -214,6 +226,7 @@ export function AppSidebar() {
 
       {/* 2026-11-23-933da: Pull requests, Deployments (2026-11-23-8df6a), then PoCs. */}
       {show("pocs") && <SidebarItem label={t("pocs.nav")} href="/pocs" icon={LayoutGrid} active={under("/pocs")} collapsed={collapsed} testId="sidebar-pocs" />}
+      {!show("work-it-out") && sketches}
 
       {show("insight") && <SidebarGroup label={t("shell.nav.insight")} collapsed={collapsed} />}
       {show("overview") && <SidebarItem label={t("shell.nav.overview")} href="/overview" icon={ChartColumn} active={under("/overview")} collapsed={collapsed} testId="sidebar-overview" />}

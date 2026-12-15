@@ -9,22 +9,25 @@ namespace AgentSmith.Server.Services.Delivery;
 /// start to the merge. Nothing over zero is a number: those figures are null.
 /// <para>2026-10-26-7000c: the span's spec derivations add to Spend, so to cost per merged, and to agent seconds;
 /// every count and rate is the attempts' alone.</para>
+/// <para>2026-12-14-666cf: so do the PoC build turns — every contributing run rides on its row; a row of contributing
+/// runs only is no ticket worked. A PoC row counts as merged once deployed.</para>
 /// </summary>
 public sealed class DeliveryFiguresCalculator
 {
-    public DeliveryFigures Of(IReadOnlyList<DeliveryTicket> tickets, IReadOnlyList<DeliveryDerivation> derivations)
+    public DeliveryFigures Of(IReadOnlyList<DeliveryTicket> rows)
     {
-        var attempts = tickets.SelectMany(t => t.Attempts).ToList();
-        var merged = tickets.Where(t => t.MergedAt is not null).ToList();
-        var spend = attempts.Sum(a => a.Row.CostUsd) + derivations.Sum(d => d.CostUsd);
+        var worked = rows.Where(t => t.IsWorked).ToList();
+        var attempts = worked.SelectMany(t => t.Attempts).ToList();
+        var merged = worked.Where(t => t.MergedAt is not null).ToList();
+        var spend = rows.Sum(t => t.CostUsd);
         return new DeliveryFigures(
-            tickets.Count, attempts.Count, merged.Count,
-            Ratio(merged.Count, tickets.Count),
+            worked.Count, attempts.Count, merged.Count,
+            Ratio(merged.Count, worked.Count),
             merged.Select(t => (t.MergedAt!.Value - t.First.Row.StartedAt).TotalSeconds).MedianOrNull(),
-            Ratio(attempts.Count(a => a.Rework), tickets.Count),
+            Ratio(attempts.Count(a => a.Rework), worked.Count),
             spend,
             merged.Count == 0 ? null : spend / merged.Count,
-            attempts.Sum(a => a.Seconds) + derivations.Sum(d => d.Seconds));
+            rows.Sum(t => t.AgentSeconds));
     }
 
     private static double? Ratio(int part, int whole) => whole == 0 ? null : (double)part / whole;

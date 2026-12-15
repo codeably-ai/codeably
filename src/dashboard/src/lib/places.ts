@@ -42,6 +42,8 @@ const FIXED_PLACES: Record<string, string> = {
   "/pocs/import": "Import a PoC",
   // 2026-11-23-31dcc: every series a conversation filed (the search names it in the chosen language through PLACE_KEYS).
   "/series": "Series",
+  // 2026-12-14-666cb: every sketch of the caller's Work it out and Chat a PoC conversations.
+  "/sketches": "Sketches",
   // 2026-09-15-cb3e: where the work is DESIGNED — a peer of the two above, not a
   // diagnostic under /system.
   "/spec-dialog": "Work it out",
@@ -99,6 +101,7 @@ export const PLACE_KEYS: Readonly<Record<string, TextKey>> = {
   "/series": "series.nav",
   "/spec-dialog": "shell.nav.workItOut",
   "/spec-dialog/conversations": "shell.place.conversations",
+  "/sketches": "shell.nav.sketches", // 2026-12-14-666cb
   "/overview": "shell.nav.overview",
   "/delivery": "shell.nav.delivery",
   "/identity": "shell.place.identity",

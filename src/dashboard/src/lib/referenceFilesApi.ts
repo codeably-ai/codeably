@@ -41,11 +41,6 @@ export function mockPath(sessionId: string, specId: string, version: number, par
   return `/api/spec-dialog/conversations/${encodeURIComponent(sessionId)}/mocks/${encodeURIComponent(specId)}/${version}/${part}`;
 }
 
-/** The whole page, served only as a sandboxed attachment — saved, never opened from this origin. */
-export async function fetchMockHtmlBlob(sessionId: string, specId: string, version: number): Promise<Blob> {
-  return fetchBlob(mockPath(sessionId, specId, version, "html"));
-}
-
 /** Bytes behind the bearer token, for a blob URL. */
 export async function fetchBlob(path: string): Promise<Blob> {
   const res = await apiFetch(path);

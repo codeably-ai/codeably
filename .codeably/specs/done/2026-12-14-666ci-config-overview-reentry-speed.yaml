@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-14-666ci
+goal: "Coming back to the settings overview shows the last answer at once and re-reads behind it; the server read is measured locally and its slow section fixed when one holds the visit."
+
+applies_to: "default (dashboard config/overview; Server Config/Overview readers)"
+
+requires: [2026-12-06-6e96a, 2026-12-06-6e96b, 2026-12-06-322b]
+
+facts:
+  - claim: "Every mount of the overview reads /api/config/overview and the PoC setting again; nothing survives a navigation away and back."
+    evidence: "src/dashboard/src/components/config/overview/ConfigOverview.tsx:43-60"
+  - claim: "Every mount blanks the page until that read lands: 'loaded' is per-mount state, so a second visit waits as long as the first."
+    evidence: "src/dashboard/src/components/config/overview/ConfigOverview.tsx:95-101,143-144"
+  - claim: "The catalog is read once in the root layout and is already there on a second visit; only the facts read repeats."
+    evidence: "src/dashboard/src/app/layout.tsx:65; src/dashboard/src/components/config/ConfigCatalogProvider.tsx:26-28; src/dashboard/src/components/config/useConfigCatalog.ts:135-138"
+  - claim: "The server composes seven sections one after another, each awaited before the next starts."
+    evidence: "src/backend/AgentSmith.Server/Services/Config/Overview/ConfigOverviewReader.cs:20-27"
+  - claim: "The activity section is the whole ticket list read over the caller's scope: hold inputs, run rows, live state, pull-request records, standings, launch ends, never-run rows, each its own read."
+    evidence: "src/backend/AgentSmith.Server/Services/Config/Overview/ProjectActivityReader.cs:20-24; src/backend/AgentSmith.Server/Services/Tickets/TicketListReader.cs:44-68"
+  - claim: "The PoC section is the PoCs page's list read (rows plus five reads) and two more, one of which (running rollouts) the list already made."
+    evidence: "src/backend/AgentSmith.Server/Services/Config/Overview/PocOverviewReader.cs:18-26; src/backend/AgentSmith.Server/Services/Pocs/PocListReader.cs:29-54"
+  - claim: "Each configuration load reads every config row and materialises it, uncached (a singleton loader); one overview read loads it at least five times (ticket list, its standings, runs in use, PoC gate, PoC list)."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/DbConfigurationLoader.cs:39-73; src/backend/AgentSmith.Server/Services/ServerCompositionBuilder.cs:75; src/backend/AgentSmith.Server/Services/Tickets/TicketListReader.cs:46; src/backend/AgentSmith.Server/Services/Tickets/TicketStandings.cs:46; src/backend/AgentSmith.Server/Services/Config/Overview/AgentRunsInUseReader.cs:19; src/backend/AgentSmith.Server/Services/Config/Overview/PocOverviewReader.cs:20; src/backend/AgentSmith.Server/Services/Pocs/PocListReader.cs:31"
+  - claim: "The shell's ticket list read skips /config and runs on every other route, so a second visit can arrive while the same full ticket list read from the page just left is still on the server."
+    evidence: "src/dashboard/src/lib/tickets/TicketListProvider.tsx:46,56,63"
+  - claim: "The dashboard already keeps per-tab reads in a module slot with a test reset (price list, capabilities)."
+    evidence: "src/dashboard/src/components/config/agent/usePriceList.ts:10-11,44-47; src/dashboard/src/components/config/useCapabilities.ts:12-13"
+  - claim: "Nothing in the code makes the second read slower than the first; per-request and per-query timings already log when their categories are raised, so the cause needs no new code to be measured."
+    evidence: "src/backend/AgentSmith.Server/appsettings.json:9 (Microsoft.AspNetCore.Hosting.Diagnostics at Warning); src/backend/AgentSmith.Server/appsettings.json:8 (Microsoft.EntityFrameworkCore at Warning)"
+  - claim: "The overview reader has one commit and was never parallel or cached; nothing regressed."
+    evidence: "git log -- src/backend/AgentSmith.Server/Services/Config/Overview/ConfigOverviewReader.cs (ab92e8df5 only)"
+
+decisions:
+  - reentry: "The last overview answer is kept in the dashboard module for the tab; a mount with one renders it at once and re-reads behind, swapping in the new answer. The page blanks only when there is none."
+  - measure-first: "The server fix is chosen from a local measurement and recorded in decisions/2026-12-14-666ci.yaml before it is built; no fix when nothing holds the second visit for 300 ms or more."
+  - local-only: "Operator 2026-12-14: measured by the implementing agent on a local stack, never against the operator's deployment."
+
+scope:
+  in: >-
+    A local measurement of first and second visit (browser: queued vs waiting per request; server: request duration and
+    EF command time per section); the overview keeping its last answer across mounts; the server fix for the section(s)
+    the measurement names.
+  out: >-
+    A server-side cache of the ticket list or the configuration (a second freshness rule); polling the overview; the
+    catalog provider; a count-only activity read (a second way to count what TicketCounts counts).
+
+steps:
+  - id: measure
+    action: >-
+      Local stack only, never the operator's deployment or containers, and nothing started under a name or port the
+      operator's runtime uses (the example compose fixes Redis at 127.0.0.1:6379 and the network agentsmith-sandbox, so
+      it is not used). Server: dotnet publish src/backend/AgentSmith.Server -c Release -o <scratch>/server; dotnet
+      <scratch>/server/AgentSmith.Server.dll database migrate --config <scratch>/codeably.yml (sqlite file under
+      <scratch>), then the server with --config and --urls http://127.0.0.1:<free port>. Dashboard: CODEABLY_BACKEND_URL
+      at that address, pnpm --dir src/dashboard build, then next start on another free port. Log levels as args:
+      --Logging:LogLevel:Microsoft.AspNetCore.Hosting.Diagnostics=Information and
+      --Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command=Information. Record the row counts (Runs,
+      ConfigEntities, Pocs).
+      Run: open /config, open /tickets, open /config again; three rounds. Per visit time: the /api/config/overview and
+      /api/config/settings/pocs requests in the browser (Playwright or DevTools HAR: queued, stalled, waiting), their server
+      duration from the hosting log, and EF command time summed per overview section (bracket each section with a
+      Stopwatch log line in a throwaway local patch, not committed). Note any ticket list read (fetchTickets) still running on the
+      server when the overview read starts. Write the table into decisions/2026-12-14-666ci.yaml; when the local rows
+      are too few to show a slow visit, it says so with the counts.
+  - id: reentry
+    action: >-
+      useOverviewFacts keeps the last {pocs, view} in a module slot (the usePriceList pattern, with an exported reset
+      for tests); a mount with one starts from it with loading false and re-reads behind; a failed re-read keeps the
+      shown answer and shows co-facts-error as today. Ships whatever the measurement says.
+  - id: server-fix
+    action: >-
+      Conditional: only when a measured section or cause holds the second visit for 300 ms or more; otherwise the
+      decision says so and this step builds nothing. Candidate per measurement — configuration loads sum to the most:
+      one configuration load per overview read, passed to the ticket list, standings, runs-in-use and PoC readers;
+      the PoC section's duplicate running-rollouts read shows: the overview takes it from the list answer; the ticket
+      list read dominates and overlaps a fetchTickets read still running: that read is cancelled with the request
+      (RequestAborted reaches every await) and nothing else; several mid-sized sections add up: they read side by side,
+      each on a scope of its own (a DbContext is not shared across threads). The measurement that selects each is
+      written beside it in the decision.
+
+tests:
+  - "vitest ConfigOverview: a second mount renders the first answer without the loading line and replaces it when the re-read lands"
+  - "vitest ConfigOverview: a failed re-read keeps the shown answer and shows co-facts-error"
+  - "ConfigOverviewReaderTests: the server fix keeps every section's grant rule (each section null without its grant)"
+  - "Per the server fix built: a test that pins it (one configuration load per overview read counted on a recording IConfigurationLoader; the PoC section reads running rollouts once; sections read on scopes of their own)"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Measured again on the same local stack and rows: the second visit shows the overview without a loading line, and, when a server fix was built, its section's time is down by the amount recorded in the decision"

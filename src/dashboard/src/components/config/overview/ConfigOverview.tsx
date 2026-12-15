@@ -25,7 +25,8 @@ import "@/styles/config-overview.css";
 // 2026-12-06-6e96b: the settings overview — what runs on what. Projects on the left and PoCs on the right draw on the
 // agents, trackers, connections and repositories in the middle. Pointing at a card lights what it uses and what uses
 // it; a click keeps it lit. The catalog comes from the config layout; the PoC settings and the runtime facts are read
-// once on mount — the facts are a heavy read, so nothing polls.
+// once on mount — the facts are a heavy read, so nothing polls. 2026-12-14-666ci: a return visit starts from the last
+// answer and re-reads behind it.
 // 2026-12-06-322b: the page opens on a glance and a focus view — one object in the middle, who uses it on the left, what
 // it uses on the right — and the map is the second view, its cards folded and scaled to the width. The view (?view=map)
 // and the object in the middle (?focus={id}) are in the address. 2026-12-06-de1f: no trail — Back walks the ?focus history.
@@ -38,10 +39,28 @@ interface Facts {
   view: ConfigOverviewView | null;
   viewError: Error | null;
   loading: boolean;
+  /** This mount's read has landed; until then a kept answer may be stale. */
+  fresh: boolean;
+}
+
+interface Answer {
+  pocs: PocsSetting | null;
+  view: ConfigOverviewView;
+}
+
+// 2026-12-14-666ci: the last answer, kept for the tab, so a return visit shows it at once and re-reads behind it.
+let lastAnswer: Answer | null = null;
+
+/** Test hook: forget the kept answer so each test starts with a first visit. */
+export function resetOverviewFacts(): void {
+  lastAnswer = null;
 }
 
 function useOverviewFacts(): Facts {
-  const [facts, setFacts] = useState<Facts>({ pocs: null, view: null, viewError: null, loading: true });
+  const [facts, setFacts] = useState<Facts>(() =>
+    lastAnswer
+      ? { ...lastAnswer, viewError: null, loading: false, fresh: false }
+      : { pocs: null, view: null, viewError: null, loading: true, fresh: false });
   useEffect(() => {
     const ctl = new AbortController();
     void Promise.all([
@@ -52,7 +71,17 @@ function useOverviewFacts(): Facts {
       ),
     ]).then(([pocs, read]) => {
       if (ctl.signal.aborted) return;
-      setFacts({ pocs, view: read.view, viewError: read.error?.name === "AbortError" ? null : read.error, loading: false });
+      if (read.view) {
+        // A failed PoC setting read keeps the PoCs the kept answer had.
+        lastAnswer = { pocs: pocs ?? lastAnswer?.pocs ?? null, view: read.view };
+        setFacts({ ...lastAnswer, viewError: null, loading: false, fresh: true });
+        return;
+      }
+      // A failed re-read keeps the answer on screen and says the read failed.
+      const viewError = read.error?.name === "AbortError" ? null : read.error;
+      setFacts((shown) => (shown.view
+        ? { ...shown, viewError, loading: false, fresh: true }
+        : { pocs, view: null, viewError, loading: false, fresh: true }));
     });
     return () => ctl.abort();
   }, []);
@@ -70,7 +99,7 @@ function relationWords(model: OverviewModel, id: string, uses: string, usedBy: s
 export function ConfigOverview() {
   const t = useT();
   const { catalog, loading: catalogLoading, error: catalogError } = useConfigCatalogContext();
-  const { pocs, view, viewError, loading: factsLoading } = useOverviewFacts();
+  const { pocs, view, viewError, loading: factsLoading, fresh } = useOverviewFacts();
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname() ?? "/config";
@@ -104,9 +133,10 @@ export function ConfigOverview() {
   const focusedId = asked && graph.byId.has(asked) ? asked : defaultFocus(graph, alerts);
   // A ?focus= naming nothing here is replaced by what the view shows instead.
   useEffect(() => {
-    if (loading || !focusParam || focusParam === focusedId || !focusedId) return;
+    // 2026-12-14-666ci: not against a kept answer, which may not yet hold what the address names.
+    if (loading || !fresh || !focusParam || focusParam === focusedId || !focusedId) return;
     address({ [FOCUS_PARAM]: focusedId });
-  }, [loading, focusParam, focusedId, address]);
+  }, [loading, fresh, focusParam, focusedId, address]);
   const go = useCallback((id: string) => address({ [FOCUS_PARAM]: id }, "push"), [address]);
   const [kind, setKind] = useState<FocusKind | null>(null);
 

@@ -93,7 +93,8 @@ public sealed class BootedServerRigTests : IDisposable
     }
 
     private static async Task<IReadOnlyList<StartupFindingView>> FindingsAsync(BootedServer server) =>
-        (await server.Client.GetFromJsonAsync<StartupFindingsResponse>("/api/config/findings"))!.Findings;
+        System.Text.Json.JsonSerializer.Deserialize<StartupFindingsResponse>(
+            await FirstPassFindings.ReadAsync(server), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!.Findings;
 
     private string NewMigratedDb()
     {

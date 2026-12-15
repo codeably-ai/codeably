@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { ConfigOverview } from "../ConfigOverview";
+import { ConfigOverview, resetOverviewFacts } from "../ConfigOverview";
 import { OVERVIEW_COLLAPSE_KEY } from "../useOverviewCollapse";
 import { catalog, poc, pocs, project, view } from "./overviewFixtures";
 import type { ConfigCatalog } from "../../useConfigCatalog";
@@ -67,6 +67,7 @@ function stubStorage(): void {
 
 beforeEach(() => {
   stubStorage();
+  resetOverviewFacts();
   fetchSetting.mockReset();
   fetchSetting.mockResolvedValue(pocs());
   fetchConfigOverview.mockReset();
@@ -330,5 +331,41 @@ describe("ConfigOverview — focus", () => {
     fireEvent.click(screen.getByTestId("co-list-row-tracker:alpha-tracker"));
     expect(centre()).toBe("co-centre-tracker:alpha-tracker");
     expect(screen.getByTestId("co-list-row-tracker:alpha-tracker")).toHaveAttribute("aria-current", "true");
+  });
+});
+
+// 2026-12-14-666ci: a return visit shows the last answer at once and re-reads behind it.
+describe("ConfigOverview — return visit", () => {
+  it("ConfigOverview_ASecondMount_ShowsTheFirstAnswerAtOnce_AndSwapsInTheReRead", async () => {
+    nav.search = "view=map";
+    fetchConfigOverview.mockResolvedValue(view());
+    const first = render(<ConfigOverview />);
+    await screen.findByTestId("co-card-project:alpha");
+    first.unmount();
+
+    let answer: (v: ConfigOverviewView) => void = () => {};
+    fetchConfigOverview.mockReturnValue(new Promise<ConfigOverviewView>((resolve) => { answer = resolve; }));
+    render(<ConfigOverview />);
+
+    expect(screen.queryByText("Loading…")).toBeNull();
+    expect(screen.getByTestId("co-card-project:alpha")).toBeInTheDocument();
+    expect(screen.queryByTestId("co-alert-discovery:gh")).toBeNull();
+    answer(view({ discovery: [{ connection: "gh", reposFound: null, discoveredAt: null, lastAttemptAt: null, lastError: "401" }] }));
+    expect(await screen.findByTestId("co-alert-discovery:gh")).toBeInTheDocument();
+    expect(fetchConfigOverview).toHaveBeenCalledTimes(2);
+  });
+
+  it("ConfigOverview_AFailedReRead_KeepsTheShownAnswer_AndSaysSo", async () => {
+    fetchConfigOverview.mockResolvedValue(view());
+    const first = render(<ConfigOverview />);
+    await screen.findByTestId("co-focus");
+    first.unmount();
+
+    fetchConfigOverview.mockRejectedValue(new Error("boom"));
+    render(<ConfigOverview />);
+
+    expect(await screen.findByTestId("co-facts-error")).toHaveTextContent("boom");
+    expect(screen.getByTestId("co-focus")).toBeInTheDocument();
+    expect(screen.getByTestId("co-list-row-project:alpha")).toBeInTheDocument();
   });
 });

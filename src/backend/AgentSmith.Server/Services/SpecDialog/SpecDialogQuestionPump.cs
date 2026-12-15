@@ -77,9 +77,10 @@ public sealed class SpecDialogQuestionPump(
     private async Task RelayAsync(ConversationState state, BusMessage message, CancellationToken cancellationToken)
     {
         var question = pendingQuestions.Set(state.JobId, message.QuestionId!, message.Text,
-            message.Choices, message.RecommendedIndex, message.Batch);
+            message.Choices, message.RecommendedIndex, message.Batch, message.PocVariable);
         var asText = composer.ComposeQuestion(DialogQuestionText.Plain(question));
-        if (question.Type != QuestionType.Choice)
+        // 2026-12-14-666cd: a PoC variable question goes typed too — its card holds the field the value is stored in.
+        if (question.Type != QuestionType.Choice && question.PocVariable is null)
         {
             await messenger.SendAsync(state.Platform, state.ChannelId, state.ThreadId!, asText, cancellationToken);
             return;

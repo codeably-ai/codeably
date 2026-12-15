@@ -1,0 +1,24 @@
+/* 2026-12-14-666cb: the Sketches page — search and chips over a grid of tiles, each a picture, the key and its tags. */
+.mock-sketches .sk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 18px; }
+.mock-sketches .sk-search { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; max-width: 420px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--panel); color: var(--ink-3); }
+.mock-sketches .sk-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; outline: none; }
+.mock-sketches .sk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mock-sketches .sk-chip { padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
+.mock-sketches .sk-chip[aria-pressed="true"] { border-color: var(--ink-2); background: var(--panel-2); color: var(--ink); }
+.mock-sketches .sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.mock-sketches .sk-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel); color: inherit; text-decoration: none; overflow: hidden; }
+.mock-sketches .sk-card:hover { border-color: var(--line); }
+.mock-sketches .sk-shot { height: 150px; display: grid; place-items: center; background: var(--bg); border-bottom: 1px solid var(--line-2); overflow: hidden; }
+.mock-sketches .sk-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.mock-sketches .sk-noshot { color: var(--ink-3); font-size: 12px; }
+.mock-sketches .sk-body { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
+.mock-sketches .sk-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-weight: 600; overflow-wrap: anywhere; }
+.mock-sketches .sk-v { color: var(--ink-3); font-size: 12px; font-weight: 400; }
+.mock-sketches .sk-from { color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }
+.mock-sketches .sk-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.mock-sketches .sk-tag { --tone: var(--ink-2); padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent); border-radius: 999px; color: var(--tone); font-size: 11px; }
+.mock-sketches .sk-tag.template { --tone: var(--ok); }
+.mock-sketches .sk-tag.shared { --tone: var(--person, var(--ink-2)); }
+.mock-sketches .sk-tag.built { --tone: var(--run); }
+.mock-sketches .sk-when { color: var(--ink-3); font-size: 12px; }
+.mock-sketches .sk-empty { padding: 40px 0; color: var(--ink-3); text-align: center; }

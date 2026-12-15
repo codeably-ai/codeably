@@ -24,6 +24,20 @@ function watchPicker(): () => number {
 }
 
 describe("DialogComposer", () => {
+  // 2026-12-14-666cd: a surface's own entry is listed after the attachments, and picking it closes the menu.
+  it("DialogComposer_ASurfacesMenuEntry_IsListedAndPicked", () => {
+    const onPick = vi.fn();
+    renderComposer({ menuEntry: { key: "variables", label: "Variables and secrets", onPick } });
+
+    fireEvent.click(screen.getByTestId("dialog-composer-attach"));
+    const entries = screen.getAllByRole("menuitem").map((item) => item.textContent);
+    expect(entries[entries.length - 1]).toBe("Variables and secrets");
+    fireEvent.click(screen.getByTestId("dialog-composer-attach-variables"));
+
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("dialog-composer-attach-menu")).not.toBeInTheDocument();
+  });
+
   it("DialogComposer_TheAttachControl_IsNamedAttachAndSitsBeforeTheTextarea", () => {
     renderComposer();
 

@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666cm
+
+decisions:
+  - category: Architecture
+    chose: "A drafting PoC is discarded by the existing remove-draft act, started from the act route by its owner or pocs.admin (MayManage)"
+    over: "A new discard pipeline; letting any co-maker start it as the route does today"
+    reason: "decider: claude. One removal path for drafts; the lifetime pass and the owner share it. Deleting a PoC is the owner's, as delete and remove are."
+  - category: Architecture
+    chose: "poc-draft-remove becomes Work origin"
+    over: "Keeping it System and hiding the owner's discard from the runs list"
+    reason: "decider: claude. PipelinePresets.System.cs already counts poc-stop and poc-delete as work although the lifetime pass also starts them; a person's discard is work."
+  - category: Architecture
+    chose: "A chat without a PoC is discarded directly by DELETE /api/pocs/chat/{dialogId}: conditional close, its uploads deleted, its held sandbox released"
+    over: "Extending poc-draft-remove to take a dialog without a PoC; a new pipeline preset for it"
+    reason: >-
+      decider: claude. Everything is a pipeline covers writes to a tracker or a repository; a chat that never shaped a PoC
+      has pushed nothing (PocBuildPublisher needs a PocId) and owns no preview or namespace, so its discard touches only
+      the conversation store, as Work it out's close and the PoC chat upload deletes already do. Every step of
+      poc-draft-remove is keyed by a PoC and would have to learn to skip.
+  - category: Architecture
+    chose: "The close is conditional on PocId null under the session's turn gate; a running turn or a shaped chat answers 409"
+    over: "An unconditional close"
+    reason: "decider: claude. A turn finishing shape_poc after the close would bind a new draft PoC to a closed chat, leaving a draft only its expiry removes."
+  - category: Product
+    chose: "PocChatRemoval deletes its conversations' upload sets, for remove-draft and remove alike"
+    over: "Deleting chat uploads only on a discard"
+    reason: "decider: claude. The confirm promises the uploads go; today a removed PoC leaves its chat images and file sets behind, and remove's own comment already says it deletes its uploads."
+  - category: Security
+    chose: "Only the owner or pocs.admin (MayManage) may start remove-draft from the act route; a co-maker gets the empty 404"
+    over: "Any maker (MayAct), as the route allowed before"
+    reason: "decider: operator, 2026-12-14 ('build everything through'). It tightens access against co-makers and is accepted."
+  - category: Architecture
+    chose: "A draft's discard is refused with 409 while a turn holds the gate of the PoC's open conversation on this process, and the chat header's Discard waits while the turn computes"
+    over: "Letting remove-draft queue under a running turn"
+    reason: "decider: claude (review finding). A PoC chat turn does not claim the PoC's run gate, so PocRemove would delete the branch, the sandbox and the row under the live turn; the lifetime pass only ever met idle drafts."
+  - category: TradeOff
+    chose: "Known remaining race: a message admitted just before a chat's discard whose turn enters the gate just after it still runs on the closed chat (and could bind a draft to it)"
+    over: "Teaching the router or BindAsync to check IsOpen in this spec"
+    reason: "decider: claude. The window is the time between a message's admission and its turn entering the gate; SpecDialogDeletionEndpoints accepts the same race, and a stray draft is removed by the lifetime pass."
+  - category: Implementation
+    chose: "The discard's sandbox release is detached, as every close releases; a list card leaves at once and a fresh list clears what was dropped"
+    over: "Awaiting the release in the request; keeping dropped cards hidden until the page remounts"
+    reason: "decider: claude (review finding). A release that throws would answer 500 for a chat already closed; a draft whose removal failed shows again on the next list."
+  - category: Scope
+    chose: "On merging main, the chat-without-PoC part yields to 2026-12-12-7fb3: DELETE /api/pocs/chat/{dialogId} deletes through Work it out's delete; PocChatDiscard keeps only the remove-draft turn check, CloseUnshapedAsync is gone, the chat card is 7fb3's and the workspace header calls deletePocChat."
+    over: "Keeping 666cm's close-only route beside it"
+    reason: "decider: agent. Both specs mapped the same route; 7fb3 shipped first on main, and two behaviours for one route would be a second path."

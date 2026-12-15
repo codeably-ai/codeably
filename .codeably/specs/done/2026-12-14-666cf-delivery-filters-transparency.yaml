@@ -1,0 +1,132 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-14-666cf
+goal: "Delivery filters on the server by search, kind, outcome, project, starter and date range in the URL, counts PoC runs, explains each figure and shows where the time went."
+
+applies_to: "default (Server Delivery endpoint + services, Persistence delivery repositories, dashboard components/delivery)"
+
+requires: [2026-10-25-0099b, 2026-10-25-0099c, 2026-10-26-7000c, 2026-11-12-aeddb]
+
+facts:
+  - claim: "GET /api/delivery takes period, offset and project[] only; a bad period or offset answers 400."
+    evidence: "src/backend/AgentSmith.Server/Extensions/DeliveryEndpoints.cs:19,24-34; src/backend/AgentSmith.Server/Services/Delivery/DeliveryWindowFactory.cs:18-31"
+  - claim: "Attempts are code runs with a ticket (TicketId != ''), derivations spec-derive runs with a ticket; no PoC pipeline is read; both are scoped by the caller's runs.read projects."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/DeliveryRunWindow.cs:15-24"
+  - claim: "PoC runs carry no ticket (TicketId stored '') and run in the PoC's project, the owner's poc- project; a poc- project counts as a PoC project only when a Poc row names it."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/PocRunGate.cs:35,54,68; src/backend/AgentSmith.Infrastructure.Persistence/Services/RunStartProjection.cs:45; src/backend/AgentSmith.Infrastructure.Persistence/Entities/Poc.cs:28-29; src/backend/AgentSmith.Contracts/Pocs/IPocProjects.cs:3-13; src/backend/AgentSmith.Server/Services/Pocs/Transfer/PocTransferTargets.cs:41-43"
+  - claim: "Who sees a PoC: pocs.admin everything, an installation-wide runs.read reader the PoCs of its projects, everyone else the PoCs they own or co-make."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/PocListReader.cs:56-61; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocRepository.cs:17-19"
+  - claim: "Today's chips are every configured project the caller may read, poc- projects included."
+    evidence: "src/backend/AgentSmith.Server/Extensions/DeliveryEndpoints.cs:30-32"
+  - claim: "Both reads take the newest Ceiling (5000) rows of previous+current period and say Truncated; every span, figure and cause is then counted in memory over what was read."
+    evidence: "src/backend/AgentSmith.Server/Services/Delivery/DeliveryReader.cs:29,34-45,56-66; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/DeliveryAttemptRepository.cs:26,39,44-45; src/backend/AgentSmith.Server/Models/DeliveryView.cs:8"
+  - claim: "An attempt's outcome: queued, waiting or running by Status/FinishedAt, else EndKind, else Status; its cause is EndKind else Status; rework is a ticket_comment, pull_request or status_move channel."
+    evidence: "src/backend/AgentSmith.Server/Services/Delivery/DeliveryAttemptOutcome.cs:18-19,24-29,35-55"
+  - claim: "A derivation adds cost and agent seconds only — no outcome, cause or rework — and every count and rate is the attempts' alone."
+    evidence: "src/backend/AgentSmith.Server/Services/Delivery/DeliveryDerivation.cs:4-7; src/backend/AgentSmith.Server/Services/Delivery/DeliveryFiguresCalculator.cs:10-11,19-27"
+  - claim: "Rows are tickets grouped by (project, ticket) from attempts; merged is a PR merge after the first attempt and by the span's end."
+    evidence: "src/backend/AgentSmith.Server/Services/Delivery/DeliveryTicketComposer.cs:13-29"
+  - claim: "Who started a ticket run is RunAttempt.CauseActor and CauseChannel (pickup, retrigger, requested, ...); the run row carries a Trigger word."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/RunAttempt.cs:15-19; src/backend/AgentSmith.Contracts/Runs/AttemptChannels.cs:6-20; src/backend/AgentSmith.Infrastructure.Persistence/Entities/Run.cs:16"
+  - claim: "A run carries no PoC id. PocRevision.RunId is written in the claim's transaction and OVERWRITTEN when a retry or overrule re-runs the revision; the existing run->PoC rule is a revision's RunId, an audit entry's RunId or Poc.LastRunId."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Detail/PocActHistory.cs:9-10; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocRunGateRepository.cs:32-35; src/backend/AgentSmith.Server/Services/Pocs/Revisions/PocRetryLauncher.cs:31; src/backend/AgentSmith.Server/Services/Pocs/Revisions/PocOverruleLauncher.cs:40; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocRepository.cs:22-26"
+  - claim: "The revision names its importer (Actor); the 'deployed' audit entry names the run and the actor who started it."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/PocRevision.cs:28-32; src/backend/AgentSmith.Infrastructure.Persistence/Services/PocDeployedProjection.cs:24"
+  - claim: "poc-build runs are conversation turns; their conversation row names the PoC (null before shape_poc) and keeps only the latest run id, while each transcript turn keeps its RunId and Author."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Chat/PocChatTurnRunner.cs:32; src/backend/AgentSmith.Infrastructure.Persistence/Entities/SpecDialogSession.cs:34,77-79; src/backend/AgentSmith.Server/Models/TranscriptTurn.cs:19-23; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogSessionManager.cs:75"
+  - claim: "A poc-deploy/publish run ends success only when the rollout follow ended deployed (healthy, or not followed / refused without Argo CD); a failed or late rollout fails the step."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Poc.cs:10-39; src/backend/AgentSmith.Application/Services/Handlers/PocRolloutFollowHandler.cs:14-22; src/backend/AgentSmith.Application/Services/Pocs/Rollout/PocRolloutRecord.cs:45-61; src/backend/AgentSmith.Contracts/Pocs/PocRolloutStates.cs:14"
+  - claim: "Per step, model time (LlmMs) and sandbox wall time (SandboxMs) are stored; the remainder is a subtraction from the step's duration; CommandName may carry a ':param' suffix."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/RunStep.cs:20-24,36,44-58; src/backend/AgentSmith.Infrastructure.Persistence/Services/RunStepTimeProjection.cs:14-18"
+  - claim: "Each launch of a run is a RunSegment; a segment ending 'waiting_for_input' is a park on a person, 'queued' a capacity wait."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/RunSegment.cs:4-6,16-26"
+  - claim: "Run.DurationSeconds has no writer, so agent seconds are FinishedAt - StartedAt, and a relaunch resets StartedAt: a resumed run's agent seconds cover its last launch only, while its steps' LlmMs/SandboxMs cover every launch."
+    evidence: "src/backend/AgentSmith.Server/Services/Delivery/DeliveryAttemptOutcome.cs:60-65; src/backend/AgentSmith.Infrastructure.Persistence/Services/QueuedRunProjection.cs:24"
+  - claim: "A code run's PR CI is recorded only as the state first seen per head, no start or duration; code runs end before CI (CompletePullRequests marks PRs awaiting CI)."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/PrReviewRecord.cs:49-59; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Code.cs:76-79"
+  - claim: "The PoC host-pipeline build, GitOps commit and rollout follow are steps of poc-deploy/publish (PocPipelineBuild, GitOpsCommit, PocRolloutFollow)."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Poc.cs:15-20,30-38; src/backend/AgentSmith.Contracts/Commands/CommandNames.Poc.cs:18,37,41"
+  - claim: "Page state is useState (period, offset, project chips off); no URL; chips are project-only; a ticket row click navigates to the ticket; end-cause bars do nothing on click; KPI tiles have no definition."
+    evidence: "src/dashboard/src/components/delivery/DeliveryView.tsx:23-38,57-64; src/dashboard/src/components/delivery/DeliveryScope.tsx:43-63; src/dashboard/src/components/delivery/DeliveryTickets.tsx:37-38; src/dashboard/src/components/delivery/DeliveryEndCauses.tsx:17-25; src/dashboard/src/components/delivery/DeliveryKpis.tsx:21-29"
+  - claim: "The client builds the query from period, offset and projects; the hook refetches on those and on hub nudges."
+    evidence: "src/dashboard/src/lib/deliveryApi.ts:84-96; src/dashboard/src/hooks/useDelivery.ts:23-60"
+  - claim: "URL state elsewhere is useSearchParams + router.replace(..., { scroll: false })."
+    evidence: "src/dashboard/src/components/tickets/detail/useTicketTabGo.ts:40-49"
+  - claim: "Outcome and cause words live in the delivery i18n area."
+    evidence: "src/dashboard/src/lib/i18n/areas/delivery.ts:31-39,55-72,90-91"
+  - claim: "The route is pinned runs.read across projects; the MCP find tool binds it with period, offset and project."
+    evidence: "tests/AgentSmith.Tests/Server/route-permission-baseline.tsv:70; src/backend/AgentSmith.Server/Mcp/Tools/FindTool.cs:34-35"
+
+decisions:
+  - mock: "Operator-approved mock 2026-12-14: https://claude.ai/artifact/8ePwuYGNq3KLpCDSbkRZG2."
+  - server-filters: "All filters are query parameters on /api/delivery. Column filters (kind, project, search) narrow the SQL window before the ceiling; outcome and started-by are derived and filter the rows read."
+  - chip-counts: "One grouped count over the window (pipeline, project, Status, EndKind, finished, starter), column filters applied, unbounded by the ceiling; kind/outcome/starter chips are mapped from it in memory, each dimension counted with the others' selections (faceted). Truncated still says when the row read bit."
+  - kinds: "Code = code; Spec = spec-derive; PoC = poc-deploy, poc-publish, poc-build. Kind chips count runs."
+  - attempts: "Operator 2026-12-14: attempts are code, poc-deploy, poc-publish. spec-derive and poc-build are not attempts; they contribute cost, agent time and time split (7000c's rule, extended) and are listed in a row's runs, without outcome, cause or rework."
+  - poc-delivered: "A PoC attempt is delivered when its poc-deploy/publish run ended success, which already means the rollout ended deployed; no PocRevision.RolloutState read (a later act rewrites it)."
+  - poc-row: "A PoC row is keyed (project, 'poc:<id>'), titled by Poc.Title; its 'merged' is the first delivered PoC attempt in the span (its finish). The KPI reads 'Merged or deployed'."
+  - poc-visibility: "Operator 2026-12-14: PoC rows follow the PoC visibility rule (PocListReader.RowsAsync, extracted for reuse), not the runs.read scope: the visible PoCs give the run ids; the window then reads those runs by id, with no TicketId condition."
+  - poc-chips: "Operator 2026-12-14: PoC projects (IPocProjects) are never project chips; PoCs are reached through Kind = PoC. A project selection therefore leaves PoC rows out."
+  - poc-link: "deploy/publish -> PoC by the existing rule (revision RunId, audit entry RunId, LastRunId; PocRepository.NamesRunAsync's three links, read set-wise); poc-build -> PoC by the PoC conversation (SpecDialogSession.PocId) whose transcript turn carries that RunId. A turn before shape_poc has no PoC and is left out. A retried revision's earlier run that wrote no audit entry is unlinked and missing; no new column."
+  - started-by: "Person: RunAttempt.CauseActor; for deploy/publish the run's audit entry Actor, else the importer when the revision names the run; for a build turn the preceding user turn's Author. Else the trigger: CauseChannel, else Run.Trigger."
+  - time-split: "Per run, from RunSegment (not agent seconds, which drop earlier launches): active = sum of segment spans; waiting for people = gaps after segments ending waiting_for_input, to the next segment or now; LLM = sum LlmMs; sandbox & tests = sum SandboxMs; CI & deploy = duration minus LLM minus sandbox of PocPipelineBuild, GitOpsCommit, PocRolloutFollow steps (CommandName before ':'); Other (operator 2026-12-14: shown, honest) = active minus LLM, sandbox, CI & deploy, floored at 0. Capacity-wait gaps count nowhere. A run with no segment rows uses agent seconds as active."
+  - time-split-gaps: "Code-run PR CI has no recorded duration and is left out, not estimated; the '?' says CI & deploy covers PoC runs only. 2026-12-14-666cl's per-phase timings may refine it later."
+  - date-range: "from/to (UTC dates, to inclusive), when given, win over period/offset, which stay (the period switch and the MCP find binding keep working); previous span = same length before; day slots, hour slots for one day; to before from answers 400. No new limit: the ceiling and Truncated bound it."
+  - cause-click: "A cause row click selects that cause's outcome (causeOutcome) in the Outcome chips."
+  - url: "Every filter is in the page URL (router.replace); 'Copy link with filters' copies location.href; Reset clears all but the period."
+
+scope:
+  in: >-
+    Server-side filters (q, kind, outcome, project, startedBy, from/to) with faceted chip counts; PoC rows from poc-deploy,
+    poc-publish and poc-build; per-row runs with outcome, reason, pipeline, starter, time split, cost, run link; a
+    where-the-time-went aggregate; dashboard filter bar in the URL, KPI definitions, clickable causes, sortable table,
+    expandable row.
+  out: >-
+    Code-run CI timing (no source); PoC phase timings (2026-12-14-666cl); changing what a run records; agent seconds of
+    relaunched runs (an existing KPI, left as is); the Timeline and By-project panels beyond the filters they inherit.
+
+steps:
+  - id: backend-filters
+    action: >-
+      DeliveryFilter (record) parsed from the query; DeliveryRunWindow takes pipelines, project and a search over Run.Id,
+      TicketId, TicketTitle and RunRepo.RepoName (PoC rows: also Poc.Title and Name); DeliveryWindowFactory gains a
+      from/to overload beside Create(period, offset); one grouped count (DeliveryFacetRepository) for the chips; outcome
+      and started-by applied after the read; chips leave PoC projects out; DeliveryView gains Facets and the applied
+      filter. 400 names the bad parameter.
+  - id: poc-inclusion
+    action: >-
+      PocListReader's visibility rule moves into a shared PocVisibility (the list keeps calling it); DeliveryPocLinks maps
+      the visible PoCs' run ids (three links; PoC conversations' transcript RunIds) to PoC and starter; the window reads
+      those poc-deploy/publish (attempts) and poc-build (contributing) runs by id, no TicketId condition; rows compose per
+      ticket or PoC, kind on the row.
+  - id: time-split
+    action: >-
+      DeliveryTimeRepository reads per run the step sums (LlmMs, SandboxMs, CI & deploy steps) and the RunSegment rows for
+      the runs kept; DeliveryTimeSplit derives active, waiting and Other per run and sums them per row and view, with
+      shares and the largest named.
+  - id: run-views
+    action: "DeliveryAttemptView gains pipeline, kind, startedBy and time split; DeliveryTicketView a kind and the contributing runs."
+  - id: dashboard
+    action: >-
+      DeliveryFilterBar (search, kind/outcome/project/started-by chips with counts, date range, reset, copy link) read
+      from and written to the URL; useDelivery keys on the filter; KPI '?' popovers from delivery.kpi.*.help keys;
+      DeliveryTimeSplit bar; DeliveryEndCauses rows with plain reasons (delivery.cause.*.help) that set the outcome;
+      DeliveryTickets sortable (attempts, agent time, cost, last activity), a row expands its runs, the id stays a link.
+
+tests:
+  - "DeliveryWindowFactoryTests: from/to gives a span, previous span and day or hour slots; to before from is null; period/offset unchanged"
+  - "DeliveryRepositoryTests: kind, project and search narrow the window before the ceiling; repo name matches through RunRepo"
+  - "DeliveryFacetTests: counts are faceted and stay whole when the row read is truncated"
+  - "DeliveryComposeTests: a delivered poc-deploy marks its PoC row deployed; a poc-build turn adds cost and time, no attempt; a turn without a PoC is left out; a retried revision's run is found through its audit entry"
+  - "DeliveryPocVisibilityTests: an owner and a co-maker see the PoC row, another runs.read caller does not; pocs.admin sees all; no chip names a PoC project; a project selection leaves PoC rows out"
+  - "PocListReader tests stay green over the extracted PocVisibility"
+  - "DeliveryStartedByTests: cause actor, audit actor, importer and turn author; trigger when no person"
+  - "DeliveryTimeSplitTests: LLM, sandbox, waiting gaps, CI & deploy steps, Other; a relaunched run counts every segment; Other never negative; a code run has no CI & deploy part"
+  - "DeliveryEndpointsTests: each parameter filters; a bad value answers 400 naming it"
+  - "vitest DeliveryFilterBar: chips write the URL, the URL restores the filter, reset and copy link"
+  - "vitest DeliveryKpis: each '?' shows its definition; German has every key"
+  - "vitest DeliveryEndCauses: a click selects the outcome"
+  - "vitest DeliveryTickets: sorts by each column; a row expands its runs with split and run link"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Live: a copied link reopens the same filtered view; a PoC deploy appears as a PoC row"

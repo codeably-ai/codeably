@@ -12,7 +12,8 @@ namespace AgentSmith.Application.Services.Pocs.Preview;
 /// namespace — composes it under the preview's own header with the sealed documents (a sleep keeps the ones the file holds)
 /// and commits &lt;deploy_root&gt;/&lt;key&gt;-preview.yaml alone, then records the preview waking or asleep. The PoC's own
 /// file, row, desired state and seal fingerprint are never read or written. A file at that path codeably did not write is
-/// refused.
+/// refused. 2026-12-14-666cd: the app container reads the PoC secrets the wake sealed (appSecrets), and the render recorded
+/// carries the variables stamp the seal took.
 /// </summary>
 public sealed class PocPreviewCommit(
     IPocGitOpsCheckout checkout, PocPreviewTemplate template, PocAppRender render, PocPreviewFile file,
@@ -27,7 +28,7 @@ public sealed class PocPreviewCommit(
         var (key, path) = (job.Poc.Name, job.Target.DeployFile(PocPreviewNames.File(job.Poc.Name)));
         await using var tree = await checkout.OpenAsync(job.Repo, job.Target, [path], ct);
         var source = new PocStarterSource(job.Repo.Url ?? string.Empty, tree.Branch);
-        var (rendered, refused) = render.Render(new PocTemplate([template.Render(job.Target, source, job.Preview)], []), Input(job));
+        var (rendered, refused) = render.Render(new PocTemplate([template.Render(job.Target, source, job.Preview, job.Variables?.AppSecrets ?? [])], []), Input(job));
         if (rendered is null) return CommandResult.Fail($"The preview of '{key}' was not rendered: {refused}.");
         var current = await tree.TryReadFileAsync(path, ct);
         if (current is not null && !file.IsOurs(current, key))
@@ -40,7 +41,9 @@ public sealed class PocPreviewCommit(
             : await tree.CommitAsync([new RepoFile(path, content)], $"poc {key}: preview {verb}", PocTargetRepos.PushAs(job.Repo, job.Target),
                 job.Bounds.CommitAttempts, ct);
         await store.RecordAsync(job.Poc.PocId, job.Plan.Wakes ? PocPreviewStates.Waking : PocPreviewStates.Asleep, job.Plan.TemplateVersion, ct);
-        if (job.Plan.Wakes) await store.RecordRenderedAsync(job.Poc.PocId, PocPreviewFrame.Rendered(job.Plan.Host, job.Plan.FrameAncestors), ct);
+        if (job.Plan.Wakes)
+            await store.RecordRenderedAsync(job.Poc.PocId,
+                PocPreviewFrame.Rendered(job.Plan.Host, job.Plan.FrameAncestors, job.Variables?.Stamp ?? string.Empty), ct);
         return CommandResult.Ok(sha is null
             ? $"The file {path} already holds the preview of '{key}' {verb}; nothing was committed."
             : $"The preview of '{key}' is {verb} in commit {sha} ({job.Repo.Name}:{path}), {job.Plan.Replicas} replica(s).");

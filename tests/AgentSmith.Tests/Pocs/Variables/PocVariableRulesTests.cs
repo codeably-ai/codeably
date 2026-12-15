@@ -16,6 +16,30 @@ public sealed class PocVariableRulesTests
     public void Problems_ALowerCaseName_IsRefused() =>
         Problems(Plain("log_level", "debug")).Should().ContainSingle().Which.Should().Contain("'log_level' is no PoC variable name");
 
+    // 2026-12-14-666cd: the preview's own names are reserved, as DB_* are.
+    [Theory]
+    [InlineData("POC_SYNC_TOKEN")]
+    [InlineData("POC_VIEW_KEY")]
+    [InlineData("POC_DEV")]
+    [InlineData("POC_FRAME_ANCESTORS")]
+    [InlineData("POC_SYNC_MAX_BYTES")]
+    public void Problems_APreviewName_IsRefusedAsReserved(string name)
+    {
+        Problems(Plain(name, "x")).Should().ContainSingle().Which.Should().Contain($"{name} is reserved").And.Contain("preview");
+        _rules.NameProblem(name).Should().Contain("reserved");
+    }
+
+    // 2026-12-14-666cd: one stored before the preview reserved it can still be removed; a database name cannot.
+    [Fact]
+    public void Problems_DeletingAPreviewName_IsAccepted_ADatabaseNameIsNot()
+    {
+        Problems(new PocVariableEntry(Application.Services.Pocs.Preview.PocPreviewSecretNames.Dev, PocVariableKinds.Delete)).Should().BeEmpty();
+        Problems(new PocVariableEntry(PocDatabaseVariables.Url, PocVariableKinds.Delete)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public void NameProblem_AnOrdinaryName_IsNone() => _rules.NameProblem("MAPS_API_KEY").Should().BeNull();
+
     [Fact]
     public void Problems_65Names_AreRefusedNamingMaxNames()
     {

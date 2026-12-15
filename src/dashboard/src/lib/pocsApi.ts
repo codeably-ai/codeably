@@ -46,6 +46,8 @@ export interface PocRow {
   previewState?: string | null;
   /** 2026-12-07-77d3g: whether the caller may change it — the card's Chat about it. */
   mayChange?: boolean;
+  /** 2026-12-14-666cm: whether the caller owns it or holds pocs.admin — a draft's Discard. */
+  mayManage?: boolean;
 }
 
 /** 2026-12-01-b518b: a PoC's last run that failed — its sentence is null when the run left none. */
@@ -714,6 +716,15 @@ export async function postPocAct(pocId: number, act: PocAct, body: PocActBody = 
   const res = await apiFetch(path, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
   });
+  if (!res.ok) throw await refusedAsSaid(res, path);
+  return readJson<PocActed>(res, path);
+}
+
+/** 2026-12-14-666cm: discards a draft PoC — its owner's or pocs.admin's remove-draft run, the one the lifetime pass
+ *  starts on expiry; a refusal throws with the server's sentence. */
+export async function discardPocDraft(pocId: number, signal?: AbortSignal): Promise<PocActed> {
+  const path = `${pocDetailPath(pocId)}/acts/remove-draft`;
+  const res = await apiFetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", signal });
   if (!res.ok) throw await refusedAsSaid(res, path);
   return readJson<PocActed>(res, path);
 }

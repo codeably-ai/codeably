@@ -13,16 +13,18 @@ namespace AgentSmith.Application.Services.Pocs.Chat;
 /// the preview woken. What cannot be opened is said, never thrown: the tools answer it. 2026-12-10-0bcec: and the
 /// conversation's uploads copied under /work/uploads (<see cref="PocBuildUploads"/>). 2026-12-10-0bceb: and the dev
 /// image's packages linked into /work/poc when it has none (<see cref="PocChangeCheck.LinkAsync"/>), so a build resolves.
+/// 2026-12-14-666cd: and the PoC's variables by name and kind (<see cref="PocBuildTurn.Variables"/>), never a value.
 /// </summary>
 public sealed class PocBuildCheckout(
     IPocBuildSandboxes sandboxes, IPocPreviewStore previews, IPocBranchFiles branches, PocTemplateAppFiles template,
     ReferenceSetMaterialiser materialiser, ISandboxFileReaderFactory readers, PocBuildManifest manifest, IPocPreviewWakes wakes,
-    PocsConfigSource config, PocBuildUploads uploads, PocChangeCheck check)
+    PocsConfigSource config, PocBuildUploads uploads, PocChangeCheck check, IPocVariableStates variables)
 {
     public async Task<string> OpenAsync(PocBuildTurn turn, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(turn);
         var poc = turn.PocId is { } id ? await previews.ReadAsync(id, ct) : null;
+        if (poc is not null) turn.Variables = await variables.ReadAsync(poc.PocId, ct); // 2026-12-14-666cd
         var read = poc is null ? null
             : await branches.HeadAsync(new PocBranchRevision(poc.Target, poc.Branch, poc.Folder, null, null), config.Current().Archive, ct);
         if (read is not null && (read.Failure ?? read.Refusal?.Reason) is { } unread)

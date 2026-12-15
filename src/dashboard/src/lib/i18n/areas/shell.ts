@@ -13,6 +13,7 @@ export const shellMessages = {
   "shell.sectionNav.collapse": { en: "Collapse the section list", de: "Bereichsliste einklappen" },
   "shell.nav.newWork": { en: "New work", de: "Neue Arbeit" },
   "shell.nav.workItOut": { en: "Work it out", de: "Work it out" },
+  "shell.nav.sketches": { en: "Sketches", de: "Skizzen" }, // 2026-12-14-666cb
   "shell.nav.yourMove": { en: "Your move", de: "Du bist dran" },
   "shell.nav.tickets": { en: "Tickets", de: "Tickets" },
   "shell.nav.runs": { en: "Runs", de: "Runs" },
@@ -27,7 +28,22 @@ export const shellMessages = {
   "shell.nav.recent": { en: "Recent", de: "Zuletzt geöffnet" },
 
   // --- the top bar ---
-  "shell.search.placeholder": { en: "Go to a page", de: "Zu einer Seite springen" },
+  "shell.search.placeholder": { en: "Search conversations, tickets, PoCs, settings", de: "Chats, Tickets, PoCs, Einstellungen suchen" },
+  // 2026-12-14-666ch: the search the field opens
+  "shell.palette.label": { en: "Search", de: "Suche" },
+  "shell.palette.input": { en: "Search…", de: "Suchen…" },
+  "shell.palette.results": { en: "Search results", de: "Suchergebnisse" },
+  "shell.palette.close": { en: "Close the search", de: "Suche schließen" },
+  "shell.palette.nothing": { en: "Nothing found.", de: "Nichts gefunden." },
+  "shell.palette.discuss": { en: "Discuss in chat", de: "Im Chat besprechen" },
+  "shell.palette.discussShortcut": { en: "Discuss in chat: ⌘Enter or Ctrl Enter", de: "Im Chat besprechen: ⌘Enter oder Strg Enter" },
+  "shell.palette.ticket": { en: "Ticket number", de: "Ticketnummer" },
+  "shell.palette.conversations": { en: "Conversations", de: "Unterhaltungen" },
+  "shell.palette.tickets": { en: "Tickets", de: "Tickets" },
+  "shell.palette.pocs": { en: "PoCs", de: "PoCs" },
+  "shell.palette.series": { en: "Series", de: "Serien" },
+  "shell.palette.pages": { en: "Pages", de: "Seiten" },
+  "shell.palette.settings": { en: "Settings", de: "Einstellungen" },
   "shell.bell.waiting": { en: "{count} waiting on you", de: "{count} warten auf dich" },
   "shell.bell.nothing": { en: "Nothing waits on you", de: "Nichts wartet auf dich" },
   "shell.place.home": { en: "Home", de: "Startseite" },

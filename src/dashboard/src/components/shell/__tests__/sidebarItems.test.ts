@@ -12,7 +12,7 @@ function identity(permissions: string[], projectPermissions?: Record<string, str
 }
 
 const EVERYTHING = [
-  "new-work", "work-it-out", "series", "your-move", "tickets", "runs", "pull-requests", "deployments",
+  "new-work", "work-it-out", "sketches", "series", "your-move", "tickets", "runs", "pull-requests", "deployments",
   "insight", "overview", "delivery", "recent",
 ];
 
@@ -40,13 +40,13 @@ describe("sidebarItems", () => {
 
   it("sidebarItems_PocOnlyIdentity_ShowsOnlyPocs_NoNewWorkNoRecent", () => {
     const pocOnly = identity(["pocs.read", "pocs.write", "identity.read"], { "poc-ann": ["runs.read", "runs.watch"] });
-    expect(sidebarItems(pocOnly, "on")).toEqual(["pocs"]);
+    expect(sidebarItems(pocOnly, "on")).toEqual(["pocs", "sketches"]); // 2026-12-14-666cb: Sketches after PoCs
     expect(sidebarItems(pocOnly, "off")).toEqual([]);
   });
 
   it("sidebarItems_WithoutDialogWriteAnywhere_HidesWorkItOut", () => {
     const reader = identity(["runs.read"]);
-    expect(sidebarItems(reader, "unknown")).toEqual(EVERYTHING.filter((item) => item !== "work-it-out"));
+    expect(sidebarItems(reader, "unknown")).toEqual(EVERYTHING.filter((item) => item !== "work-it-out" && item !== "sketches"));
   });
 
   it("sidebarItems_DialogWriteInOneProject_KeepsWorkItOut", () => {
@@ -63,5 +63,20 @@ describe("sidebarItems and the shell scope", () => {
   it("sidebarItems_NoneOrPendingScope_ShowsNothing", () => {
     expect(sidebarItems(identity(["identity.read"]), "on", "none")).toEqual([]);
     expect(sidebarItems(null, "on", "pending")).toEqual([]);
+  });
+
+  // 2026-12-14-666cb: Sketches follows Work it out under dialog.write, shows with pocs.write alone while PoCs are on.
+  it("sidebarItems_Sketches_FollowsWorkItOut_OrPocsWriteAlone_AbsentWithNeither", () => {
+    const designer = sidebarItems(identity(["runs.read"], { alpha: ["dialog.write"] }), "off");
+    expect(designer.slice(designer.indexOf("work-it-out"), designer.indexOf("work-it-out") + 2)).toEqual(["work-it-out", "sketches"]);
+    const maker = identity(["runs.read", "pocs.read", "pocs.write"]);
+    expect(sidebarItems(maker, "on")).toContain("sketches");
+    expect(sidebarItems(maker, "on")).not.toContain("work-it-out");
+    expect(sidebarItems(maker, "off")).not.toContain("sketches");
+    expect(sidebarItems(identity(["runs.read"]), "on")).not.toContain("sketches");
+  });
+
+  it("sidebarItems_PocsScope_SketchesAfterPocs", () => {
+    expect(sidebarItems(null, "on", "pocs")).toEqual(["pocs", "sketches"]);
   });
 });

@@ -64,7 +64,7 @@ public static partial class MergedDialogTools
                     if (delete) return "Error: a mock version is kept; write the next version instead.";
                     var (spec, _) = MockAddress(at);
                     return await Call(Named(raw, "write_mock"), "Error: this conversation keeps no mocks here.", ct,
-                        ("spec_id", spec ?? string.Empty), ("html", content ?? string.Empty));
+                        ("name", spec ?? string.Empty), ("html", content ?? string.Empty));
                 }
                 return delete
                     ? await Call(Named(raw, DraftFileToolHost.DeleteName), NoDraft, ct, ("path", at))
@@ -77,7 +77,8 @@ public static partial class MergedDialogTools
                 : "Writes one file of your draft at draft:<path>, replacing it if it exists; the answer is the check of the draft "
                   + "with it: stored, or exactly why not, and the draft stays as it was. A draft is one kind: one spec, an epic, "
                   + "tickets, a bug or a comment. delete: true removes a draft file or directory. mock:<spec_id> stores the whole "
-                  + "HTML page as that spec's next mock version, renders it and shows desktop and mobile screenshots. notes: "
+                  + "HTML page as that spec's next mock version, renders it and shows you desktop and mobile screenshots; the "
+                  + "person sees the page itself beside the chat, clickable, with its versions. notes: "
                   + "replaces this conversation's notes, which the next turn's prompt carries whole.");
 
     /// <summary>edit_file over the draft and the notes.</summary>

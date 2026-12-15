@@ -37,17 +37,18 @@ internal static class StartupFindingsEndpoints
     /// to every other caller, anonymous included, only the auth and build findings (what a signed-out dashboard needs to
     /// explain itself); degraded and the counts stay, so alerting on degraded keeps working.
     /// </summary>
-    internal static async Task<IResult> Read(
+    internal static IResult Read(
         [FromServices] IStartupFindings findings, [FromServices] IBuildMismatchDetector builds, [FromQuery] string? build,
-        ClaimsPrincipal user, [FromServices] ProjectAccess access, [FromServices] StartupProbePass? pass,
-        CancellationToken cancellationToken)
+        ClaimsPrincipal user, [FromServices] ProjectAccess access, [FromServices] StartupProbePass? pass)
     {
-        // 2026-10-29-7f2d: the probes run after the bind; an early read waits for their first pass.
-        if (pass is not null) await pass.WaitAsync(StartupProbePass.ReadBudget, cancellationToken);
+        // 2026-12-14-666cj: the probes run after the bind, and an early read answers at once with what has been recorded,
+        // marked as a pass that has not finished — never as clean. It used to wait up to the read budget for the pass
+        // (2026-10-29-7f2d), measured at 11 s on a first dashboard load, with the shell's second read queued behind it.
         IReadOnlyList<StartupFinding> all = [.. findings.All, .. builds.Compare(build)];
         var hidesProjects = access.Enforcing && !access.HoldsEverywhere(user, [Permissions.ConfigRead]);
         var counted = StartupFindingsResponse.From(
-            hidesProjects ? [.. all.Where(f => string.IsNullOrWhiteSpace(f.Project))] : all);
+            hidesProjects ? [.. all.Where(f => string.IsNullOrWhiteSpace(f.Project))] : all,
+            passFinished: pass is null || pass.IsComplete);
         if (!access.Enforcing || access.HoldsEverywhere(user, [Permissions.DiagnosticsRead])) return Results.Ok(counted);
         return Results.Ok(counted with { Findings = [.. counted.Findings.Where(f => SaidToEveryone.Contains(f.Subsystem))] });
     }

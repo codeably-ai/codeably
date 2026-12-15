@@ -13,6 +13,7 @@ import type { TicketApprovalPreview, TicketConversation } from "@/types/tickets"
 import { ticketDecision } from "./ticketDecision";
 import type { TicketReply } from "./ticketReply";
 import { useTicketComposer, type ResumeRefusal } from "./useTicketComposer";
+import { useProjectSecretStore } from "@/components/dialog/useProjectSecretStore";
 
 // 2026-11-16-6877a: no heading of its own; it sits under the Your move box and its placeholder says what a reply does.
 // 2026-10-13-9a59r: "Continue on this ticket" — the ticket's Work it out session, the same hook, composer
@@ -51,6 +52,7 @@ function refusalWords(t: T, refusal: ResumeRefusal): string {
 export function TicketComposer({ conversation, project, ticketId, preview, inputRef, replyRef }: Props) {
   const t = useT();
   const composer = useTicketComposer(conversation, project, ticketId);
+  const secretStore = useProjectSecretStore(project); // 2026-12-14-666ce
   const { dialog, engaged, approval, refusal } = composer;
   const own = useRef<HTMLTextAreaElement>(null);
   const input = inputRef ?? own;
@@ -133,6 +135,7 @@ export function TicketComposer({ conversation, project, ticketId, preview, input
               : dialog.uploadNote}
             disabled={refusal !== null}
             placeholder={t("tickets.composer.placeholder")}
+            secretStore={secretStore}
           />
         </div>
       )}

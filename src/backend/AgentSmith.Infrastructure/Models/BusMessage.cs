@@ -58,6 +58,9 @@ public sealed record BusMessage
     /// <summary>2026-12-07-77d3d: the questions asked together; Text is then the line above them.</summary>
     public IReadOnlyList<DialogBatchQuestion>? Batch { get; init; }
 
+    /// <summary>2026-12-14-666cd: the PoC variable a Question asks for (request_variable). Null for any other question.</summary>
+    public DialogPocVariable? PocVariable { get; init; }
+
     // --- Factories ---
 
     public static BusMessage Progress(string jobId, int step, int total, string text) => new()

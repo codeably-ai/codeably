@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-14-666ck
+goal: "A catalog model on another provider or endpoint takes its own key secret, and its connection section shows the Provider tab's fields the runtime honours per model."
+
+applies_to: "default (dashboard config/agent; Contracts Configuration + ConfigStudio; Infrastructure chat-client builders)"
+
+requires: [2026-09-30-62bab, 2026-10-12-6bfae, 2026-11-18-9ae8, 2026-11-25-9992k]
+
+facts:
+  - claim: "The model editor's 'Different provider or endpoint' section shows provider and endpoint only."
+    evidence: "src/dashboard/src/components/config/agent/AgentModelEditor.tsx:289-311"
+  - claim: "The Provider tab shows provider, key secret, endpoint, api version, network timeout, runs at a time and two rate numbers."
+    evidence: "src/dashboard/src/components/config/agent/AgentProviderTab.tsx:33-93"
+  - claim: "Deployment, api and reasoning effort are already per model, above the section."
+    evidence: "src/dashboard/src/components/config/agent/AgentModelEditor.tsx:141-148,232-253"
+  - claim: "A catalog entry carries model, deployment, output cap, window, provider type, endpoint, tier, api, effort; no key."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/CatalogModel.cs:12-24,27-37; src/backend/AgentSmith.Contracts/Models/ConfigStudio/AgentCatalogModel.cs:11-20; src/dashboard/src/lib/configApi.ts:540-552"
+  - claim: "Per model the runtime honours provider type, endpoint (the agent's only on the agent's provider), deployment, api and effort."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Factories/ChatClientFactory.cs:112-118; src/backend/AgentSmith.Contracts/Models/Configuration/ModelAssignment.cs:48-56; src/backend/AgentSmith.Infrastructure/Services/Factories/ChatClientBuilders/OpenAiChatClientBuilder.cs:42-61; src/backend/AgentSmith.Infrastructure/Services/Factories/ChatClientBuilders/OllamaChatClientBuilder.cs:22"
+  - claim: "The key is always the agent's: every builder reads agent.api_key_secret first, so a model on another provider is sent the agent's key when the agent names one, and the provider's own variables only when it names none."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Factories/ChatClientBuilders/AgentApiKey.cs:13-21; src/backend/AgentSmith.Infrastructure/Services/Factories/ChatClientBuilders/ClaudeChatClientBuilder.cs:38,100-101; src/backend/AgentSmith.Infrastructure/Services/Factories/ChatClientBuilders/GeminiChatClientBuilder.cs:23; src/backend/AgentSmith.Infrastructure/Services/Factories/ChatClientBuilders/CopilotChatClientBuilder.cs:58; src/backend/AgentSmith.Infrastructure/Services/Factories/ChatClientBuilders/OpenAiChatClientBuilder.cs:95-108; src/backend/AgentSmith.Infrastructure/Services/Factories/ChatClientFactory.cs:233"
+  - claim: "Network timeout, rate limit and runs at a time are the agent's or the deployment's, not the entry's."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Factories/ChatClientBuilders/OpenAiChatClientBuilder.cs:36-38,46; src/backend/AgentSmith.Infrastructure/Services/RateLimiting/DeploymentRateBudget.cs:18-26; src/backend/AgentSmith.Contracts/Models/Configuration/ModelRunSlotKey.cs:21-26"
+  - claim: "api_version is stored and edited but read by no chat-client builder."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/AgentConfig.cs:12; only readers: src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/Studio/ConfigCatalogMapper.cs:40, src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/Studio/RawConfigPatch.cs:23"
+  - claim: "A sandbox receives, and an in-process step scrubs, only the key names agents name."
+    evidence: "src/backend/AgentSmith.Contracts/Constants/AgentSecretNames.cs:34-43; src/backend/AgentSmith.Infrastructure/Services/Sandbox/InProcessStepEnvironment.cs:44-48"
+  - claim: "The secret cards count a secret as used only by agents' key secret among the agent fields."
+    evidence: "src/dashboard/src/components/config/EntityCard.tsx:292,318"
+  - claim: "The studio writes and reads catalog entries in one patch and one projection."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/Studio/RawAgentModelPatch.cs:28-38; src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/Studio/AgentCatalogProjection.cs:48-60"
+  - claim: "The model editor gets no config catalog (no secrets list); the Provider tab does."
+    evidence: "src/dashboard/src/components/config/AgentForm.tsx:55-63,102"
+  - claim: "The two places use different test ids and value shapes: the tab form-field-provider, form-ref-keySecret, form-field-endpoint (endpoint cleared to undefined, provider required); the editor agent-model-providerType, agent-model-endpoint (cleared to null, provider optional with a placeholder)."
+    evidence: "src/dashboard/src/components/config/agent/AgentProviderTab.tsx:33-56; src/dashboard/src/components/config/agent/AgentModelEditor.tsx:294-310"
+  - claim: "The rate-limit wrapper resolves the Anthropic key for every provider (only an anthropic default reads it)."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Factories/ChatClientFactory.cs:233; src/backend/AgentSmith.Infrastructure/Services/RateLimiting/LlmRateBudget.cs:49-52"
+  - claim: "The studio turns an inline role into a catalog entry on read; that projection would drop a key it does not carry."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/Studio/AgentCatalogProjection.cs:54-56"
+  - claim: "The agent docs state the agent's api_key_secret as the key every provider reads."
+    evidence: "docs/connect-your-stuff/ai-providers.md:40; docs/reference/configuration/agentsmith-yml.md:74-75,89"
+
+decisions:
+  - key-per-model: "A catalog entry may name api_key_secret. Resolution: the entry's own; else the agent's only when the entry runs on the agent's provider AND its effective endpoint is the agent's (EffectiveEndpoint); else the provider's variables. An agent's key never goes to another provider or endpoint. Operator confirmed 2026-12-14."
+  - api-version-follow-up: "api_version is read by no builder; whether it is honoured or retired is a follow-up spec (agent api_version honoured or retired), named in decisions/2026-12-14-666ck.yaml. This spec leaves it on the Provider tab unchanged."
+  - fields-shown: "The section shows provider, key secret and endpoint — the per-model connection fields the runtime honours. Api version, timeout, runs at a time and rate limits stay on the Provider tab; a help line says they are the agent's."
+  - one-component: "AgentConnectionFields (provider, key secret, endpoint) is extracted from AgentProviderTab and rendered by both; same labels (config.agent.*) and test ids by prefix; the model use shows 'the agent's' placeholders."
+
+scope:
+  in: >-
+    api_key_secret on a catalog entry and its assignment, through YAML, studio DTO, patch, projection and TS type; key
+    resolution by entry in every builder and the rate-limit key; sandbox key names and scrub from catalog entries too; the
+    shared connection fields in both places; secret usage counting catalog keys; docs and upgrading.md line.
+  out: >-
+    Per-model timeout, rate limit or runs at a time; api_version (follow-up spec, see decisions); a key field for
+    inline role assignments in the studio (the projection carries an inline key, nothing edits it).
+
+steps:
+  - id: contract
+    action: >-
+      CatalogModel.ApiKeySecret and ModelAssignment.ApiKeySecret (ToAssignment copies it); ConfigStudio AgentCatalogModel
+      KeySecret (last, optional); RawAgentModelPatch.ToCatalogModel and AgentCatalogProjection (SameCall, Inline,
+      ToStudio) carry it; configApi.ts AgentCatalogModel.keySecret.
+  - id: resolve
+    action: >-
+      AgentApiKey.Own(agent, assignment) and Resolve(agent, assignment, fallbacks) per the key-per-model rule (the
+      one-argument forms go, callers migrate); Claude (ResolveApiKey too), Gemini, Copilot and OpenAI builders and
+      ChatClientFactory.WrapWithRateLimit pass the assignment. OpenAI's refusal text names the secret that was named,
+      the entry's or the agent's.
+  - id: sandbox-names
+    action: "AgentSecretNames.For and InProcessStepEnvironment.DeclaredNames add every catalog entry's api_key_secret."
+  - id: ui
+    action: >-
+      AgentConnectionFields(value {provider, keySecret, endpoint}, onChange, catalog, capabilities, testIds {provider,
+      keySecret, endpoint}, inherited?) — explicit test ids, so both places keep theirs (a new agent-model-keySecret for
+      the entry). The agent use: provider required, empty endpoint → undefined. The entry use: provider optional with
+      its placeholder, empty → null, the endpoint help line kept; the key placeholder names the agent's secret only
+      when the entry's provider and endpoint are the agent's, else the provider's variables. Summary 'set' when any
+      of the three is set; AgentForm passes catalog to the editor.
+  - id: secret-usage
+    action: "secretUses and referencedSecretNames count each catalog entry's keySecret as the agent's use."
+  - id: upgrading
+    action: >-
+      docs/host-it/upgrading.md ## Unreleased: new key agents.<id>.catalog.<entry>.api_key_secret; changed default: an
+      entry on another provider or endpoint no longer receives the agent's api_key_secret — set the entry's own. No
+      migration or permission. ai-providers.md and agentsmith-yml.md (agents.catalog) state the entry key and the rule.
+
+tests:
+  - "AgentApiKeyTests: entry's own wins; agent's used on the agent's provider and endpoint; agent's NOT used on another provider, nor on the agent's provider at another endpoint; provider variable used then"
+  - "ChatClientFactory: an anthropic entry on an openai agent sizes its rate budget from the entry's key"
+  - "ClaudeChatClientBuilder / OpenAiChatClientBuilder (test transport): a claude entry on an openai agent sends the entry's key, never the agent's"
+  - "RawAgentModelPatch + AgentCatalogProjection round-trip api_key_secret; SameCall tells two entries apart by it"
+  - "AgentSecretNamesTests and InProcessStepEnvironment: a catalog entry's api_key_secret is forwarded and scrubbed"
+  - "vitest AgentModelEditor: the section shows provider, key secret (catalog secrets), endpoint; Apply writes keySecret; placeholders name the agent's"
+  - "vitest AgentProviderTab: the same three fields from AgentConnectionFields, unchanged labels and test ids"
+  - "vitest EntityCard: a secret named only by a catalog entry counts as used by that agent"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Local: an agent on one provider with a catalog model on another, each with its own key secret, answers LlmReachable probes and one run with both models"

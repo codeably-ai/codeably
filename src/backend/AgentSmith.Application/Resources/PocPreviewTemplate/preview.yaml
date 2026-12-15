@@ -43,6 +43,7 @@ spec:
         secret:
           name: poc-secrets
           optional: true
+        appSecrets: @@APP_SECRETS@@
   destination:
     server: https://kubernetes.default.svc
     namespace: "{namespace}"

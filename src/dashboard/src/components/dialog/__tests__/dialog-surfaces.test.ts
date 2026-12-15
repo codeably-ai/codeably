@@ -70,10 +70,13 @@ export function localSurfaces(content: string): string[] {
 const sheetPath = join(dialogDir, "..", "..", "styles", "spec-dialog.css");
 
 describe("The dialog frame", () => {
-  it("SpecDialog_TheShell_IsBarExchangeAndPane", () => {
+  // 2026-12-14-666cg: the conversations' bar left; the exchange and Details, or the exchange and Details' 48px strip.
+  it("SpecDialog_TheShell_IsExchangeAndDetails", () => {
     const sheet = readFileSync(sheetPath, "utf8");
 
-    expect(sheet).toContain("grid-template-columns: var(--dl-bar-w, 236px) minmax(0, 1fr) 9px clamp(320px, var(--dl-pane-w, 40%), calc((100% - var(--dl-bar-w, 236px) - 9px) * 0.7))");
+    expect(sheet).toContain("grid-template-columns: minmax(0, 1fr) 9px clamp(320px, var(--dl-pane-w, 40%), calc((100% - 9px) * 0.7))");
+    expect(sheet).toContain(".mock-dialog.dl-shell.dl-details-closed { grid-template-columns: minmax(0, 1fr) 48px; }");
+    expect(sheet).not.toContain("--dl-bar-w");
     expect(readFileSync(join(dialogDir, "SpecDialogSurface.tsx"), "utf8")).not.toContain("@6xl:grid-cols");
   });
 });

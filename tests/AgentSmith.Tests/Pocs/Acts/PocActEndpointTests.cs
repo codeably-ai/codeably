@@ -222,6 +222,25 @@ public sealed class PocActEndpointTests(PocVariablesFixture fixture) : IClassFix
     private static async Task<JsonElement> Json(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
 
+    // 2026-12-14-666cm: the owner discards a draft by its remove-draft run; a PoC past drafting is refused with the draft sentence.
+    [Fact]
+    public async Task RemoveDraft_ByTheOwner_QueuesTheDraftRemoval_AReadyPocIs409()
+    {
+        var draft = await SeedAsync("discard-draft");
+        await _client.ReadAsync(db => db.Set<Poc>().Where(p => p.Id == draft.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, PocStates.Drafting)));
+        var ready = await SeedAsync("discard-ready");
+
+        var discarded = await _client.CallAsync(Ann, HttpMethod.Post, $"/api/pocs/{draft.Id}/acts/remove-draft", new { });
+        var refused = await _client.CallAsync(Ann, HttpMethod.Post, $"/api/pocs/{ready.Id}/acts/remove-draft", new { });
+
+        discarded.StatusCode.Should().Be(HttpStatusCode.Created, await discarded.Content.ReadAsStringAsync());
+        var runId = (await Json(discarded)).GetProperty("runId").GetString();
+        fixture.Queued.Should().ContainSingle(q => q.RunId == runId).Which.PipelineName.Should().Be(PipelinePresets.PocDraftRemoveName);
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("only a draft is discarded");
+    }
+
     private Task<Poc> SeedAsync(string name) => _client.ReadAsync(async db =>
     {
         var poc = PocRows.Poc(name, "poc-ann");

@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666cd
+
+decisions:
+  - category: Product
+    chose: "A fourth plus-menu entry 'Variables and secrets' in Chat a PoC opens a side panel over the preview; saving refreshes the preview; a line under the composer says no passwords or keys in the chat and links the panel"
+    over: "A link to the PoC detail page; a settings tab in the header"
+    reason: "decider: operator, 2026-12-14 (approved mock). The person stays in the chat and sees the preview pick the value up."
+  - category: Architecture
+    chose: "Panel, request card and 666ce's 'Store as' all write through PUT /api/pocs/{pocId}/variables and its poc-variables run; the panel hosts PocDetailVariables with apply made optional"
+    over: "A chat-only variables route or editor"
+    reason: "decider: operator (one store, no second path). The route already checks the rules, the vault and the PoC's run gate, and writes through a run."
+  - category: Architecture
+    chose: "The preview seals SecretScope.Poc beside SecretScope.PocPreview and renders the PoC's plain variables in its poc-config; the preview's own names win and are reserved in PocVariableRules"
+    over: "A separate preview variable set; injecting at sync time"
+    reason: "decider: operator (preview and deployment see the same environment). Reserving POC_* keeps a person's variable from shadowing the sync token or view key, as DB_* is reserved today."
+  - category: Security
+    chose: "The preview chart's app container reads each PoC secret by a secretKeyRef rendered from a values list appSecrets; operators re-run Install per target"
+    over: "envFrom secretRef poc-secrets on the app container"
+    reason: "decider: claude (review 2026-12-14). The chart reads poc-secrets only by named keys today, so sealed PoC secrets would reach no container. envFrom would also hand POC_SYNC_TOKEN and POC_VIEW_KEY, which only the guard container holds, to the PoC's own code."
+  - category: Architecture
+    chose: "A change reaches a running preview through the existing stale-render check: Poc.PreviewRendered gains a variables stamp (names, kinds, set-at; no values) and the write route calls RefreshAsync"
+    over: "A direct RerenderAsync from the route only; a new variables-changed column"
+    reason: "decider: claude. RerenderAsync alone loses the change when a preview run holds the gate; the stamp lets the sleeper's existing pass catch it. No migration: the stamp is a 64-char hex digest inside PreviewRendered's 512, computed at seal time so it describes what was sealed. The roll is a full wake run, so Sync restores the files the restarted pod lost."
+  - category: Security
+    chose: "An unreadable PoC secret fails the preview wake naming it"
+    over: "Waking without it"
+    reason: "decider: claude. The deploy refuses the same case (PocSealPlanner); a preview missing a value would behave unlike the deployment it should match."
+  - category: Architecture
+    chose: "request_variable reuses 9f35d's question pattern on the live dialog: a DialogQuestion field (PocVariable {name, secret}), a fixed-answer rule (PocVariableAnswer, the SecretAnswer shape over the PoC store), refused with 409 by the routes before dispatch (the dispatch is fire-and-forget) and applied in SpecDialogAnswerAdmission before the turn is stored, and SecretAnswerField with its store, permission and wording as props"
+    over: "Reusing DialogQuestion.SecretName (it means a project secret); a request that does not wait for an answer"
+    reason: "decider: claude. 9f35d excluded live ask_human because its answer is a chat message; the admission is the one place every PoC chat answer is stored, so replacing the answer there keeps the typed text out of the transcript the same way the inbox decorator does for runs. Reused: the fixed-text rule shape, set-after-ask, the card's PUT-then-'set' flow, the field component."
+  - category: Security
+    chose: "The agent learns a variable by name and kind only: the fixed answer and a prompt section listing names; values go to the preview pod and the deployment, never the build sandbox"
+    over: "Exposing values to the build sandbox for local runs"
+    reason: "decider: operator (told by name only). The build sandbox is documented as holding no credential."
+  - category: TradeOff
+    chose: "The preview chart change and the 're-run Install' line in upgrading.md are accepted: the app container gets one secretKeyRef per PoC secret name from the values list appSecrets, no envFrom; no live cluster was modified"
+    over: "Leaving the chart unchanged until a later release"
+    reason: "decider: operator, 2026-12-14 ('build everything through')."
+  - category: Architecture
+    chose: "A new Contracts port IPocVariableStates (name, kind, setter, set time, readable; never a value), implemented in Infrastructure over the vault states and Poc.PlainVariablesJson"
+    over: "Reading the vault and the PoC row from each caller (stamp, prompt, fixed answer)"
+    reason: "decider: claude. Application cannot reach the vault or the entity; one read serves the stamp, the builder's Variables section and PocVariableAnswer."
+  - category: Architecture
+    chose: "The not-yet refusal sits in PocChatAdmission.AdmitAsync, before the writer claim, so both routes (PocChatEndpoints and SpecDialogEndpoints.IngestAsync) refuse with one check; the dashboard reads a 409 as 'not stored yet' while its view holds a variable question, and as the writer claim otherwise"
+    over: "A check in each route; a distinct status code (the spec names 409)"
+    reason: "decider: claude (review finding). Both routes already pass the admission; without the view check a refusal would have put the page into read-along and hidden the card."
+  - category: Architecture
+    chose: "PendingQuestion.AskedAt is set when the pump receives the question; a question carrying PocVariable is relayed as a typed question even when it is free text"
+    over: "Stamping the ask time in the sandbox; relaying it as plain free text"
+    reason: "decider: claude. The server's clock judges SetAt (also server-side), and only the typed path carries the field to the card."
+  - category: Architecture
+    chose: "SecretAnswerField takes its store, permission and wording (label, note, who, placeholder) as props, defaulting to the project-secret behaviour; secret=false renders a text input for a plain variable"
+    over: "A second field component for PoC variables; a single note prop"
+    reason: "decider: claude. One field, two stores; the project-secret card is unchanged."
+  - category: Architecture
+    chose: "Reserved names (DB_*, POC_*) are left out of the variables stamp and out of the preview's unreadable check; a POC_* variable stored before 666cd may still be deleted (DB_* stays refused in every kind, request_variable never asks for either)"
+    over: "Refusing every kind for POC_*; failing a wake on an unreadable reserved name the preview never uses"
+    reason: "decider: claude (review finding). A name the preview ignores must not stale its render or fail its wake, and a person must be able to remove what they can no longer set."
+  - category: TradeOff
+    chose: "A failed RefreshAsync after a variables write is logged as a warning; the write still answers ok, and the sleeper re-renders a stale up preview on its next pass. A draft's note says 'restarts' only for an up preview, 'at its next wake' otherwise"
+    over: "Failing the write after the run succeeded"
+    reason: "decider: claude (review finding). The variables are stored by then; the stamp makes the render catch up."
+  - category: Architecture
+    chose: "Known limit: the pending question is held per server process; with several replicas, typed text that reaches a replica without the question is stored as an ordinary turn"
+    over: "Moving pending questions to Redis in this spec"
+    reason: "decider: claude. Pending questions were process-local before 666cd for every live question; 666ce's secret guard refuses a known secret shape at every intake whatever replica takes it. A shared pending store is a change of its own, not this spec's."

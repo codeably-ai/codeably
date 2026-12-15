@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666cl
+
+decisions:
+  - category: Scope
+    chose: "Measure the deploy's phases first; no optimisation in this spec, the slowest phase chooses a follow-up spec"
+    over: "Optimising the CI templates (layer cache, one job instead of three, a shared Trivy cache) from code alone"
+    reason: "Operator 2026-12-14: deploys work but are slow; measure, then optimise. The templates show several candidates but not which one the deploy waits on."
+    decider: operator
+  - category: Architecture
+    chose: "Read job start and end times from the CI host's API (Azure DevOps timeline, GitHub jobs, GitLab jobs) once the run settles, through a default member on IPipelineRunner"
+    over: "A timing script inside each CI template that writes times into an artifact"
+    reason: "The hosts already record job times and the runners already read timelines and jobs; a template change would alter every installed pipeline and need a re-install."
+  - category: Architecture
+    chose: "Only the CI step is split; every other phase keeps the duration its run step already records, shown by the existing revision story"
+    over: "Stamping GitOps commit and rollout start and end on the revision and a new per-phase list on the PoC detail"
+    reason: "Review 2026-12-14: GitOpsCommit and PocRolloutFollow are steps of their own with RunStep.DurationSeconds, and the revision story already shows each stage's duration. A second stamp and a second list would be a second timing path that can disagree with the first."
+  - category: Implementation
+    chose: "One nullable JSON column PocRevision.CiJobsJson, one migration per provider"
+    over: "One column per phase"
+    reason: "The job set is the host's and the template's; a JSON document of run created and per-job start/finish keeps the shape without a migration per job, as VerdictJson and LiveVerdictJson do."
+  - category: Implementation
+    chose: "Best effort: a failed or empty timing read leaves the column null and logs it; the deploy's outcome never depends on it"
+    over: "Failing the build step when job times cannot be read"
+    reason: "The timings are for measurement; a deploy that built and pushed is not worse for a missing number."

@@ -16,7 +16,8 @@ public static class PocActKinds
     /// <summary>2026-12-02-765fb: deletes the PoC itself — its deployment, secrets, source branch, uploads and rows.</summary>
     public const string Remove = "remove";
 
-    /// <summary>2026-12-07-77d3f: removes an expired draft — started by the lifetime pass, never offered on the detail page.</summary>
+    /// <summary>2026-12-07-77d3f: removes a draft — started by the lifetime pass on expiry, and 2026-12-14-666cm by its owner or
+    /// pocs.admin discarding it from Chat a PoC or its card; never offered on the detail page.</summary>
     public const string RemoveDraft = "remove-draft";
 
     /// <summary>Every act, in the order the detail page offers them, and the lifetime pass's draft removal last.</summary>

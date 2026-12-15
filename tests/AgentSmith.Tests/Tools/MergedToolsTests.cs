@@ -58,7 +58,7 @@ public sealed class MergedToolsTests
 
         (await Invoke(tool, ("path", "reference:site/shot.png"))).Should().Contain("view_reference_image called");
         (await Invoke(tool, ("path", "mock:checkout/v2"))).Should().Contain("read_mock called");
-        _calls[1].Args["spec_id"].Should().Be("checkout");
+        _calls[1].Args["name"].Should().Be("checkout");
         _calls[1].Args["version"].Should().Be(2);
         (await Invoke(tool, ("path", "notes:"))).Should().Contain("kept");
     }
@@ -119,6 +119,16 @@ public sealed class MergedToolsTests
         (await Invoke(tool, ("path", "notes:"), ("content", "what is settled"))).Should().Contain("Stored");
         (await Invoke(MergedDialogTools.WriteFile(raw, notes, steward: true), ("path", "draft:specs/a.yaml"), ("content", "x")))
             .Should().Contain("edit_series");
+    }
+
+    // 2026-12-14-666ca: the design turn sees write_mock only through write_file, so its mock: sentence says what the
+    // person sees; when to build a sketch is the skill's to say.
+    [Fact]
+    public void DialogWriteFile_MockSentence_SaysThePersonSeesTheClickablePageBesideTheChat()
+    {
+        var tool = MergedDialogTools.WriteFile([Fake("write_mock")], null, steward: false);
+
+        tool.Description.Should().Contain("the person sees the page itself beside the chat, clickable, with its versions");
     }
 
     [Fact]

@@ -2,7 +2,7 @@
 # The dev server of the template app (poc-template-dev): one pod, the app's files in the emptyDir /work, everything else
 # read-only. Three containers of the one image: seed (init) copies the template into /work; guard holds the port, the
 # view guard and the sync, and alone gets POC_SYNC_TOKEN and POC_VIEW_KEY; app runs nest --watch and Vite with no
-# secret of the preview. No shareProcessNamespace: the app's code cannot see the guard's processes or environment.
+# secret of the preview, and reads the PoC's own secrets by name (appSecrets), never the whole secret. No shareProcessNamespace: the app's code cannot see the guard's processes or environment.
 # /healthz is open; every other path is guarded by the view token.
 apiVersion: apps/v1
 kind: Deployment
@@ -122,6 +122,14 @@ spec:
                   name: {{ .Values.secret.name | quote }}
                   key: DB_SCHEMA
                   optional: true
+            {{- range .Values.appSecrets }}
+            - name: {{ . | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.secret.name | quote }}
+                  key: {{ . | quote }}
+                  optional: true
+            {{- end }}
           securityContext:
             runAsNonRoot: true
             runAsUser: 10001

@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 import type { SpecDialogSessionSummary } from "@/types/spec-dialog";
 import { ApiRefusal } from "@/lib/apiResponse";
-import { ConversationsView, PAGE_LIMIT } from "../ConversationsView";
+import { ConversationsView, PAGE_LIMIT, chipTotal, pickedRows } from "../ConversationsView";
 import { conversationHref } from "../conversationHref";
 
 // 2026-09-21-f237b: the panel beside the exchange was the only place a past conversation could be
@@ -12,8 +12,8 @@ import { conversationHref } from "../conversationHref";
 const fetchSpecDialogConversations = vi.fn();
 const deleteSpecDialogConversation = vi.fn(async () => {});
 vi.mock("@/lib/specDialogApi", () => ({
-  fetchSpecDialogConversations: (limit?: number, signal?: AbortSignal) =>
-    fetchSpecDialogConversations(limit, signal),
+  fetchSpecDialogConversations: (limit?: number, signal?: AbortSignal, byOrigin?: boolean) =>
+    fetchSpecDialogConversations(limit, signal, byOrigin),
   deleteSpecDialogConversation: (sessionId: string) => deleteSpecDialogConversation(sessionId),
 }));
 
@@ -124,7 +124,7 @@ describe("The conversations page", () => {
   // that many, so the count is served rather than inferred.
   it("ConversationsPage_MoreThanShown_SaysHowManyOfHowMany", async () => {
     fetchSpecDialogConversations.mockResolvedValue(
-      listing([conversation({ sessionId: "s-1" })], 63));
+      { ...listing([conversation({ sessionId: "s-1" })], 63), totals: { person: 63, series: 0 } });
 
     render(<ConversationsView />);
 
@@ -159,5 +159,88 @@ describe("The conversations page", () => {
     render(<ConversationsView />);
 
     expect(await screen.findByTestId("refusal-surface")).toHaveTextContent("dialog.write");
+  });
+
+  // 2026-12-14-666cg: the picker — Work it out's entry.
+  it("ConversationsPage_ItsRead_IsSplitByOrigin_AndMineCountsFromTheTotals", async () => {
+    fetchSpecDialogConversations.mockResolvedValue({
+      conversations: [conversation({ sessionId: "s-1" }), conversation({ sessionId: "s-2", origin: "series" })],
+      total: 90, totals: { person: 40, series: 50 },
+    });
+
+    render(<ConversationsView />);
+
+    await waitFor(() => expect(fetchSpecDialogConversations).toHaveBeenCalled());
+    expect(fetchSpecDialogConversations.mock.calls[0][2]).toBe(true);
+    expect(await screen.findByTestId("conversations-chip-person")).toHaveTextContent("Mine40");
+    expect(screen.getByTestId("conversations-chip-series")).toHaveTextContent("From tickets50");
+    expect(screen.getByTestId("conversations-chip-all")).toHaveTextContent("All90");
+  });
+
+  it("ConversationsPage_Chips_FilterByOrigin_StartingOnMine", async () => {
+    fetchSpecDialogConversations.mockResolvedValue(listing([
+      conversation({ sessionId: "s-1" }), conversation({ sessionId: "s-2", origin: "series" }),
+    ]));
+    render(<ConversationsView />);
+
+    expect(await screen.findByTestId("conversations-open-s-1")).toBeInTheDocument();
+    expect(screen.queryByTestId("conversations-open-s-2")).not.toBeInTheDocument();
+    expect(screen.getByTestId("conversations-chip-person")).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByTestId("conversations-chip-series"));
+    expect(screen.queryByTestId("conversations-open-s-1")).not.toBeInTheDocument();
+    expect(screen.getByTestId("conversations-open-s-2")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("conversations-chip-all"));
+    expect(screen.getByTestId("conversations-open-s-1")).toBeInTheDocument();
+    expect(screen.getByTestId("conversations-open-s-2")).toBeInTheDocument();
+  });
+
+  it("ConversationsPage_Search_FiltersBySubjectAndTitle", async () => {
+    fetchSpecDialogConversations.mockResolvedValue(listing([
+      conversation({ sessionId: "s-1", title: "coupon field in the checkout", subject: null }),
+      conversation({ sessionId: "s-2", title: "export invoices", subject: "Invoice PDF export" }),
+    ]));
+    render(<ConversationsView />);
+    await screen.findByTestId("conversations-open-s-1");
+
+    fireEvent.change(screen.getByTestId("conversations-search"), { target: { value: "CHECKOUT" } });
+    expect(screen.getByTestId("conversations-open-s-1")).toBeInTheDocument();
+    expect(screen.queryByTestId("conversations-open-s-2")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId("conversations-search"), { target: { value: "pdf" } });
+    expect(screen.queryByTestId("conversations-open-s-1")).not.toBeInTheDocument();
+    expect(screen.getByTestId("conversations-open-s-2")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId("conversations-search"), { target: { value: "nothing like it" } });
+    expect(screen.getByTestId("conversations-no-match")).toBeInTheDocument();
+  });
+
+  it("ConversationsPage_ATypedTicketId_OffersToDiscussItInChat", async () => {
+    render(<ConversationsView />);
+    await screen.findByTestId("conversations-open-s-9");
+    expect(screen.queryByTestId("conversations-ticket")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId("conversations-search"), { target: { value: "123" } });
+    expect(screen.getByTestId("conversations-ticket")).toHaveAttribute("href", "/spec-dialog?ticket=123");
+    expect(screen.getByTestId("conversations-ticket")).toHaveTextContent("Ticket #123");
+
+    fireEvent.change(screen.getByTestId("conversations-search"), { target: { value: "ABC-7" } });
+    expect(screen.getByTestId("conversations-ticket")).toHaveAttribute("href", "/spec-dialog?ticket=ABC-7");
+  });
+
+  it("ConversationsPage_NewConversation_GoesToTheHomeComposer", async () => {
+    render(<ConversationsView />);
+
+    expect(await screen.findByTestId("conversations-new")).toHaveAttribute("href", "/");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Work it out");
+  });
+
+  it("PickedRows_AndChipTotal_ReadOriginAndTotals", () => {
+    const rows = [conversation({ sessionId: "a", subject: "Alpha" }), conversation({ sessionId: "b", origin: "series" })];
+    expect(pickedRows(rows, "person", "").map((row) => row.sessionId)).toEqual(["a"]);
+    expect(pickedRows(rows, "all", "alpha").map((row) => row.sessionId)).toEqual(["a"]);
+    expect(chipTotal({ conversations: rows, total: 2 }, "series")).toBe(1);
+    expect(chipTotal({ conversations: rows, total: 9, totals: { person: 7 } }, "person")).toBe(7);
   });
 });

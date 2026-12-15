@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-14-666ch
+
+decisions:
+  - category: Product
+    chose: "Implement the mock's top-bar search palette (artboard 'Work it out im Fokus') at https://claude.ai/artifact/C96qsoyGo31FRjcvq7eV5u, and full-width theme rows in the profile menu"
+    over: "Go to a page by name only, and the truncating segmented theme switch"
+    reason: "decider: operator, who approved the mocks on 2026-12-14."
+  - category: Architecture
+    chose: "Read the existing list routes once per palette open and filter on the client"
+    over: "A new server search endpoint across kinds"
+    reason: "decider: agent. The lists are already served with per-kind permissions (dialog.write, runs.read, pocs.read), conversations and tickets capped at 200; a search route would be a second read path for the same rows. The MCP find tool composes the conversation, ticket and series routes the same way. Read on every open, no reuse window: a cache age would be a new limit, and the ticket read (computed from up to 5000 runs) costs one request per open."
+  - category: Product
+    chose: "Tickets are matched within the newest 200 of the ticket list; a typed id not among them is offered as 'discuss in chat' by address"
+    over: "Calling the tracker search per keystroke"
+    reason: "decider: agent. The tracker search asks every configured tracker on each query; the number path reaches any ticket through the existing ?ticket= resolution without it. The id shape comes from 666cg's ticketQuery, so the picker and the palette read a typed id alike."
+  - category: Product
+    chose: "The theme stays in the profile menu; the palette only navigates and opens"
+    over: "A 'Design: Dark · toggle' action as the mock sketches"
+    reason: "decider: agent. The profile menu already owns appearance and theme; a second switch would be a second path to the same setting."
+  - category: Product
+    chose: "The first hit is active as soon as the list shows, so Enter acts at once; one ↓ reaches the second hit and the arrows wrap"
+    over: "No active hit until the first ↓ (the spec's test line read '↓ ↓ Enter' for the second item)"
+    reason: "decider: agent. The done_when asks that typing a ticket number or a conversation title and pressing Enter opens it, which needs the first hit active; the test was written to that."
+  - category: Product
+    chose: "A query shaped like a ticket id puts the ticket groups (the listed ticket, else the offer) ahead of conversations; any other query leads with conversations"
+    over: "One fixed group order"
+    reason: "decider: agent. A conversation bound to that ticket would otherwise take the Enter that the done_when gives to the ticket."
+  - category: Architecture
+    chose: "Each source is undefined while its read runs and null once refused, off or failed; the 'discuss in chat' offer waits for the ticket read"
+    over: "One null for both"
+    reason: "decider: agent. The ticket read is the slow one; offering the address before it settled would send Enter to a conversation about a ticket the list could have opened."
+  - category: Product
+    chose: "The page search moved into the palette: placeForQuery, searchablePlaces and SEARCHABLE_PLACES are gone; palettePlaces matches a page by its name in the chosen language and in English, as before"
+    over: "Keeping the old exports beside the palette"
+    reason: "decider: agent. Nothing but their own tests used them once the datalist went; the German and settings-name cases moved to the palette tests."
+  - category: Product
+    chose: "A row's sub line names the project and the ticket's bucket, the PoC's state or the series' state in the chosen language"
+    over: "The raw server state words"
+    reason: "decider: agent. bucketLabel, POC_STATES and seriesStateWord already word them for the lists."
+  - category: Accessibility
+    chose: "The ticket row's 'Discuss in chat' button is pointer-only (aria-hidden, no tab stop); the option carries the ⌘Enter / Ctrl Enter shortcut as screen-reader text"
+    over: "A focusable button inside role=option"
+    reason: "decider: agent. Interactive content inside an option is invalid; the keyboard path is the shortcut."

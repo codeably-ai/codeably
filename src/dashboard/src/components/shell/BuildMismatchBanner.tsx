@@ -1,7 +1,7 @@
 "use client";
 
 import { BUILD_SUBSYSTEM } from "@/lib/buildIdentity";
-import { useFindings } from "@/lib/useFindings";
+import { useShellFindings } from "./FindingsProvider";
 import { useT } from "@/hooks/useT";
 
 /**
@@ -17,7 +17,7 @@ import { useT } from "@/hooks/useT";
  * from the server yet.
  */
 export function BuildMismatchBanner() {
-  const findings = useFindings();
+  const findings = useShellFindings(); // 2026-12-14-666cj: the shell's one read
   const t = useT();
   const mismatch = findings?.findings.find((f) => f.subsystem === BUILD_SUBSYSTEM);
   if (!mismatch) return null;

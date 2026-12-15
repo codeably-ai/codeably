@@ -16,6 +16,7 @@ DELETE	/api/identity/tokens/{id}	identity.read	-
 DELETE	/api/pocs/chat/{dialogId}	pocs.write	-
 DELETE	/api/pocs/chat/{dialogId}/images/{imageId:long}	pocs.write	-
 DELETE	/api/pocs/chat/{dialogId}/references/{setId}	pocs.write	-
+DELETE	/api/pocs/sketches/{sessionId}/shares/{shareId:long}	pocs.write	-
 DELETE	/api/pocs/{pocId:long}/image	pocs.write	poc
 DELETE	/api/pocs/{pocId:long}/makers/{makerId:long}	pocs.write	poc
 DELETE	/api/projects/{name}/memories/{slug}	runs.control	route:name
@@ -23,6 +24,7 @@ DELETE	/api/runs	runs.delete	across
 DELETE	/api/runs/{runId}	runs.delete	run
 DELETE	/api/runs/{runId}/judgements	runs.control	run
 DELETE	/api/spec-dialog/conversations/{sessionId}	dialog.write	session
+DELETE	/api/spec-dialog/conversations/{sessionId}/shares/{shareId:long}	dialog.write	session
 DELETE	/api/spec-dialog/images/{imageId:long}	dialog.write	dialog
 DELETE	/api/spec-dialog/references/{setId}	dialog.write	dialog
 DELETE	/api/spec-dialog/references/{setId}/files	dialog.write	dialog
@@ -86,6 +88,10 @@ GET	/api/pocs/chat	pocs.write	-
 GET	/api/pocs/chat/{dialogId}	pocs.write	-
 GET	/api/pocs/chat/{dialogId}/images/{imageId:long}	pocs.write	-
 GET	/api/pocs/installation-template	pocs.read	-
+GET	/api/pocs/sketches	pocs.write	-
+GET	/api/pocs/sketches/{sessionId}/{key}/shares	pocs.write	-
+GET	/api/pocs/sketches/{sessionId}/{key}/{version:int}/html	pocs.write	-
+GET	/api/pocs/sketches/{sessionId}/{key}/{version:int}/shot	pocs.write	-
 GET	/api/pocs/template-app	pocs.read	-
 GET	/api/pocs/{pocId:long}	pocs.read	poc
 GET	/api/pocs/{pocId:long}/image	pocs.read	poc
@@ -127,12 +133,16 @@ GET	/api/runs/{runId}/steps/{stepIndex:int}/events	runs.read	run
 GET	/api/runs/{runId}/trace	runs.read	run
 GET	/api/runs/{runId}/trace/{sequence:int}/{label}	runs.read	run
 GET	/api/runs/{runId}/trail	runs.read	run
+GET	/api/secret-shapes	identity.read	-
 GET	/api/series-runs	runs.read	across
 GET	/api/series-runs/count	runs.read	across
 GET	/api/series-runs/{id}	runs.read	seriesrun
 GET	/api/series-runs/{id}/changes	runs.read	seriesrun
 GET	/api/series-runs/{id}/measurement	runs.read	seriesrun
+GET	/api/sketches	dialog.write	across
+GET	/api/sketches/shared/{token}	anonymous	-
 GET	/api/spec-dialog/conversations	dialog.write	across
+GET	/api/spec-dialog/conversations/{sessionId}/mocks/{specId}/shares	dialog.write	session
 GET	/api/spec-dialog/conversations/{sessionId}/mocks/{specId}/{version:int}/html	dialog.write	session
 GET	/api/spec-dialog/conversations/{sessionId}/mocks/{specId}/{version:int}/shot	dialog.write	session
 GET	/api/spec-dialog/images/{imageId:long}	dialog.write	image
@@ -200,6 +210,8 @@ POST	/api/pocs/chat	pocs.write	-
 POST	/api/pocs/chat/{dialogId}	pocs.write	-
 POST	/api/pocs/chat/{dialogId}/images	pocs.write	-
 POST	/api/pocs/chat/{dialogId}/references	pocs.write	-
+POST	/api/pocs/sketches/{sessionId}/{key}/accept	pocs.write	-
+POST	/api/pocs/sketches/{sessionId}/{key}/{version:int}/shares	pocs.write	-
 POST	/api/pocs/targets/{name}/install	pocs.admin	-
 POST	/api/pocs/uploads	pocs.write	-
 POST	/api/pocs/uploads/{uploadId}/import	pocs.write	-
@@ -223,6 +235,7 @@ POST	/api/runs/{runId}/retry	runs.control	run
 POST	/api/series-runs/{id}/tickets/{ticketId}/merge	runs.control	seriesrun
 POST	/api/series-runs/{id}/tickets/{ticketId}/start	runs.control	seriesrun
 POST	/api/spec-dialog/conversations/{sessionId}/mocks/{specId}/ratify	dialog.write	session
+POST	/api/spec-dialog/conversations/{sessionId}/mocks/{specId}/{version:int}/shares	dialog.write	session
 POST	/api/spec-dialog/conversations/{sessionId}/resume	dialog.write	session
 POST	/api/spec-dialog/images	dialog.write	dialog
 POST	/api/spec-dialog/messages	dialog.write	body

@@ -37,7 +37,7 @@ describe("MockVersions", () => {
     expect(screen.getByTestId("dialog-mock-version-shot-spec-a-v2").tagName).toBe("IMG");
     expect(api.fetchBlob).toHaveBeenCalledWith("/api/spec-dialog/conversations/s-1/mocks/spec-a/1/shot");
     expect(screen.getByTestId("dialog-mock-version-spec-a-v2")).toHaveAttribute("data-ratified", "true");
-    expect(screen.getByTestId("dialog-mock-version-spec-a-v2")).toHaveTextContent("ratified");
+    expect(screen.getByTestId("dialog-mock-version-spec-a-v2")).toHaveTextContent("template");
     expect(screen.queryByTestId("dialog-mock-ratify-spec-a-v2")).toBeNull();
     expect(screen.getByTestId("dialog-mock-ratify-spec-a-v1")).toBeInTheDocument();
   });
@@ -81,6 +81,6 @@ describe("MockVersions", () => {
     expect(screen.queryByTestId("dialog-mock-ratify-spec-a-v2")).toBeNull();
     expect(screen.getByTestId("dialog-mock-version-spec-a-v1")).toHaveAttribute("data-ratified", "true");
     expect(screen.getByTestId("dialog-mock-filed-spec-a"))
-      .toHaveTextContent("filed with v1; a new ratification reaches the spec only through a new approval of this ticket");
+      .toHaveTextContent("filed with v1; a new template reaches the spec only through a new approval of this ticket");
   });
 });

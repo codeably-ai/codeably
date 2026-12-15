@@ -35,6 +35,20 @@ public sealed class PocChatTurnTests
         harness.ChatClient.ScriptedInvocationCount.Should().Be(1, "the poc-builder master answered the turn once");
     }
 
+    // 2026-12-14-666cc: a PoC turn draws sketches — write_mock and read_mock are on its surface, unmerged.
+    [Fact]
+    public async Task PocTurn_IsOfferedWriteMockAndReadMock()
+    {
+        await using var harness = BuildHarness();
+        harness.ChatClient.EnqueueText("Here is the start page.");
+
+        await using var scope = harness.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ISpecDialogTurnRunner>()
+            .RunTurnAsync(State("sketch the start page first"), new TurnPoster("U1", false), CancellationToken.None);
+
+        harness.ChatClient.FirstOptions!.Tools!.Select(t => t.Name).Should().Contain(["write_mock", "read_mock"]);
+    }
+
     private static RealCompositionHarness BuildHarness() =>
         RealCompositionHarness.Build(FixturePaths.For(FixturePaths.Default), services =>
         {

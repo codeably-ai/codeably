@@ -50,8 +50,20 @@ public sealed class RunAnswerQuestionIdTests
         _transport.Verify(t => t.PublishAnswerAsync("job-1", It.Is<DialogAnswer>(a => a.QuestionId == "q-new"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    private Task<IResult> AnswerAsync(string? questionId) =>
-        RunControlEndpoints.AnswerAsync("r-1", new RunControlEndpoints.AnswerRequest("yes", QuestionId: questionId), _checkpoints.Object,
+    // 2026-12-14-666ce: an answer holding a private key is refused before the checkpoint is read; the inbox holds nothing.
+    [Fact]
+    public async Task RunAnswer_WithAPrivateKeyBlock_Is422AndPublishesNothing()
+    {
+        var result = await AnswerAsync(null, "-----BEGIN PRIVATE KEY-----\nMIIEexample\n-----END PRIVATE KEY-----");
+
+        result.Should().BeAssignableTo<IStatusCodeHttpResult>().Which.StatusCode.Should().Be(StatusCodes.Status422UnprocessableEntity);
+        result.Should().BeAssignableTo<IValueHttpResult>().Which.Value!.ToString().Should().Contain("a private key").And.NotContain("MIIE");
+        _checkpoints.Verify(c => c.GetByRunIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _transport.Verify(t => t.PublishAnswerAsync(It.IsAny<string>(), It.IsAny<DialogAnswer>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private Task<IResult> AnswerAsync(string? questionId, string answer = "yes") =>
+        RunControlEndpoints.AnswerAsync("r-1", new RunControlEndpoints.AnswerRequest(answer, QuestionId: questionId), _checkpoints.Object,
             _transport.Object, new SeriesLedRun(Mock.Of<ISeriesRunStore>(), new AgentSmithConfig()), new DefaultHttpContext(),
             new AgentSmith.Application.Services.Secrets.SecretAnswer(new AgentSmith.Application.Services.Secrets.NoProjectSecretStates()), default);
 }

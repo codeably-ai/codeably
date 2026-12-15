@@ -54,6 +54,7 @@ internal static class ServerEndpointExtensions
         app.MapSpecDialogUploadDeletionEndpoints(); // 2026-10-08-e8b9g: one upload taken back out
         app.MapSpecDialogReferenceFileEndpoints(); // 2026-10-09-86e1: the files inside the uploads
         app.MapSpecDialogMockEndpoints(); // 2026-10-13-8762r: the design partner's mock versions
+        app.MapSketchEndpoints(); // 2026-12-14-666cb: the Sketches page and share links
         app.MapRunQueryEndpoints();
         app.MapPullRequestQueryEndpoints(); // p0347: the Pull Requests page read surface
         app.MapTicketQueryEndpoints(); // 2026-10-13-9a59a: the ticket page read surface
@@ -81,6 +82,7 @@ internal static class ServerEndpointExtensions
         app.MapIdentityEndpoints(); // p0503d: what this caller's token carried
         app.MapPersonalTokenEndpoints(); // 2026-11-29-6a82: own tokens on the identity page, every token under Access
         app.MapChatLinkEndpoints(); // 2026-12-06-d153a: a chat account linked to the signed-in person
+        app.MapSecretShapeEndpoints(); // 2026-12-14-666ce: the composer checks against the server's own list
         app.MapAccessEndpoints(); // 2026-08-26-7a51: who may do what — people, groups, roles, claims
         app.MapDataArchiveEndpoints(); // 2026-08-28-3793: the whole database, out and back in
         app.UseSwagger(o => o.RouteTemplate = "api/openapi/{documentName}.json");

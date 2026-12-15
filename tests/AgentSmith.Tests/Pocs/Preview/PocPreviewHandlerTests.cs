@@ -313,7 +313,7 @@ public sealed class PocPreviewHandlerTests
             NullLogger<PocPreviewFollowHandler>.Instance);
 
     private PocPreviewSealHandler Seal() =>
-        new(Run(), null!, [], null!, new PocPreviewEnv(), PreviewRig.Config(), new PocPreviewFailure(_store));
+        new(Run(), null!, [], null!, new PocPreviewEnv(), PreviewRig.Config(), new PocPreviewFailure(_store), null!, null!);
 
     private static PipelineContext Pipeline(string preset)
     {

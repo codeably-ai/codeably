@@ -1,0 +1,121 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-14-666cb
+goal: "A Sketches page lists the caller's Work it out and PoC sketches as searchable tiles, and a sketch version can be shared by a revocable no-login link that serves it sandboxed."
+
+applies_to: "default (dashboard shell sidebar and scope gate, a sketches page, Share in both sketch panels; Server: sketch list and share routes on the Work it out and PoC doors, an anonymous share route; Persistence: a share table and migration)"
+
+requires: [2026-12-14-666ca, 2026-12-14-666cc]
+
+facts:
+  - claim: "Sidebar items are chosen in sidebarItems; Work it out shows to a caller holding dialog.write in any project; a PoC-only caller (scope 'pocs') gets PoCs alone; AppSidebar renders each item with its href."
+    evidence: "src/dashboard/src/components/shell/sidebarItems.ts:15-17,19,23-36; src/dashboard/src/components/shell/AppSidebar.tsx:146-153"
+  - claim: "A PoC-only caller is sent from every route but /pocs/** (and the identity and sign-in pages) to /pocs; pocs.write is a global permission."
+    evidence: "src/dashboard/src/components/shell/ShellScopeGate.tsx:21-33; src/dashboard/src/lib/pocAccess.ts:15-25"
+  - claim: "2026-12-14-666cg changes the Work it out item's href to /spec-dialog/conversations and keeps it active under /spec-dialog; it adds no item."
+    evidence: "src/dashboard/src/components/shell/AppSidebar.tsx:147-153"
+  - claim: "Mock versions are ReferenceFile rows of kind mock keyed by SessionId, one SetId per version ('mock-<guid>'), page text/html at '<key>.html', screenshot image/jpeg; the version number is a rank derived at read."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/ConversationMockRepository.cs:21-37; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/MockRows.cs:15-26; src/backend/AgentSmith.Contracts/Sandbox/MockVersion.cs:10-14"
+  - claim: "A conversation row carries owner (UserId), ThreadId, Subject, Origin (person, series, poc) and PocId."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/SpecDialogSession.cs:16-17,46,75,79,95-105"
+  - claim: "The conversation list is dialog.write across projects, filtered by owner and CallerProjectScope.For(user, DialogWrite)."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogViewEndpoints.cs:22-23,94-104"
+  - claim: "Route permissions are AND-ed, never either-or; a PoC maker holds pocs.write and no dialog.write, so PoC conversations get their own pocs.write routes running Work it out's bodies (0bcec), reached by PocChatAdmission.MayReadAsync."
+    evidence: "src/backend/AgentSmith.Server/Security/RequiresPermission.cs:10-16; src/backend/AgentSmith.Server/Extensions/PocChatUploadEndpoints.cs:11-28; src/backend/AgentSmith.Server/Services/Pocs/Chat/PocChatAdmission.cs:35-41"
+  - claim: "2026-12-14-666cc serves a PoC sketch's shot and html on pocs.write routes addressed by session id under /api/pocs/sketches/{sessionId}/…, so they also answer for a closed conversation."
+    evidence: "observed: 2026-12-14, the routes decision of the planned spec 2026-12-14-666cc (sketch-poc-chat)"
+  - claim: "The Work it out mock routes check reach by MayReachSessionAsync(sessionId, owner): owner, or any caller for a ticket conversation; never a PoC one."
+    evidence: "src/backend/AgentSmith.Server/Extensions/SpecDialogMockEndpoints.cs:25-27,64-66; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOwnership.cs:79-94"
+  - claim: "The browser reaches the server only under /api and /hub, which Next rewrites to the backend on the dashboard's own host."
+    evidence: "src/dashboard/next.config.ts:21-26"
+  - claim: "An unauthenticated route is declared with .Anonymous(reason) and pinned as 'anonymous' in the route baseline (method, path, permission, project source)."
+    evidence: "src/backend/AgentSmith.Server/Extensions/RoutePermissionExtensions.cs:30-35; src/backend/AgentSmith.Server/Extensions/ThemeEndpoints.cs:21-24; tests/AgentSmith.Tests/Server/route-permission-baseline.tsv:135-136,150-151"
+  - claim: "A random secret is minted with RandomNumberGenerator as base64url (personal access tokens: 32 bytes); that table stores a hash and a RevokedAt/RevokedBy pair."
+    evidence: "src/backend/AgentSmith.Server/Security/PersonalTokenText.cs:17-29; src/backend/AgentSmith.Infrastructure.Persistence/Entities/PersonalAccessToken.cs:31-37"
+  - claim: "ServerWritesRatchetTests judges tracker and repository write members by name (among them LinkAsync, and CreateAsync beside ITicketProvider); ratifying a mock saves the session from the request directly."
+    evidence: "tests/AgentSmith.Tests/Architecture/ServerWritesScanner.cs:18-31; src/backend/AgentSmith.Server/Services/SpecDialog/MockRatification.cs:32-39"
+  - claim: "Each provider has its own migration set — SQLite in Persistence, Postgresql and SqlServer in their own assemblies — and a migration adds one file to each (0e50b); the Postgresql and SqlServer sets are pinned by no-pending-model-changes tests; a migration gets its line under '## Unreleased' in upgrading.md."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Extensions/PersistenceOptionsExtensions.cs:25-37; git show --stat c32246978 -- '*AddPocRevisionLiveCheck*' (the three files); tests/AgentSmith.Tests/Persistence/PostgresqlMigrationSetTests.cs:19-24; docs/host-it/upgrading.md:12"
+  - claim: "Ratification per spec id is read from the transcript (RatifiedMocks)."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/RatifiedMocks.cs:12-19"
+
+decisions:
+  - gate: "Operator decided: the Sketches item shows to a caller holding dialog.write anywhere or pocs.write (with PoCs on), placed right after Work it out; a PoC-only caller sees PoCs and Sketches, and the scope gate lets them stay on /sketches."
+  - doors: "Two doors over one SketchLibrary and one share store, as 0bcec does for uploads: Work it out sketches on dialog.write routes (reach unchanged, MayReachSessionAsync), PoC sketches on pocs.write routes (PocChatAdmission.MayReadAsync). The page reads the doors the caller holds and merges the tiles. The Work it out mock routes keep their reach rule."
+  - list: "Work it out door: one tile per (conversation, key) in conversations of origin person or series the caller owns, within CallerProjectScope.For(user, DialogWrite). PoC door: PoC conversations holding a mock page that MayReadAsync admits. Newest first; search and chips run in the page over the answer."
+  - tile: "Thumbnail = the latest version's stored screenshot through its door's shot route (placeholder without one); title = the key, sub-line = the conversation's subject; latest version; link to the conversation (conversationHref, or the PoC's chat page); tags: used as template (ratified), link shared (an unrevoked share of any version), built as PoC (ratified in a PoC conversation with a PoC); author = conversation owner; time = latest version."
+  - chips: "Operator decided: All / Work it out (origin person or series) / Chat a PoC (origin poc) / With template (ratified)."
+  - share: "Operator decided: same domain, no login, unguessable token, revocable, one fixed version (the version's SetId), Content-Security-Policy 'sandbox allow-scripts allow-forms', nosniff, text/html inline; a revoked or unknown token answers 404 with one plain 'no longer available' page. Added: Referrer-Policy no-referrer and X-Robots-Tag noindex."
+  - route: "GET /api/sketches/shared/{token}, under /api because only /api reaches the server on the dashboard host."
+  - store: "Operator decided: a new table SketchShares (Id, Token unique, SessionId, SetId, CreatedBy, CreatedAt, RevokedAt, RevokedBy) + migration AddSketchShares. The token is stored as is: it grants one page the database already holds, and the link can be copied again."
+  - pipeline: "Creating and revoking a share writes codeably's own table, not a tracker or a repository: a direct server write, as ratify is. The repository's members avoid the scanner's write names (no LinkAsync)."
+  - who: "Operator decided (2026-12-14): whoever reaches the conversation may create, list and revoke its shares, on either door; a share id of another conversation answers 404."
+  - both-panels: "Operator decided (2026-12-14): Share sits in the Work it out sketch panel and in the PoC sketch panel (2026-12-14-666cc) alike, each on its own door."
+  - gone: "A deleted conversation or version leaves its share unresolvable: the anonymous route answers 'no longer available'; no cascade."
+
+scope:
+  in: >-
+    Sidebar item and page Sketches/Skizzen, admitted for a PoC-only caller; GET /api/sketches and GET /api/pocs/sketches;
+    share create, list and revoke on both doors; the anonymous share route; SketchShares table and migration in the three
+    sets; Share in both sketch panels (copy link, revoke); route baseline rows; upgrading.md line.
+  out: >-
+    Expiry of share links; sharing outside the dashboard host; a share without a fixed version; any change to the Work
+    it out mock routes' reach.
+
+steps:
+  - id: store
+    action: >-
+      SketchShare entity, configuration (unique Token, index SessionId), SketchShareRepository (Add, FindActiveByToken,
+      ListBySessionKey, Revoke); migration AddSketchShares in the SQLite, Postgresql and SqlServer sets.
+  - id: library
+    action: >-
+      SketchLibrary: WorkItOutAsync(owner, scope) and PocAsync(user) read the conversations' mock pages (no bytes),
+      ratified keys from their transcripts and active shares, and answer tiles newest first (one tile type, origin on it).
+  - id: list-routes
+    action: >-
+      GET /api/sketches (dialog.write, AcrossProjects) → WorkItOutAsync; GET /api/pocs/sketches (pocs.write, in the
+      PocsGate group) → PocAsync.
+  - id: share-routes
+    action: >-
+      Work it out door (dialog.write, Session): POST /api/spec-dialog/conversations/{sessionId}/mocks/{specId}/{version:int}/shares,
+      GET …/mocks/{specId}/shares, DELETE /api/spec-dialog/conversations/{sessionId}/shares/{shareId:long}; reach
+      MayReachSessionAsync. PoC door (pocs.write): POST /api/pocs/sketches/{sessionId}/{key}/{version:int}/shares, GET
+      …/{key}/shares, DELETE /api/pocs/sketches/{sessionId}/shares/{shareId:long}; reach MayReadAsync on the session.
+      One body each (mint 32 random bytes base64url, answer the link; list; set RevokedAt/By); no reach or a share of
+      another session → 404.
+  - id: anonymous
+    action: >-
+      GET /api/sketches/shared/{token} .Anonymous("a shared sketch is opened by people without an account"): resolves the
+      unrevoked row's set to its page; headers CSP sandbox allow-scripts allow-forms, nosniff, Referrer-Policy no-referrer,
+      X-Robots-Tag noindex; text/html; else 404 with the plain page.
+  - id: baseline
+    action: "route-permission-baseline.tsv rows for the nine new routes (the shared one as anonymous)."
+  - id: shell
+    action: >-
+      sidebarItems: 'sketches' after work-it-out for dialog.write anywhere or pocs.write with PoCs on, and in the 'pocs'
+      scope after 'pocs'; AppSidebar item (icon, href /sketches, active under('/sketches')); ShellScopeGate admits /sketches
+      for a PoC-only caller.
+  - id: page
+    action: >-
+      /sketches: reads the doors the identity holds (both when unknown, a 403 or 404 door contributes nothing), merges;
+      search (key + subject), chips All / Work it out / Chat a PoC / With template; tiles via AuthedImage of each door's
+      shot route; tile opens its conversation; i18n en/de.
+  - id: panel-share
+    action: "Both sketch panels get Share: create a link for the shown version, copy it, list and revoke that version's links, on their door."
+  - id: upgrading
+    action: "upgrading.md under Unreleased: migration AddSketchShares, the new routes with their permissions, and that a share link serves a sketch without sign-in."
+
+tests:
+  - "SketchShareRepositoryTests: create, find by token, revoke; a revoked token resolves to nothing"
+  - "SketchShareEndpointsTests: anonymous GET serves text/html inline with CSP 'sandbox allow-scripts allow-forms', nosniff, no-referrer, noindex; revoked/unknown → 404 plain page"
+  - "SketchShareEndpointsTests: create/list/revoke need reach on each door; a stranger gets 404; revoking another session's share id is 404; a co-maker of the PoC revokes"
+  - "SketchLibraryTests: own Work it out sketches listed, another owner's not; a PoC conversation MayReadAsync admits is listed on the PoC door and not on the Work it out door; tags used-as-template, link-shared, built-as-PoC"
+  - "Route permission baseline: the nine new rows"
+  - "PostgresqlMigrationSetTests and SqlServerMigrationSetTests: no pending model changes after AddSketchShares"
+  - "vitest sidebarItems: sketches follows work-it-out under dialog.write; shown with pocs.write alone; in the pocs scope after pocs; absent with neither"
+  - "vitest ShellScopeGate: a PoC-only caller stays on /sketches"
+  - "vitest sketches page: merges both doors; a refused door adds nothing; search filters by key and subject; each chip filters; tile tags render"
+  - "vitest SketchPanel Share (Work it out and PoC paths): creates, copies, revokes"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"
+  - "Live: a shared link opens the sketch in a private window without sign-in; after revoke it says no longer available; a PoC-only caller sees their PoC sketches on /sketches"

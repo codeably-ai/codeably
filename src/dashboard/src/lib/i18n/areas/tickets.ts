@@ -697,7 +697,7 @@ export const ticketsMessages = {
   "tickets.proposal.head": { en: "Proposed change", de: "Vorgeschlagene Änderung" },
   "tickets.proposal.refused": { en: "refused", de: "abgelehnt" },
   "tickets.proposal.waiting": { en: "waiting for your approval", de: "wartet auf deine Freigabe" },
-  "tickets.proposal.mockRatified": { en: "mock v{version} ratified", de: "Mock v{version} bestätigt" },
+  "tickets.proposal.mockRatified": { en: "sketch v{version} as template", de: "Skizze v{version} als Vorlage" },
   "tickets.proposal.disposition.kept": { en: "kept", de: "behalten" },
   "tickets.proposal.disposition.recut": { en: "recut", de: "neu geschnitten" },
   "tickets.proposal.disposition.appended": { en: "appended", de: "angehängt" },

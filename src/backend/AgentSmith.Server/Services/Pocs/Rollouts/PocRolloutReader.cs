@@ -41,7 +41,9 @@ internal sealed class PocRolloutReader(PocRepository pocs, PocRolloutRepository 
         };
     }
 
-    private static string? CommitUrl(string? repoUrl, string? sha)
+    /// <summary>The web link of <paramref name="sha"/> in the repo at <paramref name="repoUrl"/>; null without an http(s) URL
+    /// or a sha. 2026-12-15-1de8d: the revision download's link to a source commit too.</summary>
+    internal static string? CommitUrl(string? repoUrl, string? sha)
     {
         if (sha is null || !Uri.TryCreate(repoUrl, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https")) return null;
         var web = url.GetLeftPart(UriPartial.Path).TrimEnd('/');

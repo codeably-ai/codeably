@@ -502,7 +502,7 @@ describe("PocDetailPage", () => {
     expect(screen.getByTestId("poc-deployment-4-findings")).toHaveAttribute("href", "/pocs/4/revisions/4");
     expect(screen.getByTestId("poc-deployment-1-why")).toHaveAttribute("href", "/pocs/4/rollouts/r-1");
     expect(screen.queryByTestId("poc-deployment-3-rollback")).not.toBeInTheDocument();
-    expect(screen.getByTestId("poc-deployment-3").querySelectorAll(".poc-dep-act > *")).toHaveLength(0);
+    expect(screen.getByTestId("poc-deployment-3").querySelectorAll(".poc-dep-act > :not(.poc-dep-download)")).toHaveLength(0);
     fireEvent.click(screen.getByTestId("poc-deployment-2-rollback"));
     await waitFor(() => expect(postAct).toHaveBeenCalledWith(4, "rollback", { revision: 2 }));
   });

@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-15-1de8d: a PoC revision downloads as its uploaded ZIP (GET /api/pocs/{pocId}/revisions/{n}/archive, maker or pocs.admin, 403 for a global reader); a purged upload answers 410, a branch revision 409, each with the source commit link; a ZIP button per Deployments row (PoC detail) -> .codeably/specs/done/2026-12-15-1de8d-poc-revision-download.yaml
 - 2026-12-15-1de8c: a PoC import claims its upload (ReferenceFiles.ClaimedByRevisionId, migration AddReferenceFileClaim) right after its revision; a newer upload deletes only unclaimed ones; an import whose upload is gone answers 410 and undoes revision, revive or inserted row (PoC import) -> .codeably/specs/done/2026-12-15-1de8c-poc-upload-claim.yaml
 - 2026-12-15-1de8b: a refused PoC takes a fixed ZIP from its page (bound upload + replace) as its next revision, title and key kept, within its owner's per-person limit; retry/overrule/publish still refuse it (PoC import, dashboard) -> .codeably/specs/done/2026-12-15-1de8b-poc-refused-reupload.yaml
 - 2026-12-15-1de8a: PoC scan records a blocked verdict before the model explains it; the masked explanation prompt is held to pocs.scan.explain_max_chars (40000), the rest counted naming the key; findings grouped by rule on the revision page (PoC scan, settings) -> .codeably/specs/done/2026-12-15-1de8a-poc-scan-record-first.yaml

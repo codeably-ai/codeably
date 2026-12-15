@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiResponseError } from "../apiResponse";
 import {
-  fetchPocs, getPocDetail, getPocRevision, getPocRevisions, getPocRollout, getPocVariables, importPocUpload, installPocTarget,
+  PocArchiveUnavailable, downloadPocRevision, fetchPocs, getPocDetail, getPocRevision, getPocRevisions, getPocRollout, getPocVariables, importPocUpload, installPocTarget,
   overrulePocRevision, postPocAct, postPocExtend, postPocReminderSeen, putPocVariables, uploadPocZip,
 } from "../pocsApi";
 
@@ -366,5 +366,27 @@ describe("postPocExtend", () => {
     expect([busy.status, busy.reason]).toEqual([409, "run r-3 of todo is still running"]);
     expect(refusedRun.status).toBe(422);
     expect(refusedRun.reason).toContain("pocs.lifetime.max_owner_extensions");
+  });
+});
+
+// 2026-12-15-1de8d: a revision's ZIP is saved through a link; a gone upload or a branch revision answers why and its commit.
+describe("downloadPocRevision", () => {
+  it("downloadPocRevision_Ok_SavesTheZip_Gone_ThrowsTheReasonAndCommit", async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => {} }));
+    const zip = { ...answer(200), blob: async () => new Blob(["zip"]) } as unknown as Response;
+    const gone = answer(410, { reason: "The upload of revision 2 was purged after 7 days", commitUrl: "https://git/commit/abc" });
+    const fetchMock = vi.fn().mockResolvedValueOnce(zip).mockResolvedValueOnce(gone);
+    vi.stubGlobal("fetch", fetchMock);
+
+    await downloadPocRevision(4, 2, "todo-r2.zip");
+    const thrown = await downloadPocRevision(4, 2, "todo-r2.zip").catch((err: unknown) => err);
+
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/api\/pocs\/4\/revisions\/2\/archive$/);
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(thrown).toBeInstanceOf(PocArchiveUnavailable);
+    expect((thrown as PocArchiveUnavailable).commitUrl).toBe("https://git/commit/abc");
+    expect((thrown as PocArchiveUnavailable).reason).toContain("purged after 7 days");
+    click.mockRestore();
   });
 });

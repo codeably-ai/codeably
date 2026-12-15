@@ -10,6 +10,7 @@ import { scanMark } from "@/lib/pocScans";
 import type { PocDetail, PocRevisionRow } from "@/lib/pocsApi";
 import { gistOf } from "../story/chainWords";
 import type { RunAct } from "./actRefusal";
+import { RevisionDownload } from "./RevisionDownload";
 
 // 2026-12-02-29a3b: the Deployments section — one row per revision, newest first: the revision (LIVE on the one that
 // runs), where it got to, its source commit, who imported it and what it changed, when, its two scans, and one action.
@@ -80,6 +81,7 @@ function DeploymentRow({ poc, row, busy, onAct, onRetry }: {
         {row.scans ? `${scanMark(t, "code", row.scans.code)} · ${scanMark(t, "image", row.scans.image)}` : "—"}
       </span>
       <span className="poc-dep-act">
+        {poc.mayAct && <RevisionDownload pocId={poc.id} pocName={poc.name} revision={row.number} />}
         {action?.kind === "retry" && (
           <button type="button" className="btn" disabled={busy} data-testid={`${id}-retry`} onClick={() => onRetry(row.number)}>{t("pocs.retry")}</button>
         )}

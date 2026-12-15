@@ -1637,6 +1637,8 @@ export const coreMessages = {
   },
   "pocs.deployments.findings": { en: "Findings", de: "Funde" },
   "pocs.deployments.why": { en: "Why", de: "Warum" },
+  "pocs.deployments.download": { en: "ZIP", de: "ZIP" },
+  "pocs.deployments.commit": { en: "Open the commit", de: "Commit öffnen" },
   "pocs.audit.others": { en: "Other activity", de: "Weitere Aktivität" },
   "pocs.header.open": { en: "Open", de: "Öffnen" },
   "pocs.header.notPublished": { en: "Not published yet", de: "Noch nicht veröffentlicht" }, // 2026-12-10-8f86

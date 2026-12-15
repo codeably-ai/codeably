@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.271.0](https://github.com/codeably-ai/codeably/compare/v0.270.0...v0.271.0) (2026-12-15)
+
+
+### Features
+
+* chat features — sketches, PoC variables, secret guard, focus view, search, delivery filters ([#1174](https://github.com/codeably-ai/codeably/issues/1174)) ([beaf279](https://github.com/codeably-ai/codeably/commit/beaf279e81c037a31636a509b1a9a1eeb03a8586))
+
 ## [0.270.0](https://github.com/codeably-ai/codeably/compare/v0.269.0...v0.270.0) (2026-12-11)
 
 

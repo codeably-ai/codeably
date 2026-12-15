@@ -23,10 +23,10 @@ internal sealed class A2aDispatcher(
         var budget = A2aBudget.StartingNow(dialogue.A2aWaitSeconds);
         using var reader = new StreamReader(http.Request.Body);
         var body = await reader.ReadToEndAsync(http.RequestAborted);
-        return await AnswerAsync(http, body, budget);
+        return await AnswerAsync(http, body, budget, dialogue);
     }
 
-    private async Task<IResult> AnswerAsync(HttpContext http, string body, A2aBudget budget)
+    private async Task<IResult> AnswerAsync(HttpContext http, string body, A2aBudget budget, DialogueGlobalConfig dialogue)
     {
         A2aRpcRequest request;
         try
@@ -37,15 +37,16 @@ internal sealed class A2aDispatcher(
         {
             return Respond(bad.Id, "error", bad.Error.ToJson());
         }
-        return await RespondAsync(http, request, budget);
+        return await RespondAsync(http, request, budget, dialogue);
     }
 
-    private async Task<IResult> RespondAsync(HttpContext http, A2aRpcRequest request, A2aBudget budget)
+    private async Task<IResult> RespondAsync(HttpContext http, A2aRpcRequest request, A2aBudget budget, DialogueGlobalConfig dialogue)
     {
         try
         {
             A2aVersion.Check(http.Request);
-            var call = new A2aCall(request.Params, http.Request.Headers[HeaderNames.Authorization].ToString(), budget);
+            var call = new A2aCall(request.Params, http.Request.Headers[HeaderNames.Authorization].ToString(), budget, dialogue,
+                Security.DisplayName.Of(http.User), Services.SpecDialog.SpecDialogOwnership.PrincipalOf(http.User));
             if (streams.FirstOrDefault(s => s.Name == request.Method) is { } streaming)
                 return new A2aEventStreamResult(request.Id, await streaming.OpenAsync(call, http.RequestAborted), logger);
             var result = await MethodOf(request.Method).InvokeAsync(call, http.RequestAborted);

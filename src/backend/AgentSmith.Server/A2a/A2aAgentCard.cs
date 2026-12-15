@@ -24,15 +24,17 @@ internal sealed class A2aAgentCard(McpResourceMetadata address, TokenAuthorityCo
 
     private static readonly string[] Modes = ["text/plain", "application/json"];
 
-    public A2aAgentCardDocument? Of(bool enabled) =>
-        enabled && address.PublicAddress() is { } dashboard ? Card(dashboard) : null;
+    /// <summary>The card, or null when A2A is off or no dashboard_url is set. 2026-12-15-4d80c: <paramref name="push"/>
+    /// declares push notifications (dialogue.a2a_push_enabled and a master key).</summary>
+    public A2aAgentCardDocument? Of(bool enabled, bool push = false) =>
+        enabled && address.PublicAddress() is { } dashboard ? Card(dashboard, push) : null;
 
-    private A2aAgentCardDocument Card(string dashboard)
+    private A2aAgentCardDocument Card(string dashboard, bool push)
     {
         var (schemes, requirements) = Security();
         return new A2aAgentCardDocument("codeably", Description,
             [new A2aAgentInterface($"{dashboard}{EndpointPath}", "JSONRPC", A2aVersion.Served)],
-            build.Version ?? Unreleased, new A2aAgentCapabilities(Streaming: true, PushNotifications: false),
+            build.Version ?? Unreleased, new A2aAgentCapabilities(Streaming: true, PushNotifications: push),
             schemes, requirements, Modes, Modes, [A2aWorkItOutSkill.Skill]);
     }
 

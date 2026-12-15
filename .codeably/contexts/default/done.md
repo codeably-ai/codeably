@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-15-4d80c: A2A PUSH NOTIFICATIONS (Server/A2a, Persistence, vault, dashboard, docs). Opt-in webhooks (dialogue.a2a_push_enabled): the four push config methods and inline config, owned per caller and session, credentials in the vault (scope a2a-push), https to public addresses only; a WORKING and a settled POST per turn. -> .codeably/specs/done/2026-12-15-4d80c-a2a-push-notifications.yaml
 - 2026-12-15-4d80b: A2A STREAMING (Server/A2a, docs). SendStreamingMessage and SubscribeToTask answer SSE: the task, one WORKING update per milestone of the turn where its replica serves the stream, the settled state, keepalives and an idle close after dialogue.a2a_wait_seconds; the card declares streaming. -> .codeably/specs/done/2026-12-15-4d80b-a2a-streaming.yaml
 - 2026-12-15-4d80a: A2A CONVERSATION HOST (Server/A2a, dashboard settings, docs). POST /api/a2a speaks A2A 1.0 JSON-RPC (SendMessage, GetTask, ListTasks, CancelTask) plus an anonymous Agent Card; a task is a Work it out conversation read from its view over talk's routes; keys dialogue.a2a_enabled, a2a_wait_seconds. -> .codeably/specs/done/2026-12-15-4d80a-a2a-conversation-host.yaml
 - 2026-12-15-3e37: POC CARD FOOT ON ONE LINE (dashboard pocs). Continue chat first, the project shrinks first with its name as title, Discard last at the far end; a draft drops 'No run yet'. -> .codeably/specs/done/2026-12-15-3e37-poc-card-foot-layout.yaml

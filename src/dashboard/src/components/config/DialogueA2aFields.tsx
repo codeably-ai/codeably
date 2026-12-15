@@ -1,6 +1,7 @@
 import type { DialogueSetting } from "@/lib/configApi";
 import { useT } from "@/hooks/useT";
 import { CheckField, NumberField, keep } from "./formFields";
+import { DialogueA2aPushFields } from "./DialogueA2aPushFields";
 
 /** 2026-12-15-4d80a: the server's defaults, read when a stored dialogue block carries no value. */
 const A2A_WAIT_DEFAULT = 240;
@@ -13,7 +14,7 @@ export function agentCardUrl(dashboardUrl: string | null | undefined): string | 
 
 /**
  * 2026-12-15-4d80a: A2A on or off, how long a blocking SendMessage waits, and the Agent Card's address — read-only,
- * built from the dashboard address above, so the operator can hand it to another agent.
+ * built from the dashboard address above, so the operator can hand it to another agent. 2026-12-15-4d80c: and push.
  */
 export function DialogueA2aFields({ value, set }: { value: DialogueSetting; set: (patch: Partial<DialogueSetting>) => void }) {
   const t = useT();
@@ -26,6 +27,7 @@ export function DialogueA2aFields({ value, set }: { value: DialogueSetting; set:
       <NumberField label={t("config.dialogue.a2aWait.label")} value={value.a2aWaitSeconds ?? A2A_WAIT_DEFAULT}
         onChange={(v) => set({ a2aWaitSeconds: keep(v, value.a2aWaitSeconds ?? A2A_WAIT_DEFAULT) })}
         testId="setting-dialogue-a2a-wait" help={t("config.dialogue.a2aWait.help")} />
+      <DialogueA2aPushFields value={value} set={set} />
       <div className="field">
         <label>
           {t("config.dialogue.a2aCard.label")}

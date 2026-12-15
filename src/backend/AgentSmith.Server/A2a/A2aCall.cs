@@ -1,13 +1,27 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
+using AgentSmith.Contracts.Models.Configuration;
 
 namespace AgentSmith.Server.A2a;
 
 /// <summary>
 /// 2026-12-15-4d80a: one method call — its params, the caller's Authorization header (every act goes through the
-/// server's own routes with it), and the wait budget that started when the request arrived.
+/// server's own routes with it), and the wait budget that started when the request arrived. 2026-12-15-4d80c: and the
+/// dialogue settings the request was read under, the caller's display name, which a webhook's vault values are set by,
+/// and the caller's principal (the 'sub' conversation ownership keys on), whose webhooks are theirs alone.
 /// </summary>
-internal sealed record A2aCall(JsonObject Params, string? Authorization, A2aBudget Budget);
+internal sealed record A2aCall(
+    JsonObject Params, string? Authorization, A2aBudget Budget, DialogueGlobalConfig? Dialogue = null, string? Caller = null,
+    string? Principal = null)
+{
+    public string Registrant => Principal ?? Services.SpecDialog.SpecDialogOwnership.AnonymousOwner;
+
+    /// <summary>The caller's webhooks on the conversation behind <paramref name="task"/>; none without a session.</summary>
+    public Services.A2a.A2aPushOwner? OwnerOn(string task, Mcp.Talk.TalkView? view) =>
+        view?.SessionId is { } session ? new(task, session, Registrant) : null;
+
+    public DialogueGlobalConfig Settings => Dialogue ?? new DialogueGlobalConfig();
+}
 
 /// <summary>
 /// 2026-12-15-4d80a: dialogue.a2a_wait_seconds counted from the request's arrival — one budget a SendMessage spends on

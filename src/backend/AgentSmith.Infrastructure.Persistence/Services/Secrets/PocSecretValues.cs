@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using AgentSmith.Contracts.Models;
 using AgentSmith.Contracts.Pocs;
 using AgentSmith.Infrastructure.Persistence.Contracts;
@@ -52,21 +51,9 @@ public sealed class PocSecretValues(
 
     private string? Open(StoredSecret row, out string? reason)
     {
-        reason = null;
-        if (keys.Find(row.KeyId) is not { } key)
-        {
-            reason = keys.Current is null ? "no master key is configured" : $"the master key {row.KeyId} that wrapped it is neither the current nor the previous one";
-            return null;
-        }
-        try
-        {
-            return envelope.Open(StoredSecretNames.Envelope(row), StoredSecretRepository.Sealed(row), key);
-        }
-        catch (CryptographicException ex)
-        {
-            logger.LogWarning(ex, "The PoC variable {Name} of {Scope} did not open under key {KeyId}", row.Name, row.Scope, row.KeyId);
-            reason = "it did not open under its key (tampered or wrapped by another key)";
-            return null;
-        }
+        var value = StoredSecretOpener.Open(keys, envelope, row, out reason, out var failure); // 4d80c: the rule, shared
+        if (failure is not null)
+            logger.LogWarning(failure, "The PoC variable {Name} of {Scope} did not open under key {KeyId}", row.Name, row.Scope, row.KeyId);
+        return value;
     }
 }

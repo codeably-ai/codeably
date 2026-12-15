@@ -11,7 +11,7 @@ namespace AgentSmith.Tests.Server.A2a;
 /// <summary>
 /// 2026-12-15-4d80a: the Agent Card carries every field A2A 1.0 requires — one JSONRPC interface at
 /// {dashboard_url}/api/a2a in protocol version 1.0, the build version, the input and output modes, a skill with tags —
-/// declares streaming (2026-12-15-4d80b) and no push, a bearer scheme always and OIDC with an authority; no dashboard_url or A2A off is
+/// declares streaming (2026-12-15-4d80b) and push only when offered (2026-12-15-4d80c), a bearer scheme always and OIDC with an authority; no dashboard_url or A2A off is
 /// no card.
 /// </summary>
 public sealed class A2aAgentCardTests
@@ -38,6 +38,11 @@ public sealed class A2aAgentCardTests
         JsonNode.DeepEquals(card["capabilities"], JsonNode.Parse("""{"streaming": true, "pushNotifications": false}"""))
             .Should().BeTrue();
     }
+
+    [Fact]
+    public void Card_PushOffered_DeclaresPushNotifications() =>
+        Json(Card(Authority, "https://dashboard.example.test").Of(enabled: true, push: true)!)["capabilities"]!["pushNotifications"]!
+            .GetValue<bool>().Should().BeTrue();
 
     [Fact]
     public void Card_WithAnAuthority_OffersBearerAndOidcAndRequiresThem()

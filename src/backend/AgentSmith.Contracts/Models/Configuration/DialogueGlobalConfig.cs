@@ -7,7 +7,7 @@ namespace AgentSmith.Contracts.Models.Configuration;
 /// operator at the dashboard); past it an eligible ticket run checkpoints,
 /// releases its compute, and resumes when the answer arrives.
 /// </summary>
-public sealed class DialogueGlobalConfig
+public sealed partial class DialogueGlobalConfig
 {
     /// <summary>Hot in-memory wait window in seconds before an eligible run
     /// checkpoints and parks. Default 600 (10 minutes).</summary>
@@ -108,11 +108,6 @@ public sealed class DialogueGlobalConfig
     /// runs, in seconds — below a common MCP client's 60-second tool-call timeout, so the caller gets an answer rather than
     /// a cut call. A turn takes minutes; the caller calls talk again for its reply. Default 40.</summary>
     public int McpTalkWaitSeconds { get; set; } = 40;
-
-    /// <summary>2026-12-15-4d80a: whether codeably speaks A2A (the anonymous Agent Card and /api/a2a); off, both answer 404, so an operator can withdraw the card that announces the installation. Default on.</summary>
-    public bool A2aEnabled { get; set; } = true;
-    /// <summary>2026-12-15-4d80a: how long a blocking A2A SendMessage waits for its turn, in seconds, before it answers the task as still working — below the 300 s after which the ingress and the dashboard's proxy cut a silent request. 2026-12-15-4d80b: and how long an A2A stream may see no change before it closes. Default 240.</summary>
-    public int A2aWaitSeconds { get; set; } = 240;
 
     /// <summary>2026-12-07-77d3d: the most questions one ask_human call asks together — what one card on Work it out
     /// keeps readable. Default 4.</summary>

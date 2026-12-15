@@ -7,6 +7,7 @@ using AgentSmith.Infrastructure.Persistence;
 using AgentSmith.Infrastructure.Persistence.Contracts;
 using AgentSmith.Infrastructure.Persistence.Entities;
 using AgentSmith.Infrastructure.Persistence.Repositories;
+using AgentSmith.Infrastructure.Persistence.Services.Secrets;
 using AgentSmith.Infrastructure.Persistence.Services.Translators;
 using AgentSmith.Server.Extensions;
 using AgentSmith.Server.Models;
@@ -99,6 +100,28 @@ public sealed class DialogConversationDeleteTests : IDisposable
 
         (await _context.Set<SpecDialogThread>().AsNoTracking().Select(t => t.SessionId).ToListAsync())
             .Should().Equal(["another"], "the thread goes with its conversation, and no other conversation's does");
+    }
+
+    [Fact]
+    public async Task Delete_SweepsItsA2aPushConfigs_AndTheirVaultValues()
+    {
+        var session = await OpenAsync("d-1");
+        var vault = new StoredSecretRepository(_context, new MasterKeyRing(name => name == MasterKeyRing.Variable
+            ? Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)) : null), new SecretEnvelope(), TimeProvider.System);
+        var configs = new A2aPushConfigRepository(_context);
+        var mine = await configs.AddAsync(new A2aPushConfig { ConfigId = "p-1", SessionId = session, DialogId = "d-1", Url = "https://h" }, default);
+        var theirs = await configs.AddAsync(new A2aPushConfig { ConfigId = "p-1", SessionId = "another", DialogId = "d-2", Url = "https://h" }, default);
+        foreach (var id in new[] { mine.Id, theirs.Id })
+            await vault.SetAsync(SecretScope.A2aPush(id), A2aPushSecretValues.Credentials, new SecretInput("cred-value-1"), "ann", default);
+
+        await DeleteAsync(session, Owner, new SpecDialogConversationDeleter(_context, _repository, _answers,
+            new ReferenceFileRepository(_context), new ApprovedSeriesRepository(_context), new SpecDialogThreadRepository(_context),
+            pushConfigs: configs, vault: vault));
+
+        _context.ChangeTracker.Clear();
+        (await _context.Set<A2aPushConfig>().Select(c => c.SessionId).ToListAsync()).Should().Equal("another");
+        (await _context.Set<StoredSecret>().Select(s => s.Scope).ToListAsync()).Should().Equal([SecretScope.A2aPush(theirs.Id).Text],
+            "a webhook's credentials go with its conversation, and no other conversation's do");
     }
 
     [Fact]

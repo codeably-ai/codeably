@@ -1,6 +1,8 @@
 using AgentSmith.Contracts.Models;
+using AgentSmith.Contracts.Services;
 using AgentSmith.Infrastructure.Persistence.Contracts;
 using AgentSmith.Infrastructure.Persistence.Repositories;
+using AgentSmith.Infrastructure.Persistence.Services.Secrets;
 
 namespace AgentSmith.Server.Services.SpecDialog;
 
@@ -26,7 +28,8 @@ public sealed class SpecDialogConversationDeleter(
     ReferenceFileRepository files,
     ApprovedSeriesRepository approvals,
     SpecDialogThreadRepository threads,
-    SpecDialogProposalRepository? turnProposals = null) : ISpecDialogConversationDeleter // 2026-11-10-d854c
+    SpecDialogProposalRepository? turnProposals = null, // 2026-11-10-d854c
+    A2aPushConfigRepository? pushConfigs = null, ISecretVault? vault = null) : ISpecDialogConversationDeleter // 2026-12-15-4d80c
 {
     public async Task DeleteAsync(string sessionId, CancellationToken cancellationToken)
     {
@@ -39,8 +42,19 @@ public sealed class SpecDialogConversationDeleter(
         // tables, so a legacy row not copied yet goes with its conversation.
         await files.DeleteBySessionAsync(
             sessionId, await approvals.CitedSetsAsync(sessionId, cancellationToken), cancellationToken);
+        await DeletePushConfigsAsync(sessionId, cancellationToken);
         await sessions.DeleteBySessionOnPlatformAsync(
             DispatcherDefaults.PlatformDashboard, sessionId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    // 2026-12-15-4d80c: the A2A webhooks registered on it, their credentials and tokens in the vault first.
+    private async Task DeletePushConfigsAsync(string sessionId, CancellationToken ct)
+    {
+        if (pushConfigs is null) return;
+        foreach (var id in await pushConfigs.IdsOfSessionAsync(sessionId, ct))
+            foreach (var name in new[] { A2aPushSecretValues.Credentials, A2aPushSecretValues.Token })
+                if (vault is not null) await vault.DeleteAsync(SecretScope.A2aPush(id), name, ct);
+        await pushConfigs.DeleteBySessionAsync(sessionId, ct);
     }
 }

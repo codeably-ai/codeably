@@ -1141,6 +1141,12 @@ export interface DialogueSetting {
   a2aEnabled?: boolean;
   /** 2026-12-15-4d80a: how long a blocking A2A SendMessage waits for a turn before it answers the task as still working. */
   a2aWaitSeconds?: number;
+  /** 2026-12-15-4d80c: whether an A2A client may register a webhook the server POSTs a task's updates to; absent reads as off. */
+  a2aPushEnabled?: boolean;
+  /** 2026-12-15-4d80c: the most push notification configs one A2A task holds. */
+  a2aPushConfigsPerTask?: number;
+  /** 2026-12-15-4d80c: how long one webhook POST may take, in seconds. */
+  a2aPushTimeoutSeconds?: number;
   /** 2026-12-07-77d3d: the most questions a design turn asks together in one ask_human call. */
   questionBatchMax?: number;
   /** 2026-11-17-0207a/b/c: the series run's master budget, status cadence and question default. */

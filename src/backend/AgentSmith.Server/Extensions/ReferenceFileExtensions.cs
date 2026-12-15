@@ -29,6 +29,7 @@ internal static class ReferenceFileExtensions
             .AddSingleton<ReferenceCoverageReader>().AddSingleton<ReferenceReadRecorder>();
         services.AddScoped<SketchShareRepository>().AddScoped<SketchLibraryReadRepository>() // 2026-12-14-666cb: the Sketches page
             .AddScoped<Services.Sketches.SketchShares>().AddScoped<Services.Sketches.SketchLibrary>().AddSingleton<Services.Sketches.SketchTiles>();
+        services.AddScoped<A2aPushConfigRepository>(); // 2026-12-15-4d80c: a conversation's A2A webhooks, swept with it
         services.AddScoped<ConversationMockRepository>().AddScoped<ConversationMockReadRepository>() // 2026-10-13-8762r
             .AddSingleton<DbConversationMocks>() // one store, two ports
             .AddSingleton<IConversationMocks>(sp => sp.GetRequiredService<DbConversationMocks>())

@@ -1,7 +1,10 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using AgentSmith.Contracts.Models;
 using AgentSmith.Infrastructure.Persistence;
 using AgentSmith.Infrastructure.Persistence.Entities;
 using AgentSmith.Infrastructure.Persistence.Repositories;
+using AgentSmith.Infrastructure.Persistence.Services.Secrets;
 using AgentSmith.Infrastructure.Persistence.Services.Translators;
 using AgentSmith.Server.Extensions;
 using AgentSmith.Server.Models;
@@ -51,6 +54,26 @@ public sealed class PocChatDeleteTests : IDisposable
         (await SessionCountAsync()).Should().Be(0, "a deleted chat is gone, not closed");
     }
 
+    [Fact]
+    public async Task Delete_MyUnshapedChat_TakesItsA2aPushConfigsAndTheirSealedValuesAlong()
+    {
+        var session = await OpenAsync("d-1");
+        var vault = new StoredSecretRepository(_context, new MasterKeyRing(name => name == MasterKeyRing.Variable
+            ? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) : null), new SecretEnvelope(), TimeProvider.System);
+        var configs = new A2aPushConfigRepository(_context);
+        var config = await configs.AddAsync(new A2aPushConfig
+        {
+            ConfigId = "p-1", SessionId = session, DialogId = "d-1", Registrant = Owner, Url = "https://93.184.216.34/hook",
+        }, default);
+        await vault.SetAsync(SecretScope.A2aPush(config.Id), A2aPushSecretValues.Token, new SecretInput("tok-1"), Owner, default);
+
+        StatusOf(await DeleteAsync("d-1", Owner, Deleter(configs, vault))).Should().Be(StatusCodes.Status204NoContent);
+
+        _context.ChangeTracker.Clear();
+        (await _context.Set<A2aPushConfig>().AnyAsync()).Should().BeFalse("a webhook goes with the chat it was registered on");
+        (await _context.Set<StoredSecret>().AnyAsync()).Should().BeFalse("and so do its sealed values");
+    }
+
     [Theory]
     [InlineData("someone else's chat")]
     [InlineData("a chat bound to a PoC")]
@@ -87,12 +110,15 @@ public sealed class PocChatDeleteTests : IDisposable
         return job;
     }
 
-    private Task<IResult> DeleteAsync(string dialogId, string caller) =>
+    private Task<IResult> DeleteAsync(string dialogId, string caller, SpecDialogConversationDeleter? deleter = null) =>
         PocChatEndpoints.DeleteAsync(dialogId, new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", caller)], "test")), _repository,
-            new SpecDialogOwnership(_repository), _gate, new SpecDialogOperatorInbox(_gate),
-            new SpecDialogConversationDeleter(_context, _repository, new DialogueAnswerRepository(_context, new SqliteUniqueViolationTranslator()),
-                new ReferenceFileRepository(_context), new ApprovedSeriesRepository(_context), new SpecDialogThreadRepository(_context)),
+            new SpecDialogOwnership(_repository), _gate, new SpecDialogOperatorInbox(_gate), deleter ?? Deleter(),
             AgentSmith.Tests.Sandbox.Holds.None(), CancellationToken.None);
+
+    private SpecDialogConversationDeleter Deleter(A2aPushConfigRepository? configs = null, StoredSecretRepository? vault = null) =>
+        new(_context, _repository, new DialogueAnswerRepository(_context, new SqliteUniqueViolationTranslator()),
+            new ReferenceFileRepository(_context), new ApprovedSeriesRepository(_context), new SpecDialogThreadRepository(_context),
+            pushConfigs: configs, vault: vault);
 
     private static int StatusOf(IResult result) =>
         result.Should().BeAssignableTo<IStatusCodeHttpResult>().Which.StatusCode ?? throw new InvalidOperationException("no status code");

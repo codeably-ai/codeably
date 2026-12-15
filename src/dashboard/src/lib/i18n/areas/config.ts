@@ -1600,6 +1600,21 @@ export const configMessages = {
     en: "240 by default. How long a blocking A2A SendMessage waits for a Work it out turn before it answers that the task is still working, so it answers before the ingress and the dashboard's proxy cut a silent request at 300 seconds. The agent then reads the reply with GetTask. A SendStreamingMessage or SubscribeToTask stream with no change for this long closes too; the agent subscribes again. Key: dialogue.a2a_wait_seconds",
     de: "Standard 240. So lange wartet ein blockierendes A2A-SendMessage auf einen Zug von Work it out, bevor es antwortet, dass die Aufgabe noch läuft, damit es antwortet, bevor Ingress und Proxy des Dashboards eine stille Anfrage nach 300 Sekunden abbrechen. Der Agent liest die Antwort dann mit GetTask. Ein Stream von SendStreamingMessage oder SubscribeToTask, in dem sich so lange nichts ändert, wird ebenfalls geschlossen; der Agent abonniert ihn dann neu. Schlüssel: dialogue.a2a_wait_seconds",
   },
+  "config.dialogue.a2aPushEnabled.label": { en: "Push A2A task updates to webhooks", de: "A2A-Aufgaben an Webhooks melden" },
+  "config.dialogue.a2aPushEnabled.help": {
+    en: "Off by default. On, an agent may register a webhook on its task, and codeably POSTs WORKING as a turn starts and the task once it answers. Anyone allowed to write in a conversation may then have the server send its content to a public https address of their choosing, through no proxy, which is why you turn it on. It also needs a master key, which seals the webhook's credentials. Key: dialogue.a2a_push_enabled",
+    de: "Standard aus. Eingeschaltet darf ein Agent an seiner Aufgabe einen Webhook hinterlegen, und codeably sendet per POST WORKING, sobald ein Zug beginnt, und die Aufgabe, sobald er antwortet. Wer in einem Gespräch schreiben darf, kann den Server dann dessen Inhalt an eine öffentliche https-Adresse seiner Wahl schicken lassen, ohne Proxy; deshalb schaltest du es selbst ein. Es braucht außerdem einen Master-Key, der die Zugangsdaten des Webhooks versiegelt. Schlüssel: dialogue.a2a_push_enabled",
+  },
+  "config.dialogue.a2aPushConfigs.label": { en: "Webhooks per A2A task", de: "Webhooks je A2A-Aufgabe" },
+  "config.dialogue.a2aPushConfigs.help": {
+    en: "5 by default. The most webhooks one caller holds on an A2A task; other callers' webhooks do not count. Every update of a task is POSTed to each of them, so this bounds how far one update fans out. Key: dialogue.a2a_push_configs_per_task",
+    de: "Standard 5. So viele Webhooks hält ein Aufrufer an einer A2A-Aufgabe höchstens; Webhooks anderer Aufrufer zählen nicht mit. Jede Änderung einer Aufgabe geht per POST an jeden davon, daher begrenzt das, wie weit sich eine Änderung verteilt. Schlüssel: dialogue.a2a_push_configs_per_task",
+  },
+  "config.dialogue.a2aPushTimeout.label": { en: "Webhook POST timeout (seconds)", de: "Zeitlimit für Webhook-POST (Sekunden)" },
+  "config.dialogue.a2aPushTimeout.help": {
+    en: "15 by default. How long one webhook POST may take before it counts as failed. Each update is sent once. The POSTs go out one after another, so a slow webhook delays the others by up to this long; A2A recommends 10 to 30 seconds. Key: dialogue.a2a_push_timeout_seconds",
+    de: "Standard 15. So lange darf ein POST an einen Webhook dauern, bevor er als fehlgeschlagen gilt. Jede Änderung wird einmal gesendet. Die POSTs gehen nacheinander raus, ein langsamer Webhook hält die anderen also bis zu so lange auf; A2A empfiehlt 10 bis 30 Sekunden. Schlüssel: dialogue.a2a_push_timeout_seconds",
+  },
   "config.dialogue.a2aCard.label": { en: "Agent Card", de: "Agent Card" },
   "config.dialogue.a2aCard.help": {
     en: "Give this address to the other agent; it reads what codeably offers and how to sign in there.",

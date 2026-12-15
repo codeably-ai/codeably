@@ -31,9 +31,10 @@ internal static class A2aErrors
     public static A2aRpcException Unsupported(string message, string? id = null, string? state = null) =>
         A2a(UnsupportedOperation, message, "UNSUPPORTED_OPERATION", id, state);
 
-    public static A2aRpcException PushNotifications() =>
-        A2a(PushNotSupported, "This agent sends no push notifications; its card declares pushNotifications false.",
-            "PUSH_NOTIFICATION_NOT_SUPPORTED");
+    /// <summary>2026-12-15-4d80c: push is off here, for the reason given; the card declares pushNotifications false.</summary>
+    public static A2aRpcException PushNotifications(string why) =>
+        A2a(PushNotSupported, $"This agent sends no push notifications: {why}. Its card declares pushNotifications false; "
+            + "read the task with GetTask or follow it with SubscribeToTask.", "PUSH_NOTIFICATION_NOT_SUPPORTED");
 
     public static A2aRpcException ContentType(string kind) =>
         A2a(ContentTypeNotSupported, $"A {kind} part is not taken; send text parts, or a data part "

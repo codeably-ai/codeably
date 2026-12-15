@@ -11,7 +11,7 @@ decisions:
     over: "A hook in SpecDialogMessenger on the replica running the turn"
     reason: "decider: claude. A turn's endings are spread over the messenger, the outcome channel, the decision path and the filing sink, and a reply goes out before its draft; the view's settled rule covers them, so the watch posts what GetTask would answer. A lost watch is a documented deviation; GetTask recovers."
   - category: Security
-    chose: "Push is opt-in (dialogue.a2a_push_enabled false); webhook URLs https resolving to public addresses, checked at create and at connect, no redirects, no proxy; at most dialogue.a2a_push_configs_per_task (5) configs per task"
+    chose: "Push is opt-in (dialogue.a2a_push_enabled false); webhook URLs https resolving to public addresses, checked at create and at connect, no redirects, no proxy; at most dialogue.a2a_push_configs_per_task (5) configs per caller on a task"
     over: "On by default; PocAddressDial (allows private ranges); the web_fetch handler (drops the guard behind a proxy)"
     reason: "decider: claude (review finding). A client-supplied URL called by the server is new egress and an SSRF vector (§13.2); the operator turns it on. Behind a proxy the guard cannot see the destination, so push does not use one. The cap bounds the fan-out of one event; its message names the value and the key."
   - category: Configuration
@@ -30,3 +30,7 @@ decisions:
     chose: "https only"
     over: "http allowed"
     reason: "decider: claude (review finding). Only public addresses are allowed, so a local http target is impossible anyway, and http would send Authorization and conversation content in clear (§13.2)."
+  - category: Security
+    chose: "A push config belongs to its registrant (the caller's subject): Get/List/Delete, the cap and the deliveries see only the caller's own configs of the conversation's current session; a watch is keyed by task and registrant"
+    over: "Configs owned by the task (any reader of a shared ticket conversation could read, delete or keep receiving another caller's webhooks)"
+    reason: "decider: claude (code review finding). A webhook must not outlive its registrant's access, and a URL may carry credentials in its query. A Create during another caller's running turn on a shared conversation still posts that turn to the registrant's webhook, under the registrant's own read; documented."

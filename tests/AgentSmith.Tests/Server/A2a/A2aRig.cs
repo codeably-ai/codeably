@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -25,7 +26,17 @@ internal sealed class A2aRig
 
     public bool Enabled { get; set; } = true;
 
+    /// <summary>2026-12-15-4d80c: push as the calls see it — dialogue.a2a_push_enabled, the cap, and the parts.</summary>
+    public bool PushEnabled { get; set; }
+
+    public int PushCap { get; set; } = 5;
+
+    public A2aPushParts Push { get; } = new();
+
     public string? Version { get; set; } = "1.0";
+
+    /// <summary>2026-12-15-4d80c: the caller's subject claim; none calls as the anonymous owner.</summary>
+    public string? Subject { get; set; }
 
     public string? Query { get; set; }
 
@@ -90,20 +101,25 @@ internal sealed class A2aRig
         var routes = TalkRoutes();
         var tasks = new A2aConversationTasks(routes, new A2aTaskComposer());
         var sender = new A2aMessageSender(tasks, routes, new TalkTurnWait());
+        var push = Push.OnSend(TalkRoutes);
         return new A2aDispatcher(
         [
-            new A2aSendMessage(tasks, sender, routes, new TalkTurnWait()), new A2aGetTask(tasks), new A2aListTasks(tasks, routes),
-            new A2aCancelTask(tasks, routes),
+            new A2aSendMessage(tasks, sender, routes, new TalkTurnWait(), push), new A2aGetTask(tasks), new A2aListTasks(tasks, routes),
+            new A2aCancelTask(tasks, routes), .. Push.Methods(tasks, TalkRoutes),
         ],
-        [new A2aSendStreamingMessage(sender, new A2aTaskComposer(), Stream(routes)), new A2aSubscribeToTask(tasks, Stream(routes))],
+        [new A2aSendStreamingMessage(sender, new A2aTaskComposer(), Stream(routes), push), new A2aSubscribeToTask(tasks, Stream(routes))],
         Logger);
     }
 
     private DefaultHttpContext Caller(string body)
     {
         var services = new ServiceCollection().AddLogging()
-            .AddSingleton(new DialogueGlobalConfig { A2aWaitSeconds = WaitSeconds, A2aEnabled = Enabled });
+            .AddSingleton(new DialogueGlobalConfig
+            {
+                A2aWaitSeconds = WaitSeconds, A2aEnabled = Enabled, A2aPushEnabled = PushEnabled, A2aPushConfigsPerTask = PushCap,
+            });
         var http = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
+        if (Subject is not null) http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", Subject)], "test"));
         http.Request.Method = "POST";
         http.Request.Headers.Authorization = "Bearer agent";
         if (Version is not null) http.Request.Headers["A2A-Version"] = Version;

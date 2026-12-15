@@ -19,7 +19,8 @@ https://<dashboard>/.well-known/agent-card.json
 
 The card is also served at `/api/a2a/agent-card.json`. Both answer without sign-in. The card names one skill,
 `work-it-out`, and one interface: JSON-RPC at `{dialogue.dashboard_url}/api/a2a`, protocol version `1.0`. It
-declares streaming and no push notifications. Its `version` is the server's release.
+declares streaming, and push notifications when `dialogue.a2a_push_enabled` is on and a master key is configured.
+Its `version` is the server's release.
 
 Without `dialogue.dashboard_url` there is no card, because only the installation knows its public address. With
 `dialogue.a2a_enabled` off, the card and the endpoint answer 404. Both settings are in Settings > Dialogue,
@@ -68,7 +69,7 @@ reference, with its row as a data part. A caller without `runs.read` gets no art
 | `SendStreamingMessage` | `SendMessage`'s send, answered as a stream of events until the turn settles. See [Streaming](#streaming). |
 | `SubscribeToTask` | The task as `GetTask` reads it, then the turn as a stream. A canceled task answers -32004; no open conversation on the id answers -32001. |
 | `GetExtendedAgentCard` | -32004: not offered. |
-| Push notification config methods | -32003: not offered. |
+| `CreateTaskPushNotificationConfig`, `GetTaskPushNotificationConfig`, `ListTaskPushNotificationConfigs`, `DeleteTaskPushNotificationConfig` | Webhooks on a task. See [Push notifications](#push-notifications). With push off they answer -32003. |
 
 A blocking `SendMessage` waits until the turn answers, for up to `dialogue.a2a_wait_seconds` (240). That stays
 below the 300 seconds after which the ingress and the dashboard's proxy cut a silent request. Past the wait the
@@ -108,6 +109,50 @@ JSON-RPC error.
 
 Status updates carry no artifacts. Read the filed tickets with `GetTask` once the stream has closed.
 
+## Push notifications
+
+Push is off until the operator turns on `dialogue.a2a_push_enabled` (Settings > Dialogue). It also needs a master
+key, which seals a webhook's credentials and token in the secret vault. Without either, the card declares
+`pushNotifications: false` and the four config methods answer -32003.
+
+Register a webhook on a task you can read with `CreateTaskPushNotificationConfig`, or inline on a send as
+`configuration.taskPushNotificationConfig`:
+
+```json
+{"jsonrpc": "2.0", "id": 3, "method": "CreateTaskPushNotificationConfig", "params": {
+  "taskId": "d-3f9a0c1b2d4e5f60", "url": "https://agent.example.com/a2a/hook", "token": "my-own-check",
+  "authentication": {"scheme": "Bearer", "credentials": "secret-for-codeably"}}}
+```
+
+- The url must be `https` and its host must resolve to public addresses only; anything else answers -32602. The
+  server dials the addresses it checked, follows no redirect and uses no proxy.
+- A `scheme` needs `credentials`: they go into the `Authorization` header.
+- You hold at most `dialogue.a2a_push_configs_per_task` (5) webhooks on a task. Other callers' webhooks on the same
+  task do not count against you. Without an `id`, one is minted.
+- A webhook is yours. `Get`, `List` and `Delete` see only the webhooks you registered, and another caller on the same
+  conversation neither sees nor reaches them. Your webhooks get the turns of your own messages, and the turn that is
+  running when you call `CreateTaskPushNotificationConfig`. On a conversation you share, that turn may come from
+  someone else's message, and its content is POSTed to your webhook.
+- A webhook belongs to the conversation it was registered on. A task id whose conversation was closed, or that never
+  had one, holds none: `Get`, `List` and `Delete` answer -32001. A conversation opened later on the same id starts with
+  none, and earlier webhooks are neither listed nor posted to.
+- An inline config is checked before the message is sent, so a refusal never follows an accepted message. It is
+  stored once the conversation is open. If the conversation does not open within `dialogue.a2a_wait_seconds`, the
+  config is dropped and the server logs it; register it with `CreateTaskPushNotificationConfig` instead.
+- `Get`, `List` and `Delete` need a task you can read. They answer the id, task, url and scheme, never the
+  credentials or the token. `Delete` answers `{}`, also for an id that is not there.
+- A webhook goes with its conversation: deleting the conversation, or `CancelTask`, removes it and its sealed
+  values.
+
+When a message is accepted on a task with webhooks, or a webhook is registered while a turn is working, the server
+POSTs to each webhook a `statusUpdate` with `TASK_STATE_WORKING` once, and the `task` once the turn settles, as
+`GetTask` would read it: `TASK_STATE_INPUT_REQUIRED`, or `TASK_STATE_CANCELED` when a person takes over or the
+conversation is closed or deleted. Each POST is a `StreamResponse` with `Content-Type: application/a2a+json`,
+`Authorization: {scheme} {credentials}` when you gave credentials, and `X-A2A-Notification-Token` when you gave a
+token. Each event gets one attempt, bounded by `dialogue.a2a_push_timeout_seconds` (15). The POSTs go out one after
+another, so a slow webhook delays the others by up to that long. A failed POST is logged
+with the config's id and the status, never the url or a secret, and does not stop the others.
+
 ## Example
 
 ```json
@@ -143,6 +188,15 @@ Status updates carry no artifacts. Read the filed tickets with `GetTask` once th
 - A question a running turn waits on is held by the server replica that runs the turn. A request served by another
   replica reads the task as working until the turn speaks. The delete's refusal while a turn runs is per replica
   too, so a cancel served elsewhere can delete a conversation mid-turn.
+- Push makes one attempt per event, with no retry and no queue. A webhook that misses a POST reads the task with
+  `GetTask`.
+- The replica that accepted the message, or the Create, watches the task and POSTs. If that replica stops, nothing
+  more is sent for that turn, although A2A asks for at least one attempt.
+- A Create served by another replica than the one running the turn does not see a question the turn waits on. Its
+  watch posts the settled task once the turn speaks, or ends after `dialogue.a2a_wait_seconds` without a change.
+- The watch reads the task with your credential. If it expires mid-turn, the watch stops and posts nothing more.
+- Only turns that an A2A message or a Create started are pushed. Turns written in the dashboard or over MCP, and
+  series notices appended later, are not.
 - A first message whose conversation the server refuses to open reads `TASK_STATE_SUBMITTED` and then -32001.
   The refusal is not visible to the call, so that `SendMessage` waits out the whole `dialogue.a2a_wait_seconds`
   before it answers.

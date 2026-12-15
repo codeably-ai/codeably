@@ -73,10 +73,36 @@ public sealed class PocImportStoreTests : IDisposable
         poc.State = PocStates.Refused;
         await PocRows.AddAsync(_db, poc);
 
-        await Imports().ReviveAsync(poc.Id, "To-do again", _ct);
+        var outcome = await Imports().ReviveAsync(poc.Id, "To-do again", null, _ct);
+        var again = await Imports().ReviveAsync(poc.Id, null, null, _ct);
 
+        outcome.Should().Be(PocReviveOutcome.Revived);
+        again.Should().Be(PocReviveOutcome.NotRefused, "only a refused row is revived");
         var revived = await _db.Set<Poc>().AsNoTracking().SingleAsync();
         (revived.State, revived.Title, revived.Name).Should().Be((PocStates.Importing, "To-do again", "todo"), "the key stays");
+    }
+
+    // 2026-12-15-1de8b: a revive without a title keeps the PoC's own; with a limit, the owner's re-count rolls it back.
+    [Fact]
+    public async Task Revive_NoTitleKeepsItsOwn_OverTheOwnersLimitRollsBack()
+    {
+        var kept = PocRows.Poc("kept", "poc-ann");
+        var over = PocRows.Poc("over", "poc-ann");
+        kept.State = over.State = PocStates.Refused;
+        await PocRows.AddAsync(_db, kept);
+        await PocRows.AddAsync(_db, over);
+        await PocRows.AddAsync(_db, PocRows.Poc("running", "poc-ann"));
+        var owner = (await _db.Set<Poc>().AsNoTracking().SingleAsync(p => p.Id == over.Id)).Owner;
+        var live = await Imports().LiveCountAsync(owner, over.Target, _ct);
+
+        var revived = await Imports().ReviveAsync(kept.Id, null, null, _ct);
+        var refused = await Imports().ReviveAsync(over.Id, null, live + 1, _ct);
+
+        revived.Should().Be(PocReviveOutcome.Revived);
+        refused.Should().Be(PocReviveOutcome.OverLimit);
+        var rows = await _db.Set<Poc>().AsNoTracking().Where(p => p.Id == kept.Id || p.Id == over.Id).ToDictionaryAsync(p => p.Id);
+        (rows[kept.Id].State, rows[kept.Id].Title).Should().Be((PocStates.Importing, kept.Title));
+        rows[over.Id].State.Should().Be(PocStates.Refused);
     }
 
     [Fact]

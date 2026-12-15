@@ -80,6 +80,20 @@ public sealed class PocPublishEndpointTests(PocImportFixture fixture) : IClassFi
         (await response.Content.ReadAsStringAsync()).Should().Contain(said);
     }
 
+    // 2026-12-15-1de8b characterisation: a refused PoC is not published from its branch.
+    [Fact]
+    public async Task Publish_ARefusedPoc_Is409NotLive()
+    {
+        var poc = await SeedAsync();
+        await RefuseAsync(poc.Id);
+
+        var response = await PublishAsync(Ann, poc.Id, new { commit = "FEED123" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("is refused; import the ZIP as a new PoC instead");
+        (await RevisionsAsync(poc.Id)).Should().Be(1);
+    }
+
     private Task<int> RevisionsAsync(long pocId) =>
         _client.ReadAsync(db => db.Set<PocRevision>().CountAsync(r => r.PocId == pocId));
 
@@ -113,4 +127,8 @@ public sealed class PocPublishEndpointTests(PocImportFixture fixture) : IClassFi
         });
         return poc;
     }
+
+    // 2026-12-15-1de8b: the PoC's state set to refused, nothing else changed.
+    private Task RefuseAsync(long pocId) => fixture.SeedAsync(db => db.Set<Poc>().Where(p => p.Id == pocId)
+        .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, PocStates.Refused)));
 }

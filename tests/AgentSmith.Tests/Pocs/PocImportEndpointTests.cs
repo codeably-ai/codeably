@@ -192,6 +192,73 @@ public sealed class PocImportEndpointTests(PocImportFixture fixture) : IClassFix
         (after.Folder, after.Branch, after.Project, after.Owner).Should().Be((bobs.Folder, bobs.Branch, "poc-bob", "bob-person"));
     }
 
+    // 2026-12-15-1de8b: a refused PoC takes a fixed ZIP from its own page as its next revision, keeping title and key.
+    [Fact]
+    public async Task ReplaceAsync_RefusedPoc_RevivesKeepingTitle()
+    {
+        var poc = await RefusedAsync("fixed-app", "poc-ann", "ann-person");
+        var upload = await _client.UploadAsync(Ann, PocZips.App(), "other-name.zip", poc: poc.Id);
+        var uploadId = (await upload.Content.ReadFromJsonAsync<PocImportClient.UploadAnswer>())!.UploadId;
+
+        var started = await _client.StartAsync(Ann, uploadId, new { choice = "replace", pocId = poc.Id, confirmed = true });
+
+        started.StatusCode.Should().Be(HttpStatusCode.Created, await started.Content.ReadAsStringAsync());
+        (await started.Content.ReadFromJsonAsync<PocImportClient.StartAnswer>())!.Revision.Should().Be(2);
+        var after = await _client.ReadAsync(db => db.Set<Poc>().AsNoTracking().SingleAsync(p => p.Id == poc.Id));
+        (after.State, after.Title, after.Name, after.LiveName).Should().Be((PocStates.Importing, "Fixed app", poc.Name, poc.LiveName));
+    }
+
+    [Fact]
+    public async Task ReplaceAsync_RefusedPocOwnerAtLimit_Refused()
+    {
+        await _client.ReadAsync(db => db.Set<Poc>().Where(p => p.Owner == "bob-person").ExecuteDeleteAsync());
+        fixture.Pocs.Targets[0].PerPersonLimit = 2;
+        try
+        {
+            for (var i = 0; i < 2; i++) await SeedAsync($"limit-{i}", "poc-bob", "bob-person", PocStates.Ready);
+            var poc = await RefusedAsync("limit-refused", "poc-bob", "bob-person");
+            var upload = await _client.UploadAsync(Bob, PocZips.App(), "todo.zip", poc: poc.Id);
+            var uploadId = (await upload.Content.ReadFromJsonAsync<PocImportClient.UploadAnswer>())!.UploadId;
+
+            var refused = await _client.StartAsync(Bob, uploadId, new { choice = "replace", pocId = poc.Id, confirmed = true });
+
+            refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await refused.Content.ReadAsStringAsync()).Should().Contain("pocs.targets[].per_person_limit");
+            (await _client.ReadAsync(db => db.Set<Poc>().AsNoTracking().SingleAsync(p => p.Id == poc.Id))).State.Should().Be(PocStates.Refused);
+            (await _client.ReadAsync(db => db.Set<PocRevision>().CountAsync(r => r.PocId == poc.Id))).Should().Be(1);
+        }
+        finally
+        {
+            fixture.Pocs.Targets[0].PerPersonLimit = PocImportFixture.RoomyLimit;
+        }
+    }
+
+    // An admin's fixed ZIP for another person's refused PoC is admitted and replaces it, past that person's limit.
+    [Fact]
+    public async Task BoundAsync_RefusedPocByAdmin_Admitted()
+    {
+        await _client.ReadAsync(db => db.Set<Poc>().Where(p => p.Owner == "bob-person").ExecuteDeleteAsync());
+        fixture.Pocs.Targets[0].PerPersonLimit = 1;
+        try
+        {
+            await SeedAsync("admin-full", "poc-bob", "bob-person", PocStates.Ready);
+            var poc = await RefusedAsync("admin-refused", "poc-bob", "bob-person");
+
+            var upload = await _client.UploadAsync(Admins, PocZips.App(), "todo.zip", poc: poc.Id);
+
+            upload.StatusCode.Should().Be(HttpStatusCode.OK, await upload.Content.ReadAsStringAsync());
+            var answer = (await upload.Content.ReadFromJsonAsync<PocImportClient.UploadAnswer>())!;
+            answer.Match!.PocId.Should().Be(poc.Id);
+            var started = await _client.StartAsync(Admins, answer.UploadId, new { choice = "replace", pocId = poc.Id, confirmed = true });
+            started.StatusCode.Should().Be(HttpStatusCode.Created, await started.Content.ReadAsStringAsync());
+            (await _client.ReadAsync(db => db.Set<Poc>().AsNoTracking().SingleAsync(p => p.Id == poc.Id))).Owner.Should().Be("bob-person");
+        }
+        finally
+        {
+            fixture.Pocs.Targets[0].PerPersonLimit = PocImportFixture.RoomyLimit;
+        }
+    }
+
     [Fact]
     public async Task Start_ASecondImportWhileTheFirstRuns_Answers409NamingTheRun()
     {
@@ -344,6 +411,16 @@ public sealed class PocImportEndpointTests(PocImportFixture fixture) : IClassFix
         (poc.Owner, poc.State) = (owner, state);
         return await PocRows.AddAsync(db, poc);
     });
+
+    // A PoC whose only revision the intake refused, titled after its key ('fixed-app' -> 'Fixed app').
+    private async Task<Poc> RefusedAsync(string name, string project, string owner)
+    {
+        var poc = await SeedValidatedAsync(name, project, owner, port: 8000);
+        var title = char.ToUpperInvariant(name[0]) + name[1..].Replace('-', ' ');
+        await _client.ReadAsync(db => db.Set<Poc>().Where(p => p.Id == poc.Id).ExecuteUpdateAsync(set => set
+            .SetProperty(p => p.State, PocStates.Refused).SetProperty(p => p.Title, title)));
+        return poc;
+    }
 
     private async Task<Poc> SeedValidatedAsync(string name, string project, string owner, int port)
     {

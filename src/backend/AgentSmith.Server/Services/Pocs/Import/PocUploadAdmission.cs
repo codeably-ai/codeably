@@ -44,11 +44,12 @@ internal sealed class PocUploadAdmission(
             admitted.UnpackedBytes, title, address, PocArchiveChecks.Admission, match), null);
     }
 
-    // 2026-12-01-7adea: the PoC an upload from its page goes to — the same conditions a replace is admitted under.
+    // 2026-12-01-7adea: the PoC an upload from its page goes to — the same conditions a replace is admitted under
+    // (2026-12-15-1de8b: a refused PoC included, it takes a fixed ZIP).
     private async Task<Poc?> BoundAsync(ClaimsPrincipal user, long pocId, CancellationToken ct)
     {
         var poc = await pocRows.FindAsync(pocId, ct);
-        if (poc is null || !PocStates.IsLive(poc.State) || !access.MayAct(user, poc)) return null;
+        if (poc is null || !access.MayAct(user, poc)) return null;
         return Acts.PocActSubjects.Map(poc).IsDeletePending ? null : poc;
     }
 

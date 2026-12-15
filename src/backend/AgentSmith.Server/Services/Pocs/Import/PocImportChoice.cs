@@ -17,7 +17,9 @@ namespace AgentSmith.Server.Services.Pocs.Import;
 /// that already exists is refused before anything is written. 2026-12-01-7cfbb: a name another person holds is refused
 /// without saying a PoC holds it, unless the caller holds pocs.admin. 2026-12-01-b518d: new takes a title and an ADDRESS
 /// (PocAddressCheck — the old name rules, now the address's); the key is minted from the row id and the title.
-/// 2026-12-02-765fc: a new version of an expired PoC is refused until it is extended.
+/// 2026-12-02-765fc: a new version of an expired PoC is refused until it is extended. 2026-12-15-1de8b: a refused PoC
+/// takes a replace as its next revision — revived under its own title within its owner's per-person limit, unchecked
+/// for expiry as the new-import revive is (extending refuses a refused PoC).
 /// </summary>
 internal sealed class PocImportChoice(
     PocRepository pocs, PocImportRepository imports, PocIdentity identity, PocActAccess acts, ProjectAccess access,
@@ -31,14 +33,17 @@ internal sealed class PocImportChoice(
         var poc = request.PocId is { } id ? await pocs.FindAsync(id, ct) : null;
         if (poc is null || !acts.MayAct(user, poc) || !string.Equals(poc.Target, target.Name, StringComparison.OrdinalIgnoreCase))
             return (null, PocRefusal.NotFound);
-        if (!PocStates.IsLive(poc.State)) return (null, PocImportRefusals.NotLive(poc));
+        var refused = poc.State == PocStates.Refused;
         if (Acts.PocActSubjects.Map(poc).IsDeletePending) return (null, PocImportRefusals.DeletePending(poc)); // 2026-11-23-c81ed
         if (poc.LiveName is null) return (null, PocRefusal.Conflict(NoAddress(poc))); // 2026-12-02-765fb
-        if (expiry.Subject(poc).ExpiredOn is { } expired) // 2026-12-02-765fc: as start and redeploy
+        if (!refused && expiry.Subject(poc).ExpiredOn is { } expired) // 2026-12-02-765fc: as start and redeploy
             return (null, PocRefusal.Conflict($"'{poc.Name}' expired on {expired:yyyy-MM-dd}; extend it before importing a new version."));
         var match = (await identity.CompareAsync(poc.Id, admitted, config.Archive, ct)).Match;
         if (match.Verdict == PocMatchVerdicts.Ask && !request.Confirmed) return (null, PocImportRefusals.DifferentApp(poc, match));
-        return await gate.LiveRunAsync(poc, ct) is { } live ? (null, PocImportRefusals.InProgress(poc, live)) : (poc, null);
+        if (await gate.LiveRunAsync(poc, ct) is { } live) return (null, PocImportRefusals.InProgress(poc, live));
+        if (!refused) return (poc, null);
+        var admin = !access.Enforcing || access.HoldsEverywhere(user, Admin);
+        return await ReviveAsync(poc, null, admin ? null : target.PerPersonLimit, target, ct);
     }
 
     public async Task<(Poc? Poc, PocRefusal? Refusal)> NewAsync(
@@ -54,7 +59,11 @@ internal sealed class PocImportChoice(
         int? limit = admin ? null : target.PerPersonLimit;
         if (limit is { } most && await imports.LiveCountAsync(owner, target.Name, ct) is var live && live >= most)
             return (null, PocImportRefusals.OverLimit(target, live));
-        if (revivable is not null) return await ReviveAsync(revivable, title, ct);
+        if (revivable is not null)
+        {
+            if (await gate.LiveRunAsync(revivable, ct) is { } running) return (null, PocImportRefusals.InProgress(revivable, running));
+            return await ReviveAsync(revivable, title, limit, target, ct);
+        }
         var provisioned = await provisioner.EnsureAsync(user, config, target, ct);
         if (provisioned.Project is not { } project) return (null, PocRefusal.Conflict(provisioned.Refusal!));
         var row = Row(user, owner, title, address, project, target);
@@ -62,12 +71,18 @@ internal sealed class PocImportChoice(
         return await InsertAsync(row, limit, target, admin, ct);
     }
 
-    // A revived PoC keeps its key and folder and takes the new title.
-    private async Task<(Poc? Poc, PocRefusal? Refusal)> ReviveAsync(Poc holder, string title, CancellationToken ct)
+    // A revived PoC keeps its key and folder; a new import gives it the new title, a replace keeps its own (null).
+    private async Task<(Poc? Poc, PocRefusal? Refusal)> ReviveAsync(
+        Poc holder, string? title, int? limit, PocTargetConfig target, CancellationToken ct)
     {
-        if (await gate.LiveRunAsync(holder, ct) is { } live) return (null, PocImportRefusals.InProgress(holder, live));
-        await imports.ReviveAsync(holder.Id, title, ct);
-        (holder.State, holder.Title) = (PocStates.Importing, title);
+        switch (await imports.ReviveAsync(holder.Id, title, limit, ct))
+        {
+            case PocReviveOutcome.OverLimit:
+                return (null, PocImportRefusals.OverLimit(target, limit!.Value));
+            case PocReviveOutcome.NotRefused:
+                return (null, PocRefusal.Conflict($"'{holder.Name}' changed while it was imported again; reload it and try once more."));
+        }
+        (holder.State, holder.Title) = (PocStates.Importing, title ?? holder.Title);
         return (holder, null);
     }
 

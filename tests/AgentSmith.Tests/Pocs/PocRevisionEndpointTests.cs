@@ -8,6 +8,7 @@ using AgentSmith.Infrastructure.Persistence.Entities;
 using AgentSmith.Infrastructure.Persistence.Repositories;
 using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using static AgentSmith.Tests.Pocs.PocsAuthorityFixture;
 
 namespace AgentSmith.Tests.Pocs;
@@ -197,6 +198,19 @@ public sealed class PocRevisionEndpointTests(PocImportFixture fixture) : IClassF
     private static PocScanVerdict Vulnerability() => new(
         [new PocScanFinding("osv:CVE-1|django|3.2.0", PocScanFindingKinds.Vulnerability, "CVE-1", "requirements.txt", null, "SQLi", "CVSS 9.8", null, "Upgrade", ["GHSA-1"])], []);
 
+    // 2026-12-15-1de8b characterisation: a refused PoC's block is not overruled; a fixed ZIP replaces it.
+    [Fact]
+    public async Task Overrule_ARefusedPoc_Is409NotLive()
+    {
+        var poc = await SeedAsync(Vulnerability());
+        await RefuseAsync(poc.Id);
+
+        var response = await OverruleAsync(Admins, poc.Id, 1, "why");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("is refused; import the ZIP as a new PoC instead");
+    }
+
     private static PocScanVerdict Secret() => new(
         [new PocScanFinding("sec:1", PocScanFindingKinds.Secret, "aws-access-key", "a.py", 1, "AWS", "key", "<secret at a.py:1>", "Remove", [])], []);
 
@@ -256,4 +270,8 @@ public sealed class PocRevisionEndpointTests(PocImportFixture fixture) : IClassF
     private sealed record Rows(IReadOnlyList<Row> Revisions);
 
     private sealed record Started(long PocId, int Revision, string RunId);
+
+    // 2026-12-15-1de8b: the PoC's state set to refused, nothing else changed.
+    private Task RefuseAsync(long pocId) => fixture.SeedAsync(db => db.Set<Poc>().Where(p => p.Id == pocId)
+        .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, PocStates.Refused)));
 }

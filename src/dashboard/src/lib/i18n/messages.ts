@@ -1560,6 +1560,7 @@ export const coreMessages = {
     de: "Leg das neue ZIP ab. Es wird die nächste Revision dieses PoCs; Titel, Adresse und Variablen bleiben.",
   },
   "pocs.detail.newVersion": { en: "Import new version", de: "Neue Version importieren" },
+  "pocs.detail.fixedZip": { en: "Upload a fixed ZIP", de: "Korrigiertes ZIP hochladen" },
   // 2026-12-02-765fd: the PoC page's tabs, its header and the Running, Settings and People tabs.
   // 2026-12-02-765fe: a revision's code scan and image scan, told apart.
   "pocs.scan.code": { en: "Code scan", de: "Code-Scan" },

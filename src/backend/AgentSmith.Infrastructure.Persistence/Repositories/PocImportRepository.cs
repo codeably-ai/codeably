@@ -73,11 +73,30 @@ public sealed class PocImportRepository(IUnitOfWork unitOfWork, IUniqueViolation
         return limit is { } most && await LiveCountAsync(poc.Owner, poc.Target, ct) > most ? PocInsertOutcome.OverLimit : null;
     }
 
-    /// <summary>A refused PoC of the same owner and address, imported again, goes back to importing under the new title
-    /// (2026-12-01-b518d); its key and folder stay.</summary>
-    public Task ReviveAsync(long pocId, string title, CancellationToken ct) =>
-        unitOfWork.Set<Poc>().Where(p => p.Id == pocId && p.State == PocStates.Refused)
-            .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, PocStates.Importing).SetProperty(p => p.Title, title), ct);
+    /// <summary>A refused PoC goes back to importing (2026-12-01-b518d), under <paramref name="title"/> when one is given
+    /// (a new import at its address) or its own (2026-12-15-1de8b: a fixed ZIP from its page); its key and folder stay.
+    /// With a <paramref name="limit"/>, its OWNER's live PoCs on the target are re-counted in the same transaction, which
+    /// rolls back when they are over.</summary>
+    public async Task<PocReviveOutcome> ReviveAsync(long pocId, string? title, int? limit, CancellationToken ct)
+    {
+        await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
+        var changed = await unitOfWork.Set<Poc>().Where(p => p.Id == pocId && p.State == PocStates.Refused)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, PocStates.Importing)
+                .SetProperty(p => p.Title, p => title ?? p.Title), ct);
+        if (changed == 0) return PocReviveOutcome.NotRefused;
+        if (limit is { } most)
+        {
+            var row = await unitOfWork.Set<Poc>().AsNoTracking().Where(p => p.Id == pocId)
+                .Select(p => new { p.Owner, p.Target }).SingleAsync(ct);
+            if (await LiveCountAsync(row.Owner, row.Target, ct) > most)
+            {
+                await transaction.RollbackAsync(ct);
+                return PocReviveOutcome.OverLimit;
+            }
+        }
+        await transaction.CommitAsync(ct);
+        return PocReviveOutcome.Revived;
+    }
 
     /// <summary>The PoC's next revision, admitted; the (PocId, Number) index refuses a number taken concurrently.</summary>
     public async Task<PocRevision> AddRevisionAsync(long pocId, string session, string uploadId, string actor, CancellationToken ct)

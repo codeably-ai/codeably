@@ -33,8 +33,8 @@ facts:
     evidence: "src/dashboard/src/components/pocs/blocked/ScanSection.tsx:47"
   - claim: "The upload purge deletes every upload past its age, named by a revision or not."
     evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocUploadPurgeRepository.cs:17-23"
-  - claim: "No route downloads a PoC's revision; a commit URL is already built for the rollout page."
-    evidence: "src/backend/AgentSmith.Server/Extensions/PocEndpoints.cs:31-49, src/backend/AgentSmith.Server/Services/Pocs/Rollouts/PocRolloutReader.cs:38,44"
+  - claim: "No route downloads a revision; the rollout page links GitOps commits only, and CommitSha lives in source_repo."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PocEndpoints.cs:31-49, src/backend/AgentSmith.Server/Services/Pocs/Rollouts/PocRolloutReader.cs:38,44, src/backend/AgentSmith.Application/Services/Pocs/Pipeline/PocTargetRepos.cs:15-25"
   - claim: "MayRead includes every global reader; MayAct is pocs.admin or a maker with pocs.write."
     evidence: "src/backend/AgentSmith.Server/Security/PocActAccess.cs:24-35"
 
@@ -55,7 +55,7 @@ decisions:
 
 steps:
   - id: characterise
-    action: "Pin today's NotLive refusal (replace/retry/overrule/publish), explain-then-record order and the upload delete."
+    action: "Pin NotLive (replace/retry/overrule/publish), new-import revive, explain-then-record order, upload delete."
   - id: reupload
     action: "Admit bound upload and replace for a refused PoC via ReviveAsync; offer 'Upload a fixed ZIP' under the refusal banner."
     modify:
@@ -88,7 +88,7 @@ tests:
   - "ReplaceAsync_RefusedPocOwnerAtLimit_Refused"
   - "ReplaceAsync_UploadReplacedAfterRevision_UndoesAnd410"
   - "ReplaceAsync_UndoRevive_RestoresStateAndTitle"
-  - "ClaimSet_ConcurrentDelete_TwoContextsOnPostgres_KeepsClaimed"
+  - "ClaimSet_ConcurrentDelete_SqlServerAndPostgres_KeepsClaimed"
   - "RunAsync_Blocked_RecordsVerdictBeforeExplaining"
   - "ExplainAsync_ManyFindings_MaskedPromptWithinBudget"
   - "ArchiveAsync_GlobalReaderNotMaker_403"

@@ -19,15 +19,15 @@ const discardPocDraft = vi.hoisted(() => vi.fn()); // 2026-12-14-666cm
 
 // 2026-12-10-8f86: the caller's open chats without a PoC come from the PoC chat API; none unless a test says so.
 const listOpenPocChats = vi.hoisted(() => vi.fn());
+const deletePocChat = vi.hoisted(() => vi.fn()); // 2026-12-12-7fb3
 vi.mock("@/lib/pocChatApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/pocChatApi")>()),
   listOpenPocChats: () => listOpenPocChats(),
-  discardPocChat: (dialogId: string) => discardPocChat(dialogId),
+  deletePocChat: (dialogId: string) => deletePocChat(dialogId),
 }));
-const discardPocChat = vi.hoisted(() => vi.fn()); // 2026-12-14-666cm
 beforeEach(() => {
   listOpenPocChats.mockReset().mockResolvedValue([]);
-  discardPocChat.mockReset().mockResolvedValue(undefined);
+  deletePocChat.mockReset().mockResolvedValue("deleted");
   discardPocDraft.mockReset().mockResolvedValue({ runId: "r-discard" });
 });
 
@@ -161,6 +161,40 @@ describe("PocList", () => {
     // A state pill narrows to PoCs; the chats have no state.
     fireEvent.click(screen.getByTestId("pocs-pill-ready"));
     expect(screen.queryByTestId("poc-chat-card-poc-chat-b")).not.toBeInTheDocument();
+  });
+
+  // 2026-12-12-7fb3: Delete asks once; confirmed, the card goes and Chat a PoC resumes the next chat; Cancel keeps it.
+  it("PocChatCard_Delete_AsksOnce_ThenDropsTheCard_CancelKeepsIt", async () => {
+    listOpenPocChats.mockResolvedValue([
+      { dialogId: "poc-chat-b", firstMessage: "A board", startedAt: "2026-12-10T09:00:00Z" },
+      { dialogId: "poc-chat-a", firstMessage: "A tool library", startedAt: "2026-12-09T09:00:00Z" },
+    ]);
+    render(<PocList list={list([])} showSettings />);
+
+    fireEvent.click(await screen.findByTestId("poc-chat-card-poc-chat-b-delete"));
+    expect(screen.getByTestId("poc-chat-card-poc-chat-b")).toHaveTextContent("Delete this chat? What was said is gone.");
+    fireEvent.click(screen.getByTestId("poc-chat-card-poc-chat-b-cancel"));
+    expect(deletePocChat).not.toHaveBeenCalled();
+    expect(screen.getByTestId("poc-chat-card-poc-chat-b-continue")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("poc-chat-card-poc-chat-b-delete"));
+    fireEvent.click(screen.getByTestId("poc-chat-card-poc-chat-b-confirm"));
+
+    await waitFor(() => expect(screen.queryByTestId("poc-chat-card-poc-chat-b")).not.toBeInTheDocument());
+    expect(deletePocChat).toHaveBeenCalledWith("poc-chat-b");
+    expect(screen.getByTestId("pocs-chat-start")).toHaveAttribute("href", "/pocs/chat?dialog=poc-chat-a");
+  });
+
+  it("PocChatCard_Delete_WhileATurnRuns_SaysSoAndKeepsTheCard", async () => {
+    listOpenPocChats.mockResolvedValue([{ dialogId: "poc-chat-a", firstMessage: "A tool library", startedAt: "2026-12-09T09:00:00Z" }]);
+    deletePocChat.mockResolvedValue("running");
+    render(<PocList list={list([])} showSettings />);
+
+    fireEvent.click(await screen.findByTestId("poc-chat-card-poc-chat-a-delete"));
+    fireEvent.click(screen.getByTestId("poc-chat-card-poc-chat-a-confirm"));
+
+    expect(await screen.findByTestId("poc-chat-card-poc-chat-a-said")).toHaveTextContent("working on a reply");
+    expect(screen.getByTestId("poc-chat-card-poc-chat-a")).toBeInTheDocument();
   });
 
   it("PocList_OnlyOpenChats_ShowTheirCardsInPlaceOfTheEmptyState", async () => {
@@ -305,21 +339,8 @@ describe("PocList", () => {
     expect(screen.getByTestId("poc-card-8-key")).toHaveTextContent("8-shop");
   });
 
-  // 2026-12-14-666cm: a chat without a PoC and a draft its caller manages are discarded from their card after one confirm,
-  // and the card leaves at once; a PoC past drafting, or a draft the caller does not manage, offers no Discard.
-  it("PocList_DiscardAChatCard_AsksThenClosesIt_AndTheCardLeaves", async () => {
-    listOpenPocChats.mockResolvedValue([{ dialogId: "poc-chat-a", firstMessage: "A tool library", startedAt: "2026-12-09T09:00:00Z" }]);
-    render(<PocList list={list([])} showSettings />);
-
-    fireEvent.click(await screen.findByTestId("poc-chat-card-poc-chat-a-discard"));
-    expect(discardPocChat).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
-
-    await waitFor(() => expect(screen.queryByTestId("poc-chat-card-poc-chat-a")).not.toBeInTheDocument());
-    expect(discardPocChat).toHaveBeenCalledWith("poc-chat-a");
-    expect(listOpenPocChats).toHaveBeenCalledTimes(2);
-  });
-
+  // 2026-12-14-666cm: a draft its caller manages is discarded from its card after one confirm, and the card leaves at
+  // once; a PoC past drafting, or a draft the caller does not manage, offers no Discard. A chat's card deletes (7fb3).
   it("PocList_DiscardADraftCard_StartsTheDraftRemoval_AndTheCardLeaves_AReadyCardHasNone", async () => {
     render(<PocList list={list([{ ...poc(3, "draft", "drafting"), mayManage: true }, { ...poc(4, "live", "ready"), mayManage: true },
       { ...poc(5, "shared-draft", "drafting"), mayManage: false }])} showSettings />);
@@ -334,14 +355,13 @@ describe("PocList", () => {
   });
 
   it("PocList_ARefusedDiscard_KeepsTheCard_AndSaysWhy", async () => {
-    discardPocChat.mockRejectedValue(new Error("A turn is running in this chat; discard it once it has answered."));
-    listOpenPocChats.mockResolvedValue([{ dialogId: "poc-chat-a", firstMessage: "A tool library", startedAt: "2026-12-09T09:00:00Z" }]);
-    render(<PocList list={list([])} showSettings />);
+    discardPocDraft.mockRejectedValue(new Error("A turn is running in this chat; discard it once it has answered."));
+    render(<PocList list={list([{ ...poc(3, "draft", "drafting"), mayManage: true }])} showSettings />);
 
-    fireEvent.click(await screen.findByTestId("poc-chat-card-poc-chat-a-discard"));
+    fireEvent.click(screen.getByTestId("poc-card-3-discard"));
     fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
 
-    expect(await screen.findByTestId("poc-chat-card-poc-chat-a-discard-error")).toHaveTextContent("A turn is running");
-    expect(screen.getByTestId("poc-chat-card-poc-chat-a")).toBeInTheDocument();
+    expect(await screen.findByTestId("poc-card-3-discard-error")).toHaveTextContent("A turn is running");
+    expect(screen.getByTestId("poc-card-3")).toBeInTheDocument();
   });
 });

@@ -17,7 +17,7 @@ import { hasExpired } from "@/components/dialog/approvalDecision";
 import { batchOf } from "@/components/dialog/questionBatch";
 import { DialogPaneHandle, paneWidthStyle, usePaneWidth } from "@/components/dialog/DialogPaneHandle";
 import { POCS_HOME } from "@/lib/pocAccess";
-import { discardPocChat, pocChatImagePath } from "@/lib/pocChatApi";
+import { deletePocChat, pocChatImagePath } from "@/lib/pocChatApi";
 import "@/styles/spec-dialog.css";
 import { PreviewFrame, shownAddress, usePocPreview, type PreviewStatus } from "./PreviewFrame";
 import { PublishPopover } from "./PublishPopover";
@@ -142,9 +142,13 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
     if (!(await confirmation.ask(question, { confirmLabel: t("dialog.uploads.confirmRemove"), cancelLabel: t("dialog.uploads.keep") }))) return;
     await chat.removeImage(imageId);
   };
-  // 2026-12-14-666cm: a chat without a PoC is discarded by its route, a draft PoC by its remove-draft run (owner or pocs.admin).
+  // 2026-12-14-666cm: a chat without a PoC is deleted by its route (2026-12-12-7fb3), a draft PoC by its remove-draft run
+  // (owner or pocs.admin).
+  const deleteChat = async (id: string) => {
+    if ((await deletePocChat(id)) === "running") throw new Error(t("pocs.chat.deleteRunning"));
+  };
   const discard = pocId === null
-    ? dialog ? { question: "pocs.discard.askChat" as const, run: () => discardPocChat(dialog) } : null
+    ? dialog ? { question: "pocs.discard.askChat" as const, run: () => deleteChat(dialog) } : null
     : poc?.state === "drafting" && poc.makers?.mayManage ? { question: "pocs.discard.askDraft" as const, run: () => discardPocDraft(pocId) } : null;
   const startNew = () => {
     chat.startNew();

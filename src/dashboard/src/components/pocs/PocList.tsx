@@ -22,8 +22,8 @@ import { useOpenPocChats } from "./useOpenPocChats";
 // 2026-12-07-77d3a: Download template app beside Import ZIP, for every reader; the target strip names its version.
 // 2026-12-07-77d3g: Chat a PoC is the primary action, for whoever may import; Import ZIP sits beside it as a plain button.
 // 2026-12-10-8f86: the caller's chats that have no PoC yet are cards before the PoCs (on the unfiltered list), and Chat a
-// PoC resumes the newest of them; the workspace offers a new one.
-// 2026-12-14-666cm: a draft PoC and a chat without one are discarded from their card, which leaves the list at once.
+// PoC resumes the newest of them; the workspace offers a new one. 2026-12-12-7fb3: a card deleted drops out of both.
+// 2026-12-14-666cm: a draft PoC is discarded from its card, which leaves the list at once.
 
 const ALL = "";
 
@@ -33,13 +33,11 @@ export function PocList({ list, showSettings, deleted }: { list: PocListAnswer; 
   const t = useT();
   const scope = useShellScope();
   const [state, setState] = useState(ALL);
-  const { chats: open, reload } = useOpenPocChats(list.mayImport);
-  // 2026-12-14-666cm: a discarded card leaves at once; the open chats are read again, the PoCs on the next load.
-  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
-  const drop = (key: string) => setGone((held) => new Set(held).add(key));
+  const { chats, remove } = useOpenPocChats(list.mayImport);
+  // 2026-12-14-666cm: a discarded draft leaves at once; the PoCs are read again on the next load.
+  const [gone, setGone] = useState<ReadonlySet<number>>(new Set());
   useEffect(() => setGone(new Set()), [list]); // a fresh list says what is left, a draft whose removal failed included
-  const chats = open.filter((chat) => !gone.has(`chat-${chat.dialogId}`));
-  const pocs = list.pocs.filter((poc) => !gone.has(`poc-${poc.id}`));
+  const pocs = list.pocs.filter((poc) => !gone.has(poc.id));
   const openChats = state === ALL ? chats : [];
   const states = statesPresent(pocs.map((poc) => poc.state));
   const shown = state === ALL ? pocs : pocs.filter((poc) => poc.state === state);
@@ -81,10 +79,8 @@ export function PocList({ list, showSettings, deleted }: { list: PocListAnswer; 
       {pocs.length > 0 && shown.length === 0 && <div className="poc-empty">{t("pocs.filtered.empty")}</div>}
       {shown.length + openChats.length > 0 && (
         <div className="poc-grid" data-testid="pocs-grid">
-          {openChats.map((chat) => (
-            <PocChatCard key={chat.dialogId} chat={chat} onDiscarded={() => { drop(`chat-${chat.dialogId}`); reload(); }} />
-          ))}
-          {shown.map((poc) => <PocCard key={poc.id} poc={poc} onDiscarded={() => drop(`poc-${poc.id}`)} />)}
+          {openChats.map((chat) => <PocChatCard key={chat.dialogId} chat={chat} onDeleted={remove} />)}
+          {shown.map((poc) => <PocCard key={poc.id} poc={poc} onDiscarded={() => setGone((held) => new Set(held).add(poc.id))} />)}
         </div>
       )}
       {/* 2026-12-01-82f2: the target's repositories and folders are operator detail; a PoC maker never sees them. */}

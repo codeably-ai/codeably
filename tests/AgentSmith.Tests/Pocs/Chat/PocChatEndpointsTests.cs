@@ -137,38 +137,7 @@ public sealed class PocChatEndpointsTests(PocImportFixture fixture) : IClassFixt
         bobs!.Select(c => c.DialogId).Where(id => id.StartsWith("open-", StringComparison.Ordinal)).Should().Equal("open-bobs");
     }
 
-    // 2026-12-14-666cm: a chat without a PoC is discarded by its opener — closed, its uploads deleted, gone from the list;
-    // anyone else gets the empty 404, and another chat's uploads stay.
-    [Fact]
-    public async Task Discard_ByItsOpener_ClosesTheChat_DeletesItsUploads_AndItLeavesTheList()
-    {
-        await fixture.SeedAsync(async db =>
-        {
-            db.AddRange(Session("discard-mine", "ann-person", "a parts board"), Session("discard-keep", "ann-person", "a weather board"));
-            db.AddRange(Upload("s-discard-mine"), Upload("s-discard-keep"));
-            await db.SaveChangesAsync();
-        });
-        var sandbox = new Moq.Mock<AgentSmith.Contracts.Sandbox.IHoldableSandbox>();
-        Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
-            .GetRequiredService<AgentSmith.Contracts.Sandbox.IHeldSandboxRegister>(fixture.Server.Services)
-            .Hold(new AgentSmith.Contracts.Sandbox.HeldSandbox("discard-key", "s-discard-mine", sandbox.Object));
-
-        (await _client.CallAsync(Bob, HttpMethod.Delete, "/api/pocs/chat/discard-mine")).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var response = await _client.CallAsync(Ann, HttpMethod.Delete, "/api/pocs/chat/discard-mine");
-
-        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var open = await (await _client.CallAsync(Ann, HttpMethod.Get, "/api/pocs/chat")).Content.ReadFromJsonAsync<List<PocOpenChat>>();
-        open!.Select(c => c.DialogId).Should().Contain("discard-keep").And.NotContain("discard-mine");
-        var files = await _client.ReadAsync(db => db.Set<ReferenceFile>().AsNoTracking()
-            .Where(f => f.SessionId == "s-discard-mine" || f.SessionId == "s-discard-keep").Select(f => f.SessionId).ToListAsync());
-        files.Should().Equal("s-discard-keep");
-        var closed = await _client.ReadAsync(db => db.Set<SpecDialogSession>().AsNoTracking().SingleAsync(s => s.SessionId == "s-discard-mine"));
-        (closed.IsOpen, closed.TranscriptJson.Contains("a parts board")).Should().Be((false, true));
-        await AgentSmith.Tests.TestHelpers.TestWaits.UntilAsync(
-            () => sandbox.Invocations.Any(i => i.Method.Name == nameof(AgentSmith.Contracts.Sandbox.ISandboxForceRemoval.ForceRemoveAsync)),
-            "the discarded chat's held sandbox is released");
-    }
-
+    // 2026-12-14-666cm: a draft's discard waits for its chat's running turn. A chat without a PoC is deleted (7fb3).
     [Fact]
     public async Task DiscardADraft_WhileItsChatsTurnRuns_Is409()
     {
@@ -192,36 +161,6 @@ public sealed class PocChatEndpointsTests(PocImportFixture fixture) : IClassFixt
         {
             gate.Exit("s-discard-draft-busy");
         }
-    }
-
-    [Fact]
-    public async Task Discard_WhileATurnRuns_OrOnceItShapedAPoc_Is409_AndTheChatStaysOpen()
-    {
-        var poc = await SeedPocAsync("discard-shaped-poc");
-        await fixture.SeedAsync(async db =>
-        {
-            db.AddRange(Session("discard-busy", "ann-person", "busy"), Session("discard-shaped", "ann-person", "shaped", pocId: poc.Id));
-            await db.SaveChangesAsync();
-        });
-        var gate = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
-            .GetRequiredService<SpecDialogTurnGate>(fixture.Server.Services);
-        gate.TryEnter("s-discard-busy").Should().BeTrue();
-        try
-        {
-            var busy = await _client.CallAsync(Ann, HttpMethod.Delete, "/api/pocs/chat/discard-busy");
-            var shaped = await _client.CallAsync(Ann, HttpMethod.Delete, "/api/pocs/chat/discard-shaped");
-
-            (busy.StatusCode, shaped.StatusCode).Should().Be((HttpStatusCode.Conflict, HttpStatusCode.Conflict));
-            (await busy.Content.ReadAsStringAsync()).Should().Contain("A turn is running");
-            (await shaped.Content.ReadAsStringAsync()).Should().Contain("has shaped a PoC");
-        }
-        finally
-        {
-            gate.Exit("s-discard-busy");
-        }
-        var open = await _client.ReadAsync(db => db.Set<SpecDialogSession>().AsNoTracking()
-            .Where(s => s.SessionId == "s-discard-busy" || s.SessionId == "s-discard-shaped").Select(s => s.IsOpen).ToListAsync());
-        open.Should().Equal(true, true);
     }
 
     private static ReferenceFile Upload(string sessionId) => new()

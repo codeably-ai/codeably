@@ -30,7 +30,7 @@ const api = vi.hoisted(() => ({
   fetchRunSteps: vi.fn(),
   fetchBlob: vi.fn(),
   push: vi.fn(),
-  discardPocChat: vi.fn(),
+  deletePocChat: vi.fn(),
   discardPocDraft: vi.fn(),
   acceptPocSketch: vi.fn(),
 }));
@@ -40,7 +40,7 @@ vi.mock("@/lib/pocChatApi", async (original) => ({
   openPocChat: api.openPocChat, readPocChat: api.readPocChat, sendPocChat: api.sendPocChat,
   wakePocPreview: api.wakePocPreview, touchPocPreview: api.touchPocPreview, getPocPreviewUrl: api.getPocPreviewUrl,
   publishPoc: api.publishPoc, uploadPocChatImage: api.uploadPocChatImage, uploadPocChatReferences: api.uploadPocChatReferences,
-  deletePocChatImage: api.deletePocChatImage, discardPocChat: api.discardPocChat, acceptPocSketch: api.acceptPocSketch,
+  deletePocChatImage: api.deletePocChatImage, deletePocChat: api.deletePocChat, acceptPocSketch: api.acceptPocSketch,
 }));
 vi.mock("@/lib/referenceFilesApi", async (original) => ({
   ...(await original<typeof import("@/lib/referenceFilesApi")>()),
@@ -456,19 +456,19 @@ describe("PocChatWorkspace", () => {
     expect(screen.queryByTestId("poc-chat-secret-hint-open")).not.toBeInTheDocument();
   });
 
-  // 2026-12-14-666cm: the header offers Discard for a chat without a PoC (its route) and for a draft the caller manages
+  // 2026-12-14-666cm: the header offers Discard for a chat without a PoC (its delete route, 7fb3) and for a draft the caller manages
   // (its remove-draft run); after one confirm the page goes to the PoCs list.
   it("PocChatWorkspace_AChatWithoutAPoc_IsDiscarded_ThenThePageGoesToThePocs", async () => {
     api.openPocChat.mockResolvedValue({ dialogId: "poc-chat-new", sessionId: "s-2", project: "poc-ann", pocId: null });
     api.readPocChat.mockResolvedValue(view({ session: { ...view().session!, pocId: null } }));
-    api.discardPocChat.mockResolvedValue(undefined);
+    api.deletePocChat.mockResolvedValue("deleted");
     render(<PocChatWorkspace dialogId="poc-chat-new" />);
 
     fireEvent.click(await screen.findByTestId("poc-chat-discard"));
     fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
 
     await waitFor(() => expect(api.push).toHaveBeenCalledWith("/pocs"));
-    expect(api.discardPocChat).toHaveBeenCalledWith("poc-chat-new");
+    expect(api.deletePocChat).toHaveBeenCalledWith("poc-chat-new");
   });
 
   it("PocChatWorkspace_ADraftItsCallerManages_IsDiscardedByItsRun_AReadyPocOffersNone", async () => {

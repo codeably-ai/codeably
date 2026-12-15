@@ -47,6 +47,15 @@ export function pocChatDialogPath(dialogId: string): string {
   return `${POC_CHAT_PATH}/${encodeURIComponent(dialogId)}`;
 }
 
+/** 2026-12-12-7fb3: deletes the caller's open chat that shaped no PoC; "running" while a turn runs in it (409). */
+export async function deletePocChat(dialogId: string, signal?: AbortSignal): Promise<"deleted" | "running"> {
+  const path = pocChatDialogPath(dialogId);
+  const res = await apiFetch(path, { method: "DELETE", signal });
+  if (res.status === 409) return "running";
+  if (!res.ok) throw await refused(res, path);
+  return "deleted";
+}
+
 /** The conversation as Work it out's view; null when it is not open (any more) or not the caller's. */
 export async function readPocChat(dialogId: string, signal?: AbortSignal): Promise<SpecDialogView | null> {
   const path = pocChatDialogPath(dialogId);
@@ -60,14 +69,6 @@ export async function readPocChat(dialogId: string, signal?: AbortSignal): Promi
 export async function sendPocChat(dialogId: string, message: string, signal?: AbortSignal): Promise<void> {
   const path = pocChatDialogPath(dialogId);
   const res = await apiFetch(path, { ...json("POST", { message }), signal });
-  if (!res.ok) throw await refused(res, path);
-}
-
-/** 2026-12-14-666cm: discards a chat that has shaped no PoC — closed, its uploads deleted; 409 while a turn runs or once
- *  it shaped a PoC, with the server's sentence. */
-export async function discardPocChat(dialogId: string, signal?: AbortSignal): Promise<void> {
-  const path = pocChatDialogPath(dialogId);
-  const res = await apiFetch(path, { method: "DELETE", signal });
   if (!res.ok) throw await refused(res, path);
 }
 

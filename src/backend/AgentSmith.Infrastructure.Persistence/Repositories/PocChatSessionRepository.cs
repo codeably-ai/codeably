@@ -43,13 +43,6 @@ public sealed class PocChatSessionRepository(IUnitOfWork unitOfWork)
         unitOfWork.Set<SpecDialogSession>().Where(s => s.PocId == pocId && s.IsOpen)
             .ExecuteUpdateAsync(set => set.SetProperty(s => s.IsOpen, false), ct);
 
-    /// <summary>2026-12-14-666cm: closes <paramref name="sessionId"/> only while it is an open PoC chat that has shaped no PoC;
-    /// false when it is not one (any more).</summary>
-    public async Task<bool> CloseUnshapedAsync(string sessionId, CancellationToken ct) =>
-        await unitOfWork.Set<SpecDialogSession>()
-            .Where(s => s.SessionId == sessionId && s.Origin == SpecDialogOrigin.Poc && s.PocId == null && s.IsOpen)
-            .ExecuteUpdateAsync(set => set.SetProperty(s => s.IsOpen, false), ct) > 0;
-
     /// <summary>2026-12-14-666cm: deletes every uploaded file (images and file sets) of <paramref name="sessionIds"/>; the
     /// number of files deleted.</summary>
     public async Task<int> DeleteUploadsAsync(IReadOnlyCollection<string> sessionIds, CancellationToken ct) =>

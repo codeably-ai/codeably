@@ -1438,6 +1438,14 @@ export const coreMessages = {
   "pocs.chat.newTitle": { en: "New PoC", de: "Neuer PoC" },
   "pocs.chat.inProgress": { en: "Chat in progress", de: "Chat in Arbeit" }, // 2026-12-10-8f86
   "pocs.chat.startedAt": { en: "Started {date}", de: "Begonnen am {date}" },
+  "pocs.chat.delete": { en: "Delete", de: "Löschen" }, // 2026-12-12-7fb3
+  "pocs.chat.deleteAsk": { en: "Delete this chat? What was said is gone.", de: "Diesen Chat löschen? Was gesagt wurde, ist dann weg." },
+  "pocs.chat.deleteConfirm": { en: "Delete chat", de: "Chat löschen" },
+  "pocs.chat.deleteRunning": {
+    en: "This chat is working on a reply. Delete it once the reply is there.",
+    de: "Dieser Chat schreibt gerade eine Antwort. Löschen geht, sobald sie da ist.",
+  },
+  "pocs.chat.deleteFailed": { en: "Could not delete the chat: {error}", de: "Der Chat ließ sich nicht löschen: {error}" },
   "pocs.chat.startNew": { en: "Start a new chat", de: "Neuen Chat beginnen" },
   "pocs.chat.fromZip": { en: "From ZIP · revision {revision}", de: "Aus ZIP · Revision {revision}" },
   "pocs.chat.fromZipBare": { en: "From ZIP", de: "Aus ZIP" },
@@ -1485,8 +1493,8 @@ export const coreMessages = {
     de: "Diesen PoC verwerfen? Vorschau, Dateien und Uploads werden gelöscht. Das lässt sich nicht rückgängig machen.",
   },
   "pocs.discard.askChat": {
-    en: "Discard this chat? Its uploads are deleted. This cannot be undone.",
-    de: "Diesen Chat verwerfen? Seine Uploads werden gelöscht. Das lässt sich nicht rückgängig machen.",
+    en: "Delete this chat with its uploads? This cannot be undone.",
+    de: "Diesen Chat samt Uploads löschen? Das lässt sich nicht rückgängig machen.",
   },
   "pocs.chat.hint.noSecrets": { en: "No passwords or API keys in the chat.", de: "Keine Passwörter oder API-Keys in den Chat." },
   "pocs.chat.hint.open": { en: "Store them under Variables and secrets", de: "Die gehören unter Variablen und Secrets" },

@@ -42,3 +42,7 @@ decisions:
     chose: "The discard's sandbox release is detached, as every close releases; a list card leaves at once and a fresh list clears what was dropped"
     over: "Awaiting the release in the request; keeping dropped cards hidden until the page remounts"
     reason: "decider: claude (review finding). A release that throws would answer 500 for a chat already closed; a draft whose removal failed shows again on the next list."
+  - category: Scope
+    chose: "On merging main, the chat-without-PoC part yields to 2026-12-12-7fb3: DELETE /api/pocs/chat/{dialogId} deletes through Work it out's delete; PocChatDiscard keeps only the remove-draft turn check, CloseUnshapedAsync is gone, the chat card is 7fb3's and the workspace header calls deletePocChat."
+    over: "Keeping 666cm's close-only route beside it"
+    reason: "decider: agent. Both specs mapped the same route; 7fb3 shipped first on main, and two behaviours for one route would be a second path."

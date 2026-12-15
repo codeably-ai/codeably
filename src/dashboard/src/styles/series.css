@@ -35,6 +35,9 @@
    or short screen the page flows and the box is bounded; otherwise the page is the viewport's height: the graph takes what it needs up
    to a bound and scrolls inside itself beyond it, the chat fills the rest, and only the chat's box scrolls. */
 .mock-tickets .sr-scroll { position: relative; display: block; min-height: 0; max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+/* 2026-12-12-ea9b: the box's top edge fades, so a message cut there reads as scrolled away, not as text under the graph; the
+   padding is the fade's height, so the first message is never dimmed when the box is scrolled to the top. */
+.mock-tickets .sr-scroll { padding-top: 16px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--ink) 16px); mask-image: linear-gradient(to bottom, transparent 0, var(--ink) 16px); }
 .mock-tickets .sr-scroll-body { display: flex; flex-direction: column; gap: 16px; }
 .mock-tickets .sr-earlier { align-self: center; font-size: 12.5px; }
 /* 2026-11-26-f511b: the divider exists only in the fixed layout below; a flowing page has nothing to divide. */

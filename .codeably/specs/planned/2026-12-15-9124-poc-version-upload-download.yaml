@@ -1,0 +1,97 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-15-9124
+goal: "A refused PoC takes a fixed ZIP as its next revision, every revision downloads as a ZIP, and an import or a blocked scan can no longer silently lose its upload or hang."
+
+applies_to: "default + dashboard"
+
+requires: []
+
+facts:
+  - claim: "A replace into a refused PoC is refused ('import the ZIP as a new PoC instead'); retry and overrule refuse it the same way."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Import/PocImportChoice.cs:34, src/backend/AgentSmith.Server/Services/Pocs/Import/PocImportRefusals.cs:50-51, src/backend/AgentSmith.Server/Services/Pocs/Revisions/PocRetryRule.cs:32"
+  - claim: "Only a NEW import at the same address by a maker revives a refused PoC (ReviveAsync, back to importing); pocs.admin is answered 'taken'."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Import/PocAddressCheck.cs:33-34, src/backend/AgentSmith.Server/Services/Pocs/Import/PocImportChoice.cs:57,66-72"
+  - claim: "A bound upload (/pocs/import?poc=N) is admitted only for a live PoC, and the page hides 'new version' on a refused one."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Import/PocUploadAdmission.cs:48-53, src/dashboard/src/components/pocs/detail/PocHeader.tsx:23-25"
+  - claim: "PocStates.IsLive is 'not refused' and gates the per-person limit and the name check."
+    evidence: "src/backend/AgentSmith.Contracts/Pocs/PocStates.cs:7,32"
+  - claim: "A new upload deletes every set of the uploader's session no revision names; the import reads the upload and writes its revision in separate statements, so an upload between them deletes the set the revision then names."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Import/PocUploadStore.cs:19-26, src/backend/AgentSmith.Server/Services/Pocs/Import/PocImportLauncher.cs:37-38,61"
+  - claim: "observed 2026-12-15: PoC 26 r1 names upload 31d6fb…, the store held only 9ff01d…; the run failed 0.24 s after the import with 'The upload of revision 1 … is gone'."
+    evidence: "observed: prod DB PocRevisions/ReferenceFiles, run 2026-12-15T13-02-27-947c"
+  - claim: "A blocked verdict is explained BEFORE it is recorded; the prompt carries every finding's whole masked snippet."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Scan/PocScanGate.cs:28-30, src/backend/AgentSmith.Application/Services/Pocs/Scan/PocScanPrompt.cs:19-29"
+  - claim: "A call larger than a minute's quota is announced and keeps waiting and retrying."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/RateLimiting/QuotaShortfallNotice.cs:6-12,23-27"
+  - claim: "observed 2026-12-15: run 2026-12-15T13-08-15-6f38 sent a 6,308,102-char explanation prompt (~1.58M tokens) against 250,000 tokens/min and waited until cancelled; no verdict was stored. Its intake took 172 s for 1407 files / 42.9 MB."
+    evidence: "observed: prod DB RunEvents 686585-686594, RunSteps of that run"
+  - claim: "A revision's files are read from its stored upload, or from git at its commit for a branch revision; PocFilesZip builds a ZIP from files."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Scan/PocRevisionFiles.cs:15-24,40-46, src/backend/AgentSmith.Application/Services/Pocs/Branch/PocFilesZip.cs:12-18"
+  - claim: "No route downloads a PoC's revision; only the template apps download."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PocEndpoints.cs:31-49"
+  - claim: "MayRead: pocs.admin, a global reader or a maker."
+    evidence: "src/backend/AgentSmith.Server/Security/PocActAccess.cs:24-28"
+
+assumptions:
+  - claim: "IPocBranchFiles.ReadAsync reads an UPLOAD revision's committed folder at its CommitSha, as for a branch revision."
+    check: "Read PocBranchFiles; if it needs the PoC branch, add the source-repo read the commit step uses."
+  - claim: "The 172 s intake is one dominant phase (DB read, inflate, identity compare)."
+    check: "Time the phases on the 2026-12-15 archive before changing any."
+
+scope:
+  in: "Refused-PoC re-upload; revision download; upload/import race; blocked-scan record and bounded explanation; intake time on large archives."
+  out: "Quota waiting for other callers (2026-11-22-ab45 stays); build-time npm registries (a separate spec, pending which app the PoC keeps)."
+
+decisions:
+  - key: "RE-UPLOAD EXTENDS THE REPLACE, NOT A NEW PATH. A replace into a refused PoC routes to the existing ReviveAsync; NotLive stays for retry/overrule/publish. The 'new at same address' revive stays, now also for pocs.admin."
+  - key: "RE-CHECK WHAT A REFUSED PoC GAVE UP: its address (PocAddressCheck with self) and the owner's per-person limit, both may have gone meanwhile."
+  - key: "THE RACE IS CLOSED IN THE DB, NOT A LOCK: the static import semaphore is per process and the server runs multi-replica. After writing the revision the import re-reads the upload; gone -> delete the revision, answer 410."
+  - key: "RECORD THEN EXPLAIN: the verdict is stored before the model call, the explanation added after, so a failed or cancelled call still shows the findings."
+  - key: "ONE PROMPT BUDGET, IN CONFIG: pocs.scan.explain_max_chars (default 40000) bounds the prompt; snippets are cut around the match, findings past the budget are counted, not listed. A call that still cannot fit fails at once for this role only."
+  - key: "DOWNLOAD SOURCE: stored upload while kept, else git at CommitSha; neither -> 410 naming why. A refused revision serves its upload only."
+
+steps:
+  - id: reupload
+    action: "Admit bound upload and replace for a refused PoC; revive with address and limit re-check; offer 'Upload a fixed ZIP' under the refusal banner."
+    modify:
+      - "PocUploadAdmission.BoundAsync, PocImportChoice.ReplaceAsync, PocAddressCheck: refused handled, admin may revive"
+      - "PocHeader.mayUploadVersion: refused included"
+  - id: race
+    action: "Re-read the upload after AddRevisionAsync; gone -> DeleteUnclaimedRevisionAsync and 410; the import page shows it."
+    modify:
+      - "PocImportLauncher.FirstAsync, PocImport.tsx start()"
+  - id: scan
+    action: "Record the blocked verdict first, then explain within explain_max_chars; add the config key with its dashboard field."
+    new:
+      - "IPocScanStore.RecordExplanationAsync"
+    modify:
+      - "PocScanGate.RunAsync, PocScanPrompt.For, PocScanExplanation, PocScanConfig"
+  - id: intake
+    action: "Time the intake phases on a 1400-file/40 MB fixture; fix the dominant one."
+  - id: download
+    action: "Add GET /api/pocs/{pocId}/revisions/{n}/archive and a Download link per revision and for the running one."
+    new:
+      - "PocRevisionArchive reader + endpoint"
+    modify:
+      - "DeploymentsTable.tsx, OverviewSection.tsx"
+
+upgrade_impact: "New key pocs.scan.explain_max_chars with a default; line in docs/host-it/upgrading.md."
+
+proven_live: "Tests prove the rules, the race and the bounded prompt; only a live re-upload of the 2026-12-15 archive shows the intake time and the recorded verdict."
+
+tests:
+  - "ReplaceAsync_RefusedPoc_RevivesAsNextRevision"
+  - "ReplaceAsync_RefusedPocAddressTakenMeanwhile_Refused"
+  - "BoundAsync_RefusedPocByAdmin_Admitted"
+  - "FirstAsync_UploadReplacedBeforeRevision_DeletesRevisionAnd410"
+  - "RunAsync_Blocked_RecordsVerdictBeforeExplaining"
+  - "For_MinifiedSnippets_StaysWithinExplainMaxChars"
+  - "ArchiveAsync_PurgedUploadWithCommit_ZipsCommitFiles"
+  - "ArchiveAsync_OtherPersonsPoc_404"
+
+done:
+  - "A refused PoC's page offers a fixed-ZIP upload that becomes r2 of the same PoC."
+  - "An upload replacing one mid-import yields a 410 on Start, never a revision without an upload."
+  - "A blocked revision shows its findings even when the explanation fails; no explanation call exceeds pocs.scan.explain_max_chars."
+  - "Intake of the 2026-12-15 archive takes under 10 s."
+  - "Every revision a reader can see downloads as a ZIP or answers why not."

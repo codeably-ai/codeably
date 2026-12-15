@@ -3,9 +3,10 @@ using AgentSmith.Contracts.Series;
 namespace AgentSmith.Application.Services.Series;
 
 /// <summary>2026-11-17-0207d: what a series check found, said once per check. 2026-11-28-d1ffc: in a few lines — the outcome with
-/// its counts, each criterion not checkable here (d1ffa), what was filed, what waits on the operator and the final pull requests —
+/// its counts, each criterion not checkable here (d1ffa), what was filed and what waits on the operator —
 /// and the rest (the failing criteria with their evidence, the specs not read, cost and duration) in a ````details fence the
-/// series chat draws collapsed behind "show all".</summary>
+/// series chat draws collapsed behind "show all". 2026-12-12-ea9b: never what another message says — the final pull requests are
+/// announced when they open and the merge question asks for their review, so neither is repeated here.</summary>
 public static class SeriesSummaryText
 {
     public const string DetailsOpen = "````details";
@@ -27,11 +28,10 @@ public static class SeriesSummaryText
         };
         if (notCheckable.Count > 0)
             blocks.Add(string.Join("\n", notCheckable.Select(n => $"- {OneLine(n.Criterion)}: not checkable here: {OneLine(n.NotCheckable!)}")));
-        var finals = beat.Record.Deliveries.Where(d => d.Url.Length > 0).ToList();
-        if (finals.Count > 0) blocks.Add(string.Join("\n", finals.Select(d => $"- Final pull request of {d.Repo}: [#{d.Number}]({d.Url})")));
         if (followUpKey is not null)
             blocks.Add($"I filed {followUpKey} for it in this series" + (verdict.FollowUpStart is { } why ? $"; it did not start: {why}." : "; it is running."));
-        blocks.Add(WaitsOnOperator(beat, verdict, followUpKey) is { } waits ? $"Waiting on you: {waits}." : "Nothing waits on you.");
+        if (WaitsOnOperator(beat, verdict, followUpKey) is { } waits) blocks.Add($"Waiting on you: {waits}.");
+        else if (!(followUpKey is null && beat.Record.IntegrationBranch is not null)) blocks.Add("Nothing waits on you.");
         blocks.Add(Details(beat, verdict));
         return string.Join("\n\n", blocks);
     }
@@ -59,16 +59,16 @@ public static class SeriesSummaryText
     // A recorded text on one line, so it stays one list item and never closes the details fence.
     private static string OneLine(string text) => text.ReplaceLineEndings(" ").Trim();
 
-    // 2026-11-28-d1ffc: a series with a branch that files nothing new delivers next, and its final pull request waits for review.
+    // 2026-11-28-d1ffc: a series with a branch that files nothing new delivers next; 2026-12-12-ea9b: the merge question asks for
+    // that review, so the summary says nothing of it.
     private static string? WaitsOnOperator(SeriesBeat beat, SeriesVerdict verdict, string? followUpKey)
     {
         // 2026-11-30-eef1: a series without a branch that files nothing new is done with this check — its question became moot
         if (beat.Record.Question is { Answer: null } question && !(followUpKey is null && beat.Record.IntegrationBranch is null))
             return $"\"{question.Text}\"";
         if (verdict.Failed.Count > 0 && followUpKey is null)
-            return beat.Record.IntegrationBranch is null ? "the failures were followed up before and still fail"
-                : "the failures were followed up before and still fail; the final pull request waits for your review";
+            return "the failures were followed up before and still fail";
         if (verdict.FollowUpStart is not null) return "starting the follow-up";
-        return followUpKey is null && beat.Record.IntegrationBranch is not null ? "your review of the final pull request" : null;
+        return null;
     }
 }

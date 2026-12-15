@@ -17,12 +17,15 @@ vi.mock("@/lib/pocsApi", async (importOriginal) => ({
 
 // 2026-12-10-8f86: the caller's open chats without a PoC come from the PoC chat API; none unless a test says so.
 const listOpenPocChats = vi.hoisted(() => vi.fn());
+const deletePocChat = vi.hoisted(() => vi.fn()); // 2026-12-12-7fb3
 vi.mock("@/lib/pocChatApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/pocChatApi")>()),
   listOpenPocChats: () => listOpenPocChats(),
+  deletePocChat: (dialogId: string) => deletePocChat(dialogId),
 }));
 beforeEach(() => {
   listOpenPocChats.mockReset().mockResolvedValue([]);
+  deletePocChat.mockReset().mockResolvedValue("deleted");
 });
 
 const OURS = { id: "v2", fileName: "acme-template.zip", bytes: 2048, at: "2026-12-09T10:00:00Z" };
@@ -155,6 +158,40 @@ describe("PocList", () => {
     // A state pill narrows to PoCs; the chats have no state.
     fireEvent.click(screen.getByTestId("pocs-pill-ready"));
     expect(screen.queryByTestId("poc-chat-card-poc-chat-b")).not.toBeInTheDocument();
+  });
+
+  // 2026-12-12-7fb3: Delete asks once; confirmed, the card goes and Chat a PoC resumes the next chat; Cancel keeps it.
+  it("PocChatCard_Delete_AsksOnce_ThenDropsTheCard_CancelKeepsIt", async () => {
+    listOpenPocChats.mockResolvedValue([
+      { dialogId: "poc-chat-b", firstMessage: "A board", startedAt: "2026-12-10T09:00:00Z" },
+      { dialogId: "poc-chat-a", firstMessage: "A tool library", startedAt: "2026-12-09T09:00:00Z" },
+    ]);
+    render(<PocList list={list([])} showSettings />);
+
+    fireEvent.click(await screen.findByTestId("poc-chat-card-poc-chat-b-delete"));
+    expect(screen.getByTestId("poc-chat-card-poc-chat-b")).toHaveTextContent("Delete this chat? What was said is gone.");
+    fireEvent.click(screen.getByTestId("poc-chat-card-poc-chat-b-cancel"));
+    expect(deletePocChat).not.toHaveBeenCalled();
+    expect(screen.getByTestId("poc-chat-card-poc-chat-b-continue")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("poc-chat-card-poc-chat-b-delete"));
+    fireEvent.click(screen.getByTestId("poc-chat-card-poc-chat-b-confirm"));
+
+    await waitFor(() => expect(screen.queryByTestId("poc-chat-card-poc-chat-b")).not.toBeInTheDocument());
+    expect(deletePocChat).toHaveBeenCalledWith("poc-chat-b");
+    expect(screen.getByTestId("pocs-chat-start")).toHaveAttribute("href", "/pocs/chat?dialog=poc-chat-a");
+  });
+
+  it("PocChatCard_Delete_WhileATurnRuns_SaysSoAndKeepsTheCard", async () => {
+    listOpenPocChats.mockResolvedValue([{ dialogId: "poc-chat-a", firstMessage: "A tool library", startedAt: "2026-12-09T09:00:00Z" }]);
+    deletePocChat.mockResolvedValue("running");
+    render(<PocList list={list([])} showSettings />);
+
+    fireEvent.click(await screen.findByTestId("poc-chat-card-poc-chat-a-delete"));
+    fireEvent.click(screen.getByTestId("poc-chat-card-poc-chat-a-confirm"));
+
+    expect(await screen.findByTestId("poc-chat-card-poc-chat-a-said")).toHaveTextContent("working on a reply");
+    expect(screen.getByTestId("poc-chat-card-poc-chat-a")).toBeInTheDocument();
   });
 
   it("PocList_OnlyOpenChats_ShowTheirCardsInPlaceOfTheEmptyState", async () => {

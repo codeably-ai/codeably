@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using AgentSmith.Contracts.Dialogue;
+using AgentSmith.Contracts.Sandbox;
+using AgentSmith.Infrastructure.Persistence.Entities;
 using AgentSmith.Infrastructure.Persistence.Repositories;
 using AgentSmith.Server.Security;
 using AgentSmith.Server.Services.Pocs.Chat;
@@ -17,6 +19,8 @@ namespace AgentSmith.Server.Extensions;
 /// answers the conversation's view (Work it out's own reader); POST pocs/chat/{dialogId} sends a message into it under the
 /// same admission and writer claim. Anyone the conversation is not for gets the empty 404.
 /// 2026-12-10-8f86: GET pocs/chat lists the caller's own open conversations that have shaped no PoC yet, for the PoC list.
+/// 2026-12-12-7fb3: DELETE pocs/chat/{dialogId} deletes one of those through Work it out's delete — only a PoC conversation that
+/// shaped no PoC (a shaped one goes with its PoC); every refusal answers 204 like that delete, a running turn 409.
 /// </summary>
 internal static class PocChatEndpoints
 {
@@ -29,6 +33,7 @@ internal static class PocChatEndpoints
         pocs.MapPost("/pocs/{pocId:long}/chat", OpenOfPocAsync).Needs(Permissions.PocsWrite).InProject(ProjectFrom.Poc);
         pocs.MapGet("/pocs/chat/{dialogId}", ReadAsync).Needs(Permissions.PocsWrite); // 2026-12-07-77d3g
         pocs.MapPost("/pocs/chat/{dialogId}", SendAsync).Needs(Permissions.PocsWrite);
+        pocs.MapDelete("/pocs/chat/{dialogId}", DeleteAsync).Needs(Permissions.PocsWrite); // 2026-12-12-7fb3
         return pocs;
     }
 
@@ -43,6 +48,16 @@ internal static class PocChatEndpoints
         if (session is null || !await admission.MayReadAsync(user, session, cancellationToken)) return Results.NotFound();
         // The installation's projects are not a PoC maker's to see; the workspace opens no other conversation.
         return Results.Ok((await reader.ReadAsync(dialogId, cancellationToken)) with { Projects = [] });
+    }
+
+    internal static async Task<IResult> DeleteAsync(
+        string dialogId, ClaimsPrincipal user, SpecDialogSessionRepository sessions, SpecDialogOwnership ownership, SpecDialogTurnGate turnGate,
+        SpecDialogOperatorInbox inbox, ISpecDialogConversationDeleter deleter, IHeldSandboxRegister holds, CancellationToken cancellationToken)
+    {
+        var session = await sessions.GetOpenByThreadAsync(Services.DispatcherDefaults.PlatformDashboard, dialogId, cancellationToken);
+        if (session is not { Origin: SpecDialogOrigin.Poc, PocId: null }) return Results.NoContent();
+        return await SpecDialogDeletionEndpoints.DeleteAsync(
+            session.SessionId, user, ownership, turnGate, inbox, deleter, holds, cancellationToken);
     }
 
     internal static async Task<IResult> SendAsync(string dialogId, PocChatRequest? body, HttpContext ctx, SpecDialogSessionRepository sessions)

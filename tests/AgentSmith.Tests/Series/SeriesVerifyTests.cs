@@ -103,25 +103,27 @@ public sealed class SeriesVerifyTests
         var shown = SeriesSummaryText.Shown(said);
         shown.Should().StartWith("All 3 tickets landed. Series check on agent-smith/series/sr-1: 0 of 2 hold, 1 fail, 1 not checkable here.")
             .And.Contain($"- {Criteria[1].Cited}: not checkable here: no disposable database connection string")
-            .And.Contain("- Final pull request of api: [#90](https://github.com/example/api/pull/90)")
-            .And.Contain("Waiting on you: the failures were followed up before and still fail; the final pull request waits for your review.")
+            .And.NotContain("Final pull request of").And.NotContain("waits for your review")
+            .And.Contain("Waiting on you: the failures were followed up before and still fail.")
             .And.NotContain("long stack trace").And.NotContain("Total $");
         said.Should().Contain("````details").And.Contain("long stack trace").And.Contain("Total $30.0").And.EndWith("````");
         shown.Split('\n').Length.Should().BeLessThan(10, "the message is a few lines, not one line per finding");
     }
 
     [Fact]
-    public async Task Summary_NothingNewOnASeriesBranch_WaitsOnTheFinalReview()
+    public async Task Summary_NothingNewOnASeriesBranch_LeavesTheFinalReviewToTheMergeQuestion()
     {
         var verdict = new SeriesVerdict("run-v", SeriesRecords.T, [new(Criteria[0].Cited, true, "ok")]);
         var beat = await BeatAsync(SeriesRecords.Running() with
         {
             State = SeriesRunStates.Verifying, VerifyRunId = "run-v", Verdicts = [verdict], IntegrationBranch = "agent-smith/series/sr-1",
+            Deliveries = [new SeriesDelivery("api", "https://github.com/example/api/pull/90", "90")],
         });
 
         await Progress.MoveAsync(beat, default);
 
-        SeriesSummaryText.Shown(beat.Said.Single()).Should().EndWith("Waiting on you: your review of the final pull request.");
+        SeriesSummaryText.Shown(beat.Said.Single()).Should().NotContain("Waiting on you").And.NotContain("Nothing waits on you")
+            .And.NotContain("Final pull request of").And.EndWith("1 of 1 hold.");
     }
 
     // 2026-11-30-eef1: a series without a branch that files nothing new is done with this check — its waiting question is moot,
@@ -185,6 +187,24 @@ public sealed class SeriesVerifyTests
         SeriesSummaryText.Shown(beat.Said.Should().ContainSingle().Subject).Should().Contain("1 of 2 hold")
             .And.Contain("I filed SCRUM-68 for it in this series; it is running").And.EndWith("Nothing waits on you.");
         _store.Records["sr-1"].Should().Match<SeriesRunRecord>(r => r.State == SeriesRunStates.Running && r.Verdicts[0].Reported);
+    }
+
+    // 2026-12-12-ea9b: only the bare final review goes unsaid; a series branch with a running follow-up still says nothing waits.
+    [Fact]
+    public async Task Summary_FollowUpRunningOnASeriesBranch_SaysNothingWaits()
+    {
+        var verdict = new SeriesVerdict("run-v", SeriesRecords.T, [new(Criteria[0].Cited, true, "ok"), new(Criteria[1].Cited, false, "silent")])
+        { FollowUpTicketId = "68" };
+        var record = SeriesRecords.Running() with
+        {
+            Verdicts = [verdict], IntegrationBranch = "agent-smith/series/sr-1",
+            Tickets = [.. SeriesRecords.Running().Tickets, SeriesRecords.Ticket("68") with { FollowUp = true }],
+        };
+        var beat = await BeatAsync(record, allLanded: false);
+
+        await Progress.MoveAsync(beat, default);
+
+        SeriesSummaryText.Shown(beat.Said.Should().ContainSingle().Subject).Should().EndWith("Nothing waits on you.");
     }
 
     [Fact]

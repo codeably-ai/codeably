@@ -1429,6 +1429,8 @@ export interface PocScanSetting {
   trivyImage?: string;
   /** 2026-12-15-1de8a: the longest explanation prompt of a blocked verdict; findings past it are counted, not listed. */
   explainMaxChars?: number;
+  /** 2026-12-16-9803: the most notes one pattern rule lists in a code-scan verdict; the rest fold into one counting note. */
+  notesPerRule?: number;
 }
 
 /** 2026-11-23-933db: codeably.yml pocs.archive — sizes in MB/KB as named, the ratio as n:1. */

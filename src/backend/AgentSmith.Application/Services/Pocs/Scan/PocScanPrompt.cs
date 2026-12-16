@@ -31,7 +31,8 @@ public sealed class PocScanPrompt
         omitted += verdict.Notes.Count(finding => !TryAppend(prompt, mask(Entry(finding)), budget));
         if (omitted > 0)
             prompt.AppendLine().AppendLine($"{omitted} more finding(s) are not listed: the prompt is held to "
-                + $"{PocScanConfig.ExplainMaxCharsKey} ({maxChars} characters). Say that they exist and that the revision page lists them all.");
+                + $"{PocScanConfig.ExplainMaxCharsKey} ({maxChars} characters). Say that they exist and that the revision page lists them "
+                + $"(past {PocScanConfig.NotesPerRuleKey} notes of one rule, as a count).");
         return new PocScanPromptText(prompt.ToString(), omitted);
     }
 

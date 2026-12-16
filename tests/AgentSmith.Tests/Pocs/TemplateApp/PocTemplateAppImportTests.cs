@@ -46,7 +46,7 @@ public sealed class PocTemplateAppImportTests : IDisposable
     public void CodeScan_TheTemplateFiles_HaveNoBlockingFinding()
     {
         var files = _files.Files(null).Select(f => new ReferenceSetFile(f.Path, f.Bytes)).ToList();
-        var rules = new PocBlockRules(new PocSecretRule(new PocFindingIds()), new PocVulnerabilityRule(new PocFindingIds()));
+        var rules = new PocBlockRules(new PocSecretRule(new PocFindingIds()), new PocVulnerabilityRule(new PocFindingIds()), new PocFindingIds());
 
         var scan = _patterns.Scan().Scan(files);
         var verdict = rules.Decide(scan.Hits, [], scan.Notes, new PocScanConfig());

@@ -2201,8 +2201,13 @@ export const coreMessages = {
   "pocs.revision.groupCount": { en: "{count} findings · {rule}", de: "{count} Befunde · {rule}" },
   "config.pocs.scan.explainMaxChars": { en: "Longest scan explanation, in characters", de: "Längste Scan-Erklärung, in Zeichen" },
   "config.pocs.scan.explainMaxChars.help": {
-    en: "a blocked upload's findings are explained by the model up to this many characters; the rest are counted, and the revision page lists them all. At least 2000",
-    de: "die Befunde eines blockierten Uploads erklärt das Modell bis zu so vielen Zeichen; der Rest wird gezählt, die Revisionsseite listet alle. Mindestens 2000",
+    en: "a blocked upload's findings are explained by the model up to this many characters; the rest are counted, and the revision page lists them. At least 2000",
+    de: "die Befunde eines blockierten Uploads erklärt das Modell bis zu so vielen Zeichen; der Rest wird gezählt, die Revisionsseite listet sie. Mindestens 2000",
+  },
+  "config.pocs.scan.notesPerRule": { en: "Notes listed per scan rule", de: "Hinweise je Scan-Regel" },
+  "config.pocs.scan.notesPerRule.help": {
+    en: "a scan rule lists at most this many notes; the rest fold into one note that counts them. Blocking findings are always listed. At least 1",
+    de: "eine Scan-Regel listet höchstens so viele Hinweise; der Rest wird zu einem Hinweis zusammengefasst, der sie zählt. Blockierende Befunde werden immer gelistet. Mindestens 1",
   },
   "config.pocs.blockedRetentionDays": { en: "Keep a blocked upload (days)", de: "Blockierten Upload aufbewahren (Tage)" },
   "config.pocs.blockedRetentionDays.help": {

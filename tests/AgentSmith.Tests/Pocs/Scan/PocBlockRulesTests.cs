@@ -13,7 +13,7 @@ namespace AgentSmith.Tests.Pocs.Scan;
 /// </summary>
 public sealed class PocBlockRulesTests
 {
-    private static readonly PocBlockRules Rules = new(new PocSecretRule(new PocFindingIds()), new PocVulnerabilityRule(new PocFindingIds()));
+    private static readonly PocBlockRules Rules = new(new PocSecretRule(new PocFindingIds()), new PocVulnerabilityRule(new PocFindingIds()), new PocFindingIds());
 
     [Fact]
     public void Decide_ACriticalSecretAndAConfidentHighSecret_Block_AndAreNotOverrulable()

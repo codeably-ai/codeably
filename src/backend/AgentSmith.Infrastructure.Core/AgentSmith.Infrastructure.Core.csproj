@@ -51,8 +51,8 @@
   <!-- v3.16.0 silent-drop incident, made a build failure).               -->
   <!-- ================================================================== -->
   <PropertyGroup>
-    <SkillsCatalogVersion>v5.54.0</SkillsCatalogVersion>
-    <SkillsCatalogSha256>8012ebb3a928af58241705c844bd2a5e36a1cb4c99d49e5fd745c5dff9b1cdcd</SkillsCatalogSha256>
+    <SkillsCatalogVersion>v5.54.1</SkillsCatalogVersion>
+    <SkillsCatalogSha256>b8707860897e9b60dd121846989ea9456ef7069ac33638f705a58b25173b36b4</SkillsCatalogSha256>
     <SkillsCatalogFileName>codeably-skills-$(SkillsCatalogVersion).tar.gz</SkillsCatalogFileName>
     <SkillsCatalogTarball>$(MSBuildProjectDirectory)/Resources/$(SkillsCatalogFileName)</SkillsCatalogTarball>
     <SkillsCatalogDownloadUrl>https://github.com/codeably-ai/codeably-skills/releases/download/$(SkillsCatalogVersion)/$(SkillsCatalogFileName)</SkillsCatalogDownloadUrl>

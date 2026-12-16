@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-16-4915
+goal: "While a PoC is deleted its page offers no import and says it is deleting, the delete dialog copies the title, and the Sketches page sits in the list frame."
+
+applies_to: "default (dashboard: PoC detail header and delete dialog, the Sketches page)"
+
+requires: []
+
+facts:
+  - claim: "The header offers Import new version and the chat to whoever may act on a PoC whose delete is not pending; a delete or remove act under way is not consulted, and the state label keeps the row's state (Importing for a PoC whose import failed)."
+    evidence: "src/dashboard/src/components/pocs/detail/PocHeader.tsx:23-25,46-50,77-84, src/dashboard/src/components/pocs/detail/PocDetailPage.tsx:351,381"
+  - claim: "ActProgress.busyAct names the act under way, delete and remove included."
+    evidence: "src/dashboard/src/components/pocs/detail/useActProgress.ts:23,76"
+  - claim: "The delete dialog asks for the title typed in by hand; there is no way to copy it."
+    evidence: "src/dashboard/src/components/pocs/detail/DeleteDialog.tsx:33-38"
+  - claim: "The Sketches page's shell lacks mock-tickets, the class that pads .main and styles .m-head h1 and .msub, so the page renders unpadded with a bare heading."
+    evidence: "src/dashboard/src/app/sketches/page.tsx:6, src/dashboard/src/app/pocs/page.tsx:8, src/dashboard/src/styles/mock-parity.css:287-291"
+  - claim: "observed 2026-12-16 (operator screenshot): heading unstyled, content against the rail, the empty line far to the right."
+    evidence: "observed: operator screenshot of /sketches, 2026-12-16"
+
+scope:
+  in: "PoC header during a delete/remove act; copy button in DeleteDialog; Sketches frame, empty state with both doors, chip counts, card hover/focus."
+  out: "Server-side PoC states; sketch deletion."
+
+decisions:
+  - key: "DELETING HIDES THE NEXT STEPS: a delete or remove act under way hides Import new version, the chat and the fixed-ZIP link, and the header reads Deleting… instead of the row's state."
+  - key: "COPY IN THE DIALOG ONLY: a local copy button beside the title in the label; no shared component, one caller."
+
+steps:
+  - id: header
+    action: "PocHeader takes deleting (busyAct delete or remove); hides new version and chat, shows Deleting…; the page hides the fixed-ZIP link with it."
+    modify:
+      - "PocHeader.tsx, PocDetailPage.tsx, messages.ts"
+  - id: copy
+    action: "DeleteDialog: a Copy button that writes the title to the clipboard and says Copied for two seconds."
+    modify:
+      - "DeleteDialog.tsx, pocs.css, messages.ts"
+  - id: sketches
+    action: "Sketches shell gets mock-tickets; empty state with icon and links to Work it out and Chat a PoC; chips show counts; cards lift on hover and show focus."
+    modify:
+      - "app/sketches/page.tsx, SketchesHome.tsx, sketches.css, messages.ts"
+
+proven_live: "Not proven live here: the dashboard needs the server and a sign-in, and no browser driver is installed in the worktree. The operator checks /sketches and a PoC delete after deploy."
+
+tests:
+  - "PocHeader: a remove under way hides the new-version link and reads Deleting"
+  - "DeleteDialog: Copy writes the title to the clipboard"
+  - "SketchesHome: empty state links both doors; chips carry counts"
+
+done:
+  - "No import is offered on a PoC page while its delete or remove runs."
+  - "The delete dialog copies the title with one click."
+  - "/sketches has the list frame's padding and heading."

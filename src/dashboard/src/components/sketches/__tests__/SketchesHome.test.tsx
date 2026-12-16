@@ -81,4 +81,36 @@ describe("SketchesHome", () => {
     fireEvent.change(screen.getByTestId("sketches-search"), { target: { value: "nothing like it" } });
     expect(screen.getByTestId("sketches-empty")).toBeInTheDocument();
   });
+
+  // 2026-12-16-4915: chips count, no sketch at all points at both doors, a filter that leaves none can be cleared.
+  it("Chips_CountWhatTheyWouldShow_UnderTheSearch", async () => {
+    answer(json([own, plain]), json([poc]));
+    render(<SketchesHome />);
+    await screen.findByTestId("sketches-grid");
+    expect(screen.getByTestId("sketches-count-all")).toHaveTextContent("3");
+    expect(screen.getByTestId("sketches-count-work-it-out")).toHaveTextContent("2");
+    expect(screen.getByTestId("sketches-count-poc")).toHaveTextContent("1");
+    expect(screen.getByTestId("sketches-count-template")).toHaveTextContent("2");
+    fireEvent.change(screen.getByTestId("sketches-search"), { target: { value: "pdf" } });
+    expect(screen.getByTestId("sketches-count-all")).toHaveTextContent("1");
+    expect(screen.getByTestId("sketches-count-poc")).toHaveTextContent("0");
+  });
+
+  it("NoSketchAtAll_LinksBothDoors", async () => {
+    answer(json([]), json([]));
+    render(<SketchesHome />);
+    expect(await screen.findByTestId("sketches-empty")).toHaveTextContent("No sketches yet");
+    expect(screen.getByTestId("sketches-empty-work-it-out")).toHaveAttribute("href", "/spec-dialog");
+    expect(screen.getByTestId("sketches-empty-poc")).toHaveAttribute("href", "/pocs/chat");
+  });
+
+  it("AFilterThatLeavesNone_CanBeCleared", async () => {
+    answer(json([own]), json([]));
+    render(<SketchesHome />);
+    await screen.findByTestId("sketches-grid");
+    fireEvent.click(screen.getByTestId("sketches-chip-poc"));
+    expect(screen.getByTestId("sketches-empty")).toHaveTextContent("No sketch matches this filter.");
+    fireEvent.click(screen.getByTestId("sketches-clear"));
+    expect(shown()).toEqual(["sketch-tile-s-1-checkout"]);
+  });
 });

@@ -213,6 +213,9 @@
 .mock-pocs .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
 .mock-pocs .poc-delete { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; border-color: color-mix(in srgb, var(--bad) 40%, var(--line-2)); }
 .mock-pocs .poc-delete h2, .mock-pocs .poc-delete p { margin: 0; }
+/* 2026-12-16-4915: the title's copy button sits on the label's line. */
+.mock-pocs .poc-delete-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mock-pocs .poc-copy { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; font-size: 12px; }
 .mock-pocs .poc-readiness { display: flex; flex-direction: column; gap: 12px; }
 .mock-pocs .poc-readiness h2, .mock-pocs .poc-readiness p { margin: 0; }
 .mock-pocs .poc-detail-variables { display: flex; flex-direction: column; gap: 10px; }

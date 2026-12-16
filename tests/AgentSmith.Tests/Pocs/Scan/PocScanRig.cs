@@ -68,7 +68,7 @@ internal sealed class PocScanRig : IAsyncDisposable
         events.Setup(e => e.PublishAsync(It.IsAny<RunEvent>(), It.IsAny<CancellationToken>()))
             .Callback<RunEvent, CancellationToken>((e, _) => Events.Add(e)).Returns(Task.CompletedTask);
         var scanner = new PocCodeScanner(Files(), _patterns.Scan(), Dependencies(), new PocBlockRules(
-            new PocSecretRule(new PocFindingIds()), new PocVulnerabilityRule(new PocFindingIds())));
+            new PocSecretRule(new PocFindingIds()), new PocVulnerabilityRule(new PocFindingIds()), new PocFindingIds()));
         var explanation = new PocScanExplanation(Chats, new PocScanPrompt(), new SecretMasker(new LoadedSecretValues(new AgentSmithConfig())),
             Mock.Of<IRunContextAccessor>(), NullLogger<PocScanExplanation>.Instance);
         return new PocScanGate(scanner, explanation, Store, new PocOverruledPublisher(events.Object, TimeProvider.System), Pinned(), TimeProvider.System);

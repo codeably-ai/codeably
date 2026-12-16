@@ -14,6 +14,7 @@ public sealed partial class PocScanConfig
     public const string SecretMinConfidenceKey = "pocs.scan.secret_min_confidence";
     public const string TrivyImageKey = "pocs.scan.trivy_image";
     public const string ExplainMaxCharsKey = "pocs.scan.explain_max_chars"; // 2026-12-15-1de8a
+    public const string NotesPerRuleKey = "pocs.scan.notes_per_rule"; // 2026-12-16-9803
 
     private const int LowestConfidence = 1; // not a limit: the catalog rates pattern confidence from 1
     private const int HighestConfidence = 10; // not a limit: the catalog rates pattern confidence up to 10
@@ -48,6 +49,10 @@ public sealed partial class PocScanConfig
     /// counted, not listed, so a verdict of thousands of findings never sends a call no model quota or context can hold.</summary>
     public int ExplainMaxChars { get; set; } = 40000;
 
+    /// <summary>2026-12-16-9803: the most notes one pattern rule lists in a code-scan verdict; the rest fold into one note
+    /// that counts them, so a verdict stays readable and small however many matches an upload raises.</summary>
+    public int NotesPerRule { get; set; } = 20;
+
     /// <summary>2026-11-23-933dg: the OSV-Scanner image a scan runs — the key's value, or the default. A method, so the
     /// settings document never carries it.</summary>
     public string OsvImageInUse() => string.IsNullOrWhiteSpace(OsvImage) ? DefaultOsvImage : OsvImage.Trim();
@@ -75,6 +80,9 @@ public sealed partial class PocScanConfig
         if (ExplainMaxChars < FewestExplainChars)
             yield return $"{ExplainMaxCharsKey} is {ExplainMaxChars}; it must be {FewestExplainChars} or more, because the "
                 + "prompt's own text leaves no room for a finding below it";
+        if (NotesPerRule < 1)
+            yield return $"{NotesPerRuleKey} is {NotesPerRule}; it must be 1 or more, because 0 would fold every note of a "
+                + "rule into a count and list none";
     }
 
     private IEnumerable<string> TrivyProblems()

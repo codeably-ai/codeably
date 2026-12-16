@@ -1,0 +1,17 @@
+spec: 2026-12-16-9803
+decisions:
+  - choice: "Fix internal-ip-access at its source in codeably-skills (PR #346, released v5.54.1): a whole dotted quad with octets 0-255, not preceded by [\\w.-] nor followed by [\\w.]."
+    alternatives: "Skip SVG files in the pattern scan; keep \\b word boundaries."
+    why: "Skipping SVGs would hide a real address written into one. \\b still matched minified path chains such as 'c0-10.1.2.3' (second review). The security scan loads the same file and gets the same narrower match, which is accepted: a bare '10.' prefix is no address."
+  - choice: "Bound notes per RuleId with pocs.scan.notes_per_rule (default 20, at least 1); the rest fold into one note with id PocFindingIds.Note('fold|'+rule), file = first folded file, naming count, file count, value, key and reason."
+    alternatives: "One total cap on notes; group the notes on the page only; store notes outside the verdict column."
+    why: "A total cap lets one noisy rule hide every other rule. Grouping on the page leaves the 7.8 MB row and the 30 s UPDATE. A separate table is a migration for what a count says just as well."
+  - choice: "Only notes from pattern hits and vulnerability judgements fold; the scans' own notes (pattern timeouts, the binary list, dependency notes) pass whole; blocks never fold."
+    alternatives: "Fold every note by RuleId (the first draft)."
+    why: "A timeout note shares its pattern's RuleId and says what was NOT scanned; folding it would turn coverage into a count. A block is lifted by its id in an overrule and is a decision a person must see."
+  - choice: "Notes within the bound keep their scan order; fold notes are appended at the end."
+    alternatives: "Group all notes by rule."
+    why: "A verdict below the bound is byte-for-byte what it was (Decide_NotesWithinBound_Unchanged)."
+  - choice: "PoC 27's ZIP was fixed by hand for re-upload: tar 7.5.24 and cross-spawn 7.1.2 via overrides, lockfile entries only."
+    alternatives: "Overrule the two critical vulnerabilities."
+    why: "Both have fixed versions; the Dockerfile serves the prebuilt dist/, so the lockfiles change nothing the image runs."

@@ -35,7 +35,8 @@ public sealed class PocScanGate(
         return CommandResult.Fail($"Revision {subject.Revision} of '{subject.PocName}' is blocked by {verdict.Blocks.Count} "
             + $"finding(s); nothing was committed.{(explained.Failure is { } why ? $" No explanation was written: {why}" : string.Empty)}"
             + (explained.Omitted > 0 ? $" The explanation left {explained.Omitted} finding(s) out to stay within "
-                + $"{PocScanConfig.ExplainMaxCharsKey} ({scan.ExplainMaxChars} characters); the revision page lists them all." : string.Empty));
+                + $"{PocScanConfig.ExplainMaxCharsKey} ({scan.ExplainMaxChars} characters); the revision page lists them (past "
+                + $"{PocScanConfig.NotesPerRuleKey} notes of one rule, as a count)." : string.Empty));
     }
 
     private static bool Passes(PocScanVerdict verdict, IReadOnlyList<string> lifted, bool overrule) =>

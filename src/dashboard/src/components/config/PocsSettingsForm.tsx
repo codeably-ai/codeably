@@ -54,7 +54,7 @@ export const POC_ARCHIVE_DEFAULTS: PocArchiveSetting = {
 /** 2026-11-23-933dc: the server's scan defaults (PocScanConfig). Like archive, scan and blockedRetentionDays are always
  *  sent back. 2026-11-23-933dg: an empty image means the server's pinned default; an operator sets one only for a mirror. */
 export const POC_SCAN_DEFAULTS: PocScanSetting = {
-  osvImage: "", timeoutSeconds: 300, unfixedCriticalBlock: true, secretMinConfidence: 8, trivyImage: "", explainMaxChars: 40000,
+  osvImage: "", timeoutSeconds: 300, unfixedCriticalBlock: true, secretMinConfidence: 8, trivyImage: "", explainMaxChars: 40000, notesPerRule: 20,
 };
 
 export const POC_BLOCKED_RETENTION_DAYS_DEFAULT = 7;
@@ -395,6 +395,9 @@ function PocScanFields({ scan, blockedRetentionDays, onScan, onRetention }: {
       <NumberField label={t("config.pocs.scan.explainMaxChars")} value={scan.explainMaxChars ?? POC_SCAN_DEFAULTS.explainMaxChars!}
         testId="setting-pocs-scan-explainMaxChars" help={t("config.pocs.scan.explainMaxChars.help")}
         onChange={(v) => onScan({ explainMaxChars: keep(v, scan.explainMaxChars ?? POC_SCAN_DEFAULTS.explainMaxChars!) })} />
+      <NumberField label={t("config.pocs.scan.notesPerRule")} value={scan.notesPerRule ?? POC_SCAN_DEFAULTS.notesPerRule!}
+        testId="setting-pocs-scan-notesPerRule" help={t("config.pocs.scan.notesPerRule.help")}
+        onChange={(v) => onScan({ notesPerRule: keep(v, scan.notesPerRule ?? POC_SCAN_DEFAULTS.notesPerRule!) })} />
       <NumberField label={t("config.pocs.blockedRetentionDays")} value={blockedRetentionDays}
         testId="setting-pocs-blockedRetentionDays" help={t("config.pocs.blockedRetentionDays.help")}
         onChange={(v) => onRetention(keep(v, blockedRetentionDays))} />

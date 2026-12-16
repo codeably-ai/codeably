@@ -40,6 +40,16 @@ public sealed class PocScanConfigTests
     }
 
     [Fact]
+    public void Problems_NotesPerRuleBelowOne_NamesKey()
+    {
+        var pocs = PocsConfigTests.Sound();
+        new PocScanConfig().NotesPerRule.Should().Be(20); // 2026-12-16-9803
+        pocs.Scan.NotesPerRule = 0;
+
+        pocs.Problems().Should().ContainSingle().Which.Should().Contain("pocs.scan.notes_per_rule").And.Contain("is 0");
+    }
+
+    [Fact]
     public void Problems_ATagOnlyOsvImage_IsRefusedNamingTheKey()
     {
         var pocs = PocsConfigTests.Sound();

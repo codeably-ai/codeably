@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-16-1c7e
+
+decisions:
+  - category: UX
+    decider: agent
+    chose: "Let the turn time wrap (date, then clock) and let the speaker badge grow with its word, both inside the 44px column"
+    over: "Widening the speaker column; a shorter time format"
+    reason: "Operator 2026-12-16: overlapping areas on the series page. Wrapping fixes the overlap without taking width from the messages or changing the format other pages share."

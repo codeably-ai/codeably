@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-16-1c7e: chat transcript speaker column — the turn time wraps and the speaker badge grows with its word, so neither runs into the message (seen on the series page) -> .codeably/specs/done/2026-12-16-1c7e-transcript-speaker-column.yaml
 - 2026-12-16-4915: PoC page under a delete or remove act reads Deleting… and offers no Import new version, chat or fixed-ZIP link; the delete dialog copies the title; /sketches sits in the list frame with chip counts, an empty state linking both doors and lifting cards -> .codeably/specs/done/2026-12-16-4915-poc-delete-sketches-frame.yaml
 - 2026-12-16-9803: PoC scan verdicts stay small — internal-ip-access needs a whole private address (skills v5.54.1), and pocs.scan.notes_per_rule (20) folds a rule's notes past it into one counting note; blocks and the scans' own notes never fold. -> .codeably/specs/done/2026-12-16-9803-poc-scan-note-flood.yaml
 - 2026-12-15-4d80c: A2A PUSH NOTIFICATIONS (Server/A2a, Persistence, vault, dashboard, docs). Opt-in webhooks (dialogue.a2a_push_enabled): the four push config methods and inline config, owned per caller and session, credentials in the vault (scope a2a-push), https to public addresses only; a WORKING and a settled POST per turn. -> .codeably/specs/done/2026-12-15-4d80c-a2a-push-notifications.yaml

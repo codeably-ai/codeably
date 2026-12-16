@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-16-9803
+goal: "A PoC scan verdict stays small however many notes a ZIP raises: the private-IP pattern needs a whole address, and notes past a configured count per rule fold into one."
+
+applies_to: "default + dashboard"
+
+requires: [2026-12-15-1de8a]
+
+facts:
+  - claim: "observed 2026-12-16: run 2026-12-16T08-38-35-23cc (PoC 27) stored a 7,830,002-char verdict: 2 blocks, 13,201 notes, 12,876 of them internal-ip-access on SVG path data (any '10.' such as in '16.98 10.5 29.03'), 6,545 under dist/. The explanation call took 6 s; the explanation UPDATE then hit the 30 s command timeout and failed the run."
+    evidence: "observed: 2026-12-16 prod DB RunEvents 687932-687936, PocRevisions Id 32"
+  - claim: "observed 2026-12-16: the pattern internal-ip-access matches any '10.', '172.16-31.' or '192.168.' — no whole address, no word boundary (codeably-skills main, release v5.54.0, patterns/ssrf.yaml:67-68)."
+    evidence: "observed: 2026-12-16 codeably-skills origin/main a65a83c patterns/ssrf.yaml:67-68"
+  - claim: "The catalog is pinned by version and SHA256 with its tarball checked in."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/AgentSmith.Infrastructure.Core.csproj:44-58"
+  - claim: "Every match on every line of every text file becomes a hit; the rules keep every note."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Pocs/PocSecretScan.cs:36-46, src/backend/AgentSmith.Application/Services/Pocs/Scan/PocBlockRules.cs:20-27"
+  - claim: "The verdict is stored as one JSON column and the explanation is a second UPDATE of that row."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Scan/PocScanGate.cs:31-34, src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocScanRepository.cs:60-62"
+  - claim: "The revision page renders every note as one list item."
+    evidence: "src/dashboard/src/components/pocs/blocked/ScanNotes.tsx:16-27"
+  - claim: "A scan config key is wired like pocs.scan.explain_max_chars: PocScanConfig with a Problems() line, schema, settings form, i18n, docs."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/PocScanConfig.cs:16,49,75-77"
+
+assumptions:
+  - claim: "The 30 s UPDATE waited on a reader of the same 7.8 MB row (plain read committed in prod), not on the server."
+    check: "Not needed to build: a bounded verdict removes both the large write and the slow read."
+
+scope:
+  in: "The IP pattern in codeably-skills and the catalog pin (security-scan's StaticPatternScanner loads the same file and gets the narrower match too — accepted: a bare '10.' prefix is no address); a per-rule note bound on the code-scan verdict."
+  out: "SVG and dist/ stay scanned; blocks are never folded; image and live verdicts stay unbounded."
+
+decisions:
+  - key: "FIX THE PATTERN AT ITS SOURCE: a whole dotted quad of octets 0-255, not preceded by [\\w.-] nor followed by [\\w.] (\\b still matched minified 'c0-10.1.2.3'). Skipping SVGs would hide a real address in one."
+  - key: "BOUND NOTES PER RULE in config, pocs.scan.notes_per_rule (default 20): the first 20 per RuleId in scan order stay; the rest become ONE note (id PocFindingIds.Note('fold|'+ruleId), file = first folded file) naming the count, the file count, the value, the key and the reason (a verdict stays readable and small). Only hit-derived notes fold; the scans' own notes (timeouts, binary list, dependency notes) pass whole, so what was not scanned is never lost."
+  - key: "BLOCKS ARE NEVER FOLDED: an overrule lifts blocks by id, and a block is a decision a person must see."
+  - key: "Only notes fold: a block decides the verdict and is always listed whole."
+
+steps:
+  - id: characterise
+    action: "Pin today's Decide on one input: 30 hits of one note rule, 2 of another, 1 pattern-timeout note, 1 block — every note kept."
+  - id: pattern
+    action: "In codeably-skills change internal-ip-access to a whole bounded address and release; bump SkillsCatalogVersion + SHA256 and the tarball here; test the shipped ssrf.yaml read from the pinned tarball (as PackagedMaster does)."
+  - id: bound
+    action: "Add pocs.scan.notes_per_rule (>= 1) to PocScanConfig, schema, PocsSettingsForm, i18n, docs; fold notes past it per rule in PocBlockRules.Decide."
+    modify:
+      - "PocBlockRules (ctor takes PocFindingIds; PocScanRig.cs and PocTemplateAppImportTests.cs construct it), PocScanPrompt and PocScanGate texts that say the page lists every finding (+ PocScanExplanationTests), PocScanConfig, config/agentsmith.schema.json, PocsSettingsForm.tsx (+ its test's saved.scan), configApi.ts, messages.ts, docs/reference/configuration/agentsmith-yml.md, docs/host-it/upgrading.md, PocScanConfigTests; new test classes (existing ones are near 120 lines)"
+
+upgrade_impact: "New key pocs.scan.notes_per_rule with a default; line in docs/host-it/upgrading.md. Stored verdicts are not rewritten."
+
+proven_live: "Tests prove the fold and the pattern; a re-upload of the PoC 27 archive shows a verdict of kilobytes and a clean run end."
+
+tests:
+  - "Decide_NotesPastBound_FoldIntoOneNotePerRule"
+  - "Decide_BlocksPastBound_AllKept"
+  - "Decide_TimeoutNotesPastBound_AllKept"
+  - "Decide_NotesWithinBound_Unchanged"
+  - "Problems_NotesPerRuleBelowOne_NamesKey"
+  - "Scan_SvgPathNumbers_NoInternalIpHit (incl. minified c0-10.1.2.3)"
+  - "Scan_PrivateAddressInUrl_InternalIpHit"
+
+done:
+  - "internal-ip-access no longer matches '16.98 10.5 29.03' nor 'c0-10.1.2.3'; it still matches 'http://10.1.2.3'."
+  - "No rule contributes more than pocs.scan.notes_per_rule + 1 notes to a code-scan verdict; the fold note names count, value, reason and key."
+  - "A live re-upload of the PoC 27 archive ends cleanly with a verdict of kilobytes."
+  - "Every block is kept."

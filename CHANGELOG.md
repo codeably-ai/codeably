@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.274.0](https://github.com/codeably-ai/codeably/compare/v0.273.0...v0.274.0) (2026-12-16)
+
+
+### Features
+
+* PoC scan verdicts stay small (2026-12-16-9803) ([0c650e8](https://github.com/codeably-ai/codeably/commit/0c650e8085a680e5ff79f20ace60474791033782))
+
 ## [0.273.0](https://github.com/codeably-ai/codeably/compare/v0.272.0...v0.273.0) (2026-12-15)
 
 

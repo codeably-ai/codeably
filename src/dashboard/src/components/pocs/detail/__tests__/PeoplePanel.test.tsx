@@ -45,8 +45,10 @@ describe("PeoplePanel", () => {
     expect(screen.queryByTestId("poc-people-change-owner")).toBeNull();
     fireEvent.click(screen.getByTestId("poc-people-add"));
     const choice = await screen.findByTestId("poc-people-choice");
-    expect([...choice.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Cid"]);
+    expect([...choice.querySelectorAll("[role=option]")].map((o) => o.textContent)).toEqual(["Cid"]);
     expect(screen.queryByTestId("poc-people-owner-moves")).toBeNull();
+    expect(screen.getByTestId("poc-people-confirm")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("poc-people-option-cid-sub"));
     fireEvent.click(screen.getByTestId("poc-people-confirm"));
 
     await waitFor(() => expect(add).toHaveBeenCalledWith(4, "cid-sub"));
@@ -70,10 +72,10 @@ describe("PeoplePanel", () => {
 
     fireEvent.click(screen.getByTestId("poc-people-change-owner"));
     const choice = await screen.findByTestId("poc-people-choice");
-    expect([...choice.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Cid", "Bob"]);
+    expect([...choice.querySelectorAll("[role=option]")].map((o) => o.textContent)).toEqual(["Cid", "Bobworks on it"]);
     expect(screen.getByTestId("poc-people-owner-moves")).toHaveTextContent("its next runs run there");
     expect(screen.getByTestId("poc-people-owner-moves")).toHaveTextContent("Earlier runs stay where they ran");
-    fireEvent.change(choice, { target: { value: "bob-sub" } });
+    fireEvent.click(screen.getByTestId("poc-people-option-bob-sub"));
     fireEvent.click(screen.getByTestId("poc-people-confirm"));
 
     await waitFor(() => expect(owner).toHaveBeenCalledWith(4, "bob-sub"));
@@ -97,5 +99,32 @@ describe("PeoplePanel", () => {
     fireEvent.click(screen.getByTestId("poc-people-add"));
 
     expect(await screen.findByText(/People show up here once they may make PoCs/)).toBeInTheDocument();
+  });
+
+  // 2026-12-16-ba62: many people — the search narrows the list, arrows move, Enter picks and Enter again adds.
+  it("PeoplePanel_ManyPeople_SearchNarrows_KeyboardPicksAndAdds", async () => {
+    const people = Array.from({ length: 40 }, (_, i) => ({ subject: `p-${i}`, name: `person${i}@example.com`, isCoMaker: false }));
+    candidates.mockResolvedValue(people);
+    add.mockResolvedValue(makers());
+    render(<PeoplePanel pocId={4} makers={makers()} onChanged={() => undefined} />);
+    fireEvent.click(screen.getByTestId("poc-people-add"));
+    const search = await screen.findByTestId("poc-people-search");
+    expect(screen.getByTestId("poc-people-count")).toHaveTextContent("40 of 40");
+
+    fireEvent.change(search, { target: { value: "PERSON1" } });
+    expect(screen.getByTestId("poc-people-count")).toHaveTextContent("11 of 40");
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.getByTestId("poc-people-picked")).toHaveTextContent("person10@example.com");
+    fireEvent.keyDown(search, { key: "Enter" });
+    await waitFor(() => expect(add).toHaveBeenCalledWith(4, "p-10"));
+  });
+
+  it("PeoplePanel_NoMatch_SaysSo", async () => {
+    render(<PeoplePanel pocId={4} makers={makers()} onChanged={() => undefined} />);
+    fireEvent.click(screen.getByTestId("poc-people-add"));
+    fireEvent.change(await screen.findByTestId("poc-people-search"), { target: { value: "zed" } });
+    expect(screen.getByTestId("poc-people-none")).toHaveTextContent('Nobody matches "zed".');
+    expect(screen.getByTestId("poc-people-confirm")).toBeDisabled();
   });
 });

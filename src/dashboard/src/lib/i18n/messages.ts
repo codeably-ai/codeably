@@ -2896,6 +2896,11 @@ export const coreMessages = {
   "pocs.people.removeNamed": { en: "Remove {name} from this PoC", de: "{name} von diesem PoC entfernen" },
   "pocs.people.pickAdd": { en: "Who should work on it too?", de: "Wer soll mitarbeiten?" },
   "pocs.people.pickOwner": { en: "Who should own it?", de: "Wem soll es gehören?" },
+  "pocs.people.search": { en: "Search people", de: "Personen suchen" }, // 2026-12-16-ba62
+  "pocs.people.count": { en: "{shown} of {all}", de: "{shown} von {all}" },
+  "pocs.people.noMatch": { en: "Nobody matches \"{query}\".", de: "Niemand passt zu „{query}“." },
+  "pocs.people.pickOne": { en: "Pick someone from the list.", de: "Wähle jemanden aus der Liste." },
+  "pocs.people.alreadyOn": { en: "works on it", de: "arbeitet mit" },
   "pocs.people.confirmAdd": { en: "Add", de: "Hinzufügen" },
   "pocs.people.confirmOwner": { en: "Make owner", de: "Zum Besitzer machen" },
   // 2026-12-02-d5fb: what an owner change moves, said before it is confirmed.

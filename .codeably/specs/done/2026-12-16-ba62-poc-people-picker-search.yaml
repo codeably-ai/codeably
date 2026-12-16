@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-16-ba62
+goal: "The PoC People picker is a search over a scrolling list, so adding a co-maker or a new owner stays quick when many people may make PoCs."
+
+applies_to: "default (dashboard: PoC People panel)"
+
+requires: []
+
+facts:
+  - claim: "The picker is a native select of every candidate with the first one preselected."
+    evidence: "src/dashboard/src/components/pocs/detail/PeoplePanel.tsx:41-46,113-127"
+  - claim: "observed 2026-12-16 (operator screenshot): with dozens of people the select opens as a page-wide list over the panel."
+    evidence: "observed: operator screenshot, PoC People section"
+
+scope:
+  in: "PeoplePicker: search field, count, scrolling listbox, keyboard, nobody preselected."
+  out: "The candidates route; adding several people at once."
+
+decisions:
+  - key: "SEARCH OVER A LIST: a combobox input filters by name (case ignored), the list scrolls at 264px, arrows move, Enter picks then adds; nobody is preselected, so Add waits for a pick."
+
+steps:
+  - id: picker
+    action: "Replace the select with search, count, listbox and picked line; matchPeople filters."
+    modify:
+      - "PeoplePanel.tsx, pocs.css, messages.ts, PeoplePanel.test.tsx"
+
+proven_live: "Not proven live here (no server or sign-in in the worktree); the operator checks the People section after deploy."
+
+tests:
+  - "PeoplePanel_ManyPeople_SearchNarrows_KeyboardPicksAndAdds"
+  - "PeoplePanel_NoMatch_SaysSo"
+
+done:
+  - "With 40 candidates the search narrows the list and the keyboard picks and adds."
+  - "Add is disabled until someone is picked."

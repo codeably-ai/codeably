@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-17-3524a
+goal: "Each server keeps one PoC git sandbox for a configured idle time, with a local store per repo and a work folder per operation, so a preview wake skips the pod start and the clone."
+
+applies_to: "server (Pocs/Commit, Pocs/Branch, Pocs/GitOps, Sandbox reaper) + dashboard (PoC settings)"
+
+requires: []
+
+facts:
+  - claim: "Every PoC git read and write opens a fresh no-secret sandbox: branch reads, GitOps sessions, folder writes and transfers."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Commit/PocGitSandbox.cs:14-22; Pocs/Branch/PocBranchFiles.cs:55; Pocs/GitOps/PocGitOpsCheckout.cs:22; Pocs/Commit/PocFolderWrite.cs:24; Pocs/Transfer/PocTransferCopy.cs:25"
+  - claim: "Credentials travel per git command, not in the pod, so one pod can serve every target and user."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Commit/PocGit.cs:32-37"
+  - claim: "Every clone goes through PocSparseCheckout.CloneAsync: blob-less, sparse, no-checkout, at the work root."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Commit/PocSparseCheckout.cs:21-30; Handlers/CheckoutStepFactory.cs:35-44"
+  - claim: "A sandbox runs one step at a time, so concurrent users of one pod interleave steps and never run git in parallel."
+    evidence: "src/backend/AgentSmith.Server/Services/Sandbox/SandboxRedisChannel.cs:45-58"
+  - claim: "Disposing a Kubernetes sandbox waits a flat 10 s before deleting the pod; ForceRemoveAsync skips it."
+    evidence: "src/backend/AgentSmith.Server/Services/Sandbox/KubernetesSandbox.cs:28,55-68,74"
+  - claim: "RepoSandbox already roots every step of a wrapped sandbox in a sub-directory."
+    evidence: "src/backend/AgentSmith.Application/Services/Sandbox/RepoSandbox.cs:15-40"
+  - claim: "The sandbox agent exits after 30 idle minutes unless its run is active; CODEABLY_SANDBOX_MAX_IDLE_CYCLES (60 s cycles) overrides it."
+    evidence: "src/backend/AgentSmith.Sandbox.Agent/Services/JobLoop.cs:12,26-31,42-63"
+  - claim: "The reaper spares a pod only while young, its run is live or its conversation is held; a keeper pod has none of these."
+    evidence: "src/backend/AgentSmith.Server/Services/Sandbox/SandboxReapJudge.cs:25-36; SandboxReapCandidate.cs:15-20"
+  - claim: "The owner label names the liveness store, shared by every replica, not one server."
+    evidence: "src/backend/AgentSmith.Server/Services/Sandbox/SandboxPodLabels.cs:3-20"
+  - claim: "pocs settings are sections of PocsConfig with keys, defaults and Problems(); the dashboard edits pocs.preview in PocPreviewFields."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/PocsConfig.cs:20-51; PocPreviewConfig.cs:11-44; src/dashboard/src/components/config/PocPreviewFields.tsx"
+  - claim: "observed 2026-12-17 (server log, runs 11-39-33-05ba, 11-42-02-9d94): Render 44-52 s (pod Pending 10-18 s, running 34 s), Commit 20-22 s (git work ~2.5 s, then the 10 s grace)."
+    evidence: "observed: codeably-server-74f7f47849-ffqp9 log, 2026-12-17"
+
+assumptions:
+  - claim: "A sandbox spec can carry an extra environment variable and a pod label."
+    check: "Read SandboxSpec and PodSpecBuilder before the keeper step."
+  - claim: "git clone --reference to a local full store plus a sparse no-checkout narrowing behaves like today's blob-less clone for every caller."
+    check: "PocBranchFiles/PocFolderWrite/PocGitOpsCheckout tests against a real git in the sandbox-tier tests."
+
+scope:
+  in: "PocGitKeeper (one held sandbox per server process), a store per remote, a work folder per operation, the keep and warm settings with dashboard fields, the reaper rail, no grace for git-only teardown."
+  out: "The pod's Pending time (agent-loader init container, 2 s pod watch): measured after this ships, its own spec if it stays large. Argo follow: 3524b. Warnings: 3524c."
+
+decisions:
+  - key: "One pod per server, not per PoC or per installation: no cross-replica attach, the hold register stays process-local, and a dead server's pod expires with its keeper mark."
+  - key: "A work folder per operation under /work/jobs and a full bare store per remote under /work/store: operations never share a work tree, the store makes the clone local. The channel already serialises steps, so no git lock is needed."
+  - key: "keep_seconds 0 keeps today's behaviour (a fresh pod per operation, now without the grace)."
+
+steps:
+  - id: settings
+    action: "Add pocs.git_sandbox: keep_seconds (default 7200, 0..7776000) and warm_on_start (default false), with Problems() and dashboard fields beside the preview settings."
+    new:
+      - "PocGitSandboxConfig: keys, defaults, Problems"
+    modify:
+      - "PocsConfig: GitSandbox section"
+      - "dashboard PocsSettingsForm: a Git sandbox group, en + de messages"
+  - id: keeper
+    action: "Create PocGitKeeper: lease the held sandbox (heartbeat-checked, recreated when dead), each lease a rooted view of /work/jobs/<id> removed on dispose; after keep_seconds without a lease the pod is force-removed."
+    new:
+      - "PocGitKeeper: singleton, LeaseAsync, idle expiry"
+      - "PocGitLease: ISandbox rooted like RepoSandbox; dispose removes its folder, never the pod"
+    modify:
+      - "PocGitSandbox.OpenAsync: a keeper lease when keep_seconds > 0, else today's fresh sandbox torn down without the grace"
+      - "keeper pod spec: CODEABLY_SANDBOX_MAX_IDLE_CYCLES covering keep_seconds, a keeper label"
+  - id: store
+    action: "Make CloneAsync on a lease refresh /work/store/<repo>.git (full bare, fetch of all heads) and clone with --reference to it, keeping the sparse no-checkout narrowing."
+    modify:
+      - "PocSparseCheckout.CloneAsync"
+  - id: reaper
+    action: "Spare a pod carrying the keeper label while its keeper mark in Redis is live; the keeper refreshes the mark with a TTL, a dead server lets it lapse."
+    modify:
+      - "SandboxReapCandidate, SandboxReapJudge, both reapers' label reads"
+  - id: warm
+    action: "When warm_on_start is set, a hosted service leases once after the application has started and fills each target's store, in the background; a failure is logged and the first operation creates the pod."
+    new:
+      - "PocGitKeeperWarmup: BackgroundService, ApplicationStarted"
+
+upgrade_impact: "One git sandbox pod per server stays up for up to 2 h after the last PoC git operation. Set pocs.git_sandbox.keep_seconds to 0 to keep the old per-operation pods; the line goes to docs/host-it/upgrading.md."
+
+proven_live: "Tests prove leasing, rooting, expiry, the reaper rail and the settings. Only a live wake shows the time saved and that the reaper spares the pod."
+
+tests:
+  - "PocGitKeeper_SecondLease_ReusesThePod"
+  - "PocGitKeeper_DeadHeartbeat_CreatesANewPod"
+  - "PocGitKeeper_IdleLongerThanKeepSeconds_ForceRemovesThePod"
+  - "PocGitLease_Steps_RunInTheirOwnFolder_AndDisposeRemovesIt"
+  - "PocGitSandbox_KeepSecondsZero_OpensAFreshSandbox"
+  - "PocSparseCheckout_OnALease_ClonesAgainstTheStore"
+  - "SandboxReapJudge_KeeperMarkLive_Spares"
+  - "SandboxReapJudge_KeeperMarkLapsed_IsOrphan"
+  - "PocGitSandboxConfig_KeepSecondsOutOfRange_IsAProblem"
+  - "PocGitKeeperWarmup_Off_CreatesNothing"
+
+done:
+  - "A second PoC git operation within keep_seconds runs in the same pod."
+  - "Two operations never share a work folder."
+  - "keep_seconds 0 behaves as before, minus the 10 s grace."
+  - "The reaper spares a live keeper's pod and removes a dead server's."
+  - "Both settings are editable in the dashboard."

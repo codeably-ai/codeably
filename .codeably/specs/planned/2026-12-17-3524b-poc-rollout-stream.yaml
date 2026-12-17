@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-17-3524b
+goal: "A preview's rollout follow reads Argo CD again the moment Argo CD reports a change of the Application, instead of waiting out the next 10 s poll."
+
+applies_to: "server (Pocs/Rollout, Infrastructure Argo client)"
+
+requires: []
+
+facts:
+  - claim: "The follow refreshes the parent and the Application once, then reads and sleeps pollSeconds until the reading is no longer Waiting or the budget ends."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Rollout/PocRolloutWatch.cs:19-35"
+  - claim: "pocs.rollout.poll_seconds defaults to 10 and must be 1 to 60."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/PocRolloutConfig.cs:15,35-36"
+  - claim: "The Argo client reads and refreshes only, never syncs; every call is one HTTP request through ArgoCdHttp."
+    evidence: "src/backend/AgentSmith.Contracts/Providers/IArgoCdClient.cs:3-27; src/backend/AgentSmith.Infrastructure/Services/Providers/Argo/ArgoCdClient.cs:29-47; ArgoCdHttp.cs:15-40"
+  - claim: "observed 2026-12-17 (run 11-39-33-05ba): readings at +1.3 s (not applied), +11.4 s (applied, 0 ready), +21.4 s (ready) — each transition waited up to a full poll."
+    evidence: "observed: codeably-server-74f7f47849-ffqp9 log, lines 1704, 1727, 1760"
+
+assumptions:
+  - claim: "GET api/v1/stream/applications?name=<app>&projects=<project> streams one JSON line per change of the Application (sync, health, operation), and the target's AppProject role token may open it."
+    check: "Open the stream with the live target's token against argocd.k8s.concept.rhenus.ai before building; if refused, the spec stops at the fallback and says so."
+  - claim: "A Deployment turning ready changes the Application's health (Progressing to Healthy), so it raises an event."
+    check: "Watch one live wake's stream."
+
+scope:
+  in: "An Application watch on the Argo client; the follow wakes on a watch event or the poll interval, whichever comes first."
+  out: "Kubernetes watches on the Deployment (a second credential path to the PoC cluster). A sync call (the client stays read-only)."
+
+decisions:
+  - key: "The stream only wakes the follow; the verdict still comes from the same reads. A missed or dropped event costs at most one poll, never a wrong verdict."
+  - key: "The poll stays as the fallback with its default unchanged, so a stream Argo CD refuses leaves today's behaviour."
+
+steps:
+  - id: client
+    action: "Add WatchApplicationAsync to IArgoCdClient: an IAsyncEnumerable that yields once per stream line for the Application, ends on cancellation, throws ArgoCdException on refusal."
+    modify:
+      - "IArgoCdClient, ArgoCdClient, ArgoCdHttp: a streamed GET without the client's request timeout, cancelled by the caller"
+  - id: follow
+    action: "In PocRolloutWatch, open the watch before the first reading and replace the fixed delay by a wait for the next event or pollSeconds; a watch that fails is logged at Information once and the follow polls on."
+    modify:
+      - "PocRolloutWatch.WatchAsync"
+  - id: fakes
+    action: "Extend the test Argo fakes with a scripted event sequence."
+    modify:
+      - "test IArgoCdClient fakes"
+
+upgrade_impact: "nothing"
+
+proven_live: "Tests prove the follow reads on an event before the poll and falls back to polling when the watch fails. Only a live wake shows Argo CD accepts the stream with the role token and how much of the ~21 s it saves."
+
+tests:
+  - "PocRolloutWatch_EventBeforePoll_ReadsAtOnce"
+  - "PocRolloutWatch_WatchRefused_PollsAsBefore"
+  - "PocRolloutWatch_WatchEndsMidway_PollsOn"
+  - "ArgoCdClient_WatchApplication_YieldsOncePerStreamLine"
+  - "ArgoCdClient_WatchApplication_Unauthorized_ThrowsArgoCdException"
+
+done:
+  - "The follow reads within a second of an Application event."
+  - "A refused or dropped watch leaves the poll at pocs.rollout.poll_seconds."
+  - "The Argo client still issues no sync, rollback or delete."

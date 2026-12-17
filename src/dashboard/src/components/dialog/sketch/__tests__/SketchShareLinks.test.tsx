@@ -47,6 +47,7 @@ describe.each([
 
     fireEvent.click(screen.getByTestId("sketch-share-toggle"));
     await waitFor(() => expect(hoisted.fetch).toHaveBeenCalledWith(`${keyBase}/shares`));
+    await waitFor(() => expect(screen.getByTestId("sketch-share-create")).toBeEnabled());
     expect(screen.queryByTestId("sketch-share-link-7")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("sketch-share-create"));

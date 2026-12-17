@@ -44,7 +44,7 @@ steps:
       - "IStartupFindings, StartupFindings, the test fake in StartupFindingsScopeTests"
       - "ProjectConfigNormalizer.RecordAndLog"
   - id: image
-    action: "First pin the ToolchainImage of the five callers (PocGitSandbox at keep_seconds 0) and 3524a's keeper pod (generic image, for projects without image settings), with and without sandbox.toolchain_image; those tests stay unchanged. Then add to SandboxSpecBuilder.Build an optional named image (the chain is skipped) and a no-toolchain mode (the chain honours sandbox.toolchain_image, else the generic image, without the warning)."
+    action: "First pin the ToolchainImage of the five callers (PocGitSandbox at keep_seconds 0) and 3524a's keeper pod (generic image, for projects without own sandbox settings), with and without sandbox.toolchain_image; those tests stay unchanged. Then add to SandboxSpecBuilder.Build an optional named image (the chain is skipped) and a no-toolchain mode (the chain honours sandbox.toolchain_image, else the generic image, without the warning)."
     modify:
       - "SandboxSpecBuilder.Build, SandboxImageChain"
       - "no-toolchain: PocGitSandbox, PocGitKeeper's pod spec, SourceScopeOpener; named image: PocBuildSandboxes, BrowserSandboxOpener, PocDependencyScan"

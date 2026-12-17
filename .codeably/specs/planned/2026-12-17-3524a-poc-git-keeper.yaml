@@ -53,7 +53,7 @@ scope:
 
 decisions:
   - key: "One pod per server, shared by every target and user. Operator's call (2026-12-17), logged with the operator as decider, as is the keeper rail."
-  - key: "The keeper pod is built by SandboxSpecBuilder.Build over a project-less default: no project, run or conversation. A project with sandbox.toolchain_image, agent_image or run_as_root set keeps the fresh-sandbox path, so its image settings still apply."
+  - key: "The keeper pod is built by SandboxSpecBuilder.Build over a project-less default: no project, run or conversation. A project with sandbox toolchain_image, agent_registry, agent_version, run_as_root, resources or step_timeout_seconds set keeps the fresh-sandbox path, so its settings still apply."
   - key: "Steps on one pod run one at a time (channel lock): PoC git work on a server is serialised; a folder per operation keeps multi-step work apart."
 
 steps:
@@ -83,7 +83,7 @@ steps:
     new:
       - "PocGitKeeperWarmup"
 
-upgrade_impact: "Opt-out: one git sandbox pod per replica stays up to 2 h after the last PoC git operation, at the installation's default resources, and counts against capacity. Run, init and ensure-repo admission evict it; PoC build sandbox creation does not. A project with its own sandbox image settings keeps per-operation pods; keep_seconds 0 restores them for all. Line in docs/host-it/upgrading.md."
+upgrade_impact: "Opt-out: one git sandbox pod per replica stays up to 2 h after the last PoC git operation, at the installation's default resources, and counts against capacity. Run, init and ensure-repo admission evict it; PoC build sandbox creation does not. A project with its own sandbox settings keeps per-operation pods; keep_seconds 0 restores them for all. Line in docs/host-it/upgrading.md."
 
 proven_live: "Tests prove the mechanics; a live wake shows the time saved."
 
@@ -100,7 +100,7 @@ tests:
   - "SandboxReapJudge_KeeperMarkLapsed_IsOrphan"
   - "SandboxReapJudge_KeeperMarkFlushed_SparedUntilRefreshLapses"
   - "PocGitKeeper_ConcurrentFirstLeases_CreateOnePod"
-  - "PocGitSandbox_ProjectWithToolchainImage_OpensAFreshSandbox"
+  - "PocGitSandbox_ProjectWithOwnSandboxSettings_OpensAFreshSandbox"
 
 done:
   - "A second PoC git operation within keep_seconds runs in the same pod, in its own folder."

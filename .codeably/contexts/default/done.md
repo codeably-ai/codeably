@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-17-b7c1: POC CHAT SCROLLS IN PLACE (dashboard pocs). The workspace fills the viewport; the transcript scrolls on its own, opens at its newest message and follows new ones while the end is in view; the composer stays put, the preview no longer scrolls away. -> .codeably/specs/done/2026-12-17-b7c1-poc-chat-scroll.yaml
 - 2026-12-16-9803: PoC scan verdicts stay small — internal-ip-access needs a whole private address (skills v5.54.1), and pocs.scan.notes_per_rule (20) folds a rule's notes past it into one counting note; blocks and the scans' own notes never fold. -> .codeably/specs/done/2026-12-16-9803-poc-scan-note-flood.yaml
 - 2026-12-15-4d80c: A2A PUSH NOTIFICATIONS (Server/A2a, Persistence, vault, dashboard, docs). Opt-in webhooks (dialogue.a2a_push_enabled): the four push config methods and inline config, owned per caller and session, credentials in the vault (scope a2a-push), https to public addresses only; a WORKING and a settled POST per turn. -> .codeably/specs/done/2026-12-15-4d80c-a2a-push-notifications.yaml
 - 2026-12-15-4d80b: A2A STREAMING (Server/A2a, docs). SendStreamingMessage and SubscribeToTask answer SSE: the task, one WORKING update per milestone of the turn where its replica serves the stream, the settled state, keepalives and an idle close after dialogue.a2a_wait_seconds; the card declares streaming. -> .codeably/specs/done/2026-12-15-4d80b-a2a-streaming.yaml

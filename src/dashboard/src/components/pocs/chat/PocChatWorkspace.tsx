@@ -26,6 +26,7 @@ import type { QuestionVariableStore } from "@/components/dialog/QuestionBatchCar
 import type { ComposerSecretStore } from "@/components/dialog/SecretShapeNotice";
 import { PocDiscard } from "@/components/pocs/PocDiscard";
 import { usePocChat } from "./usePocChat";
+import { useStickToBottom } from "./useStickToBottom";
 import { SketchPanel } from "@/components/dialog/sketch/SketchPanel";
 import { newestSketch, type SketchRef } from "@/components/dialog/sketch/sketchKeys";
 import { useSketch } from "@/components/dialog/sketch/useSketch";
@@ -104,6 +105,7 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
   };
   const address = shownAddress(preview.url);
   const [split, setSplit] = usePaneWidth(SPLIT_KEY);
+  const transcript = useStickToBottom<HTMLDivElement>();
   const dialog = chat.dialogId;
   const sandbox = pocId !== null && !fromZip ? SANDBOX_WORDS[preview.status] : undefined;
   const [publishOpen, setPublishOpen] = useState(false);
@@ -206,7 +208,7 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
       </header>
       <div className="pcw-body" style={paneWidthStyle(split)}>
         <section className="pcw-chat" aria-label={t("pocs.chat.conversation")}>
-          <div className="pcw-transcript">
+          <div className="pcw-transcript" ref={transcript} data-testid="poc-chat-transcript">
             {chat.gone ? <p className="pcw-muted" data-testid="poc-chat-gone">{t("pocs.chat.gone")}</p> : (
               <>
                 {chat.entries.length === 0 && !chat.working && (

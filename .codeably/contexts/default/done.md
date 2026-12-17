@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-17-c4a2: SKETCH GALLERY AND PAGE (dashboard sketches, Work it out, Chat a PoC). The sketch slot opens a gallery of the conversation's sketches; versions show as pictures; Open full page opens /sketches/view with Share and Download HTML; library tiles open that page, By conversation groups them. -> .codeably/specs/done/2026-12-17-c4a2-sketch-gallery-page.yaml
 - 2026-12-17-3f9e: CONVERSATIONS SHOW WHAT WAS SAID (backend dialog + tickets). Digest turns are no longer shown in the chat or on the ticket; a loop's answer is its assistant text, without the '[image from …]' captions of tool images. -> .codeably/specs/done/2026-12-17-3f9e-dialog-shown-turns.yaml
 - 2026-12-17-b7c1: POC CHAT SCROLLS IN PLACE (dashboard pocs). The workspace fills the viewport; the transcript scrolls on its own, opens at its newest message and follows new ones while the end is in view; the composer stays put, the preview no longer scrolls away. -> .codeably/specs/done/2026-12-17-b7c1-poc-chat-scroll.yaml
 - 2026-12-16-9803: PoC scan verdicts stay small — internal-ip-access needs a whole private address (skills v5.54.1), and pocs.scan.notes_per_rule (20) folds a rule's notes past it into one counting note; blocks and the scans' own notes never fold. -> .codeably/specs/done/2026-12-16-9803-poc-scan-note-flood.yaml

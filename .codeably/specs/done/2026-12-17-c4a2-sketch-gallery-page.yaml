@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-17-c4a2
+goal: "Sketches read as pictures: a gallery of a conversation's sketches in Work it out and Chat a PoC, a full page per version, and a library whose tiles open that page."
+
+applies_to: "dashboard (components/dialog/sketch, MockShot, SpecDialogSurface, pocs/chat, components/sketches, app/sketches/view)"
+
+requires: [2026-12-14-666ca, 2026-12-14-666cb, 2026-12-14-666cc]
+
+facts:
+  - claim: "The panel offers a <select> of spec ids once a conversation holds more than one sketch, versions as v1..vN text; Open HTML on a card downloads the page; a library tile links the conversation."
+    evidence: "src/dashboard/src/components/dialog/sketch/SketchPanel.tsx:82-100; src/dashboard/src/components/dialog/MockShot.tsx:36-38,67-75; src/dashboard/src/components/sketches/SketchTileCard.tsx:22-24"
+  - claim: "The operator asked for the sketches shown together like a design gallery, since many sketches cannot be told apart by name; mock approved 2026-12-17."
+    evidence: "operator, 2026-12-17; artifact 1okBDJpTZqwwJNQLQTV5CH"
+
+decisions:
+  - slot: "The sketch slot shows 'all' (the gallery) or one version; it opens on the gallery with more than one sketch, a new version still opens itself."
+  - page: "/sketches/view?origin=&session=&key=&v= finds the sketch among its door's tiles and shows it in the same sandboxed SketchFrame; versions 1..N of the tile."
+  - card: "Open full page replaces Open HTML on a card; the download lives on the page."
+  - library: "A tile opens the page; By conversation groups tiles under their conversation."
+
+scope:
+  in: "Gallery, version pictures, All sketches, the sketch page, Open full page, the library's tile link and grouping, docs."
+  out: "Server routes (none new), share links, Build it like this and Use as template on the full page."
+
+steps:
+  - id: slot
+    action: "sketchKeys: SketchSlot, heldSlot, openingSlot; useSketch holds a slot; SketchGallery; SketchPanel renders the gallery for 'all' and All sketches + version pictures + Open full page for a version."
+  - id: page
+    action: "SketchDoor.page, sketchPagePath, tilesPath; app/sketches/view + SketchPage with versions, Share, Download HTML, To the conversation."
+  - id: surfaces
+    action: "SpecDialogSurface chip and PocChatWorkspace switch open openingSlot and name the count; MockShot links the page."
+  - id: library
+    action: "SketchTileCard links the page and names the versions; SketchesHome By conversation via groupByConversation."
+
+tests:
+  - "SketchPanel: gallery order and tile, All sketches, Open full page link"
+  - "SketchPage: asked and newest version, missing sketch, download, conversation link"
+  - "SketchesHome: page links, By conversation; sketchKeys: heldSlot, openingSlot; DialogTranscriptMock: Open full page"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"

@@ -38,6 +38,17 @@ export interface SketchShare {
 export const SKETCHES_PATH = "/api/sketches";
 export const POC_SKETCHES_PATH = `${POCS_PATH}/sketches`;
 
+/** 2026-12-17-c4a2: the page that shows one version of a sketch full size, by its door, conversation, key and version. */
+export const SKETCH_PAGE = "/sketches/view";
+
+export function sketchPagePath(origin: SketchOrigin, sessionId: string, key: string, version: number): string {
+  const query = new URLSearchParams({ origin, session: sessionId, key, v: String(version) });
+  return `${SKETCH_PAGE}?${query.toString()}`;
+}
+
+/** The tiles' path of a door. */
+export const tilesPath = (origin: SketchOrigin) => (origin === "poc" ? POC_SKETCHES_PATH : SKETCHES_PATH);
+
 /** A door's tiles; a 403 (the caller lacks its permission) or 404 (PoCs off) is no tiles, anything else throws. */
 export async function fetchSketchTiles(path: string, signal?: AbortSignal): Promise<SketchTile[]> {
   const res = await apiFetch(path, { signal });

@@ -26,3 +26,24 @@ describe("sketchKeys", () => {
     expect(sketchName({ specId: "a", version: 3 })).toBe("a/v3");
   });
 });
+
+// 2026-12-17-c4a2: the slot's gallery and where the sketch side opens.
+import { heldSlot, openingSlot } from "../sketchKeys";
+
+describe("sketch slot", () => {
+  const m = (specId: string, version: number) => ({ specId, version, name: `${specId}-mock-v${version}`, at: `2026-12-14T10:0${version}:00Z`, hasShot: true });
+
+  it("HeldSlot_KeepsWhatTheConversationStillHolds", () => {
+    expect(heldSlot("all", [m("a", 1)])).toBe("all");
+    expect(heldSlot("all", [])).toBeNull();
+    expect(heldSlot({ specId: "a", version: 1 }, [m("a", 1)])).toEqual({ specId: "a", version: 1 });
+    expect(heldSlot({ specId: "a", version: 2 }, [m("a", 1)])).toBeNull();
+    expect(heldSlot(null, [m("a", 1)])).toBeNull();
+  });
+
+  it("OpeningSlot_IsTheGallery_OnceThereIsMoreThanOneSketch", () => {
+    expect(openingSlot([])).toBeNull();
+    expect(openingSlot([m("a", 1), m("a", 2)])).toEqual({ specId: "a", version: 2 });
+    expect(openingSlot([m("a", 1), m("b", 2)])).toBe("all");
+  });
+});

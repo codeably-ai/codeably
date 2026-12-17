@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { useT } from "@/hooks/useT";
 import { fetchSketchTiles, POC_SKETCHES_PATH, SKETCHES_PATH, type SketchTile } from "@/lib/sketchesApi";
-import { filterSketches, SKETCH_CHIPS, type SketchChip } from "./sketchFilter";
+import { filterSketches, groupByConversation, SKETCH_CHIPS, type SketchChip } from "./sketchFilter";
 import { SketchTileCard } from "./SketchTileCard";
 import "@/styles/sketches.css";
 
 // 2026-12-14-666cb: /sketches — the tiles of both doors (Work it out's on dialog.write, Chat a PoC's on pocs.write), a door
 // the caller is refused adding nothing, then narrowed by a chip and a search over key and subject.
+// 2026-12-17-c4a2: By conversation groups the tiles under the conversation they came from.
 
 type Read = { kind: "loading" } | { kind: "failed"; message: string } | { kind: "read"; tiles: SketchTile[] };
 
@@ -22,6 +23,7 @@ export function SketchesHome() {
   const [read, setRead] = useState<Read>({ kind: "loading" });
   const [chip, setChip] = useState<SketchChip>("all");
   const [query, setQuery] = useState("");
+  const [grouped, setGrouped] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([SKETCHES_PATH, POC_SKETCHES_PATH].map((path) => fetchSketchTiles(path, controller.signal)))
@@ -54,15 +56,29 @@ export function SketchesHome() {
             </button>
           ))}
         </div>
+        <button type="button" className="sk-chip" aria-pressed={grouped} onClick={() => setGrouped((on) => !on)}
+          data-testid="sketches-by-conversation">
+          {t("sketches.byConversation")}
+        </button>
       </div>
       {read.kind === "loading" && <div className="msub note" data-testid="sketches-loading">{t("sketches.loading")}</div>}
       {read.kind === "failed" && <div className="msub note" role="alert" data-testid="sketches-failed">{t("sketches.failed", { message: read.message })}</div>}
       {read.kind === "read" && shown.length === 0 && <div className="sk-empty" data-testid="sketches-empty">{t("sketches.none")}</div>}
-      {shown.length > 0 && (
+      {shown.length > 0 && !grouped && (
         <div className="sk-grid" data-testid="sketches-grid">
           {shown.map((tile) => <SketchTileCard key={`${tile.sessionId}/${tile.key}`} tile={tile} />)}
         </div>
       )}
+      {shown.length > 0 && grouped && groupByConversation(shown).map((group) => (
+        <section key={group.id} className="sk-group" data-testid={`sketches-group-${group.id}`}>
+          <h2 className="sk-group-head">
+            {group.origin === "poc" ? t("sketches.chip.poc") : t("sketches.chip.workItOut")}{group.subject ? ` · ${group.subject}` : ""}
+          </h2>
+          <div className="sk-grid">
+            {group.tiles.map((tile) => <SketchTileCard key={`${tile.sessionId}/${tile.key}`} tile={tile} />)}
+          </div>
+        </section>
+      ))}
     </>
   );
 }

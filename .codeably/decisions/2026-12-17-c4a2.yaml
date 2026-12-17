@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-17-c4a2
+
+decisions:
+  - category: UI
+    chose: "A gallery of tiles in the sketch slot, opened by default once a conversation holds more than one sketch"
+    over: "The spec-id dropdown; a gallery only on the library page"
+    reason: "decider: operator ('lieber so darstellen … sonst wird das schwierig, wenn es viele sind'), mock approved 2026-12-17 ('hau durch'). A new version still opens itself, as before."
+  - category: UI
+    chose: "A full page per version at /sketches/view with query parameters, reading the door's tile list"
+    over: "A dynamic route segment; a new server route for one sketch"
+    reason: "decider: claude. The tile lists already carry the newest version, subject and conversation; the page shows only what the caller's door lists."
+  - category: UI
+    chose: "Open full page replaces Open HTML on the card; Download HTML moves to the page"
+    over: "Keeping both buttons on the card"
+    reason: "decider: operator asked to open in the browser rather than download."

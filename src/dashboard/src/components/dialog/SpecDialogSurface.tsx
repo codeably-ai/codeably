@@ -36,7 +36,7 @@ import { DialogPaneHandle, paneWidthStyle, usePaneWidth } from "./DialogPaneHand
 import { DialogPane, useDialogPaneFocus } from "./DialogPane";
 import { useDetailsOpen, useDetailsShortcut } from "./useDetailsOpen";
 import { SketchPanel } from "./sketch/SketchPanel";
-import { newestSketch, type SketchRef } from "./sketch/sketchKeys";
+import { heldSlot, newestSketch, openingSlot, sketchKeys, type SketchSlot } from "./sketch/sketchKeys";
 import { useSketch } from "./sketch/useSketch";
 import { workItOutDoor } from "./sketch/sketchDoor";
 import { useSeriesRun } from "@/hooks/useSeriesRun";
@@ -346,9 +346,9 @@ export function SpecDialogSurface() {
     session?.sessionId ?? null, outcome);
   // 2026-12-14-666ca: the sketch shares Details' slot, one at a time. A version written while the page is open shows
   // itself; every path that opens Details — ⌘./Ctrl+., an upload chip, a new proposal or filing — closes it.
-  const shownSketch = sketch.shown && mocks.some((m) => m.specId === sketch.shown?.specId && m.version === sketch.shown.version)
-    ? sketch.shown : null;
+  const shownSketch = heldSlot(sketch.shown, mocks);
   const newest = newestSketch(mocks);
+  const opening = openingSlot(mocks);
   const slotOpen = details.open || shownSketch !== null;
   useDetailsShortcut(shownSketch !== null, () => {
     sketch.close();
@@ -367,7 +367,7 @@ export function SpecDialogSurface() {
   }, [drafted, closeSketch]);
   // Focus follows the person: into the panel they opened, back to the chip once they close it.
   const [sketchFocus, setSketchFocus] = useState<"panel" | "chip" | null>(null);
-  const showSketch = (ref: SketchRef) => {
+  const showSketch = (ref: SketchSlot) => {
     setSketchFocus("panel");
     sketch.show(ref);
   };
@@ -462,9 +462,11 @@ export function SpecDialogSurface() {
               )}
               {series && <span className="dl-sub"><DialogSeriesHead series={series} onAct={actOnSeries} /></span>}
               {newest && !shownSketch && (
-                <button type="button" className="dl-sketch-chip" onClick={() => showSketch(newest)} autoFocus={sketchFocus === "chip"}
+                <button type="button" className="dl-sketch-chip" onClick={() => showSketch(opening ?? newest)} autoFocus={sketchFocus === "chip"}
                   data-testid="dialog-sketch-chip">
-                  {t("dialog.sketch.chip", { version: newest.version })}
+                  {opening === "all"
+                    ? t("dialog.sketch.chipAll", { count: sketchKeys(mocks).length })
+                    : t("dialog.sketch.chip", { version: newest.version })}
                 </button>
               )}
             </div>

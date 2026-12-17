@@ -49,10 +49,26 @@ describe("SketchesHome", () => {
     const first = screen.getByTestId("sketch-tile-s-1-checkout");
     expect(within(first).getByTestId("sketch-tag-template")).toHaveTextContent("Template for a spec");
     expect(within(first).getByTestId("sketch-tag-shared")).toBeInTheDocument();
-    expect(first).toHaveAttribute("href", "/spec-dialog?open=s-1&on=d-1");
+    expect(first).toHaveAttribute("href", "/sketches/view?origin=work-it-out&session=s-1&key=checkout&v=3");
+    expect(first).toHaveTextContent("v3 · 3 versions");
     const built = screen.getByTestId("sketch-tile-s-2-start-page");
     expect(within(built).getByTestId("sketch-tag-built")).toHaveTextContent("Built as PoC");
-    expect(built).toHaveAttribute("href", "/pocs/4/chat");
+    expect(built).toHaveAttribute("href", "/sketches/view?origin=poc&session=s-2&key=start-page&v=3");
+  });
+
+  // 2026-12-17-c4a2: By conversation groups the tiles under the conversation they came from.
+  it("ByConversation_GroupsTheTiles_NewestConversationFirst", async () => {
+    const second = tile({ key: "cart", at: "2026-12-12T09:00:00Z" });
+    answer(json([own, plain, second]), json([poc]));
+    render(<SketchesHome />);
+    await screen.findByTestId("sketches-grid");
+    fireEvent.click(screen.getByTestId("sketches-by-conversation"));
+    expect(screen.getByTestId("sketches-by-conversation")).toHaveAttribute("aria-pressed", "true");
+    const groups = screen.getAllByTestId(/^sketches-group-/).map((el) => el.getAttribute("data-testid"));
+    expect(groups).toEqual(["sketches-group-work-it-out/s-1", "sketches-group-poc/s-2", "sketches-group-work-it-out/s-3"]);
+    const first = screen.getByTestId("sketches-group-work-it-out/s-1");
+    expect(first).toHaveTextContent("Work it out · Coupon code at checkout");
+    expect(within(first).getAllByTestId(/^sketch-tile-/)).toHaveLength(2);
   });
 
   it("ARefusedDoor_AddsNothing", async () => {

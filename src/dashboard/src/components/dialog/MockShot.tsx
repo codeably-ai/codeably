@@ -2,7 +2,6 @@
 
 import { useT } from "@/hooks/useT";
 import type { TranscriptMock } from "@/hooks/useSpecDialog";
-import { fetchBlob } from "@/lib/referenceFilesApi";
 import { AuthedImage } from "./AuthedImage";
 import { DialogMessage } from "./DialogTranscript";
 import type { SketchRef } from "./sketch/sketchKeys";
@@ -13,6 +12,8 @@ import { workItOutDoor, type SketchDoor } from "./sketch/sketchDoor";
 // this origin, where it would run as the dashboard: it is saved as a file, through the bearer token.
 // 2026-12-14-666ca: the person calls it a sketch; where the surface can show it, the card and its Open button open the
 // version beside the chat (in a sandboxed frame, SketchFrame). Open HTML stays the download.
+// 2026-12-17-c4a2: Open full page opens the version's own dashboard page in a new tab, where it runs in the same sandboxed
+// frame; the download moved there.
 // 2026-12-14-666cc: the routes are the door's — Work it out's by default, a PoC conversation's on the PoC page.
 
 export function MockShot({ mock, onOpen, door: given }: { mock: TranscriptMock; onOpen?: (ref: SketchRef) => void; door?: SketchDoor }) {
@@ -33,9 +34,9 @@ export function MockShot({ mock, onOpen, door: given }: { mock: TranscriptMock; 
               {t("dialog.sketch.open")}
             </button>
           )}
-          <button type="button" className="btn" data-testid={`dialog-mock-open-${id}`} onClick={() => void download(mock, door)}>
-            {t("dialog.mock.openHtml")}
-          </button>
+          <a className="btn" href={door.page(mock.specId, mock.version)} target="_blank" rel="noopener" data-testid={`dialog-mock-open-${id}`}>
+            {t("dialog.sketch.fullPage")}
+          </a>
         </div>
         <div className="px-3 pb-2">
           {mock.hasShot && open ? (
@@ -62,14 +63,4 @@ export function MockShot({ mock, onOpen, door: given }: { mock: TranscriptMock; 
       </div>
     </DialogMessage>
   );
-}
-
-/** Saves the page under its derived name, as an upload's file is saved. */
-async function download(mock: TranscriptMock, door: SketchDoor) {
-  const url = URL.createObjectURL(await fetchBlob(door.path(mock.specId, mock.version, "html")));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${mock.name}.html`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

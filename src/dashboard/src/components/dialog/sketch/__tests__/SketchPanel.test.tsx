@@ -103,20 +103,39 @@ describe("SketchPanel", () => {
     expect(p.onClose).toHaveBeenCalled();
   });
 
-  it("TheKeyChoice_ShowsOnlyWithSeveralSpecs_AndOpensTheNewestOfTheOther", () => {
+  // 2026-12-17-c4a2: the gallery replaces the key choice.
+  it("AllSketches_ShowsOnlyWithSeveralSketches_AndLeadsToTheGallery", () => {
     const one = render(<SketchPanel {...props()} />);
-    expect(screen.queryByTestId("sketch-key")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("sketch-all")).not.toBeInTheDocument();
     one.unmount();
-    const p = props({ mocks: [mock(1), mock(2), mock(3, "spec-b"), mock(4, "spec-b")] });
+    const p = props({ mocks: [mock(1), mock(2), mock(3, "spec-b")] });
     render(<SketchPanel {...p} />);
-    fireEvent.change(screen.getByTestId("sketch-key"), { target: { value: "spec-b" } });
-    expect(p.onShow).toHaveBeenCalledWith({ specId: "spec-b", version: 4 });
+    fireEvent.click(screen.getByTestId("sketch-all"));
+    expect(p.onShow).toHaveBeenCalledWith("all");
+  });
+
+  it("TheGallery_ShowsEverySketch_NewestFirst_AndATileOpensItsNewestVersion", () => {
+    const p = props({ shown: "all", mocks: [mock(1), mock(2), mock(3, "spec-b"), mock(4, "spec-b")] });
+    render(<SketchPanel {...p} />);
+    const tiles = screen.getAllByTestId(/^sketch-tile-/).map((tile) => tile.getAttribute("data-testid"));
+    expect(tiles).toEqual(["sketch-tile-spec-b", "sketch-tile-spec-a"]);
+    expect(screen.getByTestId("sketch-tile-spec-b")).toHaveTextContent("v4 · 2 versions");
+    expect(screen.queryByTestId("sketch-frame")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("sketch-tile-spec-a"));
+    expect(p.onShow).toHaveBeenCalledWith({ specId: "spec-a", version: 2 });
+  });
+
+  it("OpenFullPage_LinksTheVersionsOwnPage_InANewTab", () => {
+    render(<SketchPanel {...props()} />);
+    const link = screen.getByTestId("sketch-page");
+    expect(link).toHaveAttribute("href", "/sketches/view?origin=work-it-out&session=s-1&key=spec-a&v=2");
+    expect(link).toHaveAttribute("target", "_blank");
   });
 
   // 2026-12-14-666cc: in a PoC conversation the action is Build it like this, through the door it is handed.
   it("BuildItLikeThis_AcceptsThroughTheDoor_ThenHandsTheVersionOn_OnEveryVersion", async () => {
     const accept = vi.fn(async () => {});
-    const door: SketchDoor = { path: (k, v, part) => `/p/${k}/${v}/${part}`, accept };
+    const door: SketchDoor = { path: (k, v, part) => `/p/${k}/${v}/${part}`, accept, page: (k, v) => `/page/${k}/${v}` };
     const onBuild = vi.fn();
     render(<SketchPanel {...props({ door, onBuild, ratified: { "spec-a": 2 } })} />);
     expect(screen.queryByTestId("sketch-use")).not.toBeInTheDocument();
@@ -130,7 +149,7 @@ describe("SketchPanel", () => {
 
   it("BuildItLikeThis_WaitsWhileBusy_AndARefusalBuildsNothing", async () => {
     const onBuild = vi.fn();
-    const door: SketchDoor = { path: (k, v, part) => `/p/${k}/${v}/${part}`, accept: vi.fn(async () => { throw new Error("a turn is running"); }) };
+    const door: SketchDoor = { path: (k, v, part) => `/p/${k}/${v}/${part}`, page: (k, v) => `/page/${k}/${v}`, accept: vi.fn(async () => { throw new Error("a turn is running"); }) };
     const view = render(<SketchPanel {...props({ door, onBuild, busy: true })} />);
     expect(screen.getByTestId("sketch-build")).toBeDisabled();
     view.rerender(<SketchPanel {...props({ door, onBuild })} />);

@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-17-5712: POC BRANCH READ ORDER (PoC branch read). Kinds and count refused from a sizeless listing, then the checkout fetches the folder's blobs in one request, then sizes from a local listing without a credential; was one fetch per file. -> .codeably/specs/done/2026-12-17-5712-poc-branch-read-order.yaml
 - 2026-12-17-c4a2: SKETCH GALLERY AND PAGE (dashboard sketches, Work it out, Chat a PoC). The sketch slot opens a gallery of the conversation's sketches; versions show as pictures; Open full page opens /sketches/view with Share and Download HTML; library tiles open that page, By conversation groups them. -> .codeably/specs/done/2026-12-17-c4a2-sketch-gallery-page.yaml
 - 2026-12-17-3f9e: CONVERSATIONS SHOW WHAT WAS SAID (backend dialog + tickets). Digest turns are no longer shown in the chat or on the ticket; a loop's answer is its assistant text, without the '[image from …]' captions of tool images. -> .codeably/specs/done/2026-12-17-3f9e-dialog-shown-turns.yaml
 - 2026-12-17-b7c1: POC CHAT SCROLLS IN PLACE (dashboard pocs). The workspace fills the viewport; the transcript scrolls on its own, opens at its newest message and follows new ones while the end is in view; the composer stays put, the preview no longer scrolls away. -> .codeably/specs/done/2026-12-17-b7c1-poc-chat-scroll.yaml

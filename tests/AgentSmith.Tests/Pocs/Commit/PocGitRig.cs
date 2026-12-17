@@ -104,6 +104,45 @@ internal sealed class PocGitRig : IAsyncDisposable
             new AgentSmith.Application.Services.Pocs.Transfer.PocTransferFiles(git, files, NullLogger<AgentSmith.Application.Services.Pocs.Transfer.PocTransferFiles>.Instance));
     }
 
+    /// <summary>2026-12-17-5712: the origin served for partial clones over a file:// URL — a plain path makes git ignore
+    /// --filter, so the clone would hold every blob and no read could fetch one.</summary>
+    internal async Task<RepoConnection> PromisorRepoAsync()
+    {
+        await OriginAsync("config", "uploadpack.allowFilter", "true");
+        return Repo with { Url = new Uri(Origin).AbsoluteUri };
+    }
+
+    /// <summary>2026-12-17-5712: the branch read over the rig's sandboxes, its target 'main' sourcing <paramref name="repo"/>.</summary>
+    internal AgentSmith.Application.Services.Pocs.Branch.PocBranchFiles BranchFiles(RepoConnection repo)
+    {
+        var git = new PocGit(TestGitCredentials.Resolver);
+        var config = AgentSmith.Tests.Pocs.Preview.PreviewRig.Config(c =>
+        {
+            c.Pocs.Targets[0].SourceRepo = repo.Name;
+            c.Repos[repo.Name] = repo;
+        });
+        return new(new AgentSmith.Application.Services.Pocs.Branch.PocBranchPlaces(config, new AgentSmith.Application.Services.Pocs.Pipeline.PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>())),
+            Sandbox(), new AgentSmith.Application.Services.Pocs.Branch.PocBranchCheckout(new PocSparseCheckout(git, TestGitCredentials.Resolver), git),
+            new AgentSmith.Application.Services.Pocs.Branch.PocBranchChanges(git), new AgentSmith.Application.Services.Pocs.Branch.PocBranchTree(git),
+            new AgentSmith.Application.Services.Pocs.Branch.PocBranchBytes(new AgentSmith.Application.Services.Pocs.Branch.PocBranchSliceScript()));
+    }
+
+    /// <summary>2026-12-17-5712: <see cref="Branch"/> cut from main with <paramref name="files"/> (paths under
+    /// <see cref="Folder"/>) and, when named, a symbolic link in it; pushed, answering its head.</summary>
+    internal async Task<string> PushPocBranchAsync(IReadOnlyDictionary<string, string> files, string? link = null)
+    {
+        var clone = Path.Combine(_root, "poc-" + Guid.NewGuid().ToString("N")[..8]);
+        await GitAsync(_root, "clone", "-q", Origin, clone);
+        await GitAsync(clone, "checkout", "-q", "-b", Branch);
+        Directory.CreateDirectory(Path.Combine(clone, Folder));
+        foreach (var (name, text) in files)
+            await File.WriteAllTextAsync(Path.Combine(clone, Folder, name), text);
+        if (link is not null) File.CreateSymbolicLink(Path.Combine(clone, Folder, link), "/etc/passwd");
+        await CommitAllAsync(clone, "poc files");
+        await GitAsync(clone, "push", "-q", "origin", Branch);
+        return await GitAsync(clone, "rev-parse", "HEAD");
+    }
+
     private static PocFolderPush Push(PocGit git, SandboxGitOperations operations, IGitTokenResolver? tokens = null) =>
         new(operations, AgentSmith.Tests.TestSupport.TestPushers.Plain(), git, tokens ?? TestGitCredentials.Resolver);
 

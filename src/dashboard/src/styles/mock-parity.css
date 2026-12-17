@@ -1648,7 +1648,8 @@
 .mock-dialog .d-block { background: var(--panel-2); border-radius: var(--r-s); padding: 8px 10px; }
 
 /* who said it. The studio's .ec-ic is 34px and leads a card; this leads a line. */
-.mock-dialog .d-who { width: 24px; height: 24px; border-radius: var(--r-s); display: grid; place-items: center; font-family: var(--mono); font-size: 10px; font-weight: 600; background: var(--panel-2); color: var(--ink-2); flex: none; }
+/* 2026-12-16-1c7e: the badge grows with its word (agent) inside the speaker column instead of a fixed 24px square. */
+.mock-dialog .d-who { min-width: 24px; max-width: 100%; box-sizing: border-box; padding: 0 4px; height: 24px; border-radius: var(--r-s); display: inline-grid; place-items: center; font-family: var(--mono); font-size: 10px; font-weight: 600; background: var(--panel-2); color: var(--ink-2); flex: none; }
 .mock-dialog .d-who.agent { background: var(--accent-wash); color: var(--primary-deep); }
 
 /* an inline link, and a button that reads as one. Found by looking at the rendered page: these

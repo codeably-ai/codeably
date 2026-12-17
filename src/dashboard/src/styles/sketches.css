@@ -1,13 +1,18 @@
-/* 2026-12-14-666cb: the Sketches page — search and chips over a grid of tiles, each a picture, the key and its tags. */
+/* 2026-12-14-666cb: the Sketches page — search and chips over a grid of tiles, each a picture, the key and its tags.
+   2026-12-16-4915: search and chips one height, chip counts, an empty state with both doors, cards that lift. */
 .mock-sketches .sk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 18px; }
-.mock-sketches .sk-search { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; max-width: 420px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--panel); color: var(--ink-3); }
+.mock-sketches .sk-search { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; max-width: 420px; height: 34px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--panel); color: var(--ink-3); }
 .mock-sketches .sk-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; outline: none; }
 .mock-sketches .sk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.mock-sketches .sk-chip { padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
+.mock-sketches .sk-count { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--panel-2); color: var(--ink-3); font-size: 11px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.mock-sketches .sk-chip[aria-pressed="true"] .sk-count { background: var(--bg); color: var(--ink-2); }
+.mock-sketches .sk-chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; box-sizing: border-box; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
 .mock-sketches .sk-chip[aria-pressed="true"] { border-color: var(--ink-2); background: var(--panel-2); color: var(--ink); }
 .mock-sketches .sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
 .mock-sketches .sk-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel); color: inherit; text-decoration: none; overflow: hidden; }
-.mock-sketches .sk-card:hover { border-color: var(--line); }
+.mock-sketches .sk-card { transition: border-color 120ms, box-shadow 120ms, transform 120ms; }
+.mock-sketches .sk-card:hover { border-color: var(--line); box-shadow: var(--lift); transform: translateY(-1px); }
+.mock-sketches .sk-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .mock-sketches .sk-shot { height: 150px; display: grid; place-items: center; background: var(--bg); border-bottom: 1px solid var(--line-2); overflow: hidden; }
 .mock-sketches .sk-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .mock-sketches .sk-noshot { color: var(--ink-3); font-size: 12px; }
@@ -21,7 +26,12 @@
 .mock-sketches .sk-tag.shared { --tone: var(--person, var(--ink-2)); }
 .mock-sketches .sk-tag.built { --tone: var(--run); }
 .mock-sketches .sk-when { color: var(--ink-3); font-size: 12px; }
-.mock-sketches .sk-empty { padding: 40px 0; color: var(--ink-3); text-align: center; }
+.mock-sketches .sk-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 520px; margin: 24px 0 0; padding: 36px 28px; border: 1px dashed var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink-2); text-align: center; }
+.mock-sketches .sk-empty h2 { margin: 4px 0 0; font-size: 16px; font-weight: 650; color: var(--ink); }
+.mock-sketches .sk-empty p { margin: 0; font-size: 13px; max-width: 46ch; }
+.mock-sketches .sk-empty-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--panel-2); color: var(--ink-2); }
+.mock-sketches .sk-empty-doors { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.mock-sketches .sk-empty-doors .btn { text-decoration: none; }
 /* 2026-12-17-c4a2: one sketch on its own page — a head, its versions as pictures, the frame filling the rest. */
 .mock-sketches .sk-page-main { padding: 0 !important; max-width: none !important; }
 .mock-sketches .sk-page { display: flex; flex-direction: column; gap: 10px; height: calc(100vh - var(--topbar-h, 0px)); box-sizing: border-box; padding: 12px 18px 18px; }

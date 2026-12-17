@@ -168,6 +168,34 @@ describe("PocDeleteActs", () => {
     }
   });
 
+  // 2026-12-16-4915: a PoC under deletion offers no import and no chat, and reads Deleting… instead of its row's state.
+  it("DeletePoc_Running_HeaderOffersNoImport_AndReadsDeleting", async () => {
+    getDetail.mockResolvedValue({ ...REMOVING, state: "importing" });
+    await shown();
+    await screen.findByTestId("poc-act-live");
+    expect(screen.getByTestId("poc-detail-state")).toHaveTextContent("Deleting…");
+    expect(screen.getByTestId("poc-detail-state")).not.toHaveTextContent("Importing");
+    expect(screen.queryByTestId("poc-detail-new-version")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("poc-detail-chat")).not.toBeInTheDocument();
+  });
+
+  it("NoActUnderWay_HeaderOffersTheImport", async () => {
+    await shown();
+    expect(screen.getByTestId("poc-detail-new-version")).toBeInTheDocument();
+    expect(screen.getByTestId("poc-detail-state")).toHaveTextContent("Ready");
+  });
+
+  // 2026-12-16-4915: the title can be copied instead of typed.
+  it("DeleteDialog_CopyTitle_WritesItToTheClipboard", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    await shown("danger");
+    fireEvent.click(screen.getByTestId("poc-detail-act-remove"));
+    fireEvent.click(screen.getByTestId("poc-detail-delete-copy"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("Todo"));
+    expect(await screen.findByText("Copied")).toBeInTheDocument();
+  });
+
   it("DeletePoc_TheRunDeletedIt_GoesToTheListWithANotice", async () => {
     postAct.mockResolvedValue({ pocId: 4, act: "remove", runId: "r-40" });
     getDetail.mockResolvedValueOnce(detail()).mockResolvedValueOnce(REMOVING).mockResolvedValue(null);

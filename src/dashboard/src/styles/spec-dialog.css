@@ -72,7 +72,7 @@
 .mock-dialog .dl-sub .mono { font-family: var(--mono); }
 .mock-dialog .dl-head .d-work-picture { min-width: 0; }
 .mock-dialog .dl-body { display: flex; flex-direction: column; gap: 16px; padding-bottom: 20px; }
-.mock-dialog .dl-exchange .d-who { width: auto; height: auto; display: block; padding-top: 2px; border-radius: 0; background: none; font-family: var(--sans); font-size: 12px; font-weight: 400; line-height: 19px; color: var(--ink-3); }
+.mock-dialog .dl-exchange .d-who { width: auto; height: auto; display: block; padding: 2px 0 0; border-radius: 0; background: none; font-family: var(--sans); font-size: 12px; font-weight: 400; line-height: 19px; color: var(--ink-3); }
 .mock-dialog .dl-exchange .d-who.agent { color: var(--ink-3); }
 .mock-dialog .dl-upload { margin: 0; font-size: 13.5px; line-height: 21px; color: var(--ink-2); overflow-wrap: anywhere; }
 .mock-dialog .dl-upload .mono { font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
@@ -170,7 +170,8 @@
 .mock-dialog [data-testid="dialog-series-state"][data-state="paused"] { color: var(--ink-2); }
 /* 2026-11-26-f511c: a turn's time under its speaker (the series chat), and the acts a series beat took, one small line under
    the master's sentence. */
-.mock-dialog .dl-time { display: block; margin-top: 2px; font-size: 10.5px; line-height: 14px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 2026-12-16-1c7e: the time wraps between date and clock inside the 44px speaker column instead of running into the text. */
+.mock-dialog .dl-time { display: block; margin-top: 2px; font-size: 10.5px; line-height: 14px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere; }
 .mock-dialog .dl-acts { margin: 4px 0 0; font-size: 12px; line-height: 18px; color: var(--ink-3); overflow-wrap: anywhere; }
 
 /* 2026-12-07-77d3d: a turn's questions as option lists (QuestionBatchCard), in the approved mock's look, on app tokens. */

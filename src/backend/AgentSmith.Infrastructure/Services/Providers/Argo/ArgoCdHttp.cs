@@ -20,11 +20,9 @@ public sealed class ArgoCdHttp(HttpClient http, Uri server, string token, ILogge
     public async Task<JsonNode?> SendAsync(
         HttpMethod method, string pathAndQuery, JsonNode? body, CancellationToken ct, params HttpStatusCode[] absent)
     {
-        using var request = new HttpRequestMessage(method, new Uri(server, pathAndQuery));
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        using var request = Request(method, pathAndQuery);
         if (body is not null) request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await SendAsync(request, Path(pathAndQuery), ct);
+        using var response = await SendAsync(request, Path(pathAndQuery), HttpCompletionOption.ResponseContentRead, ct);
         var status = (int)response.StatusCode;
         logger.LogDebug("Argo CD {Server} answered {Status} for {Method} {Path}", Server, status, method, Path(pathAndQuery));
         if (response.StatusCode == HttpStatusCode.NotFound || absent.Contains(response.StatusCode)) return null;
@@ -33,11 +31,38 @@ public sealed class ArgoCdHttp(HttpClient http, Uri server, string token, ILogge
         return string.IsNullOrWhiteSpace(text) ? new JsonObject() : Parse(text, pathAndQuery);
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, string path, CancellationToken ct)
+    /// <summary>2026-12-17-3524b: opens a streamed GET once its headers are read; null for 404, a refusal as
+    /// <see cref="SendAsync(HttpMethod, string, JsonNode?, CancellationToken, HttpStatusCode[])"/> throws it, a client
+    /// timeout transient. The caller reads and disposes the open stream.</summary>
+    public async Task<ArgoCdStream?> OpenStreamAsync(string pathAndQuery, CancellationToken ct)
+    {
+        using var request = Request(HttpMethod.Get, pathAndQuery);
+        var response = await SendAsync(request, Path(pathAndQuery), HttpCompletionOption.ResponseHeadersRead, ct);
+        logger.LogDebug("Argo CD {Server} answered {Status} for the stream {Path}", Server, (int)response.StatusCode, Path(pathAndQuery));
+        if (response.IsSuccessStatusCode) return new ArgoCdStream(response, Server, Path(pathAndQuery), logger);
+        response.Dispose();
+        return response.StatusCode == HttpStatusCode.NotFound ? null : throw Refusal(response.StatusCode, Path(pathAndQuery));
+    }
+
+    private HttpRequestMessage Request(HttpMethod method, string pathAndQuery)
+    {
+        var request = new HttpRequestMessage(method, new Uri(server, pathAndQuery));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        return request;
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request, string path, HttpCompletionOption completion, CancellationToken ct)
     {
         try
         {
-            return await http.SendAsync(request, ct);
+            return await http.SendAsync(request, completion, ct);
+        }
+        catch (TaskCanceledException ex) when (completion == HttpCompletionOption.ResponseHeadersRead && !ct.IsCancellationRequested)
+        {
+            logger.LogInformation(ex, "Argo CD {Server} did not answer the stream {Path} in time", Server, path);
+            throw new ArgoCdException($"Argo CD {Server} did not answer the stream {path} in time", isTransient: true);
         }
         catch (HttpRequestException ex)
         {

@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-17-3524b
+
+decisions:
+  - category: Architecture
+    chose: "PocRolloutWake: a per-follow object built inside PocRolloutWatch.WatchAsync that owns the watch, its linked CancellationTokenSource and the pending move"
+    over: "The watch logic inline in PocRolloutWatch; a DI-registered service"
+    reason: |
+      decider: claude. Inline pushes PocRolloutWatch past 120 lines; a DI service would change PocRolloutWatch's constructor, which the
+      characterisation tests (PocRolloutFollowHandlerTests, PocPreviewHandlerTests, PocPreviewRenderTests) build by hand and must pass
+      unchanged. The wake holds per-call state (an open stream), like a CancellationTokenSource, so it is built per follow, never resolved.
+  - category: Implementation
+    chose: "A 404 ends the watch cleanly in the client; the follow does not reopen a watch that ended without a single event"
+    over: "A 404 thrown as a non-transient ArgoCdException; reopening every clean end once per poll"
+    reason: |
+      decider: claude. The client step says a 404 ends the watch, the follow step says a 404 stops it for good. Argo CD's named watch first
+      sends the Application's current state, or stays open until the Application appears, so a stream that ends with no event is a 404,
+      an error line or an endpoint that does not stream; reopening it reads the same nothing. A watch that ended after an event is reopened
+      at most once per poll interval. Either way the poll goes on: a wrong guess costs at most one poll, never a verdict.
+  - category: Implementation
+    chose: "The open stream is ArgoCdStream (response plus line reader) returned by ArgoCdHttp.OpenStreamAsync; the client timeout maps to transient only for the stream"
+    over: "The line reading inside ArgoCdHttp; mapping TaskCanceledException to transient for every Argo call"
+    reason: |
+      decider: claude. ArgoCdHttp would pass 120 lines. Mapping the client timeout for the existing reads changes their behaviour, which
+      this spec does not ask for; the stream open shares the request, auth header and refusal of SendAsync.
+  - category: Scope
+    chose: "The poll stays the follow's fallback with pocs.rollout.poll_seconds unchanged; the stream is no second trigger path"
+    over: "Replacing the poll with the stream"
+    reason: |
+      decider: spec (reviewed). The stream only wakes the follow; the readings and the verdict are the same calls as before, and a refused
+      or dropped stream leaves exactly today's poll.

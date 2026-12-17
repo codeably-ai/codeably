@@ -12,7 +12,8 @@ namespace AgentSmith.Application.Services.Pocs.Rollout;
 /// ends. An unreachable Argo CD or a 5xx is a waiting reading; any other refusal ends the follow. Idempotent as a read: a
 /// retried follow settles on its first poll when the cluster already holds the state. 2026-12-10-0bcea: the app-of-apps
 /// is refreshed first (<see cref="PocRolloutExpected.Parent"/>), so it applies the new file at once instead of at Argo CD's
-/// next poll; a parent it cannot find or refresh is a warning, and the follow reads on.
+/// next poll; a parent it cannot find or refresh is a warning, and the follow reads on. 2026-12-17-3524b: it reads again
+/// at an Argo CD event of the Application when one comes before the poll (<see cref="PocRolloutWake"/>).
 /// </summary>
 public sealed class PocRolloutWatch(PocRolloutVerdict verdict, PocRolloutLines lines, TimeProvider clock, ILogger<PocRolloutWatch> logger)
 {
@@ -24,13 +25,16 @@ public sealed class PocRolloutWatch(PocRolloutVerdict verdict, PocRolloutLines l
         ArgumentNullException.ThrowIfNull(expected);
         if (expected.Parent is { } hint) await RefreshParentAsync(argo, expected.Application, hint, ct);
         await RefreshAsync(argo, expected.Application, ct);
+        await using var wake = new PocRolloutWake(argo, expected.Application, TimeSpan.FromSeconds(pollSeconds), clock, logger, ct);
+        wake.Start();
         while (true)
         {
+            await wake.DrainAsync();
             var reading = await ReadAsync(argo, expected, ct);
             await lines.ShowAsync(pipeline, reading.Line, ct);
             if (reading.Kind != PocRolloutReadingKind.Waiting) return (reading, false);
             if (clock.GetUtcNow() >= budget.Until) return (reading, true);
-            await Task.Delay(TimeSpan.FromSeconds(pollSeconds), clock, ct);
+            await wake.WaitAsync();
         }
     }
 

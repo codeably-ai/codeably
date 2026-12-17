@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AgentSmith.Contracts.Exceptions;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Providers;
@@ -50,4 +51,34 @@ internal sealed class FakeArgoCd : IArgoCdClient, IArgoCdClientFactory
 
     public Task<IReadOnlyList<ArgoLiveDeployment>> GetLiveDeploymentsAsync(string application, CancellationToken cancellationToken) =>
         Task.FromResult(Readings.Count == 0 ? [] : Readings[Math.Min(_polls - 1, Readings.Count - 1)].Live);
+
+    /// <summary>2026-12-17-3524b: the Application watch each WatchApplicationAsync opens; by default one that yields
+    /// nothing until it is cancelled. How many were opened and how many closed.</summary>
+    internal Func<CancellationToken, IAsyncEnumerable<ArgoApplicationState>>? Watch { get; set; }
+
+    private int _watches;
+    private int _closed;
+
+    internal int Watches => _watches;
+
+    internal int Closed => _closed;
+
+    public IAsyncEnumerable<ArgoApplicationState> WatchApplicationAsync(string name, CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _watches);
+        return (Watch ?? Silent)(cancellationToken);
+    }
+
+    private async IAsyncEnumerable<ArgoApplicationState> Silent([EnumeratorCancellation] CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(Timeout.Infinite, token);
+            yield break;
+        }
+        finally
+        {
+            Interlocked.Increment(ref _closed);
+        }
+    }
 }

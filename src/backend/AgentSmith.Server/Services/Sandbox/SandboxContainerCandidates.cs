@@ -16,7 +16,8 @@ public static class SandboxContainerCandidates
             LabelOrEmpty(container.Labels, DockerContainerSpecBuilder.JobIdLabel),
             LabelOrEmpty(container.Labels, DockerContainerSpecBuilder.RunIdLabel),
             LabelOrEmpty(container.Labels, DockerContainerSpecBuilder.ConversationIdLabel),
-            now - new DateTimeOffset(container.Created, TimeSpan.Zero)))];
+            now - new DateTimeOffset(container.Created, TimeSpan.Zero),
+            LabelOrEmpty(container.Labels, DockerContainerSpecBuilder.PocGitKeeperLabel) == "true"))];
 
     private static string LabelOrEmpty(IDictionary<string, string>? labels, string key) =>
         labels is not null && labels.TryGetValue(key, out var value) ? value : string.Empty;

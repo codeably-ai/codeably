@@ -64,6 +64,7 @@ internal static class KubernetesSandboxRegistrations
             sp.GetRequiredService<SandboxPodLabels>(),
             sp.GetRequiredService<LiveRunSetReader>(),
             sp.GetRequiredService<HeldConversationReader>(),
+            sp.GetRequiredService<PocGitKeeperMarkReader>(),
             sp.GetRequiredService<SandboxBusCredentials>(),
             sp.GetRequiredService<ILogger<KubernetesSandboxCorpseReaper>>()));
     }

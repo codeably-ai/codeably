@@ -25,6 +25,7 @@ public sealed class KubernetesSandboxCorpseReaper(
     SandboxPodLabels labels,
     LiveRunSetReader liveRuns,
     HeldConversationReader heldConversations,
+    PocGitKeeperMarkReader keeperMarks,
     SandboxBusCredentials busCredentials,
     ILogger<KubernetesSandboxCorpseReaper> logger) : ISandboxCorpseReaper
 {
@@ -43,8 +44,9 @@ public sealed class KubernetesSandboxCorpseReaper(
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var live = await liveRuns.ReadAsync(cancellationToken);
         var held = await heldConversations.ReadAsync(candidates, cancellationToken);
+        var keepers = await keeperMarks.ReadAsync(candidates, cancellationToken); // 2026-12-17-3524a
         var reaped = 0;
-        foreach (var corpse in SandboxReapJudge.Judge(candidates, live, held, MinPodAge)
+        foreach (var corpse in SandboxReapJudge.Judge(candidates, live, held, MinPodAge, keepers)
                      .Where(v => v.Outcome == SandboxReapOutcome.Orphan))
         {
             cancellationToken.ThrowIfCancellationRequested();

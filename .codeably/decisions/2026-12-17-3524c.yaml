@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-17-3524c
+
+decisions:
+  - category: Architecture
+    decider: claude
+    chose: "IStartupFindings.Record answers whether the finding is new; ProjectConfigNormalizer logs only a new one"
+    over: "A logged-set inside the normalizer, or caching the materialized configuration"
+    reason: "The findings store already holds the previous picture under its lock (an open republish's Before), so it alone can tell a finding seen before from one that appeared; a second set in the singleton normalizer would never learn that a finding went away. Caching the configuration is out of scope: a load costs 10-15 ms."
+  - category: Implementation
+    decider: claude
+    chose: "New by whole record value: not held equal, not equal in the open republish's Before, not recorded equal since it opened (OpenRepublish.Recorded, shared by nested scopes); computed apart from Changed"
+    over: "New by Identity, or reusing the Changed flag"
+    reason: "A reworded finding under the same identity says something new and is logged; a DB load nests the loader's and the materializer's republish, which clear and record the same findings twice, so the record since the first scope opened is what stops the second log. Changed keeps its own rule (silent inside a republish), so the dashboard's findings and their change events are untouched."
+  - category: Implementation
+    decider: claude
+    chose: "SandboxSpecBuilder.Build takes an optional namedImage (the chain is skipped) and noToolchain (SandboxImageChain.ResolveWithoutToolchain: sandbox.toolchain_image, else the generic image, logged at debug)"
+    over: "Silencing the fallback warning for every null-language build"
+    reason: "A sandbox that asks for a language and finds none still deserves the warning; only callers that name their image or want git only are spared it. A git-only sandbox still honours sandbox.toolchain_image (3524a sends such projects to a fresh sandbox), which the pinned image tests hold."
+  - category: Scope
+    decider: claude
+    chose: "SourceScopeOpener is no-toolchain; PocBuildSandboxes, BrowserSandboxOpener and PocDependencyScan name their image; PocGitSandbox and the kept PoC git pod are no-toolchain"
+    over: "Leaving the source scope on the language chain"
+    reason: "A design turn's source scope only reads files with git, as the PoC git sandbox does. The three image-replacing callers set ToolchainImage after the build, so the chain's warning was noise; naming the image in the build skips it. Every caller's image is pinned unchanged before and after."

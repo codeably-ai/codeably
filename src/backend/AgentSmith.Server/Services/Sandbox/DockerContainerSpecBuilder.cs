@@ -27,6 +27,9 @@ public sealed class DockerContainerSpecBuilder(SandboxOwnerIdentity owner, Docke
     /// to. The orphan reaper reads it to tell a held sandbox from a corpse.</summary>
     public const string ConversationIdLabel = "agent-smith.conversation-id";
 
+    /// <summary>2026-12-17-3524a: a server's kept PoC git sandbox, spared while its keeper's mark is live.</summary>
+    public const string PocGitKeeperLabel = "agent-smith.poc-git-keeper";
+
     public CreateContainerParameters BuildLoader(
         string containerName, string sharedVolume, string agentImage, SandboxSecurityContext profile)
     {
@@ -56,34 +59,37 @@ public sealed class DockerContainerSpecBuilder(SandboxOwnerIdentity owner, Docke
             ? [$"{SharedMount}/agent", "--job-id", jobId]
             : [$"{SharedMount}/agent", "--job-id", jobId, "--run-id", spec.RunId],
         WorkingDir = WorkMount,
-        Env = [.. BuildEnv(jobId, redisUrl, packageCaches), .. hardening.ToolchainEnv(Profile(spec))],
-        Labels = BuildLabels(jobId, spec.RunId, spec.ConversationId),
+        Env = [.. BuildEnv(jobId, redisUrl, packageCaches, spec.Env), .. hardening.ToolchainEnv(Profile(spec))],
+        Labels = BuildLabels(jobId, spec),
         HostConfig = BuildHostConfig(volumes, spec, packageCaches)
     };
 
     private static SandboxSecurityContext Profile(SandboxSpec spec) =>
         spec.SecurityContext ?? SandboxSecurityContext.Unconfined;
 
-    private Dictionary<string, string> BuildLabels(string jobId, string? runId, string? conversationId)
+    private Dictionary<string, string> BuildLabels(string jobId, SandboxSpec spec)
     {
         var labels = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [JobIdLabel] = jobId,
             [OwnerLabel] = owner.Value
         };
-        if (!string.IsNullOrEmpty(runId)) labels[RunIdLabel] = runId;
-        if (!string.IsNullOrEmpty(conversationId)) labels[ConversationIdLabel] = conversationId;
+        if (!string.IsNullOrEmpty(spec.RunId)) labels[RunIdLabel] = spec.RunId;
+        if (!string.IsNullOrEmpty(spec.ConversationId)) labels[ConversationIdLabel] = spec.ConversationId;
+        if (spec.PocGitKeeper) labels[PocGitKeeperLabel] = "true"; // 2026-12-17-3524a
         return labels;
     }
 
     private static List<string> BuildEnv(
-        string jobId, string redisUrl, IReadOnlyList<PackageCacheVolume>? packageCaches) =>
+        string jobId, string redisUrl, IReadOnlyList<PackageCacheVolume>? packageCaches, IReadOnlyDictionary<string, string>? env) =>
     [
         $"JOB_ID={jobId}",
         $"REDIS_URL={redisUrl}",
         // p0407: the cache env vars (NUGET_PACKAGES, …) are inherited by every command
         // the agent spawns, which is what makes a restore land in the cache volume.
-        .. (packageCaches ?? []).SelectMany(c => c.EnvAssignments)
+        .. (packageCaches ?? []).SelectMany(c => c.EnvAssignments),
+        // 2026-12-17-3524a: the spec's own environment, such as the kept PoC git sandbox's idle budget.
+        .. (env ?? new Dictionary<string, string>()).Select(pair => $"{pair.Key}={pair.Value}")
     ];
 
     private HostConfig BuildHostConfig(

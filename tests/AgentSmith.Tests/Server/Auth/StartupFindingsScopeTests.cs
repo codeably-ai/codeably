@@ -104,7 +104,7 @@ public sealed class StartupFindingsScopeTests
     {
         public IReadOnlyList<StartupFinding> All => all;
 
-        public void Record(StartupFinding finding) => throw new NotSupportedException();
+        public bool Record(StartupFinding finding) => throw new NotSupportedException();
 
         public void Clear(string subsystem) => throw new NotSupportedException();
 

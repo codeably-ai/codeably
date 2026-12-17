@@ -49,9 +49,10 @@ public sealed class ProjectConfigNormalizer(
             yield return finding;
     }
 
+    // 2026-12-17-3524c: logged when it appears, not on every configuration read — the findings store says which is new.
     private void RecordAndLog(StartupFinding finding)
     {
-        _findings.Record(finding);
+        if (!_findings.Record(finding)) return;
         if (finding.IsBlocking) _logger.LogError("Config: {Reason}", finding.Reason);
         else _logger.LogWarning("Config: {Reason}", finding.Reason);
     }

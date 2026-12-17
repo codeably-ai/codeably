@@ -42,4 +42,10 @@ public sealed record SandboxSpec(
     bool NoPackageCaches = false,
     // 2026-11-10-4778: the spawn fails closed when the bus credential it was issued is the shared one, because a
     // single job can fall back alone. Honored by the Docker and Kubernetes factories.
-    bool RequiresPerJobBus = false);
+    bool RequiresPerJobBus = false,
+    // 2026-12-17-3524a: extra environment for the toolchain container's agent, such as the kept PoC git sandbox's idle
+    // budget (CODEABLY_SANDBOX_MAX_IDLE_CYCLES). Null adds nothing. Honored by the Docker and Kubernetes factories.
+    IReadOnlyDictionary<string, string>? Env = null,
+    // 2026-12-17-3524a: the sandbox is a server's kept PoC git sandbox. Stamped as a label so a reaper spares it while
+    // its keeper's mark is live; false (every other sandbox) leaves the label off.
+    bool PocGitKeeper = false);

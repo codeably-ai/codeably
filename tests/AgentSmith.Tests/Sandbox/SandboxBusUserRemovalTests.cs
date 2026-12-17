@@ -56,7 +56,7 @@ public sealed class SandboxBusUserRemovalTests
             new SandboxPodLabels(new SandboxOwnerIdentity("owner")),
             new LiveRunSetReader(InMemoryRedis.Connection(), new AgentSmith.Application.Services.Claim.NoOpActiveRunLease(),
                 new AgentSmith.Application.Services.Lifecycle.NoOpRunHeartbeat(), NullLogger<LiveRunSetReader>.Instance),
-            SandboxHoldRailDoubles.Reader(), SandboxBusCredentialsTests.Credentials(redis),
+            SandboxHoldRailDoubles.Reader(), SandboxHoldRailDoubles.Keepers(), SandboxBusCredentialsTests.Credentials(redis),
             NullLogger<KubernetesSandboxCorpseReaper>.Instance);
 
         var reaped = await reaper.ReapCorpsesAsync(CancellationToken.None);
@@ -81,7 +81,7 @@ public sealed class SandboxBusUserRemovalTests
             new SandboxPodLabels(new SandboxOwnerIdentity("owner")),
             new LiveRunSetReader(InMemoryRedis.Connection(), new AgentSmith.Application.Services.Claim.NoOpActiveRunLease(),
                 new AgentSmith.Application.Services.Lifecycle.NoOpRunHeartbeat(), NullLogger<LiveRunSetReader>.Instance),
-            SandboxHoldRailDoubles.Reader(), SandboxBusCredentialsTests.Credentials(redis),
+            SandboxHoldRailDoubles.Reader(), SandboxHoldRailDoubles.Keepers(), SandboxBusCredentialsTests.Credentials(redis),
             NullLogger<KubernetesSandboxCorpseReaper>.Instance);
 
         await reaper.ReapCorpsesAsync(CancellationToken.None);

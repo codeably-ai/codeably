@@ -1980,6 +1980,21 @@ export const coreMessages = {
     en: "After this many seconds without a message from the writer, another maker may write. Never while a turn runs.",
     de: "Nach so vielen Sekunden ohne Nachricht der schreibenden Person darf ein anderer Macher schreiben. Nie während ein Zug läuft.",
   },
+  "config.pocs.gitSandbox.title": { en: "Git sandbox", de: "Git-Sandbox" },
+  "config.pocs.gitSandbox.help": {
+    en: "PoC git work (commits, branch reads, GitOps writes, hand-overs) runs in a sandbox. Each server keeps one for every PoC and person, so the next operation skips the pod start.",
+    de: "Die Git-Arbeit der PoCs (Commits, Lesen eines Branches, GitOps-Schreibvorgänge, Übergaben) läuft in einer Sandbox. Jeder Server hält eine für alle PoCs und Personen bereit, damit die nächste Operation nicht auf den Pod-Start wartet.",
+  },
+  "config.pocs.gitSandbox.keepSeconds": { en: "Keep after last use (seconds)", de: "Nach letzter Nutzung behalten (Sekunden)" },
+  "config.pocs.gitSandbox.keepSeconds.help": {
+    en: "How long the sandbox stays after the last PoC git operation: 0, or 300 to 7776000. 0 starts a fresh sandbox for every operation. A kept sandbox counts against capacity; a run that needs the room removes it.",
+    de: "Wie lange die Sandbox nach der letzten Git-Operation eines PoCs bleibt: 0 oder 300 bis 7776000. Bei 0 startet jede Operation eine neue Sandbox. Eine behaltene Sandbox zählt gegen die Kapazität; ein Lauf, der den Platz braucht, entfernt sie.",
+  },
+  "config.pocs.gitSandbox.warmOnStart": { en: "Start it with the server", de: "Mit dem Server starten" },
+  "config.pocs.gitSandbox.warmOnStart.help": {
+    en: "On: each server starts the sandbox once it has started, so even the first PoC git operation needs no pod start.",
+    de: "An: Jeder Server startet die Sandbox, sobald er läuft, damit schon die erste Git-Operation eines PoCs keinen Pod-Start braucht.",
+  },
   "config.pocs.registry.title": { en: "Container registry", de: "Container-Registry" },
   "config.pocs.registry.help": {
     en: "Where this target's PoC images live, as <login server>/<repository>/<PoC>. Not the package feeds under Registries. The cluster pulls by itself; codeably holds no pull credential. On Azure DevOps, Install hands the push user and password to the pipeline; on GitHub and GitLab the push secret stays in the host.",

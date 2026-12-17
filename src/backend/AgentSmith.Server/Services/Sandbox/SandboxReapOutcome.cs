@@ -15,6 +15,9 @@ public enum SandboxReapOutcome
     /// </summary>
     ConversationIsHeld,
 
+    /// <summary>2026-12-17-3524a: a server's kept PoC git sandbox whose keeper's mark is live (or could not be read).</summary>
+    KeeperIsMarked,
+
     /// <summary>Old enough, no live run and no live conversation — remove it.</summary>
     Orphan
 }

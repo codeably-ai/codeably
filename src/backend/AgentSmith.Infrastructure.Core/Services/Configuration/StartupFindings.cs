@@ -28,18 +28,25 @@ public sealed class StartupFindings : IStartupFindings
 
     public event Action? Changed;
 
-    public void Record(StartupFinding finding)
+    public bool Record(StartupFinding finding)
     {
-        bool changed;
+        bool changed, isNew;
         lock (_gate)
         {
-            changed = !_byIdentity.TryGetValue(finding.Identity, out var held) || held != finding;
-            if (!_byIdentity.ContainsKey(finding.Identity)) _order.Add(finding.Identity);
+            var isHeld = _byIdentity.TryGetValue(finding.Identity, out var held) && held == finding;
+            _open.TryGetValue(finding.Subsystem, out var open);
+            isNew = !isHeld && IsNewTo(open, finding);
+            changed = !isHeld && open is null;
+            if (held is null) _order.Add(finding.Identity);
             _byIdentity[finding.Identity] = finding;
-            if (_open.ContainsKey(finding.Subsystem)) changed = false;
         }
         if (changed) Changed?.Invoke();
+        return isNew;
     }
+
+    // Under _gate. 2026-12-17-3524c: in a republish, new only when absent before it opened and not recorded since (nested ones re-record).
+    private static bool IsNewTo(OpenRepublish? open, StartupFinding finding) =>
+        open is null || (!open.Before.Contains(finding) && open.Recorded.Add(finding));
 
     public void Clear(string subsystem)
     {
@@ -93,6 +100,9 @@ public sealed class StartupFindings : IStartupFindings
     private sealed class OpenRepublish(HashSet<StartupFinding> before)
     {
         public HashSet<StartupFinding> Before { get; } = before;
+
+        /// <summary>2026-12-17-3524c: what was recorded since the first scope opened — nested republishes share it.</summary>
+        public HashSet<StartupFinding> Recorded { get; } = [];
         public int Depth { get; set; } = 1;
     }
 
@@ -106,11 +116,5 @@ public sealed class StartupFindings : IStartupFindings
         }
     }
 
-    public IReadOnlyList<StartupFinding> All
-    {
-        get
-        {
-            lock (_gate) return _order.Select(id => _byIdentity[id]).ToList();
-        }
-    }
+    public IReadOnlyList<StartupFinding> All { get { lock (_gate) return _order.Select(id => _byIdentity[id]).ToList(); } }
 }

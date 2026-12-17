@@ -12,9 +12,11 @@ namespace AgentSmith.Server.Services.Sandbox;
 /// carries empty, which is what makes the third rail unreachable in a deployment that holds
 /// nothing; since 2026-09-22-2d11b a design turn's scopes carry the session id.
 /// </param>
+/// <param name="IsPocGitKeeper">2026-12-17-3524a: a server's kept PoC git sandbox, spared while its keeper's mark is live.</param>
 public sealed record SandboxReapCandidate(
     string Id,
     string JobId,
     string RunId,
     string ConversationId,
-    TimeSpan Age);
+    TimeSpan Age,
+    bool IsPocGitKeeper = false);

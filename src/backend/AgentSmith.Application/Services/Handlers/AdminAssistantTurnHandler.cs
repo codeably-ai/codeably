@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Runs;
 using AgentSmith.Domain.Models;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Admin;
@@ -30,7 +31,7 @@ public sealed class AdminAssistantTurnHandler(
         var result = await loopRunner.RunAsync(request, cancellationToken);
         PipelineCostTracker.GetOrCreate(pipeline).Track(result.Response);
         var proposed = outcome.Of(pipeline);
-        pipeline.Set(ContextKeys.MasterAnswer, Answer(result.Response.Text, proposed));
+        pipeline.Set(ContextKeys.MasterAnswer, Answer(result.Response.AnswerText(), proposed));
         pipeline.Set(ContextKeys.MasterSkillName, PipelinePresets.AdminAssistantMaster);
         pipeline.Set(ContextKeys.SpecDialogOutcome, proposed);
         return CommandResult.Ok("Admin assistant answered");

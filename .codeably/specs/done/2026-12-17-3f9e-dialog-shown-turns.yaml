@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-17-3f9e
+goal: "A conversation shows what was said: a digest turn stays the model's memory and is not shown, and an answer no longer opens with the '[image from …]' captions of the tool images its loop saw."
+
+applies_to: "backend (SpecDialogShownTranscript, TicketTranscriptReader, the agentic loop's answer readers)"
+
+requires: [2026-10-14-dbceo, 2026-10-01-283dd]
+
+facts:
+  - claim: "A digest is appended as an ordinary assistant turn of kind Digest, and the dashboard view and the ticket conversation map every stored turn."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogDigestWriter.cs:86-89; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogShownTranscript.cs:14; src/backend/AgentSmith.Server/Services/Tickets/Conversation/TicketTranscriptReader.cs:39"
+  - claim: "The tool loop appends a user message with an '[image from …]' caption per shown image to its response messages; ChatResponse.Text joins every message's text, and the loop handlers read their answer from it."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/ToolImages/ToolImageRelay.cs:27; src/backend/AgentSmith.Application/Services/Handlers/AgenticMasterHandler.cs:570; operator screenshot 2026-12-17"
+
+decisions:
+  - shown: "Digest turns are left out where turns are shown; the proposal card index points into the shown turns; ticket entry ids keep their stored index."
+  - answer: "ModelAnswer.AnswerText() — the assistant messages' text — replaces Response.Text in the loop readers; TracedAnswer keeps the whole response for replay."
+
+scope:
+  in: "Shown transcript, ticket conversation turns, the loop readers of an answer."
+  out: "The digest itself and the prompt window, the image relay."
+
+steps:
+  - id: digest
+    action: "SpecDialogShownTranscript.Shown drops Digest turns; Turns and CardTurn read it; the view reader takes the card's time from it; TicketTranscriptReader filters Digest turns."
+  - id: answer
+    action: "Contracts ModelAnswer.AnswerText; AgenticLoopRunner, SubAgentPass, AgenticMasterHandler, FrontDesk, AdminAssistant, SeriesMaster, CompactSeriesThread, ScanMasterPasses read it."
+
+tests:
+  - "DigestHiddenTests: shown turns and ticket entries leave the digest out, the card index points into shown turns, AnswerText leaves image captions out"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"

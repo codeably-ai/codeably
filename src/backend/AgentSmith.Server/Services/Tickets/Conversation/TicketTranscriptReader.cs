@@ -38,12 +38,17 @@ public sealed class TicketTranscriptReader(IServiceScopeFactory scopes, ILogger<
 
     public IEnumerable<TicketConversationEntryView> Turns(SpecDialogSession session) =>
         Read(session, () => SpecDialogSessionMapper.ReadTranscript(session.TranscriptJson), [])
-            .Select((turn, i) => new TicketConversationEntryView(
-                $"{TicketConversationSources.Conversation}:{session.SessionId}:{i}", null, null,
-                TicketConversationSources.Conversation, TicketConversationKinds.Turn,
-                turn.Role == TranscriptRole.User ? TicketConversationRoles.Person : TicketConversationRoles.Agent,
-                turn.Author, turn.Role == TranscriptRole.Assistant, turn.At, null, null, turn.Text,
-                Format: turn.Role == TranscriptRole.User ? TicketTextFormat.Text : TicketTextFormat.Markdown));
+            .Select((turn, i) => (turn, i))
+            .Where(pair => pair.turn.Kind != SpecDialogTurnKind.Digest) // 2026-12-17-b7c1: the model's memory, not a turn
+            .Select(pair => Entry(session, pair.turn, pair.i));
+
+    private static TicketConversationEntryView Entry(SpecDialogSession session, TranscriptTurn turn, int i) =>
+        new TicketConversationEntryView(
+            $"{TicketConversationSources.Conversation}:{session.SessionId}:{i}", null, null,
+            TicketConversationSources.Conversation, TicketConversationKinds.Turn,
+            turn.Role == TranscriptRole.User ? TicketConversationRoles.Person : TicketConversationRoles.Agent,
+            turn.Author, turn.Role == TranscriptRole.Assistant, turn.At, null, null, turn.Text,
+            Format: turn.Role == TranscriptRole.User ? TicketTextFormat.Text : TicketTextFormat.Markdown);
 
     /// <summary>The <paramref name="awaiting"/> proposal of <paramref name="session"/> and its drafts; null when none awaits.</summary>
     public TicketConversationProposalView? Proposal(SpecDialogSession session, (string Id, string Json)? awaiting)

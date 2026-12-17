@@ -11,8 +11,13 @@ namespace AgentSmith.Server.Services.SpecDialog;
 /// </summary>
 internal static class SpecDialogShownTranscript
 {
+    /// <summary>2026-12-17-b7c1: the turns a person reads. A digest is the model's condensed memory of older turns,
+    /// stored beside them; every turn it folds is still shown, so the digest itself is not.</summary>
+    internal static IReadOnlyList<TranscriptTurn> Shown(IReadOnlyList<TranscriptTurn> transcript) =>
+        [.. transcript.Where(turn => turn.Kind != SpecDialogTurnKind.Digest)];
+
     internal static IReadOnlyList<SpecDialogTurnView> Turns(IReadOnlyList<TranscriptTurn> transcript) =>
-        [.. transcript.Select(turn => new SpecDialogTurnView(
+        [.. Shown(transcript).Select(turn => new SpecDialogTurnView(
             turn.Role.ToString().ToLowerInvariant(),
             turn.Role == TranscriptRole.Assistant ? SpecDialogDraftBlocks.Strip(turn.Text) : turn.Text,
             turn.At,
@@ -28,12 +33,13 @@ internal static class SpecDialogShownTranscript
         turn.DecisionProposalId is null || turn.DecisionApplied == true ? turn.Decision : null;
 
     /// <summary>
-    /// The last assistant turn that carried a draft. No index travels with the proposal: live,
+    /// The last assistant turn that carried a draft, as an index into <see cref="Turns"/>. No index travels with the proposal: live,
     /// its push follows the reply it came from, and the stored transcript is whole, so the
     /// turn that carried the latest draft is found where it was said.
     /// </summary>
-    internal static int? CardTurn(IReadOnlyList<TranscriptTurn> transcript)
+    internal static int? CardTurn(IReadOnlyList<TranscriptTurn> stored)
     {
+        var transcript = Shown(stored); // the index points into Turns, which leaves digests out
         for (var index = transcript.Count - 1; index >= 0; index--)
             if (transcript[index].Role == TranscriptRole.Assistant
                 && SpecDialogDraftBlocks.Contains(transcript[index].Text))

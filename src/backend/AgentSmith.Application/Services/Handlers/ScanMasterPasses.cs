@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Runs;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Loop;
 using AgentSmith.Contracts.Commands;
@@ -76,5 +77,5 @@ public sealed class ScanMasterPasses(
             .OrderBy(group => group.Key, StringComparer.Ordinal)
             .Select(group => $"{group.Key}={group.Count()}"));
 
-    private static string Text(AgenticLoopResult result) => result.Response.Text ?? string.Empty;
+    private static string Text(AgenticLoopResult result) => result.Response.AnswerText();
 }

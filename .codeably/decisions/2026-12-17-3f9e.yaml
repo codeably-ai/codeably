@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-17-3f9e
+
+decisions:
+  - category: UI
+    chose: "Leave digest turns out of every shown transcript"
+    over: "Show them collapsed as a 'summary' line"
+    reason: "decider: claude (operator: 'danach hatte ich nie gefragt'). The digest is the model's memory; every turn it folds is still shown above it."
+  - category: Architecture
+    chose: "An answer is the assistant messages' text (ModelAnswer.AnswerText)"
+    over: "Dropping the image message from the returned response; stripping '[image from' from shown text"
+    reason: "decider: claude. The image message belongs to the loop's history; stripping text by pattern is a heuristic over the real defect, an answer read from every role."

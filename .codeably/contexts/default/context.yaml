@@ -92,6 +92,7 @@ integrations:
 state:
   active: {}
   planned:
+    2026-12-17-5712: "POC BRANCH READ ORDER (PoC branch read). Check out before sizing, so git fetches the folder's blobs in one request, not one per file. -> .codeably/specs/planned/2026-12-17-5712-poc-branch-read-order.yaml"
     2026-12-17-3524a: "POC GIT KEEPER (PoC git sandbox). One held git sandbox per server with a store per repo and a folder per operation; configurable keep time and warm start. -> .codeably/specs/planned/2026-12-17-3524a-poc-git-keeper.yaml"
     2026-12-17-3524b: "POC ROLLOUT STREAM (preview follow). The follow reads on an Argo CD Application event instead of waiting out the poll. -> .codeably/specs/planned/2026-12-17-3524b-poc-rollout-stream.yaml"
     2026-12-17-3524c: "CONFIG WARNING ONCE (config log, sandbox image). A configuration finding logs once per appearance; a named sandbox image skips the missing-toolchain warning. -> .codeably/specs/planned/2026-12-17-3524c-config-warning-once.yaml"

@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-17-5712
+goal: "A PoC branch read checks out the folder before it sizes the files, so git fetches the blobs in one request instead of one per file."
+
+applies_to: "server (Pocs/Branch)"
+
+requires: []
+
+facts:
+  - claim: "The read lists the folder with sizes (ls-tree -r -l, with the credential) before the checkout, because in the blob-less clone sizing a blob fetches it."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Branch/PocBranchTree.cs:8-25; src/backend/AgentSmith.Application/Services/Pocs/Branch/PocBranchFiles.cs:56-62"
+  - claim: "The checkout fetches the folder's blobs, carrying the credential."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Branch/PocBranchCheckout.cs:32-37"
+  - claim: "The bounds refuse kinds, file count, file size and total size; the intake rule before them diffs trees only."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Branch/PocBranchTree.cs:27-42; src/backend/AgentSmith.Application/Services/Pocs/Branch/PocBranchChanges.cs:20-36"
+  - claim: "A test pins the credential on the sized listing."
+    evidence: "tests/AgentSmith.Tests/Pocs/Branch/PocBranchTreeTests.cs:52-71"
+  - claim: "observed 2026-12-17 (local replay on an 83-file PoC branch over SSH): clone 1.7 s, branch fetch 1.6 s, ls-tree -r -l 92.8 s; after it, checkout 0.03 s and the sized listing 0.02 s."
+    evidence: "observed: 2026-12-17 local git replay against the PoC source repo"
+  - claim: "observed 2026-12-17 (live preview wakes): the read's sandbox ran ~34 s, ~24 s of it git work."
+    evidence: "observed: 2026-12-17 server log codeably-server-74f7f47849-ffqp9, runs 11-39-33-05ba and 11-42-02-9d94"
+
+assumptions: []
+
+scope:
+  in: "The order of the branch read: kinds and count from a sizeless listing, then the checkout, then sizes from a local listing, then the bytes."
+  out: "The pod and its grace: 2026-12-17-3524a."
+
+decisions:
+  - key: "Sizes are checked after the checkout and before a byte reaches the server; a blob over the bounds is fetched into the sandbox before it is refused. The pod is thrown away or its folder removed, so nothing of it stays."
+
+steps:
+  - id: characterise
+    action: "Pin today's refusals (kind, count, file size, total) and the files read on one fixture through PocBranchFiles; they stay green unchanged."
+  - id: order
+    action: "List without sizes (no credential) and refuse kinds and count; check out; list with sizes locally and refuse file and total size; then read the bytes."
+    modify:
+      - "PocBranchTree: a sizeless and a sized listing"
+      - "PocBranchFiles.ReadAsync"
+      - "PocBranchTreeTests: the credential moves to the checkout"
+
+upgrade_impact: "nothing"
+
+proven_live: "A real-git test proves one blob fetch. A live wake shows the read's time."
+
+tests:
+  - "PocBranchFiles_Checkout_FetchesBlobsInOneRequest (real git, GIT_TRACE2 fetch count)"
+  - "PocBranchFiles_Read_TooManyFiles_RefusedBeforeTheCheckout"
+  - "PocBranchFiles_Read_FileOverBound_RefusedBeforeBytesAreRead"
+  - "PocBranchTree_SizelessListing_CarriesNoCredential"
+
+done:
+  - "A branch read issues one blob fetch, not one per file."
+  - "Every refusal reads as before."

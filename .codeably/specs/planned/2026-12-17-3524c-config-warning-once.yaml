@@ -44,10 +44,10 @@ steps:
       - "IStartupFindings, StartupFindings, the test fake in StartupFindingsScopeTests"
       - "ProjectConfigNormalizer.RecordAndLog"
   - id: image
-    action: "First pin each of the five callers' ToolchainImage today, with and without sandbox.toolchain_image; those tests stay unchanged. Then add to SandboxSpecBuilder.Build an optional named image (the chain is skipped) and a no-toolchain mode (the chain honours sandbox.toolchain_image, else the generic image, without the warning)."
+    action: "First pin the ToolchainImage of the five callers (PocGitSandbox at keep_seconds 0) and of 3524a's keeper pod, with and without sandbox.toolchain_image; those tests stay unchanged. Then add to SandboxSpecBuilder.Build an optional named image (the chain is skipped) and a no-toolchain mode (the chain honours sandbox.toolchain_image, else the generic image, without the warning)."
     modify:
       - "SandboxSpecBuilder.Build, SandboxImageChain"
-      - "no-toolchain: PocGitSandbox, SourceScopeOpener; named image: PocBuildSandboxes, BrowserSandboxOpener, PocDependencyScan"
+      - "no-toolchain: PocGitSandbox, PocGitKeeper's pod spec, SourceScopeOpener; named image: PocBuildSandboxes, BrowserSandboxOpener, PocDependencyScan"
 
 upgrade_impact: "nothing"
 
@@ -62,6 +62,7 @@ tests:
   - "SandboxSpecBuilder_NamedImage_SkipsTheChainAndItsWarning"
   - "SandboxSpecBuilder_NoToolchain_UsesProjectToolchainImage"
   - "SandboxSpecBuilder_NoToolchain_FallsBackWithoutAWarning"
+  - "PocGitKeeper_Spawn_LogsNoMissingToolchainWarning"
 
 done:
   - "A preview wake logs the trigger_statuses finding at most once."

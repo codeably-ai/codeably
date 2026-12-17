@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.275.0](https://github.com/codeably-ai/codeably/compare/v0.274.0...v0.275.0) (2026-12-17)
+
+
+### Features
+
+* conversations show what was said (2026-12-17-3f9e) ([41ca463](https://github.com/codeably-ai/codeably/commit/41ca46385541bbe00dd09700d06afb94f3d74d09))
+* no import while a PoC is deleted, copy title, Sketches frame (2026-12-16-4915) ([3db32e0](https://github.com/codeably-ai/codeably/commit/3db32e0a6c284c50f4f8da861791128f8e976ae0))
+* PoC chat scrolls in place (2026-12-17-b7c1) ([1ec3a40](https://github.com/codeably-ai/codeably/commit/1ec3a40e761f4a09cdbc1059e9905c4ea1e45576))
+* PoC delete without import, copy title, Sketches frame, chat column, people search ([7b006b8](https://github.com/codeably-ai/codeably/commit/7b006b8d4f2d4a871173e335297977bc39bc85b0))
+* PoC People picker searches a scrolling list (2026-12-16-ba62) ([4d25cd3](https://github.com/codeably-ai/codeably/commit/4d25cd3086bd5f38b0862ba45940a94baa162b66))
+* sketch gallery and page (2026-12-17-c4a2) ([8f23db3](https://github.com/codeably-ai/codeably/commit/8f23db3aaf5573131747dff066a4f7a27f66830b))
+
+
+### Bug Fixes
+
+* chat turn time and speaker stay in their column (2026-12-16-1c7e) ([e9477f4](https://github.com/codeably-ai/codeably/commit/e9477f45fc79e1a838e82bc2b6369d7314f48ada))
+
 ## [0.274.0](https://github.com/codeably-ai/codeably/compare/v0.273.0...v0.274.0) (2026-12-16)
 
 

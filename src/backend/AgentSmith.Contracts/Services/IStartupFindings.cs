@@ -10,7 +10,13 @@ namespace AgentSmith.Contracts.Services;
 /// </summary>
 public interface IStartupFindings
 {
-    void Record(StartupFinding finding);
+    /// <summary>
+    /// Records <paramref name="finding"/>. 2026-12-17-3524c: answers whether it is NEW — by its whole value, not its
+    /// identity: no equal finding is held, none equal was held when an open republish of its subsystem began, and none
+    /// equal was recorded since. A caller logs only a new finding, so a finding is logged once per appearance, not on every
+    /// configuration read. Whether it is new says nothing about <see cref="Changed"/>.
+    /// </summary>
+    bool Record(StartupFinding finding);
 
     void Clear(string subsystem);
 

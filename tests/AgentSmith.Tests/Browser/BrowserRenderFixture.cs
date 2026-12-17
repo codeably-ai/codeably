@@ -59,7 +59,7 @@ internal sealed class BrowserRenderFixture(bool spawnsContainers = true)
     private RenderSourceStager Stager() =>
         new(new ReferenceSetMaterialiser(this, Files, new SandboxBinaryFileWriter()), new RepoRenderSource(Files, new RepoTreeListing()));
 
-    private BrowserSandboxOpener Opener()
+    internal BrowserSandboxOpener Opener()
     {
         var specBuilder = new SandboxSpecBuilder(new StubSandboxResourceResolver(),
             Mock.Of<IAgentImageResolver>(r => r.Resolve(It.IsAny<ResolvedProject>()) == "agent:test"));

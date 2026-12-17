@@ -20,7 +20,7 @@ public sealed class PocGitSandbox(
         ArgumentNullException.ThrowIfNull(project);
         var keep = config.Current().GitSandbox.KeepSeconds;
         if (keep > 0 && !HasOwnSandbox(project.Sandbox)) return await keeper.LeaseAsync(TimeSpan.FromSeconds(keep), ct);
-        var spec = specs.Build(project, language: null, pipelineName: null) with
+        var spec = specs.Build(project, language: null, pipelineName: null, noToolchain: true) with
         {
             Secrets = ResolvedSandboxSecrets.Empty, NoPackageCaches = true, RunId = runContext.CurrentRunId,
         };

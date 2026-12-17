@@ -54,9 +54,9 @@ public sealed class PocDependencyScan(
     }
 
     private SandboxSpec Spec(ResolvedProject project, PocScanConfig config) =>
-        specs.Build(project, language: null, pipelineName: null) with
+        specs.Build(project, language: null, pipelineName: null, namedImage: config.OsvImageInUse()) with
         {
-            ToolchainImage = config.OsvImageInUse(), Secrets = ResolvedSandboxSecrets.Empty, NoPackageCaches = true,
+            Secrets = ResolvedSandboxSecrets.Empty, NoPackageCaches = true,
             RunId = runContext.CurrentRunId, StepTimeoutSeconds = config.TimeoutSeconds,
         };
 

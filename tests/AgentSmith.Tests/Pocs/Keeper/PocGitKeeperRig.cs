@@ -15,7 +15,7 @@ internal sealed class PocGitKeeperRig
 {
     private readonly Mock<ISandboxFactory> _factory = new();
 
-    internal PocGitKeeperRig()
+    internal PocGitKeeperRig(SandboxSpecBuilder? specs = null)
     {
         _factory.Setup(f => f.CreateAsync(It.IsAny<SandboxSpec>(), It.IsAny<CancellationToken>()))
             .Returns(async (SandboxSpec spec, CancellationToken _) =>
@@ -27,7 +27,7 @@ internal sealed class PocGitKeeperRig
             });
         Mock.Get(Heartbeat).Setup(h => h.IsAliveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(() => Alive);
         Register = new HeldSandboxRegister(Heartbeat, NullLogger<HeldSandboxRegister>.Instance);
-        Keeper = new PocGitKeeper(Register, Pods_(), TimeProvider.System, NullLogger<PocGitKeeper>.Instance);
+        Keeper = new PocGitKeeper(Register, Pods_(specs ?? SpecBuilder()), TimeProvider.System, NullLogger<PocGitKeeper>.Instance);
     }
 
     internal ISandboxHeartbeatProbe Heartbeat { get; } = Mock.Of<ISandboxHeartbeatProbe>();
@@ -46,9 +46,11 @@ internal sealed class PocGitKeeperRig
 
     internal ISandboxFactory Factory => _factory.Object;
 
-    internal static SandboxSpecBuilder SpecBuilder() =>
-        new(new StubSandboxResourceResolver(), Mock.Of<IAgentImageResolver>(r => r.Resolve(It.IsAny<ResolvedProject>()) == "agent:test"));
+    /// <summary>2026-12-17-3524c: <paramref name="chain"/> lets a test read what the image chain logs.</summary>
+    internal static SandboxSpecBuilder SpecBuilder(SandboxImageChain? chain = null) =>
+        new(new StubSandboxResourceResolver(), Mock.Of<IAgentImageResolver>(r => r.Resolve(It.IsAny<ResolvedProject>()) == "agent:test"),
+            imageChain: chain);
 
-    private PocGitKeeperPods Pods_() =>
-        new(_factory.Object, SpecBuilder(), new NoPocGitKeeperMarks(), TimeProvider.System, NullLogger<PocGitKeeperPods>.Instance);
+    private PocGitKeeperPods Pods_(SandboxSpecBuilder specs) =>
+        new(_factory.Object, specs, new NoPocGitKeeperMarks(), TimeProvider.System, NullLogger<PocGitKeeperPods>.Instance);
 }

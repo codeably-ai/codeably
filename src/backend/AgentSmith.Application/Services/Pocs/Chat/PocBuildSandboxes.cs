@@ -28,9 +28,9 @@ public sealed class PocBuildSandboxes(
                 + "so there is no sandbox to build this PoC in.");
         var key = HeldSandbox.KeyFor(conversationId, HoldName, templateVersion.Trim());
         if (await held.TakeAsync(key, ct) is { } taken) return (new PocBuildSandbox(key, conversationId, taken), null);
-        var spec = specs.Build(project, language: null, pipelineName: null) with
+        var spec = specs.Build(project, language: null, pipelineName: null, namedImage: image.Reference) with
         {
-            ToolchainImage = image.Reference, Secrets = ResolvedSandboxSecrets.Empty, NoPackageCaches = true,
+            Secrets = ResolvedSandboxSecrets.Empty, NoPackageCaches = true,
             ConversationId = conversationId, RunId = run.CurrentRunId, RequiresPerJobBus = true,
         };
         return (new PocBuildSandbox(key, conversationId, await factory.CreateAsync(spec, ct)), null);

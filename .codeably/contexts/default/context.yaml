@@ -94,7 +94,6 @@ state:
   planned:
     2026-12-17-5712: "POC BRANCH READ ORDER (PoC branch read). Check out before sizing, so git fetches the folder's blobs in one request, not one per file. -> .codeably/specs/planned/2026-12-17-5712-poc-branch-read-order.yaml"
     2026-12-17-3524b: "POC ROLLOUT STREAM (preview follow). The follow reads on an Argo CD Application event instead of waiting out the poll. -> .codeably/specs/planned/2026-12-17-3524b-poc-rollout-stream.yaml"
-    2026-12-17-3524c: "CONFIG WARNING ONCE (config log, sandbox image). A configuration finding logs once per appearance; a named sandbox image skips the missing-toolchain warning. -> .codeably/specs/planned/2026-12-17-3524c-config-warning-once.yaml"
     2026-12-14-666cl: "POC DEPLOY TIMINGS (PoC deploy). The CI build stage split into queue, build, scan and push times from the CI host before optimising. -> .codeably/specs/planned/2026-12-14-666cl-poc-deploy-timings.yaml"
     2026-12-14-ae5a: "DELIVERY AGENT SECONDS FROM SEGMENTS (delivery). A run's agent seconds sum its launches instead of the last launch only. requires 666cf. -> .codeably/specs/planned/2026-12-14-ae5a-delivery-agent-seconds-segments.yaml"
     2026-11-29-8070: "MCP CLIENT TOOL PINS (p0342 client, mcp-servers entity). An external server's tool is used only while its hash matches the admin-approved pin; drift withheld and shown. p0306's client half. requires p0342. -> .codeably/specs/planned/2026-11-29-8070-mcp-client-tool-pins.yaml"

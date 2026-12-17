@@ -85,12 +85,26 @@ public sealed class PocDependencyScanTests : IAsyncDisposable
         (await ScanAsync(Pinned(), File("requirements.txt", "django==3.2.0\n"))).Vulnerabilities.Should().ContainSingle();
     }
 
+    // 2026-12-17-3524c, pinned before the image modes: a project's own toolchain image never replaces the scanner's.
+    [Fact]
+    public async Task Scan_AProjectToolchainImage_StillRunsTheScannerImage()
+    {
+        _sandbox.Report = Report("9.8");
+        await ScanAsync(Pinned(), new SandboxContainerRuntime(true), new ResolvedProject { Name = "poc-ann", Sandbox = new SandboxConfig { ToolchainImage = "custom/git:1" } },
+            File("go.mod", "module x\n"));
+
+        _spec!.ToolchainImage.Should().Be(PocsConfigTests.PinnedOsvImage);
+    }
+
     private static PocScanConfig Pinned() => new() { OsvImage = PocsConfigTests.PinnedOsvImage };
 
     private Task<PocDependencyResult> ScanAsync(PocScanConfig config, params ReferenceSetFile[] files) =>
         ScanAsync(config, new SandboxContainerRuntime(true), files);
 
-    private async Task<PocDependencyResult> ScanAsync(PocScanConfig config, SandboxContainerRuntime runtime, params ReferenceSetFile[] files)
+    private Task<PocDependencyResult> ScanAsync(PocScanConfig config, SandboxContainerRuntime runtime, params ReferenceSetFile[] files) =>
+        ScanAsync(config, runtime, new ResolvedProject { Name = "poc-ann" }, files);
+
+    private async Task<PocDependencyResult> ScanAsync(PocScanConfig config, SandboxContainerRuntime runtime, ResolvedProject project, params ReferenceSetFile[] files)
     {
         var factory = new Mock<ISandboxFactory>();
         factory.Setup(f => f.CreateAsync(It.IsAny<SandboxSpec>(), It.IsAny<CancellationToken>()))
@@ -103,7 +117,7 @@ public sealed class PocDependencyScanTests : IAsyncDisposable
             new ReferenceSetMaterialiser(Mock.Of<IReferenceSetReader>(), readers, new SandboxBinaryFileWriter()),
             new PocScannedLockfiles(new PocLockfiles(), new PocRequirementsFilter(), ids), new PocOsvRun(),
             new PocOsvReportReader(readers), new OsvReportParser(), ids, runtime);
-        return await scan.ScanAsync(new ResolvedProject { Name = "poc-ann" }, files, config, CancellationToken.None);
+        return await scan.ScanAsync(project, files, config, CancellationToken.None);
     }
 
     private static ReferenceSetFile File(string path, string text) => new(path, Encoding.UTF8.GetBytes(text));

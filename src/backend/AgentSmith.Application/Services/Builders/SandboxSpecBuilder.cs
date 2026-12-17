@@ -36,12 +36,17 @@ public sealed class SandboxSpecBuilder(
         secretsResolver ?? new Sandbox.SandboxSecretsResolver();
     private readonly SandboxImageChain _imageChain = imageChain ?? new SandboxImageChain();
 
+    /// <param name="namedImage">2026-12-17-3524c: the image the caller runs, whatever the project names; the chain is skipped.</param>
+    /// <param name="noToolchain">2026-12-17-3524c: the sandbox needs git only — the project's sandbox.toolchain_image, else the
+    /// generic image, without the missing-toolchain warning.</param>
     public SandboxSpec Build(
         ResolvedProject projectConfig, string? language, string? pipelineName,
-        string? contextImage = null, ContextYamlStackResources? contextResources = null)
+        string? contextImage = null, ContextYamlStackResources? contextResources = null,
+        string? namedImage = null, bool noToolchain = false)
     {
         ArgumentNullException.ThrowIfNull(projectConfig);
-        var image = _imageChain.Resolve(projectConfig, language, contextImage);
+        var image = namedImage ?? (noToolchain ? _imageChain.ResolveWithoutToolchain(projectConfig)
+            : _imageChain.Resolve(projectConfig, language, contextImage));
         // p0268: context.yaml stack.resources sizes the sandbox as a layer between the
         // operator project override and the global default (validated in the resolver).
         // p0320a: the pipeline name makes sizing pipeline-aware — only code-changing

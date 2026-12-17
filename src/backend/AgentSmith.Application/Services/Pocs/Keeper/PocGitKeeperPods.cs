@@ -24,7 +24,7 @@ public sealed class PocGitKeeperPods(
 
     public async Task<ISandbox> CreateAsync(TimeSpan keep, CancellationToken ct)
     {
-        var spec = specs.Build(new ResolvedProject { Name = ProjectName }, language: null, pipelineName: null) with
+        var spec = specs.Build(new ResolvedProject { Name = ProjectName }, language: null, pipelineName: null, noToolchain: true) with
         {
             Secrets = ResolvedSandboxSecrets.Empty, NoPackageCaches = true, PocGitKeeper = true,
             Env = new Dictionary<string, string>(StringComparer.Ordinal) { [IdleCyclesVariable] = IdleCycles(keep) },

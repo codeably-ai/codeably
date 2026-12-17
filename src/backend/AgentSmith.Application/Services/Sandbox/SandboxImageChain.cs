@@ -62,6 +62,18 @@ public sealed class SandboxImageChain(
         return decision.Image;
     }
 
+    /// <summary>
+    /// 2026-12-17-3524c: the image of a sandbox that wants no language toolchain — git only. The project's
+    /// sandbox.toolchain_image still wins; otherwise the generic image is what it asked for, so nothing is warned.
+    /// </summary>
+    public string ResolveWithoutToolchain(ResolvedProject projectConfig)
+    {
+        var decision = Decide(projectConfig, language: null, contextImage: null);
+        logger?.LogDebug("Toolchain image '{Image}' for a sandbox that needs no language toolchain, chosen by {Link}.",
+            decision.Image, decision.Link == SandboxImageLink.GenericFallback ? "the generic fallback" : LinkName(decision.Link));
+        return decision.Image;
+    }
+
     private static string LinkName(SandboxImageLink link) => link switch
     {
         SandboxImageLink.ProjectToolchainImage => "sandbox.toolchain_image",

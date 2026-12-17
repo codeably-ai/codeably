@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useT } from "@/hooks/useT";
-import type { PocDetail } from "@/lib/pocsApi";
+import type { PocClusterAct, PocDetail } from "@/lib/pocsApi";
 import { pocChatPagePath, pocNewVersionPath } from "@/lib/pocRevisionPath";
 import { pocDot } from "../pocStates";
 import { PocStateLabel } from "../PocStateLabel";
@@ -15,6 +15,7 @@ import { PocPicture } from "../PocPicture";
 // them; the project to People; the last-run link to the Running tab's last act.
 // 2026-12-10-8f86: without an address the header says why (not published yet while drafting, not deployed otherwise),
 // and whoever may act gets the PoC's chat — Continue chat while drafting, as the primary; Chat about it otherwise.
+// 2026-12-16-4915: while a delete or remove act runs the header reads Deleting… and offers neither import nor chat.
 
 const POCS_LIST_PATH = "/pocs";
 
@@ -31,7 +32,12 @@ export function mayEditHeader(poc: PocDetail): boolean {
   return poc.mayAct && !poc.deletePending;
 }
 
-export function PocHeader({ poc }: { poc: PocDetail }) {
+/** 2026-12-16-4915: whether the act under way takes the deployment or the PoC away. */
+export function isDeleting(busyAct: PocClusterAct | null): boolean {
+  return busyAct === "delete" || busyAct === "remove";
+}
+
+export function PocHeader({ poc, deleting = false }: { poc: PocDetail; deleting?: boolean }) {
   const t = useT();
   const days = poc.lifetime && !poc.lifetime.expired ? poc.lifetime.daysLeft : null;
   const drafting = poc.state === "drafting";
@@ -45,10 +51,10 @@ export function PocHeader({ poc }: { poc: PocDetail }) {
         <div className="poc-detail-main">
           <h1 className="poc-rev-title">
             <span data-testid="poc-detail-title">{poc.title}</span>
-            <span className="poc-detail-state" data-testid="poc-detail-state" data-state={poc.state}>
-              <span className={`poc-dot ${pocDot(poc.state)}`} aria-hidden="true" />
-              <PocStateLabel state={poc.state} />
-              {poc.state !== "undeployed" && poc.desired.revision !== null && (
+            <span className="poc-detail-state" data-testid="poc-detail-state" data-state={deleting ? "deleting" : poc.state}>
+              <span className={`poc-dot ${deleting ? "run" : pocDot(poc.state)}`} aria-hidden="true" />
+              {deleting ? t("pocs.header.deleting") : <PocStateLabel state={poc.state} />}
+              {!deleting && poc.state !== "undeployed" && poc.desired.revision !== null && (
                 <span className="poc-meta" data-testid="poc-detail-state-revision">
                   {" · "}{t("pocs.rollout.revision", { revision: poc.desired.revision })}
                 </span>
@@ -72,13 +78,13 @@ export function PocHeader({ poc }: { poc: PocDetail }) {
           {poc.url && (
             <a className="btn" href={poc.url} target="_blank" rel="noreferrer" data-testid="poc-detail-url">{t("pocs.header.open")} ↗</a>
           )}
-          {poc.mayAct && (
+          {poc.mayAct && !deleting && (
             <Link className={drafting ? "btn primary" : "btn"} href={pocChatPagePath(poc.id)} data-testid="poc-detail-chat">
               {t(drafting ? "pocs.card.continueChat" : "pocs.card.chatAbout")}
             </Link>
           )}
           {/* 2026-12-01-7adea: the next version of THIS PoC — the import flow bound to it; the primary unless it is drafting. */}
-          {mayUploadVersion(poc) && (
+          {mayUploadVersion(poc) && !deleting && (
             <Link className={drafting ? "btn" : "btn primary"} href={pocNewVersionPath(poc.id)} data-testid="poc-detail-new-version">{t("pocs.detail.newVersion")}</Link>
           )}
         </div>

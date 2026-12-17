@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-16-1c7e
+goal: "A chat turn's speaker and time stay inside the 44px speaker column, so neither overlaps the message on the series page or anywhere the transcript shows times."
+
+applies_to: "default (dashboard: chat transcript speaker column)"
+
+requires: []
+
+facts:
+  - claim: "The speaker column is 44px wide; the time under the speaker never wraps, and the speaker badge is a fixed 24px square."
+    evidence: "src/dashboard/src/components/dialog/DialogTranscript.tsx:268-281, src/dashboard/src/styles/spec-dialog.css:173, src/dashboard/src/styles/mock-parity.css:1651"
+  - claim: "observed 2026-12-16 (operator screenshot of a series page): '28 Nov 09:58' runs into the message text."
+    evidence: "observed: operator screenshot, series page conversation"
+
+scope:
+  in: "CSS of .dl-time and .d-who."
+  out: "The column width and the time format."
+
+decisions:
+  - key: "WRAP, NOT WIDEN: the time wraps between date and clock; the badge grows with its word up to the column's width. Widening the column would take room from every message."
+
+steps:
+  - id: css
+    action: ".dl-time wraps; .d-who is an inline-grid with min-width 24px and horizontal padding; the exchange variant drops the padding."
+    modify:
+      - "spec-dialog.css, mock-parity.css"
+
+proven_live: "Not proven live here (no server or sign-in in the worktree); the operator checks the series page after deploy."
+
+tests:
+  - "Existing DialogTranscriptTimes tests and the style-literal rule stay green; CSS layout is not observable in jsdom."
+
+done:
+  - "No turn time or speaker overlaps its message in the series page conversation."

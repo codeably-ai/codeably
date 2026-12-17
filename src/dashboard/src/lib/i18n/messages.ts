@@ -570,10 +570,15 @@ export const coreMessages = {
   "sketches.noShot": { en: "No picture yet", de: "Noch kein Bild" },
   "sketches.loading": { en: "Loading sketches…", de: "Skizzen werden geladen…" },
   "sketches.failed": { en: "The sketches could not be loaded: {message}", de: "Die Skizzen ließen sich nicht laden: {message}" },
-  "sketches.none": {
-    en: "No sketch matches. Just ask in the chat: \"show me how this could look\".",
-    de: "Keine Skizze passt. Frag im Chat einfach „zeig mal, wie das aussehen könnte“.",
+  "sketches.none": { en: "No sketch matches this filter.", de: "Keine Skizze passt zu diesem Filter." }, // 2026-12-16-4915
+  "sketches.clear": { en: "Clear filter", de: "Filter zurücksetzen" },
+  "sketches.empty.title": { en: "No sketches yet", de: "Noch keine Skizzen" },
+  "sketches.empty.body": {
+    en: "Ask in a conversation: \"show me how this could look\". The sketch lands here.",
+    de: "Frag in einer Unterhaltung: „zeig mal, wie das aussehen könnte“. Die Skizze landet hier.",
   },
+  "sketches.empty.workItOut": { en: "Start Work it out", de: "Work it out starten" },
+  "sketches.empty.poc": { en: "Start Chat a PoC", de: "Chat a PoC starten" },
   "dialog.mock.filedTail": {
     en: "{filed}; a new template reaches the spec only through a new approval of this ticket",
     de: "{filed}; eine neue Vorlage erreicht die Spec nur über eine neue Freigabe dieses Tickets",
@@ -2668,6 +2673,7 @@ export const coreMessages = {
     de: "Neu lesen ging nicht: {message}. Es wird gleich wieder versucht.",
   },
   "pocs.detail.none": { en: "none", de: "keine" },
+  "pocs.header.deleting": { en: "Deleting…", de: "Wird gelöscht…" }, // 2026-12-16-4915
   "pocs.detail.deletePending": { en: "Delete pending", de: "Löschen ausstehend" },
   "pocs.detail.refusal.forbidden": {
     en: "You may not do this to this PoC.",
@@ -2782,6 +2788,9 @@ export const coreMessages = {
     de: "Das löscht die Bereitstellung, dann den PoC mit Revisionen, Variablen, Uploads und Verlauf. Seine Adresse wird frei.",
   },
   "pocs.detail.delete.label": { en: "Type the title {name} to confirm", de: "Zum Bestätigen den Titel {name} eingeben" },
+  "pocs.detail.delete.copy": { en: "Copy title", de: "Titel kopieren" }, // 2026-12-16-4915
+  "pocs.detail.delete.copied": { en: "Copied", de: "Kopiert" },
+  "pocs.detail.delete.notCopied": { en: "Copy not possible here", de: "Kopieren hier nicht möglich" },
   "pocs.detail.delete.confirm": { en: "Delete the deployment", de: "Bereitstellung löschen" },
   "pocs.detail.remove.confirm": { en: "Delete the PoC", de: "PoC löschen" },
   // 2026-12-02-765fb: the page of a PoC without a deployment.
@@ -2887,6 +2896,11 @@ export const coreMessages = {
   "pocs.people.removeNamed": { en: "Remove {name} from this PoC", de: "{name} von diesem PoC entfernen" },
   "pocs.people.pickAdd": { en: "Who should work on it too?", de: "Wer soll mitarbeiten?" },
   "pocs.people.pickOwner": { en: "Who should own it?", de: "Wem soll es gehören?" },
+  "pocs.people.search": { en: "Search people", de: "Personen suchen" }, // 2026-12-16-ba62
+  "pocs.people.count": { en: "{shown} of {all}", de: "{shown} von {all}" },
+  "pocs.people.noMatch": { en: "Nobody matches \"{query}\".", de: "Niemand passt zu „{query}“." },
+  "pocs.people.pickOne": { en: "Pick someone from the list.", de: "Wähle jemanden aus der Liste." },
+  "pocs.people.alreadyOn": { en: "works on it", de: "arbeitet mit" },
   "pocs.people.confirmAdd": { en: "Add", de: "Hinzufügen" },
   "pocs.people.confirmOwner": { en: "Make owner", de: "Zum Besitzer machen" },
   // 2026-12-02-d5fb: what an owner change moves, said before it is confirmed.

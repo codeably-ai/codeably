@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import Link from "next/link";
+import { Search, Shapes } from "lucide-react";
 import { useT } from "@/hooks/useT";
+import { pocChatPagePath } from "@/lib/pocRevisionPath";
 import { fetchSketchTiles, POC_SKETCHES_PATH, SKETCHES_PATH, type SketchTile } from "@/lib/sketchesApi";
 import { filterSketches, SKETCH_CHIPS, type SketchChip } from "./sketchFilter";
 import { SketchTileCard } from "./SketchTileCard";
@@ -10,6 +12,10 @@ import "@/styles/sketches.css";
 
 // 2026-12-14-666cb: /sketches — the tiles of both doors (Work it out's on dialog.write, Chat a PoC's on pocs.write), a door
 // the caller is refused adding nothing, then narrowed by a chip and a search over key and subject.
+// 2026-12-16-4915: each chip counts what it would show under the search; no sketch at all points at both doors, a
+// filter that leaves none offers to clear it.
+
+const WORK_IT_OUT_PATH = "/spec-dialog";
 
 type Read = { kind: "loading" } | { kind: "failed"; message: string } | { kind: "read"; tiles: SketchTile[] };
 
@@ -31,7 +37,9 @@ export function SketchesHome() {
       });
     return () => controller.abort();
   }, []);
-  const shown = read.kind === "read" ? filterSketches(read.tiles, chip, query) : [];
+  const tiles = read.kind === "read" ? read.tiles : [];
+  const shown = filterSketches(tiles, chip, query);
+  const clear = () => { setChip("all"); setQuery(""); };
   return (
     <>
       <div className="m-head">
@@ -51,13 +59,32 @@ export function SketchesHome() {
             <button key={id} type="button" className="sk-chip" aria-pressed={chip === id} onClick={() => setChip(id)}
               data-testid={`sketches-chip-${id}`}>
               {t(CHIP_LABEL[id])}
+              {read.kind === "read" && <span className="sk-count" data-testid={`sketches-count-${id}`}>{filterSketches(tiles, id, query).length}</span>}
             </button>
           ))}
         </div>
       </div>
       {read.kind === "loading" && <div className="msub note" data-testid="sketches-loading">{t("sketches.loading")}</div>}
       {read.kind === "failed" && <div className="msub note" role="alert" data-testid="sketches-failed">{t("sketches.failed", { message: read.message })}</div>}
-      {read.kind === "read" && shown.length === 0 && <div className="sk-empty" data-testid="sketches-empty">{t("sketches.none")}</div>}
+      {read.kind === "read" && tiles.length === 0 && (
+        <div className="sk-empty" data-testid="sketches-empty">
+          <span className="sk-empty-icon" aria-hidden="true"><Shapes size={22} /></span>
+          <h2>{t("sketches.empty.title")}</h2>
+          <p>{t("sketches.empty.body")}</p>
+          <div className="sk-empty-doors">
+            <Link className="btn primary" href={WORK_IT_OUT_PATH} data-testid="sketches-empty-work-it-out">{t("sketches.empty.workItOut")}</Link>
+            <Link className="btn" href={pocChatPagePath()} data-testid="sketches-empty-poc">{t("sketches.empty.poc")}</Link>
+          </div>
+        </div>
+      )}
+      {read.kind === "read" && tiles.length > 0 && shown.length === 0 && (
+        <div className="sk-empty" data-testid="sketches-empty">
+          <p>{t("sketches.none")}</p>
+          <div className="sk-empty-doors">
+            <button type="button" className="btn" onClick={clear} data-testid="sketches-clear">{t("sketches.clear")}</button>
+          </div>
+        </div>
+      )}
       {shown.length > 0 && (
         <div className="sk-grid" data-testid="sketches-grid">
           {shown.map((tile) => <SketchTileCard key={`${tile.sessionId}/${tile.key}`} tile={tile} />)}

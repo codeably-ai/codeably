@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-16-ba62
+
+decisions:
+  - category: UX
+    decider: operator
+    chose: "A search field over a scrolling listbox with a count, keyboard navigation and nobody preselected"
+    over: "The native select of every candidate (first one preselected)"
+    reason: "Operator 2026-12-16: the list works only while there are few people. A preselected first entry also made Add one click away from adding the wrong person."
+  - category: UX
+    decider: agent
+    chose: "One person per Add, as before"
+    over: "Ticking several people and adding them at once"
+    reason: "Not asked for; the add route takes one subject. Can follow if wanted."

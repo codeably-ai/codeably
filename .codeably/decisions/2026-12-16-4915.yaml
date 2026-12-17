@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-16-4915
+
+decisions:
+  - category: UX
+    decider: operator
+    chose: "While a delete or remove act runs, the PoC header hides Import new version and the chat, the page hides the fixed-ZIP link, and the state reads Deleting… instead of the row's state"
+    over: "Keeping the header as the row reads it (an import offered, and Importing for a PoC whose import failed, while it is being deleted)"
+    reason: "Operator 2026-12-16: importing in the delete process makes no sense. The act under way is already known on the page (ActProgress.busyAct); no server state is needed."
+  - category: UX
+    decider: operator
+    chose: "A Copy title button on the delete dialog's label line, local to DeleteDialog, saying Copied (or that the browser cannot copy) for two seconds"
+    over: "A shared copy component; leaving the title to be typed by hand"
+    reason: "Operator asked for it; one caller, so no shared component (no over-engineering). Typing stays possible where the clipboard is unavailable."
+  - category: UX
+    decider: operator
+    chose: "/sketches joins the list frame (mock-tickets), counts per chip under the search, an empty state with links to Work it out and Chat a PoC, a clear-filter action when a filter leaves none, cards that lift on hover and show focus"
+    over: "Only adding the missing frame class"
+    reason: "Operator: nothing on the page is straight, make it nicer. The missing class was the cause of the misalignment; the rest is what the operator asked for on top."

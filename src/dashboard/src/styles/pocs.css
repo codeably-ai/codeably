@@ -213,6 +213,9 @@
 .mock-pocs .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
 .mock-pocs .poc-delete { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; border-color: color-mix(in srgb, var(--bad) 40%, var(--line-2)); }
 .mock-pocs .poc-delete h2, .mock-pocs .poc-delete p { margin: 0; }
+/* 2026-12-16-4915: the title's copy button sits on the label's line. */
+.mock-pocs .poc-delete-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mock-pocs .poc-copy { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; font-size: 12px; }
 .mock-pocs .poc-readiness { display: flex; flex-direction: column; gap: 12px; }
 .mock-pocs .poc-readiness h2, .mock-pocs .poc-readiness p { margin: 0; }
 .mock-pocs .poc-detail-variables { display: flex; flex-direction: column; gap: 10px; }
@@ -242,7 +245,19 @@
 .mock-pocs .poc-people-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .mock-pocs .poc-people-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .mock-pocs .poc-people-list li .poc-meta { display: inline; margin-left: 6px; }
-.mock-pocs .poc-people select { min-width: 0; flex: 1 1 160px; }
+/* 2026-12-16-ba62: the people picker — a search over a list that scrolls, so many people stay pickable. */
+.mock-pocs .poc-picker { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line-2); }
+.mock-pocs .poc-picker-search { display: flex; align-items: center; gap: 8px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink-3); }
+.mock-pocs .poc-picker-search:focus-within { border-color: var(--focus); }
+.mock-pocs .poc-picker-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; outline: none; }
+.mock-pocs .poc-picker-search .poc-meta { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mock-pocs .poc-picker-list { list-style: none; margin: 0; padding: 4px; max-height: 264px; overflow-y: auto; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); }
+.mock-pocs .poc-picker-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
+.mock-pocs .poc-picker-list li.active { background: var(--panel-2); }
+.mock-pocs .poc-picker-list li[aria-selected="true"] { background: var(--accent-wash); color: var(--ink); font-weight: 600; }
+.mock-pocs .poc-picker-list li.poc-picker-none { cursor: default; color: var(--ink-3); }
+.mock-pocs .poc-picker .poc-bar { justify-content: flex-end; }
+.mock-pocs .poc-picker-picked { margin-right: auto; }
 
 /* 2026-12-01-7cfbc: a revision's story — its head, and its ten stages a line down the side. 2026-12-02-d593: back as the
    stepper of the revision page and the Rollout page; an act run's steps are drawn the same way. */

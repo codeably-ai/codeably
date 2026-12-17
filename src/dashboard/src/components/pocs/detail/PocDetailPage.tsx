@@ -25,7 +25,7 @@ import { LifetimeBanner } from "./LifetimeBanner";
 import { LifetimePanel } from "./LifetimePanel";
 import { PocDetailVariables } from "./PocDetailVariables";
 import { PeoplePanel } from "./PeoplePanel";
-import { PocHeader, mayUploadVersion } from "./PocHeader";
+import { PocHeader, isDeleting, mayUploadVersion } from "./PocHeader";
 import { ReadinessSetting } from "./ReadinessSetting";
 import { TransferCard } from "./TransferCard";
 import { TransferredMark } from "./TransferredMark";
@@ -337,6 +337,7 @@ export function PocDetailView({ poc, revisions, reread, reads, issued, onRemoved
     ),
   };
   const card = progress.card;
+  const deleting = isDeleting(progress.busyAct);
   // 2026-12-02-7754: a remove seen running — started here, elsewhere or before a reload — means a later 404 is its end.
   const removeRunning = card?.kind === "run" && card.run.act === "remove" && card.run.outcome === "running";
   const title = poc.title || poc.name;
@@ -348,7 +349,7 @@ export function PocDetailView({ poc, revisions, reread, reads, issued, onRemoved
   return (
     <PocFrame nav={nav}>
       <div className="poc-detail" data-testid="poc-detail" data-state={poc.state} data-section={section}>
-        <PocHeader poc={poc} />
+        <PocHeader poc={poc} deleting={deleting} />
         {/* 2026-12-02-765fd: the act under way sits under the header on every section. */}
         {card && (
           <PocActLive key={card.kind === "run" ? card.run.runId : "pending"} pocId={poc.id} card={card} version={poc}
@@ -378,7 +379,7 @@ export function PocDetailView({ poc, revisions, reread, reads, issued, onRemoved
             onRetry={retry !== null ? () => void onRetry(retry) : undefined} />
         )}
         {/* 2026-12-15-1de8b: a refused PoC takes a fixed ZIP as its next revision, offered where the reason is read. */}
-        {poc.state === "refused" && mayUploadVersion(poc) && (
+        {poc.state === "refused" && mayUploadVersion(poc) && !deleting && (
           <div className="poc-meta" data-testid="poc-detail-fixed-zip">
             <Link href={pocNewVersionPath(poc.id)}>{t("pocs.detail.fixedZip")} →</Link>
           </div>

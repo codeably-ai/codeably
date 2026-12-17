@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Providers;
 using YamlDotNet.RepresentationModel;
@@ -35,6 +36,13 @@ internal sealed class PocHarnessArgo(Func<string[], Task<string>> origin) : IArg
         await LiveAsync(application) is { } live
             ? [new ArgoLiveDeployment("app", [live.Image], live.Checksum, live.Replicas, 1, 1, live.Replicas, live.Replicas)]
             : [];
+
+    // 2026-12-17-3524b: the harness's Argo CD raises no events; a follow polls.
+    public async IAsyncEnumerable<ArgoApplicationState> WatchApplicationAsync(string name, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await Task.Delay(Timeout.Infinite, cancellationToken);
+        yield break;
+    }
 
     // 2026-12-07-77d3c: the starter is an Application over the starter chart, whose Deployment takes image, checksum and
     // replicas from the values; a template of plain manifests declares the Deployment itself.

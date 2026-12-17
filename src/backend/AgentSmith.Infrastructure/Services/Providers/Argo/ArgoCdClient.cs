@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using AgentSmith.Contracts.Exceptions;
 using AgentSmith.Contracts.Models.Configuration;
@@ -9,7 +10,7 @@ namespace AgentSmith.Infrastructure.Services.Providers.Argo;
 /// <summary>
 /// 2026-11-23-c81ec: Argo CD's REST API (v1) for one PoC target — the probe (version, then the session's userinfo, then
 /// the token's expiry), the Application read and refresh, its live Deployments through the resource endpoint
-/// (2026-12-01-f674: the ApplicationSet read and upsert are retired). Never a sync, rollback or delete call.
+/// (2026-12-01-f674: the ApplicationSet read and upsert are retired), the Application's change stream (2026-12-17-3524b). Never a sync, rollback or delete call.
 /// </summary>
 public sealed class ArgoCdClient(ArgoCdHttp http, PocArgoConfig argo, string token, TimeProvider clock) : IArgoCdClient
 {
@@ -65,6 +66,17 @@ public sealed class ArgoCdClient(ArgoCdHttp http, PocArgoConfig argo, string tok
         return found.Count == 1 ? found[0] : null;
     }
 
+    // 2026-12-17-3524b: the stream's query names its project in 'projects', where the Application calls take 'project'.
+    public async IAsyncEnumerable<ArgoApplicationState> WatchApplicationAsync(
+        string name, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        using var stream = await http.OpenStreamAsync($"api/v1/stream/applications?name={Escape(name)}{Project("&", "projects")}",
+            cancellationToken);
+        if (stream is null) yield break;
+        await foreach (var result in stream.ResultsAsync(cancellationToken))
+            yield return ArgoApplicationRead.From(result["application"] ?? new JsonObject());
+    }
+
     // Argo CD answers 403 for an Application that does not exist (2026-12-01-2e9e): a child not created yet is none here.
     private async Task<ArgoApplicationState?> ChildAsync(string child, CancellationToken cancellationToken)
     {
@@ -81,8 +93,8 @@ public sealed class ArgoCdClient(ArgoCdHttp http, PocArgoConfig argo, string tok
     // 2026-11-23-c81ed: with the project named, Argo CD answers 404 for an Application that does not exist to a token
     // that may read the project's Applications; without it, PermissionDenied — so a delete's follow could never see the
     // Application gone. 2026-11-30-c7d6: a target may leave the project empty; then none is named.
-    private string Project(string separator) =>
-        string.IsNullOrWhiteSpace(argo.Project) ? string.Empty : $"{separator}project={Escape(argo.Project)}";
+    private string Project(string separator, string key = "project") =>
+        string.IsNullOrWhiteSpace(argo.Project) ? string.Empty : $"{separator}{key}={Escape(argo.Project)}";
 
     private static string Escape(string value) => Uri.EscapeDataString(value);
 }

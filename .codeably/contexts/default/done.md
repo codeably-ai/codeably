@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-17-3524b: POC ROLLOUT STREAM (PoC rollout follow, Argo client). Preview, deploy and delete follows read again on an Argo CD Application stream event (api/v1/stream/applications) before the poll; events coalesce, a refused or dropped stream leaves the poll at pocs.rollout.poll_seconds. -> .codeably/specs/done/2026-12-17-3524b-poc-rollout-stream.yaml
 - 2026-12-17-c4a2: SKETCH GALLERY AND PAGE (dashboard sketches, Work it out, Chat a PoC). The sketch slot opens a gallery of the conversation's sketches; versions show as pictures; Open full page opens /sketches/view with Share and Download HTML; library tiles open that page, By conversation groups them. -> .codeably/specs/done/2026-12-17-c4a2-sketch-gallery-page.yaml
 - 2026-12-17-3f9e: CONVERSATIONS SHOW WHAT WAS SAID (backend dialog + tickets). Digest turns are no longer shown in the chat or on the ticket; a loop's answer is its assistant text, without the '[image from …]' captions of tool images. -> .codeably/specs/done/2026-12-17-3f9e-dialog-shown-turns.yaml
 - 2026-12-17-b7c1: POC CHAT SCROLLS IN PLACE (dashboard pocs). The workspace fills the viewport; the transcript scrolls on its own, opens at its newest message and follows new ones while the end is in view; the composer stays put, the preview no longer scrolls away. -> .codeably/specs/done/2026-12-17-b7c1-poc-chat-scroll.yaml

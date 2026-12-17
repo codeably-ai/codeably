@@ -76,7 +76,7 @@ steps:
 
 upgrade_impact: "One git sandbox pod per server stays up for up to 2 h after the last PoC git operation. Set pocs.git_sandbox.keep_seconds to 0 to keep the old per-operation pods; the line goes to docs/host-it/upgrading.md."
 
-proven_live: "Tests prove leasing, rooting, expiry, the reaper rail and the settings. Only a live wake shows the time saved and that the reaper spares the pod."
+proven_live: "Tests prove leasing, rooting, expiry, the reaper rail and settings. A live wake shows the time saved."
 
 tests:
   - "PocGitKeeper_SecondLease_ReusesThePod"

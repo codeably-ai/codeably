@@ -27,13 +27,13 @@ scope:
   out: "The pod and its grace: 2026-12-17-3524a."
 
 decisions:
-  - key: "Sizes are checked after the checkout and before a byte reaches the server; a blob over the bounds is fetched into the sandbox before it is refused. The pod is thrown away or its folder removed, so nothing of it stays."
+  - key: "Sizes are checked after the checkout and before a byte reaches the server. An over-bound blob reaches the sandbox, as it does today when ls-tree -l sizes it; nothing new is exposed."
 
 steps:
   - id: characterise
     action: "Pin today's refusals (kind, count, file size, total) and the files read on one fixture through PocBranchFiles; they stay green unchanged."
   - id: order
-    action: "List without sizes (no credential) and refuse kinds and count; check out; list with sizes locally and refuse file and total size; then read the bytes."
+    action: "In the shared private read (PocBranchFiles.cs:48): list without sizes (no credential) and refuse kinds and count, never planning bytes from it; check out; list with sizes locally, without a credential, so a missing blob fails instead of fetching singly; refuse file and total size; read the bytes from the sized entries."
     modify:
       - "PocBranchTree: a sizeless and a sized listing"
       - "PocBranchFiles.ReadAsync"
@@ -44,7 +44,8 @@ upgrade_impact: "nothing"
 proven_live: "A real-git test proves one blob fetch. A live wake shows the read's time."
 
 tests:
-  - "PocBranchFiles_Checkout_FetchesBlobsInOneRequest (real git, GIT_TRACE2 fetch count)"
+  - "PocBranchFiles_Checkout_FetchesBlobsInOneRequest (PocGitRig with a file:// origin, uploadpack.allowFilter, asserted promisor clone; GIT_TRACE2 fetch count)"
+  - "PocBranchTree_SizedListing_CarriesNoCredential"
   - "PocBranchFiles_Read_TooManyFiles_RefusedBeforeTheCheckout"
   - "PocBranchFiles_Read_FileOverBound_RefusedBeforeBytesAreRead"
   - "PocBranchTree_SizelessListing_CarriesNoCredential"

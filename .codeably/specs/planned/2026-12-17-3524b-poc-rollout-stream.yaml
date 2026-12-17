@@ -44,7 +44,7 @@ steps:
   - id: characterise
     action: "Run PocRolloutFollowHandlerTests, PocPreviewHandlerTests and PocPreviewRenderTests unchanged against fakes whose watch never yields; they must stay green before and after."
   - id: client
-    action: "Add WatchApplicationAsync to IArgoCdClient: an async iterator whose request is sent inside the first MoveNextAsync (ResponseHeadersRead, Accept application/json, argo-cd client), projects= only when the project is set (as Project() builds it), yielding per bare or data:-prefixed line carrying result; any other line ends the watch; 401/403 map through Refusal, a 404 ends the watch; a client timeout (TaskCanceledException not from ct) or HttpRequestException is transient."
+    action: "Add WatchApplicationAsync to IArgoCdClient: an async iterator whose request is sent inside the first MoveNextAsync (ResponseHeadersRead, Accept application/json, argo-cd client), projects= only when the project is set (as Project() builds it), yielding per bare or data:-prefixed line carrying result; any other line ends the watch; 401/403 map through Refusal, a 404 ends the watch; a client timeout (TaskCanceledException not from ct), HttpRequestException, or an IOException while reading the body is transient."
     modify:
       - "IArgoCdClient, ArgoCdClient, ArgoCdHttp"
   - id: follow
@@ -67,6 +67,7 @@ tests:
   - "PocRolloutWatch_WatchEndsMidway_PollsOn"
   - "PocRolloutWatch_WatchTimesOut_ReopensAtNextPoll"
   - "ArgoCdClient_WatchApplication_NotFound_EndsTheWatch"
+  - "ArgoCdClient_WatchApplication_BodyBreaks_IsTransient"
   - "PocRolloutWatch_SettlesWhileWatchPending_ReturnsAndClosesStream"
   - "ArgoCdClient_WatchApplication_YieldsOncePerStreamLine"
   - "ArgoCdClient_WatchApplication_Unauthorized_ThrowsArgoCdException"

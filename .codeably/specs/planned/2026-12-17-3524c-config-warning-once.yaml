@@ -34,7 +34,7 @@ scope:
 
 decisions:
   - key: "The findings store answers whether a finding is new, because it already holds the previous picture under a lock; the normalizer keeps no set of its own."
-  - key: "A git-only sandbox still honours sandbox.toolchain_image; only the fallback warning goes, so an operator's mirror image stays in force."
+  - key: "A git-only sandbox still honours sandbox.toolchain_image (3524a sends such projects to a fresh sandbox); only the fallback warning goes."
   - key: "SourceScopeOpener is no-toolchain: a design turn's source scope only reads files with git, as the PoC git sandbox does."
 
 steps:
@@ -44,7 +44,7 @@ steps:
       - "IStartupFindings, StartupFindings, the test fake in StartupFindingsScopeTests"
       - "ProjectConfigNormalizer.RecordAndLog"
   - id: image
-    action: "First pin the ToolchainImage of the five callers (PocGitSandbox at keep_seconds 0) and of 3524a's keeper pod, with and without sandbox.toolchain_image; those tests stay unchanged. Then add to SandboxSpecBuilder.Build an optional named image (the chain is skipped) and a no-toolchain mode (the chain honours sandbox.toolchain_image, else the generic image, without the warning)."
+    action: "First pin the ToolchainImage of the five callers (PocGitSandbox at keep_seconds 0) and 3524a's keeper pod (generic image, for projects without image settings), with and without sandbox.toolchain_image; those tests stay unchanged. Then add to SandboxSpecBuilder.Build an optional named image (the chain is skipped) and a no-toolchain mode (the chain honours sandbox.toolchain_image, else the generic image, without the warning)."
     modify:
       - "SandboxSpecBuilder.Build, SandboxImageChain"
       - "no-toolchain: PocGitSandbox, PocGitKeeper's pod spec, SourceScopeOpener; named image: PocBuildSandboxes, BrowserSandboxOpener, PocDependencyScan"

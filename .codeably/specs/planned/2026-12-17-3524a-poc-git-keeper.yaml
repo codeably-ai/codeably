@@ -53,12 +53,12 @@ scope:
 
 decisions:
   - key: "One pod per server, shared by every target and user. Operator's call (2026-12-17), logged with the operator as decider, as is the keeper rail."
-  - key: "The keeper pod uses the installation's sandbox defaults, no project, run or conversation."
+  - key: "The keeper pod is built by SandboxSpecBuilder.Build over a project-less default: no project, run or conversation. A project with sandbox.toolchain_image, agent_image or run_as_root set keeps the fresh-sandbox path, so its image settings still apply."
   - key: "Steps on one pod run one at a time (channel lock): PoC git work on a server is serialised; a folder per operation keeps multi-step work apart."
 
 steps:
   - id: characterise
-    action: "Pin today's four callers: each opens one fresh sandbox per operation and disposes it."
+    action: "Pin today's four callers: each opens one fresh sandbox per operation, from its project's sandbox settings, and disposes it."
     new:
       - "PocFolderWrite_Today_OpensAndDisposesOneSandbox and its three peers"
   - id: settings
@@ -68,14 +68,14 @@ steps:
     modify:
       - "PocsConfig; PocsSettingsForm, en + de messages"
   - id: spec
-    action: "Let SandboxSpec carry Env and a typed keeper flag beside ConversationId, stamped in SandboxPodLabels.Build and DockerContainerSpecBuilder.BuildLabels."
+    action: "Let SandboxSpec carry Env and a typed keeper flag beside ConversationId: env in PodToolchainContainer.BuildEnv and the Docker env builder, the flag in SandboxPodLabels.Build and DockerContainerSpecBuilder.BuildLabels."
   - id: keeper
-    action: "Create PocGitKeeper. The first concurrent lease Takes the pod from IHeldSandboxRegister (key poc-git), the last one Holds it back; leases in between share it; a null Take creates a new pod. A lease is a rooted view of /work/jobs/<id> (first step mkdir -p, removed on dispose); a lease whose step was cancelled waits for that step's result before release. Idle past keep_seconds or host stop: ForceRemoveAsync."
+    action: "Create PocGitKeeper. Take-or-create runs behind one async gate. The first concurrent lease Takes the pod from IHeldSandboxRegister (key poc-git), the last one Holds it back; leases in between share it; a null Take creates a new pod. A lease is a rooted view of /work/jobs/<id> (first step mkdir -p, removed on dispose); a lease whose step was cancelled waits for that step's result before release. Idle past keep_seconds or host stop: ForceRemoveAsync."
     modify:
       - "PocGitSandbox.OpenAsync: a lease when keep_seconds > 0 and the sandbox is holdable, else a fresh sandbox removed without the grace"
-      - "keeper pod: CODEABLY_SANDBOX_MAX_IDLE_CYCLES covering keep_seconds"
+      - "keeper pod: CODEABLY_SANDBOX_MAX_IDLE_CYCLES = ceil(keep_seconds / 60) + 1"
   - id: reaper
-    action: "Spare a keeper-flagged pod while its mark (per job id, refreshed by a timer, TTL a few minutes) is live or Redis throws; a flushed Redis reaps it and the next lease recreates it."
+    action: "Spare a keeper-flagged pod while its mark (per job id, refreshed by a timer, TTL a few minutes) is live, Redis throws, or the mark has been missing for less than one refresh period, so a flush never reaps a working keeper."
     modify:
       - "SandboxReapCandidate, SandboxReapJudge, both reapers' label reads"
   - id: warm
@@ -83,7 +83,7 @@ steps:
     new:
       - "PocGitKeeperWarmup"
 
-upgrade_impact: "Opt-out: one git sandbox pod per replica stays up to 2 h after the last PoC git operation, at the installation's default resources, and counts against capacity. Run, init and ensure-repo admission evict it; PoC build sandbox creation does not. keep_seconds 0 restores per-operation pods. Line in docs/host-it/upgrading.md."
+upgrade_impact: "Opt-out: one git sandbox pod per replica stays up to 2 h after the last PoC git operation, at the installation's default resources, and counts against capacity. Run, init and ensure-repo admission evict it; PoC build sandbox creation does not. A project with its own sandbox image settings keeps per-operation pods; keep_seconds 0 restores them for all. Line in docs/host-it/upgrading.md."
 
 proven_live: "Tests prove the mechanics; a live wake shows the time saved."
 
@@ -98,6 +98,9 @@ tests:
   - "PocGitSandbox_KeepSecondsZero_OpensAFreshSandbox"
   - "SandboxReapJudge_KeeperMarkLive_Spares"
   - "SandboxReapJudge_KeeperMarkLapsed_IsOrphan"
+  - "SandboxReapJudge_KeeperMarkFlushed_SparedUntilRefreshLapses"
+  - "PocGitKeeper_ConcurrentFirstLeases_CreateOnePod"
+  - "PocGitSandbox_ProjectWithToolchainImage_OpensAFreshSandbox"
 
 done:
   - "A second PoC git operation within keep_seconds runs in the same pod, in its own folder."

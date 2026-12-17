@@ -18,7 +18,8 @@ public static class SandboxPodCandidates
                 LabelOrEmpty(pod, SandboxPodLabels.PipelineIdLabel),
                 LabelOrEmpty(pod, SandboxPodLabels.RunIdLabel),
                 LabelOrEmpty(pod, SandboxPodLabels.ConversationIdLabel),
-                Age(pod, now)))];
+                Age(pod, now),
+                LabelOrEmpty(pod, SandboxPodLabels.PocGitKeeperLabel) == "true"))];
 
     /// <summary>
     /// 2026-11-25-9992b: the job id of every toolchain container of <paramref name="pod"/> — the annotation a

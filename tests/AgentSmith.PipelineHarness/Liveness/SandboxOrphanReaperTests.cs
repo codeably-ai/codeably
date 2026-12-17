@@ -148,6 +148,8 @@ public sealed class SandboxOrphanReaperTests(ITestOutputHelper output)
                 new NoConversationLivenessReader(), new AgentSmith.Application.Services.Pocs.Chat.NoPocChatStore(),
                 new AgentSmith.Application.Services.Pocs.PocsConfigSource(), TimeProvider.System,
                 NullLogger<HeldConversationReader>.Instance),
+            new PocGitKeeperMarkReader(new AgentSmith.Application.Services.Pocs.Keeper.NoPocGitKeeperMarks(), TimeProvider.System,
+                NullLogger<PocGitKeeperMarkReader>.Instance),
             new DockerSandboxRemover(docker, new SandboxBusCredentials(multiplexer,
                 new SandboxBusCredentialSetting(SandboxBusCredentialMode.PerJob), new StartupFindings(),
                 NullLogger<SandboxBusCredentials>.Instance), NullLogger<DockerSandboxRemover>.Instance),

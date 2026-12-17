@@ -47,14 +47,15 @@ public sealed class PocsConfig
     /// <summary>2026-12-07-77d3f: a PoC conversation — how long a writer's claim holds.</summary>
     public PocChatConfig Chat { get; set; } = new();
 
+    /// <summary>2026-12-17-3524a: the sandbox PoC git work runs in — how long each server keeps it, and whether it starts warm.</summary>
+    public PocGitSandboxConfig GitSandbox { get; set; } = new();
+
     /// <summary>2026-12-09-06d8: whether codeably's PoC template is offered beside the installation's uploaded one.</summary>
     public PocTemplateConfig Template { get; set; } = new();
 
-    /// <summary>
-    /// 2026-11-25-0873: the identity every PoC act runs under — the target install's pipeline and app template
-    /// writes, each PoC's source commit, GitOps commit and build — for a poc- project that names no <c>machine:</c> block of its
-    /// own. The same block as a project's; absent, the source repo's own token acts and the setup says so.
-    /// </summary>
+    /// <summary>2026-11-25-0873: the identity every PoC act runs under — the target install's pipeline and app template writes, each
+    /// PoC's source commit, GitOps commit and build — for a poc- project that names no <c>machine:</c> block of its own. The same
+    /// block as a project's; absent, the source repo's own token acts and the setup says so.</summary>
     public MachineIdentityConfig? Machine { get; set; }
 
     public const string RunWallTimeSecondsKey = "pocs.run_wall_time_seconds";
@@ -65,8 +66,7 @@ public sealed class PocsConfig
 
     public const string ReadinessPathMaxCharsKey = "pocs.readiness_path_max_chars";
 
-    /// <summary>2026-11-23-c81ed: the longest readiness path an owner may set on a PoC's detail page — a probe path, not a
-    /// payload.</summary>
+    /// <summary>2026-11-23-c81ed: the longest readiness path an owner may set on a PoC's detail page — a probe path, not a payload.</summary>
     public int ReadinessPathMaxChars { get; set; } = 256;
 
     public const string BlockedRetentionDaysKey = "pocs.blocked_retention_days";
@@ -90,7 +90,7 @@ public sealed class PocsConfig
         problems.AddRange(Gitops.Problems());
         problems.AddRange(Rollout.Problems()); // 2026-11-23-c81ec
         problems.AddRange(Lifetime.Problems().Concat(Display.Problems())); // 2026-11-23-c81ee, 2026-12-01-b518c
-        problems.AddRange(Preview.Problems().Concat(Chat.Problems())); // 2026-12-07-77d3e, 2026-12-07-77d3f
+        problems.AddRange(Preview.Problems().Concat(Chat.Problems()).Concat(GitSandbox.Problems())); // 2026-12-07-77d3e, 77d3f, 2026-12-17-3524a
         problems.AddRange(MachineIdentityProblems.Of(Machine, "pocs.machine").Select(p => p.Text)); // 2026-11-25-0873
         problems.AddRange(new PocSharedArgo(Enabled ? Targets : []).Problems());
         if (RunWallTimeSeconds < 60)

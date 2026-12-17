@@ -890,6 +890,12 @@ pocs:
   # claim_idle_seconds without a message from the writer, never while a turn runs.
   # chat:
   #   claim_idle_seconds: 300
+  # 2026-12-17-3524a: the sandbox PoC git work runs in. Each server keeps one, shared by every PoC and person, for
+  # keep_seconds after the last operation (0: a fresh sandbox per operation, else 300 to 7776000); warm_on_start starts
+  # it once the server has started.
+  # git_sandbox:
+  #   keep_seconds: 7200
+  #   warm_on_start: false
   # 2026-11-23-c81ee: a PoC's lifetime (defaults shown). A PoC expires lifetime_days after its creation;
   # its owner sees reminders on its page, may extend it max_owner_extensions times (an admin further);
   # 2026-12-02-765fc: on expiry its deployment is deleted, reminder seen or not; the PoC stays until someone deletes it.

@@ -29,7 +29,7 @@ public sealed class PodToolchainContainer(PodSecurity podSecurity)
         Args = string.IsNullOrEmpty(spec.RunId)
             ? ["--job-id", toolchain.JobId]
             : ["--job-id", toolchain.JobId, "--run-id", spec.RunId],
-        Env = [.. BuildEnv(toolchain, spec.Secrets), .. podSecurity.Env(profile)],
+        Env = [.. BuildEnv(toolchain, spec.Secrets), .. ExtraEnv(spec.Env), .. podSecurity.Env(profile)],
         VolumeMounts =
         [
             new V1VolumeMount { Name = SharedVolume, MountPath = SharedMount, ReadOnlyProperty = true },
@@ -58,6 +58,10 @@ public sealed class PodToolchainContainer(PodSecurity podSecurity)
             ["memory"] = new(resources.MemoryLimit)
         }
     };
+
+    // 2026-12-17-3524a: the spec's own environment, such as the kept PoC git sandbox's idle budget.
+    private static IEnumerable<V1EnvVar> ExtraEnv(IReadOnlyDictionary<string, string>? env) =>
+        (env ?? new Dictionary<string, string>()).Select(pair => new V1EnvVar { Name = pair.Key, Value = pair.Value });
 
     // 2026-11-25-9992d: a repository's own variables travel under a scoped name (ScopedSecretNames) the agent hands
     // only to that repository's commands; the project-wide ones keep their own names.

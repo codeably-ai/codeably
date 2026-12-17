@@ -70,6 +70,10 @@ internal static class ServerSandboxExtensions
         // registered here beside the rail rather than per backend.
         services.RemoveAll<ISandboxHeartbeatProbe>();
         services.AddSingleton<ISandboxHeartbeatProbe, RedisSandboxHeartbeatProbe>();
+        // 2026-12-17-3524a: the PoC git keeper's marks and the reapers' rail that reads them, beside the heartbeat.
+        services.RemoveAll<IPocGitKeeperMarks>();
+        services.AddSingleton<IPocGitKeeperMarks, RedisPocGitKeeperMarks>();
+        services.AddSingleton<PocGitKeeperMarkReader>();
         switch (backend)
         {
             case SandboxBackend.Kubernetes:

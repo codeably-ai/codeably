@@ -73,6 +73,7 @@ internal static class PollingExtensions
         services.AddSingleton<AgentSmith.Server.Services.Pocs.Preview.PocPreviewHostedService>(); // 2026-12-07-77d3e
         services.AddWorker<AgentSmith.Server.Services.Pocs.Preview.PocPreviewHostedService>();
         services.AddSingleton<ISubsystemHealth>(sp => sp.GetRequiredService<AgentSmith.Server.Services.Pocs.Preview.PocPreviewHostedService>().Health);
+        services.AddWorker<AgentSmith.Server.Services.Pocs.PocGitKeeperWarmup>(); // 2026-12-17-3524a
 
         // p0281a: keep the connection repo snapshot warm (warm-on-start + interval).
         services.AddWorker<RepoDiscoveryRefreshHostedService>();

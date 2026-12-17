@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-17-3524a
+
+decisions:
+  - category: Architecture
+    decider: operator
+    chose: "One kept PoC git sandbox per server, shared by every PoC target and every person"
+    over: "A sandbox per target, per person or per PoC"
+    reason: "Operator statement 2026-12-17. Git credentials travel per command (PocGit), never in the pod, so one pod serves every target and user; a pod per key multiplies the held capacity for no isolation gain. Steps on one pod run one at a time (channel lock), so PoC git work on one server is serialised; a folder per operation keeps multi-step work apart."
+  - category: Architecture
+    decider: operator
+    chose: "A new reaper rail: a keeper-labelled sandbox is spared while its keeper's mark in Redis is live, while the marks cannot be read, and for one refresh period after the mark was first seen missing"
+    over: "Stamping the keeper pod with a run or conversation so an existing rail spares it; or leaving it to the age rail"
+    reason: "Operator statement 2026-12-17. The kept pod has no run, no conversation and is older than the age rail, so every existing rail would reap it. A fake run id would arm the agent's run-alive guard and the live-run rail with a lie. The mark is renewed every minute with a three-minute lifetime, so a dead server's pod is reaped minutes after its mark lapses, and a flushed Redis does not reap a working keeper (the keeper writes the mark back within one refresh)."
+  - category: Implementation
+    decider: claude
+    chose: "The kept pod is taken from and held back into IHeldSandboxRegister under the key 'poc-git'; the first concurrent lease takes it, the last holds it"
+    over: "A keeper that holds the pod outside the register"
+    reason: "Run, init and ensure-repo admission evict held sandboxes only through the register, so a pod outside it would hold capacity no admission can free. Take removes the entry, so an eviction can only remove an idle kept pod, never one in use; a take whose heartbeat is gone yields nothing and the keeper spawns anew."
+  - category: Implementation
+    decider: claude
+    chose: "A lease's folder removal is pushed after a cancelled step with that step's timeout added to its own, and the lease is released only once it answered; a removal that failed or timed out releases the lease as unhealthy and the pod is removed"
+    over: "Tracking the cancelled step's id and reading its result"
+    reason: "The agent takes steps one at a time in order, so the removal's answer implies the cancelled step finished. Its channel wait starts once this caller holds the lock, so without the added time a long cancelled clone would time the removal out and cost the pod."
+  - category: Implementation
+    decider: claude
+    chose: "The keeper pod is runless (no run id, no conversation) with CODEABLY_SANDBOX_MAX_IDLE_CYCLES = ceil(keep_seconds / 60) + 1 in its environment"
+    over: "Stamping the first lease's run id"
+    reason: "One pod serves many runs; a run id would let the agent's run-alive guard and the live-run rail speak for a run that is long over. The idle budget lets the agent outlive the keeper's own idle removal by a minute, so the keeper, not the agent, ends it."
+  - category: Implementation
+    decider: claude
+    chose: "On a backend whose sandbox cannot be held (in-process), the keeper returns the sandbox it spawned unshared and the caller disposes it"
+    over: "Probing the backend first, or a second spawn through the fresh path"
+    reason: "Holdability is known only once a sandbox exists; handing the spawned one back costs nothing. Its spec is the project-less default, which the in-process backend ignores anyway."
+  - category: Implementation
+    decider: claude
+    chose: "The fresh path (keep_seconds 0, or a project with sandbox settings of its own) wraps the sandbox in PocGitOneShotSandbox, whose disposal force-removes"
+    over: "Changing KubernetesSandbox's disposal grace"
+    reason: "Git has nothing in flight once the operation returns, so the flat ten-second grace protected nothing; every other sandbox keeps its grace."
+  - category: Implementation
+    decider: claude
+    chose: "The warm-up runs only with pocs.enabled, warm_on_start and keep_seconds above 0, behind AddWorker (after ApplicationStarted)"
+    over: "Warming whenever warm_on_start is set"
+    reason: "With PoCs off or no keep there is nothing to keep warm; AddWorker is the one registration that keeps work out of startup (HostedServiceRegistrationRuleTests)."
+  - category: Implementation
+    decider: claude
+    chose: "The keeper's host-stop removal is its async disposal (DisposeAsync); a synchronous disposal only stops its timers"
+    over: "A hosted service of its own for the stop"
+    reason: "The host disposes its provider asynchronously, after the register (which the keeper depends on) is still alive; a sync disposal (a test container) leaves the pod to the reapers once its mark lapses."

@@ -49,27 +49,75 @@ public sealed class PocBranchTreeTests
         _tree.RefusalOf([File("pocs/a/x", 2 * Mb), File("pocs/a/y", 2 * Mb)], limits)!.Reason.Should().Contain(PocArchiveLimits.MaxUnpackedMbKey);
     }
 
-    // 2026-12-09-cfec: ls-tree -l reads blob sizes, which a blob-less clone fetches from the host — so it carries the
-    // repo's credential, or a hosted repo answers 'could not read Username' and the preview never wakes.
+    // 2026-12-17-5712 (was 2026-12-09-cfec's credential on the sized listing): the checkout fetches the blobs and carries
+    // the repo's credential; the sized listing after it runs locally, so a blob still missing fails instead of fetching alone.
     [Fact]
-    public async Task ListAsync_CarriesTheReposCredential_BecauseTheSizesFetchBlobs()
+    public async Task SizedListing_CarriesNoCredential()
     {
-        var repo = new RepoConnection { Name = "poc-src", Type = RepoType.AzureDevOps, Url = "https://dev.azure.com/o/p/_git/r", DefaultBranch = "main" };
-        var tokens = new Mock<IGitTokenResolver>();
-        tokens.Setup(t => t.For(repo)).Returns(new GitCredential("pat-123"));
-        Step? ran = null;
-        var sandbox = new Mock<ISandbox>();
-        sandbox.Setup(s => s.RunStepAsync(It.IsAny<Step>(), null, It.IsAny<CancellationToken>()))
-            .Callback<Step, IProgress<StepEvent>?, CancellationToken>((step, _, _) => ran = step)
-            .ReturnsAsync((Step step, IProgress<StepEvent>? _, CancellationToken _) =>
-                new StepResult(StepResult.CurrentSchemaVersion, step.StepId, 0, false, 0, null, "100644 blob abc      12\tpocs/a/Dockerfile\0"));
-        var tree = new PocBranchTree(new PocGit(tokens.Object));
+        var (sandbox, ran) = Answering("100644 blob abc      12\tpocs/a/Dockerfile\0");
 
-        var entries = await tree.ListAsync(sandbox.Object, new PocBranchPlace("t", repo, "poc/t/a", "pocs/a", null), "c0ffee", CancellationToken.None);
+        var entries = await Tree().ListAsync(sandbox, Place, "c0ffee", CancellationToken.None);
 
         entries.Should().ContainSingle(e => e.Path == "pocs/a/Dockerfile" && e.Size == 12);
-        ran!.Args.Should().Contain("ls-tree");
-        ran.Env.Should().NotBeNull().And.ContainValue("pat-123");
+        ran.Should().ContainSingle().Which.Should().Match<Step>(s => s.Args!.Contains("-l") && s.Env == null);
+    }
+
+    [Fact]
+    public async Task SizelessListing_CarriesNoCredential_AndRefusesKindsAndCount()
+    {
+        var (sandbox, ran) = Answering("100644 blob abc\tpocs/a/Dockerfile\0120000 blob def\tpocs/a/odd\0");
+
+        var refusal = await Tree().ShapeRefusalAsync(sandbox, Place, "c0ffee", new PocArchiveLimits(), CancellationToken.None);
+        var counted = await Tree().ShapeRefusalAsync(sandbox, Place, "c0ffee", new PocArchiveLimits { MaxEntries = 1 }, CancellationToken.None);
+
+        (refusal!.Check, counted!.Check).Should().Be((PocArchiveChecks.Kinds, PocArchiveChecks.Kinds));
+        refusal.Reason.Should().Contain("'pocs/a/odd'").And.Contain("symbolic link");
+        ran.Should().OnlyContain(s => !s.Args!.Contains("-l") && s.Env == null);
+    }
+
+    [Fact]
+    public async Task SizelessListing_TooManyFiles_NamesTheKey()
+    {
+        var (sandbox, _) = Answering("100644 blob abc\tpocs/a/x\0100755 blob def\tpocs/a/y\0");
+
+        var refusal = await Tree().ShapeRefusalAsync(sandbox, Place, "c0ffee", new PocArchiveLimits { MaxEntries = 1 }, CancellationToken.None);
+
+        refusal!.Reason.Should().Be($"the folder holds 2 files, more than 1 ({PocArchiveLimits.MaxEntriesKey})");
+    }
+
+    [Fact]
+    public async Task CheckOut_CarriesTheReposCredential_BecauseItFetchesTheBlobs()
+    {
+        var (sandbox, ran) = Answering(string.Empty);
+        var git = new PocGit(Tokens());
+
+        await new PocBranchCheckout(new PocSparseCheckout(git, Tokens()), git).CheckOutAsync(sandbox, Place, "c0ffee", CancellationToken.None);
+
+        ran.Should().ContainSingle().Which.Should().Match<Step>(s => s.Args!.Contains("checkout") && s.Env!.Values.Contains("pat-123"));
+    }
+
+    private static readonly RepoConnection Repo = new() { Name = "poc-src", Type = RepoType.AzureDevOps, Url = "https://dev.azure.com/o/p/_git/r", DefaultBranch = "main" };
+
+    private static readonly PocBranchPlace Place = new("t", Repo, "poc/t/a", "pocs/a", null);
+
+    private static IGitTokenResolver Tokens()
+    {
+        var tokens = new Mock<IGitTokenResolver>();
+        tokens.Setup(t => t.For(Repo)).Returns(new GitCredential("pat-123"));
+        return tokens.Object;
+    }
+
+    private static PocBranchTree Tree() => new(new PocGit(Tokens()));
+
+    private static (ISandbox Sandbox, List<Step> Ran) Answering(string output)
+    {
+        var ran = new List<Step>();
+        var sandbox = new Mock<ISandbox>();
+        sandbox.Setup(s => s.RunStepAsync(It.IsAny<Step>(), null, It.IsAny<CancellationToken>()))
+            .Callback<Step, IProgress<StepEvent>?, CancellationToken>((step, _, _) => ran.Add(step))
+            .ReturnsAsync((Step step, IProgress<StepEvent>? _, CancellationToken _) =>
+                new StepResult(StepResult.CurrentSchemaVersion, step.StepId, 0, false, 0, null, output));
+        return (sandbox.Object, ran);
     }
 
     private static PocBranchEntry File(string path, long size) => new("100644", size, path);

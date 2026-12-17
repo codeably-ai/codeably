@@ -200,9 +200,25 @@
 .mock-dialog .dl-sketch-word { font-weight: 600; color: var(--ink); }
 .mock-dialog .dl-sketch-spec { color: var(--ink-3); font-size: 12px; }
 .mock-dialog .dl-sketch-key { font: inherit; font-size: 12px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
-.mock-dialog .dl-sketch-versions { display: flex; gap: 2px; margin-right: auto; }
-.mock-dialog .dl-sketch-versions button { font-family: var(--mono); font-size: 12px; padding: 2px 7px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--ink-2); cursor: pointer; }
-.mock-dialog .dl-sketch-versions button[aria-pressed="true"] { border-color: var(--line); background: var(--panel); color: var(--ink); font-weight: 600; }
+/* 2026-12-17-c4a2: versions as small pictures under the head; the gallery of every sketch; the way back to it. */
+.mock-dialog .dl-sketch-spacer { flex: 1; }
+.mock-dialog .dl-sketch-versions { display: flex; flex-wrap: wrap; gap: 6px; }
+.mock-dialog .dl-sketch-versions button { display: flex; flex-direction: column; align-items: center; gap: 3px; font-family: var(--mono); font-size: 11.5px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; }
+.mock-dialog .dl-sketch-versions button[aria-pressed="true"] { border-color: var(--accent); background: var(--panel); color: var(--ink); font-weight: 600; }
+.mock-dialog .dl-sketch-version-shot { display: block; width: 64px; height: 40px; overflow: hidden; border-radius: 4px; background: var(--panel-2); }
+.mock-dialog .dl-sketch-version-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.mock-dialog .dl-sketch-back { border: 0; background: none; padding: 2px 4px; color: var(--ink-2); font: inherit; cursor: pointer; }
+.mock-dialog .dl-sketch-back::before { content: "\2190\00a0"; }
+.mock-dialog .dl-sketch-back:hover { color: var(--ink); }
+.mock-dialog .dl-sketch-gallery { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.mock-dialog .dl-sketch-gallery-head { margin: 0; font-size: 14px; font-weight: 600; }
+.mock-dialog .dl-sketch-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.mock-dialog .dl-sketch-tile { width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 0 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: inherit; font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
+.mock-dialog .dl-sketch-tile:hover { border-color: var(--line-strong, var(--ink-3)); }
+.mock-dialog .dl-sketch-tile-shot { display: flex; align-items: center; justify-content: center; height: 130px; overflow: hidden; background: var(--panel-2); }
+.mock-dialog .dl-sketch-tile-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.mock-dialog .dl-sketch-tile-name { padding: 0 12px; font-size: 12.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mock-dialog .dl-sketch-tile-sub { padding: 0 12px; font-size: 12px; color: var(--ink-3); }
 .mock-dialog .dl-sketch-used { font-size: 12px; color: var(--ok); }
 .mock-dialog .dl-sketch-close { width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); font-size: 18px; line-height: 1; cursor: pointer; }
 .mock-dialog .dl-sketch-close:hover { background: var(--color-app-hover); color: var(--ink); }
@@ -219,7 +235,7 @@
 .mock-dialog .dl-sketch-chip { font: inherit; font-size: 12px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink-2); cursor: pointer; }
 .mock-dialog .dl-sketch-chip:hover { color: var(--ink); border-color: var(--ink-3); }
 .mock-dialog .dl-sketch-shot { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
-.mock-dialog :is(.dl-sketch-chip, .dl-sketch-shot, .dl-sketch-close, .dl-sketch-versions button):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.mock-dialog :is(.dl-sketch-chip, .dl-sketch-shot, .dl-sketch-close, .dl-sketch-versions button, .dl-sketch-back, .dl-sketch-tile):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 @media (max-width: 1180px) {
   .mock-dialog.dl-shell > .dl-sketch { grid-column: 1; margin: 0 32px 28px; position: static; height: 80vh; }
 }

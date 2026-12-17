@@ -1,4 +1,10 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
+
+// findBy/waitFor give up after 1 s by default. On a loaded CI runner a render now and then takes longer, and a random
+// test fails on main and on PRs alike (TicketList, SketchShareLinks, PocChatWorkspace on 2026-12-17). A test that
+// passes still returns as soon as its element shows up, so the longer bound costs nothing.
+configure({ asyncUtilTimeout: 5000 });
 
 // 2026-09-20-4b0ae: jsdom resolves no layout and therefore implements no scrollIntoView, so
 // the first component that calls one throws inside every test that renders it — including

@@ -32,3 +32,25 @@
 .mock-sketches .sk-empty-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--panel-2); color: var(--ink-2); }
 .mock-sketches .sk-empty-doors { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
 .mock-sketches .sk-empty-doors .btn { text-decoration: none; }
+/* 2026-12-17-c4a2: one sketch on its own page — a head, its versions as pictures, the frame filling the rest. */
+.mock-sketches .sk-page-main { padding: 0 !important; max-width: none !important; }
+.mock-sketches .sk-page { display: flex; flex-direction: column; gap: 10px; height: calc(100vh - var(--topbar-h, 0px)); box-sizing: border-box; padding: 12px 18px 18px; }
+.mock-sketches .sk-page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mock-sketches .sk-page-back { color: var(--ink-2); text-decoration: none; }
+.mock-sketches .sk-page-back::before { content: "\2190\00a0"; }
+.mock-sketches .sk-page-back:hover { color: var(--ink); }
+.mock-sketches .sk-page-sep { color: var(--ink-3); }
+.mock-sketches .sk-page-key { margin: 0; font-size: 15px; font-weight: 600; }
+.mock-sketches .sk-page-from { color: var(--ink-3); font-size: 13px; }
+.mock-sketches .sk-page-spacer { flex: 1; }
+.mock-sketches .sk-page-versions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.mock-sketches .sk-page-versions button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink-2); font-family: var(--mono); font-size: 11.5px; cursor: pointer; }
+.mock-sketches .sk-page-versions button[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.mock-sketches .sk-page-versions button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.mock-sketches .sk-page-version-shot { display: block; width: 84px; height: 52px; overflow: hidden; border-radius: 4px; background: var(--panel-2); }
+.mock-sketches .sk-page-version-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.mock-sketches .sk-page-when { margin-left: 6px; color: var(--ink-3); font-size: 12px; }
+.mock-sketches .sk-page .dl-sketch-frame { flex: 1; min-height: 0; }
+/* 2026-12-17-c4a2: By conversation — the tiles under the conversation they came from. */
+.mock-sketches .sk-group { display: flex; flex-direction: column; gap: 10px; margin: 0 0 24px; }
+.mock-sketches .sk-group-head { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink-2); }

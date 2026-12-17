@@ -69,7 +69,7 @@ public sealed class AgenticLoopRunner(
             role, request.SubAgentId, request.ParentSubAgentId);
         var response = await chat.GetResponseAsync(messages, options, cancellationToken);
         sw.Stop();
-        request.ThreadCapture?.Answered(response.Text);
+        request.ThreadCapture?.Answered(response.AnswerText());
         return new AgenticLoopResult(response, sw.Elapsed);
     }
 

@@ -26,8 +26,9 @@ import type { QuestionVariableStore } from "@/components/dialog/QuestionBatchCar
 import type { ComposerSecretStore } from "@/components/dialog/SecretShapeNotice";
 import { PocDiscard } from "@/components/pocs/PocDiscard";
 import { usePocChat } from "./usePocChat";
+import { useStickToBottom } from "./useStickToBottom";
 import { SketchPanel } from "@/components/dialog/sketch/SketchPanel";
-import { newestSketch, type SketchRef } from "@/components/dialog/sketch/sketchKeys";
+import { heldSlot, newestSketch, openingSlot, sketchKeys, type SketchRef, type SketchSlot } from "@/components/dialog/sketch/sketchKeys";
 import { useSketch } from "@/components/dialog/sketch/useSketch";
 import type { SpecDialogMock } from "@/types/spec-dialog";
 import { pocSketchDoor } from "./pocSketchDoor";
@@ -104,6 +105,7 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
   };
   const address = shownAddress(preview.url);
   const [split, setSplit] = usePaneWidth(SPLIT_KEY);
+  const transcript = useStickToBottom<HTMLDivElement>();
   const dialog = chat.dialogId;
   const sandbox = pocId !== null && !fromZip ? SANDBOX_WORDS[preview.status] : undefined;
   const [publishOpen, setPublishOpen] = useState(false);
@@ -117,10 +119,10 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
   const sketch = useSketch(sessionId, mocks);
   const sketchDoor = useMemo(() => (sessionId ? pocSketchDoor(sessionId) : undefined), [sessionId]);
   const newest = newestSketch(mocks);
-  const shownSketch = sketch.shown && mocks.some((m) => m.specId === sketch.shown?.specId && m.version === sketch.shown.version)
-    ? sketch.shown : null;
+  const shownSketch = heldSlot(sketch.shown, mocks);
+  const opening = openingSlot(mocks);
   const [sketchFocus, setSketchFocus] = useState(false);
-  const showSketch = (ref: SketchRef) => {
+  const showSketch = (ref: SketchSlot) => {
     setSketchFocus(true);
     sketch.show(ref);
   };
@@ -206,7 +208,7 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
       </header>
       <div className="pcw-body" style={paneWidthStyle(split)}>
         <section className="pcw-chat" aria-label={t("pocs.chat.conversation")}>
-          <div className="pcw-transcript">
+          <div className="pcw-transcript" ref={transcript} data-testid="poc-chat-transcript">
             {chat.gone ? <p className="pcw-muted" data-testid="poc-chat-gone">{t("pocs.chat.gone")}</p> : (
               <>
                 {chat.entries.length === 0 && !chat.working && (
@@ -262,7 +264,8 @@ export function PocChatWorkspace({ pocId = null, dialogId = null }: { pocId?: nu
         <DialogPaneHandle onResize={setSplit} beside={HANDLE_PX} />
         <section className="pcw-app" aria-label={t("pocs.chat.app")}>
           {newest && sketchDoor && (
-            <PocSketchSwitch onSketch={shownSketch !== null} onSketchPick={() => shownSketch ?? showSketch(newest)}
+            <PocSketchSwitch count={sketchKeys(mocks).length} onSketch={shownSketch !== null}
+              onSketchPick={() => shownSketch ?? showSketch(opening ?? newest)}
               onPreviewPick={closeSketch} />
           )}
           <div className="pcw-pane" hidden={shownSketch !== null} data-testid="poc-chat-pane-preview-body">

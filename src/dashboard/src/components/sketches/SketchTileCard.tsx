@@ -8,10 +8,17 @@ import { useT } from "@/hooks/useT";
 import { pocSketchPath } from "@/lib/pocChatApi";
 import { pocChatPagePath, pocChatResumePath } from "@/lib/pocRevisionPath";
 import { mockPath } from "@/lib/referenceFilesApi";
-import type { SketchTile } from "@/lib/sketchesApi";
+import { sketchPagePath, type SketchTile } from "@/lib/sketchesApi";
 
 // 2026-12-14-666cb: one key's sketch — its newest version's picture through its door, the key, the conversation it came
 // from, its tags, when and whose; the card opens the conversation.
+// 2026-12-17-c4a2: the card opens the sketch's own page, which leads on to the conversation; it says how many versions.
+
+/** The conversation a sketch came from: its PoC's chat, the open PoC conversation, or its Work it out conversation. */
+export function sketchConversationHref(tile: SketchTile): string {
+  if (tile.origin !== "poc") return conversationHref({ sessionId: tile.sessionId, openDialogId: tile.openDialogId });
+  return tile.pocId ? pocChatPagePath(tile.pocId) : tile.openDialogId ? pocChatResumePath(tile.openDialogId) : pocChatPagePath();
+}
 
 export function SketchTileCard({ tile }: { tile: SketchTile }) {
   const t = useT();
@@ -19,9 +26,7 @@ export function SketchTileCard({ tile }: { tile: SketchTile }) {
   const shot = isPoc
     ? pocSketchPath(tile.sessionId, tile.key, tile.version, "shot")
     : mockPath(tile.sessionId, tile.key, tile.version, "shot");
-  const href = isPoc
-    ? (tile.pocId ? pocChatPagePath(tile.pocId) : tile.openDialogId ? pocChatResumePath(tile.openDialogId) : pocChatPagePath())
-    : conversationHref({ sessionId: tile.sessionId, openDialogId: tile.openDialogId });
+  const href = sketchPagePath(tile.origin, tile.sessionId, tile.key, tile.version);
   const tags = [
     tile.ratified && !tile.builtAsPoc && { key: "template", label: t("sketches.tag.template") },
     tile.shared && { key: "shared", label: t("sketches.tag.shared") },
@@ -35,7 +40,7 @@ export function SketchTileCard({ tile }: { tile: SketchTile }) {
           : <span className="sk-noshot">{t("sketches.noShot")}</span>}
       </div>
       <div className="sk-body">
-        <div className="sk-title"><span>{tile.key}</span><span className="sk-v mono">{`v${tile.version}`}</span></div>
+        <div className="sk-title"><span>{tile.key}</span><span className="sk-v mono">{tile.version > 1 ? t("sketches.versions", { version: tile.version }) : `v${tile.version}`}</span></div>
         <div className="sk-from">
           {isPoc ? t("sketches.chip.poc") : t("sketches.chip.workItOut")}{tile.subject ? ` · ${tile.subject}` : ""}
         </div>

@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Runs;
 using AgentSmith.Application.Services.Turns;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
@@ -68,10 +69,10 @@ public sealed class SubAgentPass(
     private async Task<SubAgentResult> AnsweredAsync(
         SubAgentMember member, int index, SubAgentContext context, ChatResponse response, CancellationToken ct)
     {
-        if (SubAgentAnswer.IsRunaway(response.Text)) // 2026-11-10-14a3a: the one cut there is, logged
+        if (SubAgentAnswer.IsRunaway(response.AnswerText())) // 2026-11-10-14a3a: the one cut there is, logged
             logger.LogWarning("Sub-agent {SubAgentId} ({Name}) ran past {Ceiling} characters; its answer is cut",
                 member.Id, member.Name, SubAgentAnswer.Ceiling);
-        var status = string.IsNullOrWhiteSpace(response.Text) ? SubAgentStatus.Empty : SubAgentStatus.Succeeded;
+        var status = string.IsNullOrWhiteSpace(response.AnswerText()) ? SubAgentStatus.Empty : SubAgentStatus.Succeeded;
         // Each child's cost rolls up against the shared per-run tracker; its own cost is estimated from its
         // response usage — race-free under concurrent children, unlike a before/after delta of the tracker.
         context.CostTracker.Track(response);
@@ -80,7 +81,7 @@ public sealed class SubAgentPass(
         var observations = response.Messages?.Count(m => m.Role == ChatRole.Assistant) ?? 0;
         await events.CompletedAsync(member.Id, context, status, observations, toolCalls, costUsd, ct);
         return new SubAgentResult(index, status, member.Id, member.Name, toolCalls, costUsd, DateTimeOffset.UtcNow,
-            Answer: SubAgentAnswer.Whole(response.Text)); // 2026-11-09-0620e, 14a3a: whole
+            Answer: SubAgentAnswer.Whole(response.AnswerText())); // 2026-11-09-0620e, 14a3a: whole
     }
 
     private static SubAgentResult Result(SubAgentMember member, int index, SubAgentStatus status, string reason) =>

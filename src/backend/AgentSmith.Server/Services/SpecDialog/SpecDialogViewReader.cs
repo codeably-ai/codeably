@@ -77,7 +77,7 @@ public sealed class SpecDialogViewReader(
     {
         var card = latest.Proposal is null ? null : SpecDialogShownTranscript.CardTurn(state.Transcript);
         // The proposal was made by the turn that carried it, so that turn's moment is its own.
-        var at = card is { } turn ? state.Transcript[turn].At : state.LastActivityAt;
+        var at = card is { } turn ? SpecDialogShownTranscript.Shown(state.Transcript)[turn].At : state.LastActivityAt;
         return new(state.JobId,
             projects.Of(state.Project, state.Scope?.Repos ?? []),
             SpecDialogShownTranscript.Turns(state.Transcript), // 2026-11-11-205fe: applied decisions only

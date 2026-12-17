@@ -2,6 +2,9 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-17-c4a2: SKETCH GALLERY AND PAGE (dashboard sketches, Work it out, Chat a PoC). The sketch slot opens a gallery of the conversation's sketches; versions show as pictures; Open full page opens /sketches/view with Share and Download HTML; library tiles open that page, By conversation groups them. -> .codeably/specs/done/2026-12-17-c4a2-sketch-gallery-page.yaml
+- 2026-12-17-3f9e: CONVERSATIONS SHOW WHAT WAS SAID (backend dialog + tickets). Digest turns are no longer shown in the chat or on the ticket; a loop's answer is its assistant text, without the '[image from …]' captions of tool images. -> .codeably/specs/done/2026-12-17-3f9e-dialog-shown-turns.yaml
+- 2026-12-17-b7c1: POC CHAT SCROLLS IN PLACE (dashboard pocs). The workspace fills the viewport; the transcript scrolls on its own, opens at its newest message and follows new ones while the end is in view; the composer stays put, the preview no longer scrolls away. -> .codeably/specs/done/2026-12-17-b7c1-poc-chat-scroll.yaml
 - 2026-12-16-ba62: PoC People picker is a search over a scrolling list with a count, keyboard picking and nobody preselected, replacing the select of every person -> .codeably/specs/done/2026-12-16-ba62-poc-people-picker-search.yaml
 - 2026-12-16-1c7e: chat transcript speaker column — the turn time wraps and the speaker badge grows with its word, so neither runs into the message (seen on the series page) -> .codeably/specs/done/2026-12-16-1c7e-transcript-speaker-column.yaml
 - 2026-12-16-4915: PoC page under a delete or remove act reads Deleting… and offers no Import new version, chat or fixed-ZIP link; the delete dialog copies the title; /sketches sits in the list frame with chip counts, an empty state linking both doors and lifting cards -> .codeably/specs/done/2026-12-16-4915-poc-delete-sketches-frame.yaml

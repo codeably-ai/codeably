@@ -6,7 +6,7 @@ import { Search, Shapes } from "lucide-react";
 import { useT } from "@/hooks/useT";
 import { pocChatPagePath } from "@/lib/pocRevisionPath";
 import { fetchSketchTiles, POC_SKETCHES_PATH, SKETCHES_PATH, type SketchTile } from "@/lib/sketchesApi";
-import { filterSketches, SKETCH_CHIPS, type SketchChip } from "./sketchFilter";
+import { filterSketches, groupByConversation, SKETCH_CHIPS, type SketchChip } from "./sketchFilter";
 import { SketchTileCard } from "./SketchTileCard";
 import "@/styles/sketches.css";
 
@@ -14,6 +14,7 @@ import "@/styles/sketches.css";
 // the caller is refused adding nothing, then narrowed by a chip and a search over key and subject.
 // 2026-12-16-4915: each chip counts what it would show under the search; no sketch at all points at both doors, a
 // filter that leaves none offers to clear it.
+// 2026-12-17-c4a2: By conversation groups the tiles under the conversation they came from.
 
 const WORK_IT_OUT_PATH = "/spec-dialog";
 
@@ -28,6 +29,7 @@ export function SketchesHome() {
   const [read, setRead] = useState<Read>({ kind: "loading" });
   const [chip, setChip] = useState<SketchChip>("all");
   const [query, setQuery] = useState("");
+  const [grouped, setGrouped] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([SKETCHES_PATH, POC_SKETCHES_PATH].map((path) => fetchSketchTiles(path, controller.signal)))
@@ -63,6 +65,10 @@ export function SketchesHome() {
             </button>
           ))}
         </div>
+        <button type="button" className="sk-chip" aria-pressed={grouped} onClick={() => setGrouped((on) => !on)}
+          data-testid="sketches-by-conversation">
+          {t("sketches.byConversation")}
+        </button>
       </div>
       {read.kind === "loading" && <div className="msub note" data-testid="sketches-loading">{t("sketches.loading")}</div>}
       {read.kind === "failed" && <div className="msub note" role="alert" data-testid="sketches-failed">{t("sketches.failed", { message: read.message })}</div>}
@@ -85,11 +91,21 @@ export function SketchesHome() {
           </div>
         </div>
       )}
-      {shown.length > 0 && (
+      {shown.length > 0 && !grouped && (
         <div className="sk-grid" data-testid="sketches-grid">
           {shown.map((tile) => <SketchTileCard key={`${tile.sessionId}/${tile.key}`} tile={tile} />)}
         </div>
       )}
+      {shown.length > 0 && grouped && groupByConversation(shown).map((group) => (
+        <section key={group.id} className="sk-group" data-testid={`sketches-group-${group.id}`}>
+          <h2 className="sk-group-head">
+            {group.origin === "poc" ? t("sketches.chip.poc") : t("sketches.chip.workItOut")}{group.subject ? ` · ${group.subject}` : ""}
+          </h2>
+          <div className="sk-grid">
+            {group.tiles.map((tile) => <SketchTileCard key={`${tile.sessionId}/${tile.key}`} tile={tile} />)}
+          </div>
+        </section>
+      ))}
     </>
   );
 }

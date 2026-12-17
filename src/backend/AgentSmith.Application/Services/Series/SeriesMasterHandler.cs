@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Runs;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Loop;
 using AgentSmith.Application.Services.Turns;
@@ -71,7 +72,7 @@ public sealed class SeriesMasterHandler(
         finally { await readable.DisposeAsync(); }
         tracker.Track(result.Response);
         // 2026-11-25-433fb: the thread keeps the turn without its table; CompactSeriesThread bounds what it keeps
-        await KeepAsync(beat, SeriesMasterPrompt.Kept(beat), result.Response.Text, tracker.CaptureSpend().AccruedUsd - before, ct);
+        await KeepAsync(beat, SeriesMasterPrompt.Kept(beat), result.Response.AnswerText(), tracker.CaptureSpend().AccruedUsd - before, ct);
         await budgets.AskIfLowAsync(beat, ct); // 2026-11-25-9992g: this judgement may have spent it down
         return CommandResult.Ok($"The series master judged: {string.Join("; ", beat.Reasons)}");
     }

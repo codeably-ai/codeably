@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-17-b7c1
+goal: "The PoC chat fills the viewport: the transcript scrolls on its own and opens at its newest message, the composer stays in view, and the preview no longer scrolls away with the conversation."
+
+applies_to: "dashboard (components/pocs/chat/PocChatWorkspace, styles/pocs.css)"
+
+requires: [2026-12-10-0bcec]
+
+facts:
+  - claim: ".pcw has min-height, not height, and .pcw-body's grid row is auto, so a long transcript grows the page: the window scrolls, the composer sits under the whole conversation and the preview scrolls away with it."
+    evidence: "src/dashboard/src/styles/pocs.css:417,447,453-454; operator screenshot 2026-12-17"
+
+decisions:
+  - fixed-height: "Above 900px the workspace is exactly the viewport under the top bar; below it the stacked layout keeps growing with its content."
+  - stick: "The transcript opens at its end and follows new content while its end is in view; scrolling up to read back lets go."
+
+scope:
+  in: "pcw height and grid row in pocs.css; a stick-to-bottom hook on the PoC chat transcript."
+  out: "Work it out's transcript, the composer itself, the preview frame."
+
+steps:
+  - id: layout
+    action: "pocs.css: .pcw height 100vh minus the top bar, overflow hidden; .pcw-body one minmax(0,1fr) row; .pcw-chat and .pcw-app min-height 0, the app pane scrolls on its own."
+  - id: stick
+    action: "useStickToBottom: scrolls the transcript to its end on mount and on every change below it (MutationObserver, image load) while the end is in view."
+
+tests:
+  - "vitest useStickToBottom: follows new content at the end; lets go after scrolling up"
+
+done_when:
+  - "Tests green; full gate green at the spec commit"

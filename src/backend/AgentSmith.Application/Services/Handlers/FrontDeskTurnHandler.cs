@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Runs;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.FrontDesk;
 using AgentSmith.Application.Services.Loop;
@@ -31,7 +32,7 @@ public sealed class FrontDeskTurnHandler(IAgenticLoopRunner loopRunner, IPromptC
         };
         var result = await loopRunner.RunAsync(request, cancellationToken);
         PipelineCostTracker.GetOrCreate(pipeline).Track(result.Response);
-        pipeline.Set(ContextKeys.MasterAnswer, result.Response.Text ?? string.Empty);
+        pipeline.Set(ContextKeys.MasterAnswer, result.Response.AnswerText());
         pipeline.Set(ContextKeys.MasterSkillName, PipelinePresets.FrontDeskMaster);
         return CommandResult.Ok("Front desk answered");
     }

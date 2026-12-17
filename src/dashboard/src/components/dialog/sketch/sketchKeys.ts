@@ -17,6 +17,21 @@ export interface SketchRef {
 
 const newer = (a: SpecDialogMock, b: SpecDialogMock) => b.at.localeCompare(a.at) || b.version - a.version;
 
+/** 2026-12-17-c4a2: what the sketch slot shows — one version, or "all": the gallery of every sketch. */
+export type SketchSlot = SketchRef | "all";
+
+/** The slot, while the conversation still holds what it names; null otherwise. */
+export function heldSlot(slot: SketchSlot | null, mocks: ReadonlyArray<SpecDialogMock>): SketchSlot | null {
+  if (slot === null) return null;
+  if (slot === "all") return mocks.length > 0 ? "all" : null;
+  return mocks.some((m) => m.specId === slot.specId && m.version === slot.version) ? slot : null;
+}
+
+/** Where the sketch side opens: the gallery once there is more than one sketch, else the newest version. */
+export function openingSlot(mocks: ReadonlyArray<SpecDialogMock>): SketchSlot | null {
+  return sketchKeys(mocks).length > 1 ? "all" : newestSketch(mocks);
+}
+
 /** The sketches grouped by spec id, each newest version first, the spec with the newest version first. */
 export function sketchKeys(mocks: ReadonlyArray<SpecDialogMock>): SketchKey[] {
   const bySpec = new Map<string, SpecDialogMock[]>();

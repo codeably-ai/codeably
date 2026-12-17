@@ -46,18 +46,14 @@ describe("a mock in the transcript", () => {
     expect(screen.getByTestId("dialog-mock-unrendered-spec-b-v1")).toHaveTextContent("not rendered");
   });
 
-  it("DialogTranscript_MockEntry_OpenHtml_DownloadsThePage", async () => {
-    const clicked: string[] = [];
-    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
-      clicked.push(this.download);
-    });
+  // 2026-12-17-c4a2: Open full page opens the version's own page in a new tab; the download moved there.
+  it("DialogTranscript_MockEntry_OpenFullPage_LinksTheVersionsPage", () => {
     render(<DialogTranscript entries={withImages([said], [], [], [mock({ version: 3, name: "spec-a-mock-v3" })])} />);
 
-    fireEvent.click(screen.getByTestId("dialog-mock-open-spec-a-v3"));
-
-    await waitFor(() => expect(clicked).toEqual(["spec-a-mock-v3.html"]));
-    expect(api.fetchBlob).toHaveBeenCalledWith("/api/spec-dialog/conversations/s-1/mocks/spec-a/3/html");
-    click.mockRestore();
+    const link = screen.getByTestId("dialog-mock-open-spec-a-v3");
+    expect(link).toHaveAttribute("href", "/sketches/view?origin=work-it-out&session=s-1&key=spec-a&v=3");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(api.fetchBlob).not.toHaveBeenCalledWith(expect.stringMatching(/\/html$/));
   });
 
   // 2026-12-14-666ca: where the surface can show it, the card's screenshot and Open open the version beside the chat.
@@ -73,21 +69,18 @@ describe("a mock in the transcript", () => {
 
   // 2026-12-14-666cc: a PoC conversation's card reads its screenshot and page through the door it is handed.
   it("MockShot_WithADoor_ReadsShotAndPageThroughIt", async () => {
-    const clicked: string[] = [];
-    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
-      clicked.push(this.download);
-    });
-    const door = { path: (key: string, version: number, part: string) => `/api/pocs/sketches/s-1/${key}/${version}/${part}`, accept: vi.fn() };
+    const door = {
+      path: (key: string, version: number, part: string) => `/api/pocs/sketches/s-1/${key}/${version}/${part}`,
+      page: (key: string, version: number) => `/sketches/view?origin=poc&session=s-1&key=${key}&v=${version}`,
+      accept: vi.fn(),
+    };
     render(<DialogTranscript entries={withMocks([said], [mock({ specId: "start-page", name: "start-page-mock-v1" })])} sketchDoor={door} />);
 
     await waitFor(() => expect(api.fetchBlob).toHaveBeenCalledWith("/api/pocs/sketches/s-1/start-page/1/shot"));
-    fireEvent.click(screen.getByTestId("dialog-mock-open-start-page-v1"));
-    await waitFor(() => expect(clicked).toEqual(["start-page-mock-v1.html"]));
-    expect(api.fetchBlob).toHaveBeenCalledWith("/api/pocs/sketches/s-1/start-page/1/html");
-    click.mockRestore();
+    expect(screen.getByTestId("dialog-mock-open-start-page-v1")).toHaveAttribute("href", "/sketches/view?origin=poc&session=s-1&key=start-page&v=1");
   });
 
-  it("MockShot_WithoutASurface_OffersTheDownloadOnly", () => {
+  it("MockShot_WithoutASurface_OffersTheFullPageOnly", () => {
     render(<DialogTranscript entries={withMocks([said, replied], [mock()])} />);
     expect(screen.queryByTestId("dialog-mock-show-spec-a-v1")).not.toBeInTheDocument();
     expect(screen.getByTestId("dialog-mock-open-spec-a-v1")).toBeInTheDocument();

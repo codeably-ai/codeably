@@ -1,3 +1,4 @@
+using AgentSmith.Contracts.Runs;
 using AgentSmith.Application.Extensions;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Loop;
@@ -567,7 +568,7 @@ public sealed class AgenticMasterHandler(
         // the master's TRIAGED observation-array into SkillObservations. Unconditional
         // and content-agnostic — the coding path simply never runs a consumer.
         context.Pipeline.Set(
-            ContextKeys.MasterAnswer, scanAnswer ?? loopResult.Response.Text ?? string.Empty);
+            ContextKeys.MasterAnswer, scanAnswer ?? loopResult.Response.AnswerText());
         context.Pipeline.Set(ContextKeys.MasterSkillName, context.MasterSkillName);
         // p0279: publish the scan master's read-set (post re-drive) so the findings scrape
         // can downgrade an analyzed_from_source claim on a file the master never read.

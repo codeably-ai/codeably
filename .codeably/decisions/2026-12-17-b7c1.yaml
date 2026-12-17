@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-17-b7c1
+
+decisions:
+  - category: UI
+    chose: "A fixed-height workspace above 900px: the transcript and the preview pane scroll inside it"
+    over: "A sticky composer and a sticky preview inside a page that keeps scrolling"
+    reason: "decider: claude (operator: 'kannst du das eben machen'). Two independent scroll areas is what the operator asked for; sticky parts in a scrolling page still move the header away and need offsets for every sticky part."
+  - category: UI
+    chose: "Stick to the end only while the end is in view"
+    over: "Always jump to the newest message"
+    reason: "decider: claude. A reply that arrives while the person reads back must not tear the transcript away from them."

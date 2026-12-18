@@ -55,7 +55,7 @@ public sealed class PodSpecBuilder(SandboxPodLabels labels, PodSecurity podSecur
         string podName, IReadOnlyList<PodToolchain> toolchains, SandboxSpec spec, V1OwnerReference? owner) => new()
     {
         Name = podName,
-        Labels = labels.Build(toolchains[0].JobId, spec.RunId, spec.ConversationId),
+        Labels = labels.Build(toolchains[0].JobId, spec.RunId, spec.ConversationId, spec.PocGitKeeper),
         Annotations = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [SandboxPodLabels.JobIdsAnnotation] = SandboxPodLabels.JoinJobIds(toolchains.Select(t => t.JobId))

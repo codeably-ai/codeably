@@ -25,6 +25,9 @@ public sealed class SandboxPodLabels(SandboxOwnerIdentity owner)
     /// </summary>
     public const string ConversationIdLabel = "conversation-id";
 
+    /// <summary>2026-12-17-3524a: a server's kept PoC git sandbox, spared while its keeper's mark is live.</summary>
+    public const string PocGitKeeperLabel = "poc-git-keeper";
+
     /// <summary>
     /// 2026-11-25-9992b: the job id of EVERY toolchain container of a pod, comma-separated — a workspace pod runs an
     /// agent per image, each with its own bus credential. An annotation, because nothing selects on it and a label
@@ -44,7 +47,7 @@ public sealed class SandboxPodLabels(SandboxOwnerIdentity owner)
     /// <summary>Pods from a binary that predates the owner stamp — the one-time sweep.</summary>
     public const string UnownedSelector = $"app={AppLabel},!{OwnerLabel}";
 
-    public Dictionary<string, string> Build(string jobId, string? runId, string? conversationId = null)
+    public Dictionary<string, string> Build(string jobId, string? runId, string? conversationId = null, bool pocGitKeeper = false)
     {
         var labels = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -58,6 +61,7 @@ public sealed class SandboxPodLabels(SandboxOwnerIdentity owner)
         // 2026-09-22-2d11a: and the conversation, so the corpse sweep can tell a pod a
         // design turn may come back to from one nobody is coming back to.
         if (!string.IsNullOrEmpty(conversationId)) labels[ConversationIdLabel] = conversationId;
+        if (pocGitKeeper) labels[PocGitKeeperLabel] = "true";
         return labels;
     }
 }

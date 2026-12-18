@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-17-3524b
+goal: "Every PoC rollout follow (preview, deploy, delete) reads Argo CD again the moment Argo CD reports a change of the Application, instead of waiting out the next poll."
+
+applies_to: "server (Pocs/Rollout shared by preview, deploy and delete follows; Infrastructure Argo client)"
+
+requires: []
+
+facts:
+  - claim: "The follow refreshes the parent and the Application once, then reads and sleeps pollSeconds until the reading is no longer Waiting or the budget ends."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Rollout/PocRolloutWatch.cs:19-35"
+  - claim: "pocs.rollout.poll_seconds defaults to 10 and must be 1 to 60."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/PocRolloutConfig.cs:15,35-36"
+  - claim: "The Argo client reads and refreshes only, never syncs; every call is one HTTP request through ArgoCdHttp."
+    evidence: "src/backend/AgentSmith.Contracts/Providers/IArgoCdClient.cs:3-27; src/backend/AgentSmith.Infrastructure/Services/Providers/Argo/ArgoCdClient.cs:29-47; src/backend/AgentSmith.Infrastructure/Services/Providers/Argo/ArgoCdHttp.cs:15-40"
+  - claim: "observed 2026-12-17 (run 11-39-33-05ba): readings at +1.3 s (not applied), +11.4 s (applied, 0 ready), +21.4 s (ready) — each transition waited up to a full poll."
+    evidence: "observed: 2026-12-17 server log codeably-server-74f7f47849-ffqp9, lines 1704, 1727, 1760"
+
+  - claim: "One PocRolloutWatch serves the deploy/delete follow and the preview follow; a delete follow expects the Application absent."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/PocRolloutFollowHandler.cs:65; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewFollow.cs:38; src/backend/AgentSmith.Application/Services/Pocs/Rollout/PocRolloutWatch.cs:68"
+  - claim: "ArgoCdHttp sends Accept application/json and wraps only HttpRequestException as transient; the named client is argo-cd."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Providers/Argo/ArgoCdHttp.cs:20-45; src/backend/AgentSmith.Infrastructure/Services/Factories/ArgoCdClientFactory.cs:21"
+  - claim: "IArgoCdClient has three implementers: ArgoCdClient, FakeArgoCd and the harness's PocHarnessArgo."
+    evidence: "tests/AgentSmith.Tests/Pocs/Argo/FakeArgoCd.cs:8; tests/AgentSmith.PipelineHarness/Composition/PocHarnessArgo.cs:13"
+  - claim: "SkippingClock fires every timer at once, so it cannot tell an event read from a poll read."
+    evidence: "tests/AgentSmith.Tests/Pocs/Build/SkippingClock.cs:13-22"
+
+assumptions:
+  - claim: "GET api/v1/stream/applications?name=<app>&projects=<project> answers newline-delimited {\"result\":{\"type\",\"application\"}} lines per change (Accept application/json), and the AppProject role token may open it."
+    check: "Unverified until the first live wake; a refusal keeps today's poll (see proven_live)."
+  - claim: "A Deployment turning ready changes the Application's health, so it raises an event."
+    check: "The first live wake's log."
+
+scope:
+  in: "An Application watch on the Argo client; every rollout follow wakes on a watch event or the poll interval, whichever comes first."
+  out: "Kubernetes watches on the Deployment (a second credential path). A sync call (the client stays read-only)."
+
+decisions:
+  - key: "The stream only wakes the follow; the verdict still comes from the same reads. A missed or dropped event costs at most one poll, never a wrong verdict."
+  - key: "The poll stays as the fallback with its default unchanged; a refused stream leaves today's behaviour."
+  - key: "Events are coalesced: queued events are drained before a read, so a sync's burst of updates costs one read, not one per event."
+
+steps:
+  - id: characterise
+    action: "Run PocRolloutFollowHandlerTests, PocPreviewHandlerTests and PocPreviewRenderTests unchanged against fakes whose watch never yields; they must stay green before and after."
+  - id: client
+    action: "Add WatchApplicationAsync to IArgoCdClient: an async iterator whose request is sent inside the first MoveNextAsync (ResponseHeadersRead, Accept application/json, argo-cd client), projects= only when the project is set (as Project() builds it), yielding per newline-delimited JSON line carrying result; blank lines are skipped, a line carrying error ends the watch; 401/403 map through Refusal, a 404 ends the watch; a client timeout (TaskCanceledException not from ct), HttpRequestException, or an IOException while reading the body is transient."
+    modify:
+      - "IArgoCdClient, ArgoCdClient, ArgoCdHttp"
+  - id: follow
+    action: "In PocRolloutWatch, start the watch after the refreshes without awaiting it; between readings await the earlier of the one pending MoveNextAsync or pollSeconds; cancel only the delay, the pending MoveNextAsync carries over; drain queued events before each read and once before the first wait. A failed watch, a refusal included, is caught inside WatchAsync and logged at Information; after a clean end or a transient failure it is reopened at most once per poll interval, a refusal or 404 stops it for good. The watch runs on its own CancellationTokenSource linked to ct (EnumeratorCancellation); on every exit it is cancelled, the pending move awaited (its cancellation swallowed), then the enumerator disposed."
+    modify:
+      - "PocRolloutWatch.WatchAsync"
+  - id: fakes
+    action: "Give FakeArgoCd and PocHarnessArgo a scripted event sequence (default: waits on Task.Delay(Infinite, token) until cancelled), FakeArgoHost a stream answer, and tests/AgentSmith.Tests a reference to Microsoft.Extensions.TimeProvider.Testing for FakeTimeProvider."
+    modify:
+      - "FakeArgoCd, PocHarnessArgo, FakeArgoHost"
+
+upgrade_impact: "nothing"
+
+proven_live: "Tests (manual-advance TimeProvider) prove the read on an event before the poll, coalescing and the fallback. Only a live wake shows Argo CD accepts the stream with the role token and how much of the ~21 s it saves."
+
+tests:
+  - "PocRolloutWatch_EventBeforePoll_ReadsAtOnce"
+  - "PocRolloutWatch_EventBurst_ReadsOnce"
+  - "PocRolloutWatch_WatchRefused_PollsAsBefore_AndStaysFollowed"
+  - "PocRolloutWatch_WatchEndsMidway_PollsOn"
+  - "PocRolloutWatch_WatchTimesOut_ReopensAtNextPoll"
+  - "ArgoCdClient_WatchApplication_NotFound_EndsTheWatch"
+  - "ArgoCdClient_WatchApplication_BodyBreaks_IsTransient"
+  - "PocRolloutWatch_SettlesWhileWatchPending_ReturnsAndClosesStream"
+  - "ArgoCdClient_WatchApplication_YieldsOncePerStreamLine"
+  - "ArgoCdClient_WatchApplication_Unauthorized_ThrowsArgoCdException"
+
+done:
+  - "A follow reads within a second of an Application event."
+  - "A refused or dropped watch leaves the poll at pocs.rollout.poll_seconds."
+  - "The existing follow tests pass unchanged."
+  - "The Argo client still issues no sync, rollback or delete."

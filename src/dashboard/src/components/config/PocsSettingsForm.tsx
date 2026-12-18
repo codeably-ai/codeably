@@ -14,6 +14,7 @@ import { PocsFieldNotes } from "./PocsFieldNotes";
 import { placePocsProblems } from "./pocsProblems";
 import { MachineIdentityFields } from "./MachineIdentityFields";
 import { POC_PREVIEW_DEFAULTS, PocPreviewFields } from "./PocPreviewFields";
+import { POC_GIT_SANDBOX_DEFAULTS, PocGitSandboxFields } from "./PocGitSandboxFields";
 import { POC_CHAT_DEFAULTS, PocChatFields } from "./PocChatFields";
 import { POC_TEMPLATE_DEFAULTS, PocAppTemplateFields } from "./PocAppTemplateFields";
 import { PocArea, PocAreaLayout, type PocAreaItem } from "./PocAreaLayout";
@@ -137,6 +138,7 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null, p
   const preview = value.preview ?? POC_PREVIEW_DEFAULTS; // 2026-12-07-77d3e
   const chat = value.chat ?? POC_CHAT_DEFAULTS; // 2026-12-07-77d3f
   const template = value.template ?? POC_TEMPLATE_DEFAULTS; // 2026-12-09-06d8
+  const gitSandbox = value.gitSandbox ?? POC_GIT_SANDBOX_DEFAULTS; // 2026-12-17-3524a
   // 2026-11-23-933dg: a target read without a secrets block is given the defaults and sends them back;
   // 2026-11-23-c81eb: so is one without an ingress, auth, network, quota or container block. 2026-11-30-c7d6: argo is
   // optional, so a target without it stays without it until its Argo section is edited.
@@ -145,7 +147,7 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null, p
   const set = (patch: Partial<PocsSetting>) =>
     onChange({
       ...value, archive, scan, blockedRetentionDays, variables, gitops, rollout, runWallTimeSeconds, readinessPathMaxChars,
-      lifetime, display, preview, chat, template, targets, ...patch,
+      lifetime, display, preview, chat, template, gitSandbox, targets, ...patch,
     });
   const setAt = (i: number, patch: Partial<PocTargetSetting>) =>
     set({ targets: targets.map((target, j) => (j === i ? { ...target, ...patch } : target)) });
@@ -172,6 +174,7 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null, p
     { id: "gitops", name: t("config.pocs.gitops.title") },
     { id: "rollout", name: t("config.pocs.rollout.title") },
     { id: "lifetime", name: t("config.pocs.lifetime.title") },
+    { id: "gitSandbox", name: t("config.pocs.gitSandbox.title") },
   ];
 
   return (
@@ -317,6 +320,7 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null, p
                 ))}
               </PocArea>
             )}
+            {limitsArea === "gitSandbox" && <PocGitSandboxFields gitSandbox={gitSandbox} onChange={(next) => set({ gitSandbox: next })} />}
           </PocAreaLayout>
         </div>
       )}

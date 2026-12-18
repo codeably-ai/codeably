@@ -11,12 +11,17 @@ internal sealed class FakeArgoHost : HttpMessageHandler
 
     public List<(string Method, Uri Url, string Auth, string? Body)> Requests { get; } = [];
 
+    /// <summary>2026-12-17-3524b: a streamed answer per path — status and the body read off as it is sent.</summary>
+    public Dictionary<string, (HttpStatusCode Status, Func<Stream> Body)> Streams { get; } = [];
+
     public HttpClient Client() => new(this, disposeHandler: false);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
         Requests.Add((request.Method.Method, request.RequestUri!, request.Headers.Authorization?.ToString() ?? string.Empty, body));
+        if (Streams.TryGetValue(request.RequestUri!.AbsolutePath, out var stream))
+            return new HttpResponseMessage(stream.Status) { Content = new StreamContent(stream.Body()) };
         return Answers.TryGetValue(request.RequestUri!.AbsolutePath, out var answer)
             ? new HttpResponseMessage(answer.Status) { Content = new StringContent(answer.Body, Encoding.UTF8, "application/json") }
             : new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("""{"error":"not found"}""") };

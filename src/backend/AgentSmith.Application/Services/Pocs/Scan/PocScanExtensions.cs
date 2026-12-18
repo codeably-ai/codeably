@@ -15,6 +15,8 @@ public static class PocScanExtensions
     public static IServiceCollection AddPocScan(this IServiceCollection services)
     {
         services.TryAddSingleton<IPocScanStore, NoPocScanStore>();
+        services.TryAddSingleton<Contracts.Sandbox.IPocGitKeeperMarks, Keeper.NoPocGitKeeperMarks>(); // 2026-12-17-3524a
+        services.TryAddSingleton(TimeProvider.System);
         services.AddTransient<PocsConfigSource>().AddSingleton<PocFindingIds>().AddSingleton<PocSecretRule>()
             .AddSingleton<PocVulnerabilityRule>().AddSingleton<PocBlockRules>().AddSingleton<PocManifestFiles>()
             .AddTransient<PocRevisionFiles>().AddSingleton<PocLockfiles>().AddSingleton<PocRequirementsFilter>()
@@ -24,6 +26,7 @@ public static class PocScanExtensions
             .AddTransient<PocScanGate>().AddTransient<ICommandHandler<PocCodeScanContext>, PocCodeScanHandler>();
         return services.AddSingleton<PocGit>().AddTransient<PocSparseCheckout>().AddTransient<PocFolderReplace>()
             .AddTransient<PocFolderPush>().AddTransient<PocFolderWrite>().AddTransient<PocGitSandbox>() // 2026-12-01-d644a
+            .AddSingleton<Keeper.PocGitKeeper>().AddSingleton<Keeper.PocGitKeeperPods>() // 2026-12-17-3524a
             .AddTransient<PocPipelineRefresh>().AddTransient<PocSourceBranchDelete>() // 2026-12-01-ebf3a
             .AddTransient<Branch.PocBranchCheckout>().AddTransient<Branch.PocBranchChanges>().AddTransient<Branch.PocBranchTree>() // 2026-12-07-77d3c
             .AddSingleton<Branch.PocBranchSliceScript>().AddTransient<Branch.PocBranchBytes>().AddTransient<Branch.IPocBranchFiles, Branch.PocBranchFiles>()

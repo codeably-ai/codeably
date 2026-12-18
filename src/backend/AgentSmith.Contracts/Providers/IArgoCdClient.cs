@@ -24,4 +24,10 @@ public interface IArgoCdClient
     /// <summary>2026-11-30-c7d6: every live Deployment the Application tracks (its status.resources of kind Deployment),
     /// empty when it holds none or Argo CD knows no Application of that name.</summary>
     Task<IReadOnlyList<ArgoLiveDeployment>> GetLiveDeploymentsAsync(string application, CancellationToken cancellationToken);
+
+    /// <summary>2026-12-17-3524b: the Application's changes as Argo CD streams them (api/v1/stream/applications), one state
+    /// per event; the request goes out on the first MoveNextAsync. It ends when the stream ends, answers 404 or sends an
+    /// error line; a refused token throws a refusal, an unreachable server or a broken body a transient
+    /// <see cref="Exceptions.ArgoCdException"/>.</summary>
+    IAsyncEnumerable<ArgoApplicationState> WatchApplicationAsync(string name, CancellationToken cancellationToken);
 }

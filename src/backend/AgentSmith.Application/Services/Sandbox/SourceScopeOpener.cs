@@ -49,7 +49,8 @@ public sealed class SourceScopeOpener(
         ResolvedProject project, CancellationToken ct, string? conversationId = null, bool withoutSecrets = false)
     {
         // language/pipelineName null → generic git-bearing image, p0320a light profile.
-        var spec = specBuilder.Build(project, language: null, pipelineName: null)
+        // 2026-12-17-3524c: a source scope only reads files with git, so it wants no language toolchain.
+        var spec = specBuilder.Build(project, language: null, pipelineName: null, noToolchain: true)
             with { RunId = runContext.CurrentRunId, ConversationId = conversationId };
         // 2026-11-10-4778: an upload's container runs a model's shell, so it mounts no shared package cache either.
         if (withoutSecrets) spec = spec with { Secrets = ResolvedSandboxSecrets.Empty, NoPackageCaches = true };

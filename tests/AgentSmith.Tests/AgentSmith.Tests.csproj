@@ -17,6 +17,7 @@
     <PackageReference Include="FluentAssertions" Version="8.8.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.7" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.7" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="Moq" Version="4.20.72" />
     <!-- 2026-12-07-77d3b: the PoC schema isolation tests (Category NeedsDocker) on both providers; 3.10.0 as the sandbox tests: 4.x brings a Docker.DotNet fork whose types clash with the server's Docker.DotNet. -->

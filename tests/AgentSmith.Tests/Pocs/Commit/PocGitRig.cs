@@ -37,6 +37,11 @@ internal sealed class PocGitRig : IAsyncDisposable
 
     internal Func<ISandbox, ISandbox>? Wrap { get; set; }
 
+    /// <summary>2026-12-17-3524a: the spec of every sandbox opened, and how many were disposed.</summary>
+    internal List<SandboxSpec> Specs { get; } = [];
+
+    internal int Disposed { get; private set; }
+
     internal RepoConnection Repo => new() { Name = "poc-src", Type = RepoType.GitHub, Url = Origin, DefaultBranch = "main" };
 
     internal static async Task<PocGitRig?> CreateAsync()
@@ -104,6 +109,45 @@ internal sealed class PocGitRig : IAsyncDisposable
             new AgentSmith.Application.Services.Pocs.Transfer.PocTransferFiles(git, files, NullLogger<AgentSmith.Application.Services.Pocs.Transfer.PocTransferFiles>.Instance));
     }
 
+    /// <summary>2026-12-17-5712: the origin served for partial clones over a file:// URL — a plain path makes git ignore
+    /// --filter, so the clone would hold every blob and no read could fetch one.</summary>
+    internal async Task<RepoConnection> PromisorRepoAsync()
+    {
+        await OriginAsync("config", "uploadpack.allowFilter", "true");
+        return Repo with { Url = new Uri(Origin).AbsoluteUri };
+    }
+
+    /// <summary>2026-12-17-5712: the branch read over the rig's sandboxes, its target 'main' sourcing <paramref name="repo"/>.</summary>
+    internal AgentSmith.Application.Services.Pocs.Branch.PocBranchFiles BranchFiles(RepoConnection repo)
+    {
+        var git = new PocGit(TestGitCredentials.Resolver);
+        var config = AgentSmith.Tests.Pocs.Preview.PreviewRig.Config(c =>
+        {
+            c.Pocs.Targets[0].SourceRepo = repo.Name;
+            c.Repos[repo.Name] = repo;
+        });
+        return new(new AgentSmith.Application.Services.Pocs.Branch.PocBranchPlaces(config, new AgentSmith.Application.Services.Pocs.Pipeline.PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>())),
+            Sandbox(), new AgentSmith.Application.Services.Pocs.Branch.PocBranchCheckout(new PocSparseCheckout(git, TestGitCredentials.Resolver), git),
+            new AgentSmith.Application.Services.Pocs.Branch.PocBranchChanges(git), new AgentSmith.Application.Services.Pocs.Branch.PocBranchTree(git),
+            new AgentSmith.Application.Services.Pocs.Branch.PocBranchBytes(new AgentSmith.Application.Services.Pocs.Branch.PocBranchSliceScript()));
+    }
+
+    /// <summary>2026-12-17-5712: <see cref="Branch"/> cut from main with <paramref name="files"/> (paths under
+    /// <see cref="Folder"/>) and, when named, a symbolic link in it; pushed, answering its head.</summary>
+    internal async Task<string> PushPocBranchAsync(IReadOnlyDictionary<string, string> files, string? link = null)
+    {
+        var clone = Path.Combine(_root, "poc-" + Guid.NewGuid().ToString("N")[..8]);
+        await GitAsync(_root, "clone", "-q", Origin, clone);
+        await GitAsync(clone, "checkout", "-q", "-b", Branch);
+        Directory.CreateDirectory(Path.Combine(clone, Folder));
+        foreach (var (name, text) in files)
+            await File.WriteAllTextAsync(Path.Combine(clone, Folder, name), text);
+        if (link is not null) File.CreateSymbolicLink(Path.Combine(clone, Folder, link), "/etc/passwd");
+        await CommitAllAsync(clone, "poc files");
+        await GitAsync(clone, "push", "-q", "origin", Branch);
+        return await GitAsync(clone, "rev-parse", "HEAD");
+    }
+
     private static PocFolderPush Push(PocGit git, SandboxGitOperations operations, IGitTokenResolver? tokens = null) =>
         new(operations, AgentSmith.Tests.TestSupport.TestPushers.Plain(), git, tokens ?? TestGitCredentials.Resolver);
 
@@ -111,17 +155,43 @@ internal sealed class PocGitRig : IAsyncDisposable
     private PocGitSandbox Sandbox()
     {
         var factory = new Mock<ISandboxFactory>();
-        factory.Setup(f => f.CreateAsync(It.IsAny<SandboxSpec>(), It.IsAny<CancellationToken>())).ReturnsAsync(() =>
+        factory.Setup(f => f.CreateAsync(It.IsAny<SandboxSpec>(), It.IsAny<CancellationToken>())).ReturnsAsync((SandboxSpec spec, CancellationToken _) =>
         {
+            Specs.Add(spec);
             var dir = Path.Combine(_root, "sandbox-" + Sandboxes.Count);
             Directory.CreateDirectory(dir);
             Sandboxes.Add(dir);
             ISandbox sandbox = new InProcessSandbox("poc", dir, ownsWorkDir: false, InProcessStepEnvironment.Inherit, NullLogger.Instance);
-            return Wrap?.Invoke(sandbox) ?? sandbox;
+            return new DisposeCounting(Wrap?.Invoke(sandbox) ?? sandbox, () => Disposed++);
         });
-        return new PocGitSandbox(factory.Object,
-            new SandboxSpecBuilder(new StubSandboxResourceResolver(), Mock.Of<IAgentImageResolver>(r => r.Resolve(It.IsAny<ResolvedProject>()) == "agent:test")),
-            Mock.Of<IRunContextAccessor>(r => r.CurrentRunId == "run-1"));
+        var specs = new SandboxSpecBuilder(new StubSandboxResourceResolver(), Mock.Of<IAgentImageResolver>(r => r.Resolve(It.IsAny<ResolvedProject>()) == "agent:test"));
+        // 2026-12-17-3524a: the in-process sandbox cannot be held, so the keeper hands each operation a sandbox of its own.
+        var keeper = new AgentSmith.Application.Services.Pocs.Keeper.PocGitKeeper(
+            new HeldSandboxRegister(Mock.Of<ISandboxHeartbeatProbe>(), NullLogger<HeldSandboxRegister>.Instance),
+            new AgentSmith.Application.Services.Pocs.Keeper.PocGitKeeperPods(factory.Object, specs,
+                new AgentSmith.Application.Services.Pocs.Keeper.NoPocGitKeeperMarks(), TimeProvider.System,
+                NullLogger<AgentSmith.Application.Services.Pocs.Keeper.PocGitKeeperPods>.Instance),
+            TimeProvider.System, NullLogger<AgentSmith.Application.Services.Pocs.Keeper.PocGitKeeper>.Instance);
+        return new PocGitSandbox(factory.Object, specs, Mock.Of<IRunContextAccessor>(r => r.CurrentRunId == "run-1"), keeper,
+            new AgentSmith.Application.Services.Pocs.PocsConfigSource());
+    }
+
+    /// <summary>2026-12-17-3524a: the branch read over the same origin and sandboxes; the target 'main' names the origin.</summary>
+    internal AgentSmith.Application.Services.Pocs.Branch.PocBranchFiles BranchFiles()
+    {
+        var config = new AgentSmithConfig
+        {
+            Pocs = new PocsConfig { Targets = [new PocTargetConfig { Name = "main", SourceRepo = "poc-src" }] },
+            Repos = new Dictionary<string, RepoConnection> { ["poc-src"] = Repo },
+        };
+        var source = new AgentSmith.Application.Services.Pocs.PocsConfigSource(
+            Mock.Of<IConfigurationLoader>(l => l.LoadConfig(It.IsAny<string>()) == config), new ServerContext("c.yml"));
+        var git = new PocGit(TestGitCredentials.Resolver);
+        return new(new AgentSmith.Application.Services.Pocs.Branch.PocBranchPlaces(source,
+                new AgentSmith.Application.Services.Pocs.Pipeline.PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>())),
+            Sandbox(), new AgentSmith.Application.Services.Pocs.Branch.PocBranchCheckout(new PocSparseCheckout(git, TestGitCredentials.Resolver), git),
+            new AgentSmith.Application.Services.Pocs.Branch.PocBranchChanges(git), new AgentSmith.Application.Services.Pocs.Branch.PocBranchTree(git),
+            new AgentSmith.Application.Services.Pocs.Branch.PocBranchBytes(new AgentSmith.Application.Services.Pocs.Branch.PocBranchSliceScript()));
     }
 
     /// <summary>2026-12-01-d644a: files written (null: deleted) on main and pushed from a clone of its own.</summary>
@@ -188,6 +258,20 @@ internal sealed class PocGitRig : IAsyncDisposable
             Command: "git", Args: ["-C", dir, .. args], TimeoutSeconds: 60), null, CancellationToken.None);
         result.ExitCode.Should().Be(0, $"git {string.Join(' ', args)}: {result.ErrorMessage}");
         return (result.OutputContent ?? string.Empty).Trim();
+    }
+
+    private sealed class DisposeCounting(ISandbox inner, Action disposed) : ISandbox
+    {
+        public string JobId => inner.JobId;
+
+        public Task<StepResult> RunStepAsync(Step step, IProgress<StepEvent>? progress, CancellationToken ct) =>
+            inner.RunStepAsync(step, progress, ct);
+
+        public ValueTask DisposeAsync()
+        {
+            disposed();
+            return inner.DisposeAsync();
+        }
     }
 
     public ValueTask DisposeAsync()

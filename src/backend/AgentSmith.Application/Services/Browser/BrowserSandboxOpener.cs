@@ -52,10 +52,9 @@ public sealed class BrowserSandboxOpener(
 
     private Task<ISandbox> SpawnAsync(ResolvedProject project, string? conversationId, bool withoutSecrets, CancellationToken ct)
     {
-        var built = specBuilder.Build(project, language: null, pipelineName: null);
+        var built = specBuilder.Build(project, language: null, pipelineName: null, namedImage: images.Resolve(project));
         var spec = (withoutSecrets ? built with { Secrets = ResolvedSandboxSecrets.Empty, NoPackageCaches = true } : built) with
         {
-            ToolchainImage = images.Resolve(project),
             Resources = config.Value.Browser.Resources,
             TimeoutSeconds = ReadinessSeconds,
             RunId = runContext.CurrentRunId,

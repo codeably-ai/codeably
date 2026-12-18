@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-17-3524c
+goal: "A configuration finding is logged when it appears, not on every configuration read, and a sandbox whose image the caller names logs no missing-toolchain warning."
+
+applies_to: "server (Infrastructure.Core configuration, Application sandbox spec)"
+
+requires: [2026-12-17-3524a]
+
+facts:
+  - claim: "PocsConfigSource reloads the whole configuration on every Current() call."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/PocsConfigSource.cs:8-15"
+  - claim: "Each DB load reads every row and materializes them anew, re-running the project normalizer."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/DbConfigurationLoader.cs:39-73; src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/RawConfigMaterializer.cs:45-59,96-100"
+  - claim: "The normalizer records each finding and logs it as a warning every time it runs; it is a singleton."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/ProjectConfigNormalizer.cs:18-24,52-57; src/backend/AgentSmith.Infrastructure.Core/ServiceCollectionExtensions.cs:25"
+  - claim: "The empty trigger_statuses finding is advisory and names its fix."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/ProjectTriggerRules.cs:77-83"
+  - claim: "SandboxSpecBuilder.Build always resolves the image through SandboxImageChain, which warns when it falls back to the generic image."
+    evidence: "src/backend/AgentSmith.Application/Services/Builders/SandboxSpecBuilder.cs:38-43; src/backend/AgentSmith.Application/Services/Sandbox/SandboxImageChain.cs:31,53-63,83-90"
+  - claim: "Five callers build with language null: the PoC git, PoC build, browser and dependency-scan sandboxes and the source-scope opener; three of them replace the image afterwards, so their warning is noise."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Commit/PocGitSandbox.cs:17; src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildSandboxes.cs:30-33; src/backend/AgentSmith.Application/Services/Browser/BrowserSandboxOpener.cs:55-58; src/backend/AgentSmith.Application/Services/Pocs/Scan/PocDependencyScan.cs:57-59; src/backend/AgentSmith.Application/Services/Sandbox/SourceScopeOpener.cs:52"
+  - claim: "The image chain honours the project's sandbox.toolchain_image before any fallback."
+    evidence: "src/backend/AgentSmith.Application/Services/Sandbox/SandboxImageChain.cs:38-40"
+  - claim: "StartupFindings keeps, under a lock, the findings a republish found before; a DB load nests republishes."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/StartupFindings.cs:15-25,35-55; src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/DbConfigurationLoader.cs:65"
+  - claim: "observed 2026-12-17: one preview wake logs the trigger_statuses warning 15 times; a configuration load takes 10-15 ms."
+    evidence: "observed: 2026-12-17 server log codeably-server-74f7f47849-ffqp9, run 11-39-33-05ba"
+
+assumptions: []
+
+scope:
+  in: "Log a configuration finding once per appearance; a sandbox that wants no toolchain or names its image gets no missing-toolchain warning."
+  out: "Caching the materialized configuration: a load costs 10-15 ms. Setting trigger_statuses on the live project: an operator edit in the dashboard."
+
+decisions:
+  - key: "The findings store answers whether a finding is new, because it already holds the previous picture under a lock; the normalizer keeps no set of its own."
+  - key: "A git-only sandbox still honours sandbox.toolchain_image (3524a sends such projects to a fresh sandbox); only the fallback warning goes."
+  - key: "SourceScopeOpener is no-toolchain: a design turn's source scope only reads files with git, as the PoC git sandbox does."
+
+steps:
+  - id: finding-log
+    action: "Make IStartupFindings.Record answer whether the finding is new, by record value: no equal finding held, none equal in the open republish's Before, none equal recorded since it opened (OpenRepublish.Recorded, under the lock). Computed apart from Changed. ProjectConfigNormalizer logs only a new finding."
+    modify:
+      - "IStartupFindings, StartupFindings, the test fake in StartupFindingsScopeTests"
+      - "ProjectConfigNormalizer.RecordAndLog"
+  - id: image
+    action: "First pin the ToolchainImage of the five callers (PocGitSandbox at keep_seconds 0) and 3524a's keeper pod (generic image, for projects without own sandbox settings), with and without sandbox.toolchain_image; those tests stay unchanged. Then add to SandboxSpecBuilder.Build an optional named image (the chain is skipped) and a no-toolchain mode (the chain honours sandbox.toolchain_image, else the generic image, without the warning)."
+    modify:
+      - "SandboxSpecBuilder.Build, SandboxImageChain"
+      - "no-toolchain: PocGitSandbox, PocGitKeeper's pod spec, SourceScopeOpener; named image: PocBuildSandboxes, BrowserSandboxOpener, PocDependencyScan"
+
+upgrade_impact: "nothing"
+
+proven_live: "Tests prove the log counts and the image choice. The live log shows one trigger_statuses line per appearance, not per step."
+
+tests:
+  - "ProjectConfigNormalizer_SameFindingTwoLoads_LogsOnce"
+  - "ProjectConfigNormalizer_FindingGoneAndBack_LogsAgain"
+  - "StartupFindings_Record_OverlappingRepublishes_NewOnlyOnce"
+  - "StartupFindings_Record_RewordedSameIdentity_IsNew"
+  - "StartupFindings_Record_SameFindingInsideRepublish_IsNotNew"
+  - "SandboxSpecBuilder_NamedImage_SkipsTheChainAndItsWarning"
+  - "SandboxSpecBuilder_NoToolchain_UsesProjectToolchainImage"
+  - "SandboxSpecBuilder_NoToolchain_FallsBackWithoutAWarning"
+  - "PocGitKeeper_Spawn_LogsNoMissingToolchainWarning"
+
+done:
+  - "A preview wake logs the trigger_statuses finding at most once."
+  - "No PoC git, build, browser, scan or source-scope sandbox logs the missing-toolchain warning."
+  - "With keep_seconds 0, a project's sandbox.toolchain_image still decides the PoC git sandbox's image."
+  - "Startup findings in the dashboard are unchanged."

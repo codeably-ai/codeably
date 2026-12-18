@@ -408,6 +408,15 @@
             "claim_idle_seconds": { "type": "integer", "minimum": 1, "description": "Seconds after the writer's last message before another maker may write; never while a turn runs. Default 300." }
           }
         },
+        "git_sandbox": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "2026-12-17-3524a: the sandbox PoC git work runs in. Each server keeps one, shared by every PoC and person, so a PoC git operation skips the pod start.",
+          "properties": {
+            "keep_seconds": { "type": "integer", "minimum": 0, "maximum": 7776000, "description": "Seconds the kept sandbox stays after the last PoC git operation; 0 opens a fresh sandbox per operation, else 300 to 7776000. Default 7200." },
+            "warm_on_start": { "type": "boolean", "description": "Whether the server starts the kept sandbox once it has started. Default false." }
+          }
+        },
         "template": {
           "type": "object",
           "additionalProperties": false,

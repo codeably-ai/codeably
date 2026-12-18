@@ -30,6 +30,10 @@ internal static class SandboxHoldRailDoubles
         new(Resolver(new CountingConfigLoader(new AgentSmithConfig())), conversations, new AgentSmith.Application.Services.Pocs.Chat.NoPocChatStore(), new AgentSmith.Application.Services.Pocs.PocsConfigSource(), Clock,
             NullLogger<HeldConversationReader>.Instance);
 
+    /// <summary>2026-12-17-3524a: the keeper rail with no marks — a scan with no keeper-labelled sandbox reads nothing.</summary>
+    public static PocGitKeeperMarkReader Keepers() =>
+        new(new AgentSmith.Application.Services.Pocs.Keeper.NoPocGitKeeperMarks(), Clock, NullLogger<PocGitKeeperMarkReader>.Instance);
+
     public static SandboxHoldWindowResolver Resolver(IConfigurationLoader loader) =>
         new(loader, new ServerContext("agentsmith.yml"),
             NullLogger<SandboxHoldWindowResolver>.Instance);

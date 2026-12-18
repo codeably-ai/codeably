@@ -23,6 +23,7 @@ public sealed class SandboxOrphanReaper(
     DockerSandboxQuery query,
     LiveRunSetReader liveRuns,
     HeldConversationReader heldConversations,
+    PocGitKeeperMarkReader keeperMarks,
     DockerSandboxRemover remover,
     ILogger<SandboxOrphanReaper> logger) : BackgroundService
 {
@@ -54,7 +55,8 @@ public sealed class SandboxOrphanReaper(
         var candidates = SandboxContainerCandidates.From(containers, DateTimeOffset.UtcNow);
         var live = await liveRuns.ReadAsync(ct);
         var held = await heldConversations.ReadAsync(candidates, ct);
-        foreach (var verdict in SandboxReapJudge.Judge(candidates, live, held, MinContainerAge))
+        var keepers = await keeperMarks.ReadAsync(candidates, ct); // 2026-12-17-3524a
+        foreach (var verdict in SandboxReapJudge.Judge(candidates, live, held, MinContainerAge, keepers))
         {
             ct.ThrowIfCancellationRequested();
             Log(verdict);

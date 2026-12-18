@@ -122,7 +122,19 @@ describe("PocsSettingsForm", () => {
       preview: { idleSeconds: 300, wakeDeadlineSeconds: 120, maxAwake: null, syncMaxBytes: 26214400, memoryLimit: "1Gi", storageLimit: "2Gi", checkTimeoutSeconds: 120 }, // 77d3e, 0bceb
       chat: { claimIdleSeconds: 300 }, // 77d3f
       template: { offerCodeably: true }, // 06d8
+      gitSandbox: { keepSeconds: 7200, warmOnStart: false }, // 2026-12-17-3524a
     });
+  });
+
+  // 2026-12-17-3524a: the git sandbox's keep and warm start are fields of their own under Limits and defaults.
+  it("PocsSettingsForm_GitSandbox_SavesKeepSecondsAndWarmOnStart", () => {
+    const seen: SettingValue[] = [];
+    render(<Harness seen={seen} />);
+    openPocsArea("limits", "gitSandbox");
+    expect(screen.getByTestId("setting-pocs-gitSandbox-keepSeconds")).toHaveValue(7200);
+    fireEvent.change(screen.getByTestId("setting-pocs-gitSandbox-keepSeconds"), { target: { value: "0" } });
+    fireEvent.click(screen.getByTestId("setting-pocs-gitSandbox-warmOnStart"));
+    expect((seen[seen.length - 1] as PocsSetting).gitSandbox).toEqual({ keepSeconds: 0, warmOnStart: true });
   });
 
   // 2026-12-07-77d3f: the writer's claim is a field of its own and saves as pocs.chat.claim_idle_seconds.

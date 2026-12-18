@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-17-5712
+
+decisions:
+  - category: Implementation
+    chose: "The sizeless listing answers a refusal (PocBranchTree.ShapeRefusalAsync) and its entries never leave the method"
+    over: "A sizeless listing returning PocBranchEntry with an unknown size"
+    reason: "decider: claude. PocBranchBytes.Plan reads the size of every entry it is given; an entry without one cannot reach it when the sizeless listing hands out no entries at all."
+  - category: Implementation
+    chose: "The sized listing re-checks kinds and count with the sizes (RefusalOf unchanged)"
+    over: "A size-only check after the checkout"
+    reason: "decider: claude. Same tree, same answer; one rule keeps every refusal reading as before, pinned on the real-git fixture."
+  - category: Security
+    chose: "Neither listing carries the credential; the checkout keeps it"
+    over: "The sized listing keeping the credential of 2026-12-09-cfec"
+    reason: "decider: claude, per the spec. After the checkout the folder's blobs are local; a blob still missing makes the uncredentialed listing fail on a hosted repo instead of fetching it alone."
+  - category: Tooling
+    chose: "The one-fetch test counts 'git fetch' child_start events of GIT_TRACE2_EVENT over a file:// origin with uploadpack.allowFilter and asserts remote.origin.promisor"
+    over: "A plain path origin; counting steps"
+    reason: "decider: claude. A plain path makes git ignore --filter, so the clone holds every blob and the count is 0 either way; the promisor assertion stops the test passing vacuously. Measured on today's code: 7 fetches for 6 files."

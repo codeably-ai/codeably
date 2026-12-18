@@ -101,7 +101,7 @@ public sealed class SandboxOrphanReaperOwnershipTests
             new LiveRunSetReader(
                 InMemoryRedis.Connection(), new NoOpActiveRunLease(), new NoOpRunHeartbeat(),
                 NullLogger<LiveRunSetReader>.Instance),
-            SandboxHoldRailDoubles.Reader(),
+            SandboxHoldRailDoubles.Reader(), SandboxHoldRailDoubles.Keepers(),
             new DockerSandboxRemover(daemon.Client, SandboxBusDoubles.Credentials(), NullLogger<DockerSandboxRemover>.Instance),
             NullLogger<SandboxOrphanReaper>.Instance);
 

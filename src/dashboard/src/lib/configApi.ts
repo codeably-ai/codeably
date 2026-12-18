@@ -1327,6 +1327,12 @@ export interface PocChatSetting {
   claimIdleSeconds: number;
 }
 
+/** 2026-12-17-3524a: codeably.yml pocs.git_sandbox — the sandbox PoC git work runs in; keepSeconds 0 keeps none. */
+export interface PocGitSandboxSetting {
+  keepSeconds: number;
+  warmOnStart: boolean;
+}
+
 /** 2026-12-09-06d8: codeably.yml pocs.template — whether codeably's PoC template is offered beside the uploaded one. */
 export interface PocTemplateSetting {
   offerCodeably: boolean;
@@ -1414,6 +1420,8 @@ export interface PocsSetting {
   chat?: PocChatSetting;
   /** 2026-12-09-06d8: whether codeably's template is offered beside the installation's uploaded one. */
   template?: PocTemplateSetting;
+  /** 2026-12-17-3524a: the sandbox PoC git work runs in — how long each server keeps it, and whether it starts warm. */
+  gitSandbox?: PocGitSandboxSetting;
   /** 2026-11-25-0873: the identity every PoC act runs under, for a poc- project with no machine block of its own. */
   machine?: ProjectMachine | null;
 }

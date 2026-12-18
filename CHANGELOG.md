@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.276.0](https://github.com/codeably-ai/codeably/compare/v0.275.0...v0.276.0) (2026-12-18)
+
+
+### Features
+
+* faster PoC preview wake — batched branch read, kept git sandbox, Argo stream, warnings once (2026-12-17-5712, 3524a, 3524b, 3524c) ([d428b27](https://github.com/codeably-ai/codeably/commit/d428b271ea790a377708b30d6ff42a10efbbcd21))
+* keep one PoC git sandbox per server (2026-12-17-3524a) ([7f8701b](https://github.com/codeably-ai/codeably/commit/7f8701b31945ad56a1e732b40c8e6d7394aac31b))
+* log a configuration finding once per appearance (2026-12-17-3524c) ([f9d90f1](https://github.com/codeably-ai/codeably/commit/f9d90f1a0536f2438a40e2aa48718a53f11b2e15))
+* PoC branch read fetches blobs in one request (2026-12-17-5712) ([7f80ee8](https://github.com/codeably-ai/codeably/commit/7f80ee8d09cd541761164603a608699be1e4bf3d))
+* PoC rollout follow reads on an Argo CD event (2026-12-17-3524b) ([6b36c8f](https://github.com/codeably-ai/codeably/commit/6b36c8ff57048422d393f78e741980dee48dcd83))
+
 ## [0.275.0](https://github.com/codeably-ai/codeably/compare/v0.274.0...v0.275.0) (2026-12-17)
 
 

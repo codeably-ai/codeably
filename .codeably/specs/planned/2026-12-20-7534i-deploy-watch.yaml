@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-20-7534i
+goal: "After a deploy settles green, a deploy-watch run compares error signatures before and after over a window, ties a new one to a spec it shipped and proposes a fix spec for approval."
+
+applies_to: "default (Server DeployFollowPass + DeployWatchStart, Persistence DeployRecord + migrations, Contracts PipelinePresets.DeployWatch + project deploy_watch, Application DeployWatchChanges + CollectDeployWatchFinding, Server DeployWatchProposal) + dashboard (project field) + agent-smith-skills (deploy-watch-master)"
+
+requires: [2026-12-20-7534g]
+
+upgrade_impact: "Project key deploy_watch.window_minutes (default 30, 0 = off), with a studio field. Nullable column DeployRecords.WatchRunId (three providers). Preset deploy-watch (not routable); skills release with deploy-watch-master, pinned."
+
+facts:
+  - claim: "One leader pass follows unsettled deploy records and promotes each that settled green, started once by a compare-and-set."
+    evidence: "src/backend/AgentSmith.Server/Services/Deployment/DeployFollowPass.cs:7-32; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/DeployRecordRepository.cs:28-45"
+  - claim: "Green is a pipeline that succeeded or a pull request merged with CI green; GitOps follows the merge, not a rollout."
+    evidence: "src/backend/AgentSmith.Server/Services/Deployment/DeployFollowVerdict.cs:29-38"
+  - claim: "A deploy record holds project, context, environment, version, run id and settle time."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/DeployRecord.cs:3-38"
+  - claim: "Argo CD is configured only per PoC target; its stream serves the PoC rollout follow."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/PocTargetConfig.cs:53-55; src/backend/AgentSmith.Contracts/Models/Configuration/PocArgoConfig.cs:14-23; src/backend/AgentSmith.Infrastructure/Services/Providers/Argo/ArgoCdStream.cs:8-13"
+  - claim: "A version is any token of the template's shape, not necessarily a git ref."
+    evidence: "src/backend/AgentSmith.Application/Services/Deployment/DeployVersionShape.cs:12-14; src/backend/AgentSmith.Application/Services/Deployment/DeployVersion.cs:3-7"
+  - claim: "An executed spec is committed as specs/done/{stem}.yaml with an outcome block naming its run; the series row maps a series to its ticket."
+    evidence: "src/backend/AgentSmith.Contracts/Specs/SeriesPaths.cs:23; src/backend/AgentSmith.Application/Services/Specs/SpecRecordBody.cs:25-35; src/backend/AgentSmith.Application/Services/SpecExecution/SeriesRecordCommit.cs:40-42; src/backend/AgentSmith.Infrastructure.Persistence/Entities/TicketSeries.cs:3-21"
+  - claim: "A conversation's latest filing names the tickets it follows; earlier filings are not kept."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunFollowedTickets.cs:9-37"
+  - claim: "A stored proposal is shown on the page and as a card in the linked thread; a new one replaces an awaiting one."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOutcomeFlow.cs:7-15,37-59; src/backend/AgentSmith.Infrastructure.Persistence/Entities/ChatThreadLink.cs:3-8"
+
+scope:
+  in: >
+    START: in DeployFollowPass a record settled green on a project with deploy_watch.window_minutes > 0 and a connection
+    7534g would mount for deploy-watch starts run preset deploy-watch once settle + window has passed (WatchRunId set by
+    compare-and-set). T0 = the settle time. The pass's next tick also counts due watches.
+    PRESET deploy-watch = LoadCatalog, CheckoutSource (context repo, read-only), DeployWatchChanges, AgenticMaster
+    (deploy-watch-master: review reads plus 7534g's connections), CollectDeployWatchFinding. Not routable.
+    CHANGES: git range from the previous green record's version (same project, context, environment) to this one; per
+    commit the specs/done files it adds and the other files it changes give each spec its files. A version that is no
+    ref turns attribution off, named in the finding.
+    MASTER: errors in [T0-w, T0) and [T0, T0+w) grouped into signatures (model judgement, no per-language parser); a
+    signature absent before is new; attributed to a spec when a stack frame names its file: high = a file only that spec
+    changed, medium = shared, low = none.
+    PROPOSAL: per spec with a high or medium signature, a fix spec draft (SpecOutcome) goes to the conversation whose
+    latest filing holds the spec's ticket when it is unbound and has nothing awaiting, so its thread gets the card;
+    otherwise to a new unbound conversation on the project owned by the deploy's starter. Card text: signature,
+    counts, confidence, run link; log records stay in the run. Low or none: finding on the run page only.
+  out: "Argo-synced start for projects; deploys made outside codeably; delegated connections; any pull request from the watch."
+
+decisions:
+  - start_at_settle: "Project deploys are followed by DeployRecord, not Argo; settle green is the one signal both deliveries share."
+  - run_after_window: "The run starts after the window instead of waiting in it, so no run holds a slot for 30 minutes."
+  - approval_only: "The fix goes through the existing proposal and filing path; the watch writes nothing to a repo or tracker."
+  - no_overwrite: "A conversation with an awaiting proposal gets none, so a person's draft is never replaced."
+
+steps:
+  - id: config
+    action: "Project deploy_watch.window_minutes, validation, studio field."
+  - id: record
+    action: "DeployRecord.WatchRunId + migrations; due-watch query; start in DeployFollowPass."
+  - id: preset
+    action: "deploy-watch preset, master mapping, NotRoutable reason; DeployWatchChanges; CollectDeployWatchFinding."
+  - id: proposal
+    action: "DeployWatchProposal on run end: target conversation, SpecDialogOutcomeFlow."
+  - id: skills
+    action: "deploy-watch-master; release; pin."
+  - id: tests
+    action: "Unit tests below; harness: stubbed LLM, fake log MCP, settled record -> card."
+
+proven_live: "A deploy of a spec that adds a thrown error yields a card in its thread within window + run time."
+
+tests:
+  - "DeployFollowPass_GreenSettledPastWindow_StartsWatchOnce"
+  - "DeployFollowPass_WindowZero_StartsNoWatch"
+  - "DeployWatchChanges_VersionNotARef_TurnsAttributionOff"
+  - "DeployWatchChanges_DoneFileInCommit_MapsSpecToFiles"
+  - "DeployWatchProposal_AwaitingProposal_OpensNewConversation"
+  - "DeployWatchProposal_LowConfidence_ProposesNothing"
+  - "ProjectEntity_DeployWatchWindowNegative_IsRefused"
+
+done:
+  - "A settled deploy with a new attributed error shows a fix card in its thread, approval files it; affected tests green; spec gate green; skills pinned; upgrading.md line."

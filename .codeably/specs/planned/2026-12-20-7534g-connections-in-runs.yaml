@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-20-7534g
+goal: "A run's master reads the technical connections assigned to its project, MCP servers such as Grafana or Argo CD included, through two tools and a prompt section naming what answered."
+
+applies_to: "default (Infrastructure MCP client, Application ConnectionToolHost + MasterToolComposition, MasterPromptTokens, mcp_servers tools field) + dashboard (tools multi-select) + agent-smith-skills (coding, scan and the 7534h/7534i masters)"
+
+requires: [2026-12-20-7534b, 2026-12-20-7534c, 2026-12-20-7534f]
+
+supersedes: [p0342]
+
+upgrade_impact: "Package ModelContextProtocol.Core [1.1.0] in Infrastructure. Optional mcp_servers[].tools (callable tool names) with a studio field. Prompt token ConnectionsSection; skills release pinned. No migration."
+
+facts:
+  - claim: "No MCP client exists; the MCP SDK is referenced only as the server host, pinned to 1.1.0 for the M.E.AI 10.3.0 pin."
+    evidence: "src/backend/AgentSmith.Server/AgentSmith.Server.csproj:34-37; src/backend/AgentSmith.Infrastructure/AgentSmith.Infrastructure.csproj:10-16; observed: grep for McpClient and HttpClientTransport in src/backend finds nothing, 2026-12-20"
+  - claim: "p0342 (MCP client for runs) is still planned and 8070 (tool pins) requires it; the mcp_servers entry holds transport, url and a secret name only."
+    evidence: "observed: p0342 and 8070 are planned and 8070 requires p0342, read 2026-12-20; src/backend/AgentSmith.Contracts/Models/ConfigStudio/McpServerEntity.cs:7-11"
+  - claim: "A tool host yields AIFunctions; the master's base surface is composed per kind (design turn, scan, coding) and children inherit it."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/IToolHost.cs:12-17; src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:79-89,103-105"
+  - claim: "A master composed there holds at most 20 tools, the set fixed for the run; a PoC conversation takes its own surface."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:55-58,67-68"
+  - claim: "Credentials are resolved by name at the moment of use; every secret value is masked before a model sees it."
+    evidence: "src/backend/AgentSmith.Contracts/Services/ISecretValues.cs:3-12; src/backend/AgentSmith.Infrastructure/Services/SecretValueMaskingChatClient.cs:8-16"
+  - claim: "Exploring tool results are already bounded by one shared limit."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/BoundedResultTool.cs:20; src/backend/AgentSmith.Application/Services/Tools/AgenticToolSurface.cs:36-40"
+  - claim: "A known prompt token left unbound is detected, so a new section token is registered there."
+    evidence: "src/backend/AgentSmith.Application/Prompts/MasterPromptTokens.cs:3-28"
+
+assumptions:
+  - claim: "7534b gives a project its assigned connection names (project mcp_servers) and each entry type, mode, url, auth secret name, description and environment."
+    check: "Read 7534b's ProjectEntity/McpServerEntity before the mount step."
+  - claim: "7534c gives entries approved_agents (agent ids or providers; empty: none) and the data_read tool over IDataLayer for database connections."
+    check: "Read 7534c's entry fields and DataReadToolHost before the mount step; a missing piece stops this spec, never a default."
+
+scope:
+  in: >
+    CLIENT: McpConnectionClient (Infrastructure, ModelContextProtocol.Core HttpClientTransport, streamable HTTP or SSE by
+    the entry's transport, bearer from the auth secret name) lists and calls tools; one client per connection per run,
+    disposed with it. MOUNT: ConnectionToolHost takes the project's assigned connections that are technical and approved
+    for the run's agent (approved_agents), and offers for type mcp two tools: connection_tools(connection) lists the callable tools
+    with schemas; connection_call(connection, tool, arguments) calls one. Callable = in the entry's new tools list (studio
+    multi-select over the listed tools); an empty list means the tools annotated readOnlyHint, so a write tool is never
+    offered. Database connections join through 7534c's data_read over the run's project. Results bounded like exploring tools. Joins the base surface of coding and scan
+    masters and of the 7534h/7534i masters, so children inherit it; not design turns, front desk, admin, PoC builder.
+    SECTION: {ConnectionsSection} lists name, type, environment, description of the connections that answered a list at
+    mount; empty when none. TRAIL: an unreachable connection, a delegated one (waits for delegated runs) and an
+    unapproved one each leave a line naming it and why; the run goes on.
+    LOG: every connection_call writes a 7534f access entry (run, project, connection, tool, arguments, outcome).
+  out: "Delegated connections in runs; stdio servers; tool pins (8070, now on this client)."
+
+decisions:
+  - two_tools: "connection_tools + connection_call instead of one tool per server tool: a Grafana MCP alone exceeds the 20-tool cap, and the tool array stays stable for the prompt cache."
+  - supersede_p0342: "p0342's config half is 7534b's project edge; its pipeline-category axis is replaced by model approval; its client and section are built here."
+  - fail_open: "An unreachable server is left out and named on the trail (p0342)."
+
+steps:
+  - id: client
+    action: "McpConnectionClient + package reference with the pin comment."
+  - id: mount
+    action: "tools field + studio multi-select; ConnectionToolHost; selection (technical, approved, assigned); data_read for runs; MasterToolComposition."
+  - id: section
+    action: "ConnectionsSection rendered and bound; MasterPromptTokens."
+  - id: skills
+    action: "Placeholder and a capability paragraph in coding and scan masters; release; pin bump."
+  - id: tests
+    action: "Unit tests below; a harness run against an in-process MCP test server."
+
+proven_live: "A code run on a project with a Grafana MCP connection lists its tools and quotes a Loki query result in its trail."
+
+tests:
+  - "ConnectionToolHost_DelegatedConnection_IsSkippedWithTrailLine"
+  - "ConnectionToolHost_AgentNotApproved_IsNotMounted"
+  - "ConnectionToolHost_EmptyToolsList_OffersReadOnlyHintToolsOnly"
+  - "ConnectionCall_ToolNotListed_IsRefusedNamingTheKey"
+  - "Compose_ProjectWithDatabaseConnection_MountsDataRead"
+  - "McpConnectionClient_UnreachableServer_FailsOpen"
+  - "ConnectionsSection_NothingAnswered_RendersEmpty"
+  - "ConnectionCall_AnyCall_WritesAccessEntry"
+  - "Compose_SpecDialog_HasNoConnectionTools"
+  - "MasterPromptTokens_ConnectionsSection_IsBound"
+
+done:
+  - "A coding run reads a project's MCP connection through the two tools; affected tests green; spec gate green; skills release pinned; upgrading.md line."

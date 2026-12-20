@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-20-7534a
+goal: "codeably signs a PoC's viewers in through the dashboard's own OIDC client and hands the PoC backend who they are by a one-time code; it replaces the sign-in proxy flag."
+
+applies_to: "default (Server PocSignIn, EnsurePocSignIn step, preview secrets/url, PocShaper, PocSignInCodes, template 1.3.0) + dashboard (/poc-sign-in, target form) + agent-smith-skills (poc-builder-master)"
+
+requires: [2026-12-07-77d3e, 2026-12-07-77d3f, 2026-12-10-0e50b]
+
+upgrade_impact: "Table PocSignInCodes (three providers). Routes POST /api/poc-sign-in/code, /exchange. Key pocs.sign_in.session_hours (8). pocs.targets[].sign_in_proxy retired. Reserved variables POC_SIGN_IN_URL, _CLIENT, _SECRET. Template 1.3.0. Needs an authority and dialogue.dashboard_url."
+
+facts:
+  - claim: "Today a PoC learns its user only from headers a proxy in front of it sets; POC_SIGN_IN=proxy switches that on."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocTemplateApp/api/src/auth/current-user.ts:4-8,21-28; src/backend/AgentSmith.Application/Resources/PocTemplateApp/api/src/auth/sign-in-headers.json:1-5; src/backend/AgentSmith.Contracts/Pocs/PocShapeChoices.cs:13-17"
+  - claim: "Company sign-in is offered and shaped only on a target with sign_in_proxy; the prompt and the target form read the flag."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/PocTargetConfig.SignIn.cs:6-9; src/backend/AgentSmith.Server/Services/Pocs/Chat/PocShaper.cs:30,45,54-61; src/backend/AgentSmith.Application/Services/SpecDialog/PocBuildPromptFactory.cs:102-110; src/dashboard/src/components/config/pocTargetAreas.ts:25"
+  - claim: "The dashboard signs in as a public PKCE client on ONE redirect path, /signin-callback, and returns to the state's returnTo; the server only validates bearer tokens and holds no client secret for it."
+    evidence: "src/dashboard/src/lib/auth/createAuthorityClient.ts:11-12,34-41; src/dashboard/src/lib/runtimeSettings/runtimeSettings.ts:48; src/dashboard/src/lib/auth/AuthSession.ts:70-71; src/dashboard/src/app/signin-callback/page.tsx:32; src/backend/AgentSmith.Server/Security/JwtBearerSetup.cs:32,71-72"
+  - claim: "Every authenticated caller holds identity.read without a role; /link-chat serves such a person a dashboard page."
+    evidence: "src/backend/AgentSmith.Server/Security/CallerIdentityResolver.cs:92-102; src/backend/AgentSmith.Server/Extensions/ChatLinkEndpoints.cs:20-27; src/dashboard/src/app/link-chat/page.tsx:7-17"
+  - claim: "One-time codes are stored hashed with an expiry (chat link); a keyed hash under the master key is the PAT pattern; anonymous routes name their reason."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkCodes.cs:20-33; src/backend/AgentSmith.Infrastructure.Persistence/Services/Secrets/PersonalTokenHasher.cs:7-14; src/backend/AgentSmith.Server/Extensions/RoutePermissionExtensions.cs:30-36"
+  - claim: "poc-deploy ensures the database variables in a step before SealPocVariables; the preview mints its own secrets in its scope; codeably-set names are reserved."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/EnsurePocDatabaseHandler.cs:11-15; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Poc.cs:17-18; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewSecrets.cs:29-30; src/backend/AgentSmith.Application/Services/Pocs/Variables/PocVariableRules.cs:37-46"
+  - claim: "The preview guard's view token names nobody; it is minted for makers only, and the guard's redirect keeps every other query parameter."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocTemplateApp/devserver/src/view-guard.js:37-53; src/backend/AgentSmith.Server/Extensions/PocPreviewEndpoints.cs:19; src/backend/AgentSmith.Server/Services/Pocs/Preview/PocPreviewUrls.cs:19-31"
+  - claim: "The live check only notes an address that answers 2xx anonymously; a 3xx reads as not serving an anonymous caller."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Live/PocLiveResult.cs:11-14,18-21,29-35"
+  - claim: "A principal is the token's sub; the readable name comes from the authority's name claim; dialogue.dashboard_url has no default; the dashboard proxies /api."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOwnership.cs:31-32; src/backend/AgentSmith.Contracts/Models/Configuration/TokenAuthorityConfig.cs:49-54; src/backend/AgentSmith.Contracts/Models/Configuration/DialogueGlobalConfig.cs:22-29; src/dashboard/next.config.ts:31"
+
+assumptions:
+  - claim: "The dashboard's client admits every directory member (no user assignment required)."
+    check: "Operator confirms for the Entra and Keycloak installations."
+  - claim: "PoC pods reach dialogue.dashboard_url over HTTPS."
+    check: "curl from a PoC namespace on the dev target."
+
+scope:
+  in: >
+    PAGE /poc-sign-in?poc=&return= (identity frame): unsigned → signIn(returnTo=here); then POST /api/poc-sign-in/code and
+    navigate to the answer; refusals shown there.
+    CODE (identity.read, PAT refused): PoC with POC_SIGN_IN=codeably; IPocSignInAdmission (every signed-in person; 7534e
+    replaces it); code hash in PocSignInCodes (PocId, Kind live|preview, Principal, Name, Email, ExpiresAt 60 s, UsedAt);
+    answer https://<poc host>/api/auth/callback?code&return (fixed path, relative return).
+    EXCHANGE (anonymous): Basic POC_SIGN_IN_CLIENT:POC_SIGN_IN_SECRET, constant-time; code once, its PoC and kind; answers
+    {user {id, name, email}, viewer_token, expires}; viewer_token = HMAC (HKDF 'as-poc-viewer/v1') over poc, principal,
+    exp (session_hours), for 7534c.
+    CREDENTIAL: EnsurePocSignIn before SealPocVariables in poc-deploy and poc-publish mints the secret once and sets
+    POC_SIGN_IN_URL, POC_SIGN_IN_CLIENT (PoC name); PocPreviewSecrets likewise in the preview scope. Names reserved.
+    PREVIEW: PocPreviewUrls mints a code for the caller; iframe src /api/auth/callback?code&codeably_view; guard unchanged.
+    SHAPE: 'company' sets POC_SIGN_IN=codeably, offered with an authority and dashboard_url (refusal names both).
+    TEMPLATE 1.3.0: /api/auth/sign-in, /api/auth/callback (own signed session cookie, Partitioned in preview), /api/me;
+    anonymous documents get 302; header mode removed. Skill poc-builder-master says what sign-in gives.
+  out: "Audience and request access (7534e); viewer_token in the data layer (7534c); delegated scopes (7534d); PoCs on 1.2.0 keep their code until re-shaped."
+
+decisions:
+  - one_redirect: "The SPA's PKCE flow on /signin-callback signs viewers in: no reply URL per PoC, no server-side client."
+  - code_not_token: "The PoC never holds a codeably token."
+  - viewer_token: "Signed by a key only codeably holds: a maker's app cannot name a viewer who never signed in."
+  - guard_kept: "The guard says who may see a preview (makers), the broker who they are; replacing it would put build-time views behind the audience."
+  - proxy_retired: "One sign-in path; header mode let a caller set the headers."
+
+steps:
+  - {id: store, action: "PocSignInCodes entity, repository, migrations", new: [PocSignInCode]}
+  - {id: routes, action: "code and exchange routes, admission seam, viewer tokens", new: [PocSignInEndpoints, IPocSignInAdmission, PocViewerTokens]}
+  - {id: credential, action: "EnsurePocSignIn step; preview secrets; reserved names", new: [EnsurePocSignInHandler], modify: [PipelinePresets.Poc, PocPreviewSecrets, PocVariableRules]}
+  - {id: shape, action: "shaper, prompt, preview url; retire sign_in_proxy (config, schema, form, docs)", modify: [PocShaper, PocBuildPromptFactory, PocPreviewUrls]}
+  - {id: template, action: "auth module, CLAUDE.md, 1.3.0, dev image", modify: [current-user.ts, me.controller.ts]}
+  - {id: page, action: "/poc-sign-in page, i18n; skill release, pin"}
+
+proven_live: "On the dev target a person without a codeably role opens a published PoC, signs in once and /api/me names them; the maker's preview names the maker."
+
+tests:
+  - "PocSignInCode_PersonalToken_Refused"
+  - "PocSignInExchange_CodeUsedTwice_Refused"
+  - "PocSignInExchange_WrongSecret_401"
+  - "PocViewerTokens_OtherPoc_Invalid"
+  - "EnsurePocSignIn_Secret_MintedOnce"
+  - "PocShaper_NoDashboardUrl_RefusedNamingKey"
+  - "PocPreviewUrls_SignInPoc_CarriesCode"
+  - "auth.test: callback sets session; anonymous document 302"
+
+done:
+  - "Affected classes and template tests green; spec gate green; skills release pinned; upgrading.md lines"

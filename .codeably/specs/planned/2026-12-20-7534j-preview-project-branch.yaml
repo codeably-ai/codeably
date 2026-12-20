@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-20-7534j
+goal: "A project whose branch carries TEMPLATE_VERSION gets a preview per ticket branch on a PoC target, woken from the ticket page, guarded to the project's members and asleep when idle."
+
+applies_to: "default (Pocs/Preview generalised to a preview subject, Persistence Previews table + migrations, project config preview block, Server ticket preview routes) + dashboard (ticket page Preview section, project form field)"
+
+requires: [2026-12-07-77d3e, 2026-12-10-0bcea, 2026-12-17-3524b]
+
+upgrade_impact: "Table Previews (three providers); Pocs.Preview* columns copied into it by the migration and dropped. Project key preview {target, repo, folder}. Routes GET /api/tickets/{project}/{ticketId}/preview/url, POST …/preview/touch, …/preview/wake (runs.read in the project). Project previews share pocs.preview.max_awake."
+
+facts:
+  - claim: "A wake reads the folder at the branch head and refuses one without TEMPLATE_VERSION; the version picks the dev image."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewPlanner.cs:21-27,45-47; src/backend/AgentSmith.Application/Services/Pocs/TemplateApp/PocTemplateAppFiles.cs:14"
+  - claim: "A branch's repo is always the target's source repo."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Branch/PocBranchPlaces.cs:9-17"
+  - claim: "Every preview step resolves a Poc row from the seeded PocId; the store, gate and sleeper read Poc.Preview* columns."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewRun.cs:12-19; src/backend/AgentSmith.Contracts/Pocs/PocPreviewSubject.cs:7-10; src/backend/AgentSmith.Contracts/Pocs/IPocPreviewStore.cs:8-32; src/backend/AgentSmith.Infrastructure.Persistence/Entities/Poc.cs:91-110; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocPreviewGateRepository.cs:15-18; src/backend/AgentSmith.Server/Services/Pocs/Preview/PocPreviewSleeper.cs:32-39"
+  - claim: "The preview file, Argo app and chart come from the target (GitOps repo, Argo, gateway, domain_pattern), not from the PoC."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewTemplate.cs:37-61; src/backend/AgentSmith.Contracts/Models/Configuration/PocTargetConfig.cs:10-55"
+  - claim: "The guard is a 120 s view token signed with POC_VIEW_KEY, handed out by a route open to the PoC's makers only."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewViewToken.cs:12-29; src/backend/AgentSmith.Server/Extensions/PocPreviewEndpoints.cs:19-29"
+  - claim: "A preview of a PoC with a database provisions a preview schema."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewSecrets.cs:16,31"
+  - claim: "A ticket's work branch is codeably/<ticketId>, not spec/{id}; the ticket detail carries it and is read on runs.read in the project."
+    evidence: "src/backend/AgentSmith.Application/Services/TicketBranchNamer.cs:32-33; src/backend/AgentSmith.Contracts/Providers/WorkBranches.cs:15; src/backend/AgentSmith.Server/Services/Tickets/TicketDetailReader.cs:67,103; src/backend/AgentSmith.Server/Extensions/TicketQueryEndpoints.cs:20; src/backend/AgentSmith.Server/Security/Permissions.cs:100-101"
+  - claim: "A project has no preview or PoC-target setting today."
+    evidence: "src/backend/AgentSmith.Contracts/Models/ConfigStudio/ProjectEntity.cs:13-53"
+  - claim: "The dashboard's preview hook and frame take a PoC id; the ticket header shows the branch."
+    evidence: "src/dashboard/src/components/pocs/chat/PreviewFrame.tsx:61,175; src/dashboard/src/components/tickets/detail/TicketHeader.tsx:32"
+
+assumptions:
+  - claim: "A project built from a PoC keeps TEMPLATE_VERSION at <folder>/TEMPLATE_VERSION of its repo."
+    check: "Operator confirms the hand-over layout (copy of the PoC folder, root or subfolder)."
+  - claim: "The project's repo is reachable with the credential PocBranchFiles uses for a target's source repo."
+    check: "Read a project branch through PocBranchFiles in the harness against a hosted repo."
+
+scope:
+  in: >
+    ONE STORE: table Previews (Id, Kind poc|branch, PocId?, Project?, Ticket?, Branch, Repo, Folder, Target, Key, State,
+    ActiveAtTicks, TemplateVersion, RunId, Origin, Rendered); the migration copies Poc.Preview* and drops them. Store, gate,
+    slots, sleeper and launcher read it; a PoC preview behaves as before. PocPreviewSubject carries PreviewId, Repo; seeds
+    carry PreviewId. PocBranchRevision takes an optional repo (project branch).
+    PROJECT KEY preview {target: a pocs.targets name, repo (default: first project repo), folder (default root)}; settings field.
+    SUBJECT: one Previews row per (project, ticket) created on first wake; Key = slug(project-ticket), cut with a hash to keep
+    <key>-preview within 63; its host and file follow PocPreviewNames; a host held by a PoC or another preview is refused.
+    WAKE: the ticket page's Preview section (project with preview set, ticket with a branch) wakes on open and touches while
+    visible, as the PoC workspace does; Load latest re-wakes an up preview at the branch head. No wake at run end.
+    GUARD: url/touch/wake on runs.read in the project (ProjectFrom.Route); the view token as today.
+    DATABASE: a branch preview gets DB_PROVIDER none; no schema.
+  out: "Database schemas for branch previews; project variables/secrets in previews; previews of series branches; removal on ticket close beyond the sleeper (follow-up)."
+
+decisions:
+  - store: "One Previews table instead of a second set of columns beside Poc.Preview*: one gate, one counter, one sleeper."
+  - target: "A project names a PoC target: the cluster, GitOps repo and Argo exist there; no second GitOps config."
+  - wake_on_open: "Waking at run end fills max_awake with previews nobody looks at."
+  - guard: "Members who may read the ticket may see what its branch builds."
+  - poc_row_rejected: "A Poc row per ticket would count against per-person limits and lifetime."
+
+steps:
+  - {id: store, action: "Previews entity, migrations with copy, store/gate/slots/sleeper/launcher over it", new: [Previews], modify: [PocPreviewRepository, PocPreviewGateRepository, PocPreviewSleeper, PocPreviewWakeLauncher]}
+  - {id: subject, action: "PreviewId seeds, subject repo, PocBranchRevision repo, place check over Previews", modify: [PocPreviewRun, PocBranchPlaces, PocPreviewPlace]}
+  - {id: config, action: "project preview block in raw, entity, resolved project, validator, settings form", modify: [ProjectEntity, RawProjectEntry, ResolvedProject]}
+  - {id: routes, action: "ticket preview url/touch/wake routes", new: [TicketPreviewEndpoints]}
+  - {id: ui, action: "usePreview by route base; ticket Preview section with PreviewFrame, Load latest; i18n", modify: [PreviewFrame.tsx, TicketPage.tsx]}
+
+proven_live: "On a real target a ticket branch of a template project opens at <key>-preview from the ticket page and sleeps after idle_seconds."
+
+tests:
+  - "PreviewMigrationTests_PocPreviewColumns_CopiedToPreviews"
+  - "PocPreviewGateTests_BranchAndPocPreviews_ShareMaxAwake"
+  - "PocBranchPlacesTests_ProjectRepoGiven_ReadsThatRepo"
+  - "TicketPreviewEndpointsTests_NoRunsReadInProject_404"
+  - "TicketPreviewEndpointsTests_ProjectWithoutPreview_Refused"
+  - "PocPreviewPlannerTests_BranchWithoutTemplateVersion_RefusedWithSentence"
+  - "PreviewPlaceTests_KeyOver63_CutWithHash"
+
+done:
+  - "Existing PoC preview tests green unchanged; affected classes green; spec gate green; upgrading.md lines"

@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-20-7534f
+goal: "Every data-layer read is recorded (person or run, PoC or project, connection, query, outcome) and shown in a filterable access log."
+
+applies_to: "default (Persistence DataAccessEntry + migrations, Application IDataAccessLog in DataLayer, Server access-log route) + dashboard (access log page)"
+
+requires: [2026-12-20-7534c]
+
+facts:
+  - claim: "The run event trail is pruned after 90 days by default; runs and their totals are kept."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Services/RunRetentionService.cs:7-18,30-34"
+  - claim: "A run event belongs to one run; a read by a PoC app at runtime has no run."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/RunEvent.cs:3-11"
+  - claim: "PocAuditEntry records acts on one PoC, written only by the run event projection, with no project or connection."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/PocAuditEntry.cs:3-23"
+  - claim: "ConfigEntityVersion is the one audit of configuration changes, not of reads."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/ConfigEntityVersion.cs:3-8"
+  - claim: "Design reads are published as run events, fire-and-forget; a failed publish never fails the read."
+    evidence: "src/backend/AgentSmith.Application/Services/Design/DesignReadRecorder.cs:8-13,25-28"
+  - claim: "p0302 (planned) plans a hash-chained audit sink fed from existing event streams."
+    evidence: "observed: the planned p0302 plans a hash-chained audit sink, read 2026-12-20"
+  - claim: "The dashboard's Changes view is the existing attributed list with who, when and what."
+    evidence: "src/dashboard/src/components/config/ChangesView.tsx:12-14"
+
+assumptions:
+  - claim: "7534c's DataCaller carries person, run, PoC, project and agent id for every call."
+    check: "Read DataCaller after 7534c lands; add what is missing there, not here."
+
+scope:
+  in: >
+    RECORD: table DataAccessEntries (Id, AtTicks, Connection, Environment, CallerKind agent | app, Principal, PersonName,
+    RunId, PocId, Project, AgentId, Action describe | query, QueryJson = the structured DataQuery as sent, RowCount,
+    Outcome answered | refused, Refusal, DurationMs). Indexed on (Connection, AtTicks), (PocId, AtTicks), (RunId).
+    WRITE: IDataAccessLog.RecordAsync inside IDataLayer, around every call, refusals included. Fail closed: a read whose
+    entry cannot be written is refused, naming why. Kept when runs or PoCs are deleted.
+    VIEW: GET /api/data/access-log?connection&person&poc&project&run&outcome&from&to&cursor (connections.write), newest
+    first, paged. Page "Access log" beside the connection list, filter bar, rows in the Changes view style; a run page and
+    a PoC page link to it pre-filtered.
+  out: "Retention and export (p0302 may sink it later); a maker's own view of their PoC's reads (open question); delegated reads' token detail (7534d adds its fields)."
+
+decisions:
+  - new_record: "New because no existing record fits: run events are pruned and need a run, PocAuditEntry is maker acts per PoC, ConfigEntityVersion is config. It replaces nothing."
+  - not_a_run_event: "Reads are not put on the run trail as well; the run page links to the log by run id, so one record."
+  - fail_closed: "The concept says every access is logged; a fire-and-forget write like DesignReadRecorder could lose one."
+  - query_as_sent: "Structured queries (7534c) are logged as sent, filter values included; masked-column filters are already refused for agents."
+
+steps:
+  - id: entity
+    action: "DataAccessEntry, configuration, migrations (three providers)."
+  - id: write
+    action: "IDataAccessLog + EF writer; DataLayer records each call; fail closed."
+  - id: view
+    action: "Route with filters and cursor; dashboard page, filter bar, links from run and PoC pages; EN/DE keys."
+  - id: docs
+    action: "Connections page section; upgrading.md."
+
+upgrade_impact: "Table DataAccessEntries (three providers); route GET /api/data/access-log (connections.write)."
+
+proven_live: "After the 7534c demo the log shows the chat's data_read calls with run id and the app's reads with the viewer's name; a refused query shows its reason."
+
+tests:
+  - "DataLayer_AnsweredQuery_RecordsOneEntryWithCaller"
+  - "DataLayer_RefusedQuery_RecordsRefusalReason"
+  - "DataLayer_LogWriteFails_RefusesTheRead"
+  - "AccessLogRoute_FilterByPocAndPeriod_ReturnsOnlyThose"
+  - "AccessLogRoute_WithoutConnectionsWrite_Returns403"
+  - "AccessLogPage_FilterBar_QueriesRoute (vitest)"
+
+done:
+  - "proven_live shown; affected tests green; spec gate green; upgrading.md line."

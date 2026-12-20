@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-20-7534c
+goal: "Agents and PoC apps read a database connection through one data layer that applies its slice, masking, agent row limit and model approval: agents via data_read, apps over HTTP."
+
+applies_to: "default (data layer, connectors, data_read host, /api/data routes) + dashboard (tables form) + agent-smith-skills (poc-builder-master)"
+
+requires: [2026-12-20-7534a, 2026-12-20-7534b]
+
+facts:
+  - claim: "A poc-build turn's tools are in-process hosts composed by PocBuildSurface; a run's by MasterToolComposition, at most 20 tools per master."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildSurface.cs:26-34; src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:55-58,67-68"
+  - claim: "design_read is the precedent: built only when the project (or the design turn's seed) names a source; no source, no tool."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/DesignReadToolHostFactory.cs:22-30; src/backend/AgentSmith.Application/Services/Design/PipelineDesignSources.cs:14-21"
+  - claim: "codeably's MCP host binds tools to its own routes and calls them with the caller's Authorization header."
+    evidence: "src/backend/AgentSmith.Server/Extensions/McpHostExtensions.cs:10-14; src/backend/AgentSmith.Server/Mcp/McpRouteInvoker.cs:20-26"
+  - claim: "The external worker answers as the model, so in-process tools reach it like any provider."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Workers/ExternalWorkerChatClient.cs:14-17"
+  - claim: "SQL Server and Postgres clients are already referenced, used by the PoC schema provisioners; the provider names are sqlserver and postgres."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/AgentSmith.Infrastructure.Persistence.csproj:23-24; src/backend/AgentSmith.Infrastructure.Persistence/Services/PocDatabases/SqlServerPocDatabaseProvisioner.cs:3,9; src/backend/AgentSmith.Contracts/Pocs/PocDatabaseProviders.cs:7-10"
+  - claim: "A secret is resolved by name at the moment of use; the Figma client keeps its token on the server."
+    evidence: "src/backend/AgentSmith.Contracts/Services/ISecretValues.cs:11-12; src/backend/AgentSmith.Infrastructure/Services/Providers/Design/FigmaClient.cs:12-17"
+  - claim: "An agent catalog entry has an id and a provider."
+    evidence: "src/backend/AgentSmith.Contracts/Models/ConfigStudio/AgentEntity.cs:14-16"
+  - claim: "A route outside the person sign-in is marked Anonymous with its reason."
+    evidence: "src/backend/AgentSmith.Server/Extensions/McpHostExtensions.cs:46-49"
+
+assumptions:
+  - claim: "7534a gives each PoC POC_SIGN_IN_CLIENT/_SECRET (Basic), POC_SIGN_IN_URL, and from its exchange a viewer_token (HMAC over poc, principal, exp)."
+    check: "Read 7534a as built before the http step; /api/data authenticates with exactly those."
+  - claim: "The running agent's catalog id is on the pipeline for runs and poc-build turns."
+    check: "Find where AgenticMasterHandler resolves its agent; else seed it beside ContextKeys.ProjectConfig."
+
+scope:
+  in: >
+    FIELDS (database connections): provider (sqlserver | postgres), auth = secret holding the connection string, slice
+    (tables, each with its columns), masked columns, agent_row_limit, approved_agents (agent ids or providers; empty: none).
+    TABLES FORM: GET /api/config/mcp-servers/{id}/schema (connections.write) reads the live schema; the drawer ticks
+    tables and columns and marks masked ones.
+    CORE: IDataLayer.DescribeAsync / QueryAsync(connection, DataQuery {table, columns, filters [column, op, value],
+    order_by, limit, offset}, DataCaller {agent | app, run, poc, project, person, agent id}). In order: assigned to the
+    caller's PoC or project; technical mode; agent approved; table, columns, filter columns in the slice; no agent
+    filter or order on a masked column; limit capped (agent: agent_row_limit, else
+    data_layer.agent_row_limit, default 200; app: data_layer.app_max_rows, default 1000); masked values replaced with
+    "***" for agents. A refusal names rule, value and key. IDataConnector compiles a parameterised SELECT;
+    data_layer.query_timeout_seconds (30).
+    AGENTS: DataReadToolHost, one tool data_read {connection, describe | query}, over the turn's PoC's connections; none,
+    no tool; lists each description and environment. Mounted in PocBuildSurface; runs reach IDataLayer via 7534g.
+    APPS: GET /api/data/{connection}/tables, POST /api/data/{connection}/query; PoC credential + viewer_token (7534a),
+    Anonymous to the person pipeline; the PoC comes from the credential; template data client.
+    SKILL: poc-builder-master uses data_read to build, the data client at runtime; chat answers carry findings, not rows.
+  out: "Access log (7534f, in IDataLayer); delegated (7534d); audience (7534e); connections in runs (7534g); writing."
+
+decisions:
+  - structured_queries: "Callers send a structured query, never SQL: the slice is enforced on names, with no SQL parser."
+  - in_process_tool: "data_read is in-process like design_read: it reaches every agent incl. the external worker, is one of the 20 tools; runs hold no person credential for McpRouteInvoker."
+  - data_through_codeably: "PoC apps read through codeably's server: the app holds no credential and every read passes the one enforcement point."
+  - masking_for_models: "Masking and the agent row limit apply to agent callers; an app's viewers see what the slice allows."
+
+steps:
+  - id: contracts
+    action: "IDataLayer, IDataConnector, DataQuery, DataCaller; data_layer.* keys; fields."
+  - id: connectors
+    action: "SqlServer/Postgres connectors (schema read, SELECT compile, timeout)."
+  - id: core
+    action: "DataLayer enforcement in the order above."
+  - id: agents
+    action: "DataReadToolHost(Factory); mount in PocBuildSurface."
+  - id: http
+    action: "/api/data routes; schema route; tables form (EN/DE)."
+  - id: skill
+    action: "Template data client; skill text, release, pin."
+
+upgrade_impact: "Keys data_layer.agent_row_limit (200), data_layer.app_max_rows (1000), data_layer.query_timeout_seconds (30); routes /api/data/*; skills release pinned."
+
+proven_live: "A PoC chat reads a demo database with data_read; the preview shows its rows over /api/data, the masked column hidden from the model only."
+
+tests:
+  - "DataLayer_ColumnOutsideSlice_IsRefusedNamingIt"
+  - "DataLayer_AgentFilterOnMaskedColumn_IsRefused"
+  - "DataLayer_AgentCaller_GetsMaskedValuesAndRowCap"
+  - "DataLayer_UnapprovedAgent_IsRefused"
+  - "DataLayer_ConnectionNotAssigned_IsRefused"
+  - "SqlServerDataConnector_Compile_ParameterisesEveryValue"
+  - "DataReadToolHostFactory_NoAssignedConnection_ReturnsNull"
+  - "DataEndpoints_WithoutViewerToken_Returns401"
+
+done:
+  - "proven_live shown; affected tests green; spec gate green; skills release pinned; upgrading.md line."

@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-20-7534h
+goal: "Asked in Work it out to look at the logs, codeably starts an investigation run over the project's connections; its cause and evidence come back to the conversation, which drafts the fix ticket."
+
+applies_to: "default (Contracts PipelinePresets.Investigate + master table, Application InvestigateToolHost + CollectInvestigationFinding, Server InvestigationReturn) + agent-smith-skills (investigation-master, design partner and steward paragraphs)"
+
+requires: [2026-12-20-7534g]
+
+upgrade_impact: "Preset investigate (not routable); skills release with investigation-master, pinned. No config key, no migration."
+
+facts:
+  - claim: "A design turn's surface carries content reads, web_fetch and recall only, so it reaches no connection."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/AgenticToolSurface.cs:70-84; src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:79-80"
+  - claim: "A turn starts work through a tool called only on the person's word and only for a poster holding runs.control."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/StartNextAttemptToolHost.cs:8-30; src/backend/AgentSmith.Server/Models/TurnPoster.cs:5-14"
+  - claim: "Each preset's master comes from one table; an unmapped preset gets the coding master."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Masters.cs:18-48"
+  - claim: "A preset that needs context only the server supplies is kept off label routing with a reason."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Routing.cs:24-31,44-50"
+  - claim: "A proposal is stored, then shown on the page and as a card in a linked chat thread; approval files through the filing run."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOutcomeFlow.cs:7-10,37-59; src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadCards.cs:10-36; src/backend/AgentSmith.Server/Services/SpecDialog/Continuation/ClosedTicketFollowUp.cs:7-12"
+  - claim: "A conversation on a worked ticket is led by the steward, which edits the series instead of proposing."
+    evidence: "docs/how-it-works/work-it-out.md:186-195"
+  - claim: "A chat-linked thread follows the tickets its conversation filed and hears each run's end."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunFollowedTickets.cs:9-37; src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunFollower.cs:7-13"
+  - claim: "Under review none a standalone ticket's pull request merges on green; under end or each it waits for a person."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/ReviewMode.cs:7-19; src/backend/AgentSmith.Contracts/Models/Configuration/ResolvedProject.cs:48-49"
+
+assumptions:
+  - claim: "A chat-linked poster whose token holds runs.control turns with MayStartRuns true."
+    check: "Chat messages reach the messages route as MCP calls under the linked token; read how that route builds TurnPoster (its doc says a chat message carries none)."
+
+scope:
+  in: >
+    TOOL: investigate(question) on the design partner's and the steward's master, offered when the poster may start
+    runs and the project has a connection 7534g would mount; it starts run preset investigate seeded with the
+    conversation, the question and the poster, and answers the run id. One investigation per conversation at a time;
+    a second call answers the running one's id.
+    PRESET investigate = LoadCatalog, CheckoutSource (default branch, or the ticket's branch on a bound conversation),
+    LoadContext, AgenticMaster(investigation-master), CollectInvestigationFinding. Surface: Review reads plus 7534g's
+    connection tools. Not routable: it needs a conversation.
+    FINDING: {cause, confidence (high|medium|low), evidence [{connection, query, what it showed}], files}; the full
+    records (query results, log lines) stay in the run's artifacts.
+    RETURN: at run end InvestigationReturn posts the finding (no records, a run link) into the conversation and runs one
+    turn as the asking poster: the design partner drafts a bug ticket carrying cause and evidence and offers it (card in
+    a linked thread); the steward appends a fix spec with edit_series. A failed run returns its reason only.
+    Filing, the code run and its pull request take their existing paths.
+  out: "Investigation from a ticket label; delegated connections; the deploy watch (7534i)."
+
+decisions:
+  - own_run: "An investigation is a run, not design-turn tools: own run id, cost, records and technical connections; the conversation gets the finding."
+  - return_turn: "The finding starts one turn as the poster, so a draft follows without a second message; a poster who lost runs.control gets the finding as text and no turn."
+  - no_new_filing: "The ticket is filed by the existing proposal or series edit; no second filing path."
+
+steps:
+  - id: preset
+    action: "investigate preset, master mapping, NotRoutable reason, run seed with conversation."
+  - id: tool
+    action: "InvestigateToolHost on design-partner and steward surfaces, offered as above."
+  - id: finding
+    action: "CollectInvestigationFinding step; finding record and artifacts."
+  - id: return
+    action: "InvestigationReturn on run end: message, one turn as poster, failure text."
+  - id: skills
+    action: "investigation-master; investigate paragraph for design partner and steward; release; pin."
+  - id: tests
+    action: "Unit tests below; harness: stubbed LLM turn calls investigate, run returns a finding, next turn offers a bug."
+
+proven_live: "In Work it out on a project with a Grafana connection, 'look at the log for the 500s' returns a cause with a Loki query and a bug card."
+
+tests:
+  - "InvestigateToolHost_PosterWithoutRunsControl_IsNotOffered"
+  - "InvestigateToolHost_NoMountableConnection_IsNotOffered"
+  - "InvestigateToolHost_RunningInvestigation_AnswersItsRunId"
+  - "CollectInvestigationFinding_RecordsStayInArtifacts_FindingCarriesNone"
+  - "InvestigationReturn_Finding_StartsOneTurnAsPoster"
+  - "InvestigationReturn_FailedRun_PostsReasonWithoutTurn"
+  - "PipelinePresets_Investigate_IsNotRoutable"
+
+done:
+  - "A conversation's 'look at the log' yields a finding and a bug card; affected tests green; spec gate green; skills release pinned; upgrading.md line."

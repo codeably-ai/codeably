@@ -11,4 +11,7 @@ public sealed class PocAudienceConfig
 
     /// <summary>The token claim a viewer's email is read from; null or empty: the installation's name claim.</summary>
     public string? EmailClaim { get; set; }
+
+    /// <summary>2026-12-20-7534e: the notice a maker confirms before a PoC showing a technical connection's data deploys.</summary>
+    public PocPrivacyNoticeConfig PrivacyNotice { get; set; } = new();
 }

@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-20-7534e
+
+decisions:
+  - category: Scope
+    chose: "Default pocs.audience.privacy_notice as the operator approved it 2026-12-21 (en: 'This PoC shows data from {connections}. After signing in, {audience} can use this data. Please confirm ...'; de: 'Dieser PoC zeigt Daten aus {connections}. Diese Daten können nach der Anmeldung von {audience} genutzt werden. ...'), verbatim in PocPrivacyNoticeConfig and the spec's scope"
+    over: "The spec's earlier draft wording"
+    reason: "decider: operator. Notice text approved by the operator on 2026-12-21, relayed by the coordinator; the done item 'Notice text approved' is met."
+  - category: Scope
+    chose: "The connection catalogue is a seam: IPocConnectionFrames (Contracts/Pocs) answering a PoC's technical connections as PocConnectionFrame(Name, MaxPeople, Note, Disclosure); the default NoPocConnectionFrames answers none"
+    over: "Waiting for 2026-12-20-7534b; inventing a catalogue here"
+    reason: "decider: claude. 7534e requires 7534b, which is not built on this branch. Everything that does not read a connection is built (viewers, admission, Request access, the panel, the notice, the gate step, the mode check). Deferred to 2026-12-20-7534b by name: registering the real IPocConnectionFrames (technical connections assigned to a PoC, their max_people and note, and Disclosure = the slice and masked columns the PoC is shown, which the privacy fingerprint covers). Until then no PoC has a technical connection, so the frame, the notice and PocAudienceGate have nothing to enforce; the rule and the gate are proven with a fake seam in PocAudienceRuleTests, PocAudienceGateTests and PocAudienceAdmission_SliceWidened_Refused."
+  - category: Scope
+    chose: "proven_live (a listed colleague gets in; an unlisted one requests and is let in once accepted; a wider slice stops reads) not run"
+    reason: "decider: claude. It needs a dev cluster and, for the slice, 7534b and 7534c; the builder brief forbids touching clusters. Admission, request and accept are proven over HTTP on an enforcing server (PocAudienceEndpointTests, PocAudienceAdmissionTests), the slice against the fake seam."
+  - category: Security
+    chose: "A confirmation covers its audience as member keys ('maker:<sub>', 'viewer:<row id>') and each connection's disclosure as a SHA-256 fingerprint, stored as JSON in Pocs.PrivacyConfirmation; it is current while every member is among the confirmed keys and every connection's fingerprint is unchanged"
+    over: "One fingerprint of the whole audience, compared for equality"
+    reason: "decider: claude. The spec's decision says widening any part asks again; equality would make removing a viewer stop every other viewer's reads until a maker confirms again. A viewer keyed by row id keeps its key when a sign-in pins its sub."
+  - category: Security
+    chose: "The confirm route takes the token of the notice the maker was shown and refuses when it differs from the token of what the PoC discloses now"
+    over: "Confirming whatever the PoC discloses at the moment of the click"
+    reason: "decider: claude. A viewer added or a slice widened between reading and clicking would otherwise be confirmed unseen."
+  - category: Security
+    chose: "A non-maker refused because the audience is outside the frames or the confirmation is stale reads one neutral sentence; the detailed reason (connection, names joined) is shown on the makers' panel and in the gate step"
+    over: "Returning PocAudienceRule's sentence to the refused person"
+    reason: "decider: claude, from the fresh-eyes review. That sentence names the connection, its note and the people who joined, which a refused person must not learn."
+  - category: Security
+    chose: "Admission checks the frame before the mode, so a public PoC with a technical connection admits only its makers; a mode change away from named is refused while the PoC has a technical connection"
+    over: "Public admitting everyone before any check, as 7534a did"
+    reason: "decider: claude, from the fresh-eyes review. The spec's frame says a technical connection keeps the mode named; a switch to public runs poc-apply, which has no PocAudienceGate."
+  - category: Implementation
+    chose: "PocAudienceAdmission replaces 7534a's PocSignInAdmission behind IPocSignInAdmission (the class is deleted)"
+    over: "A second admission beside it"
+    reason: "decider: claude. No second path: 7534a's seam names 7534e as the one that widens it."
+  - category: Implementation
+    chose: "Typed emails are stored lower-cased and matched against the lower-cased claim; a pin writes the sub only where none is set, and a second simultaneous first sign-in of the same person finds the row pinned to them"
+    over: "Comparing case-insensitively in SQL"
+    reason: "decider: claude. The three providers' collations differ; lower-casing on write and read is one rule for all."
+  - category: Scope
+    chose: "'No viewer in the Access people list' holds through 7534a's unnoted callers: the sign-in code route and the new access-request route never note their caller, so a person who only views never enters the observed callers the Access list is built from; the maker candidates additionally leave out an observed caller who is a viewer and holds no pocs.write (unenforced installations list everyone seen)"
+    over: "Filtering viewers out of AccessSurfaceReader too"
+    reason: "decider: claude. A viewer who also uses the dashboard is a dashboard user an administrator may need to grant a role to; hiding them from the Access page would hide a real user."
+  - category: Scope
+    chose: "One open request per person is checked before the insert, without a unique index; two simultaneous requests may store two open rows"
+    over: "A unique index on (PocId, Principal)"
+    reason: "decider: claude. Settled requests stay as rows, so a plain unique index would block asking again after a decline, and a filtered index is not portable across the three providers. A duplicate open row is harmless: accepting one adds the viewer once, and the second then settles as already listed."
+  - category: Implementation
+    chose: "The Audience panel shows on the People tab of a named PoC for those who may act on it; a PoC without a technical connection says it has no notice to confirm"
+    over: "Showing it for every mode"
+    reason: "decider: claude. Viewers apply in named mode only, and a technical connection keeps a PoC named."

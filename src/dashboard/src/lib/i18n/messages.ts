@@ -1991,6 +1991,13 @@ export const coreMessages = {
     en: "The token claim a viewer's email is read from. Empty uses the name claim of the sign-in settings.",
     de: "Der Token-Claim, aus dem die E-Mail gelesen wird. Leer nimmt den Namens-Claim der Anmelde-Einstellungen.",
   },
+  // 2026-12-20-7534e: pocs.audience.privacy_notice, the notice a maker confirms before a PoC showing a connection's data deploys.
+  "config.pocs.signIn.privacyNoticeEn": { en: "Privacy notice (English)", de: "Datenschutzhinweis (Englisch)" },
+  "config.pocs.signIn.privacyNoticeDe": { en: "Privacy notice (German)", de: "Datenschutzhinweis (Deutsch)" },
+  "config.pocs.signIn.privacyNotice.help": {
+    en: "A maker confirms this before a PoC showing a connection's data deploys. {connections} becomes the connections' names, {audience} everyone it admits. Empty uses the approved default.",
+    de: "Ein Macher bestätigt ihn, bevor ein PoC mit Daten einer Connection ausgerollt wird. {connections} wird zu den Namen der Connections, {audience} zu allen, die er zulässt. Leer nimmt den freigegebenen Standardtext.",
+  },
   "config.pocs.gitSandbox.title": { en: "Git sandbox", de: "Git-Sandbox" },
   "config.pocs.gitSandbox.help": {
     en: "PoC git work (commits, branch reads, GitOps writes, hand-overs) runs in a sandbox. Each server keeps one for every PoC and person, so the next operation skips the pod start.",
@@ -2928,6 +2935,13 @@ export const coreMessages = {
     en: "This link is missing the PoC or its state. Open the PoC's address again.",
     de: "Diesem Link fehlt der PoC oder sein Zustand. Öffnet die Adresse des PoC noch einmal.",
   },
+  // 2026-12-20-7534e: a viewer the PoC refuses asks its makers for access; the answer reads the same whatever became of it.
+  "pocs.signIn.requestAccess": { en: "Request access", de: "Zugang anfragen" },
+  "pocs.signIn.requested": {
+    en: "Your request is noted. The PoC's makers decide on it; try the PoC's address again later.",
+    de: "Deine Anfrage ist notiert. Die Macher des PoC entscheiden darüber; versuche die Adresse des PoC später noch einmal.",
+  },
+  "pocs.signIn.requestFailed": { en: "The request could not be sent. Try again.", de: "Die Anfrage ging nicht raus. Versuche es noch einmal." },
   "pocs.signIn.noAuthority": {
     en: "This installation has no sign-in set up, so it cannot sign anyone in to a PoC.",
     de: "Diese Installation hat keine Anmeldung eingerichtet und kann daher niemanden bei einem PoC anmelden.",
@@ -2940,8 +2954,8 @@ export const coreMessages = {
   },
   "pocs.signInMode.named": { en: "Only the people named here", de: "Nur die hier genannten Personen" },
   "pocs.signInMode.named.help": {
-    en: "The people who make it sign in and open it; nobody else.",
-    de: "Wer ihn baut, meldet sich an und öffnet ihn; sonst niemand.",
+    en: "The people who make it and the people listed under Who views it sign in and open it; nobody else.",
+    de: "Wer ihn baut und wer unter Wer ihn sieht steht, meldet sich an und öffnet ihn; sonst niemand.",
   },
   "pocs.signInMode.public": { en: "Anyone with the link", de: "Alle mit dem Link" },
   "pocs.signInMode.public.help": {
@@ -2956,6 +2970,36 @@ export const coreMessages = {
   "pocs.signInMode.applyQueued": {
     en: "Saved. An apply run puts the change in front of the PoC.",
     de: "Gespeichert. Ein Apply-Lauf bringt die Änderung vor den PoC.",
+  },
+  // 2026-12-20-7534e: who views a named-mode PoC besides its makers, the frames of its connections and its privacy notice.
+  "pocs.audience.title": { en: "Who views it", de: "Wer ihn sieht" },
+  "pocs.audience.removedNote": {
+    en: "Someone you remove keeps the app's own pages until their sign-in ends (up to {hours} hours); its data stops for them at once.",
+    de: "Wen du entfernst, sieht die Seiten der App, bis die Anmeldung endet (bis zu {hours} Stunden); die Daten enden für ihn sofort.",
+  },
+  "pocs.audience.notSignedInYet": { en: "(not signed in yet)", de: "(noch nicht angemeldet)" },
+  "pocs.audience.removeNamed": { en: "Remove {name}", de: "{name} entfernen" },
+  "pocs.audience.none": { en: "Only its makers view this PoC.", de: "Nur seine Macher sehen diesen PoC." },
+  "pocs.audience.requests": { en: "Access requests", de: "Zugangsanfragen" },
+  "pocs.audience.accept": { en: "Let in", de: "Zulassen" },
+  "pocs.audience.decline": { en: "Decline", de: "Ablehnen" },
+  "pocs.audience.email": { en: "Email of a viewer", de: "E-Mail einer Person" },
+  "pocs.audience.emailPlaceholder": { en: "name@example.com", de: "name@example.com" },
+  "pocs.audience.addEmail": { en: "Add by email", de: "Per E-Mail hinzufügen" },
+  "pocs.audience.pick": { en: "Pick someone", de: "Jemanden auswählen" },
+  "pocs.audience.noConnection": {
+    en: "This PoC shows no data from a connection, so there is no privacy notice to confirm.",
+    de: "Dieser PoC zeigt keine Daten aus einer Connection, daher gibt es keinen Datenschutzhinweis zu bestätigen.",
+  },
+  "pocs.audience.connections": { en: "Connections and their frames", de: "Connections und ihr Rahmen" },
+  "pocs.audience.maxPeople": { en: "at most {max} people", de: "höchstens {max} Personen" },
+  "pocs.audience.noMax": { en: "no limit on people", de: "keine Grenze für Personen" },
+  "pocs.audience.notice": { en: "Privacy notice", de: "Datenschutzhinweis" },
+  "pocs.audience.confirmedBy": { en: "Confirmed by {name} on {date}.", de: "Bestätigt von {name} am {date}." },
+  "pocs.audience.confirm": { en: "Confirm", de: "Bestätigen" },
+  "pocs.audience.current": {
+    en: "The confirmation covers everyone it admits and the data it shows.",
+    de: "Die Bestätigung deckt alle ab, die er zulässt, und die Daten, die er zeigt.",
   },
   "pocs.people.title": { en: "People", de: "Personen" },
   "pocs.people.owner": { en: "Owner", de: "Besitzer" },

@@ -40,12 +40,12 @@ scope:
     FRAME (persons only): with a technical connection the mode is named and makers + viewers ≤ the smallest
     max_people. Only delegated: any mode (7534d asks consent).
     PRIVACY: with a technical connection a deploy needs a confirmed pocs.audience.privacy_notice whose fingerprint
-    (audience; each technical connection's slice and masked columns) matches. Default en: "This PoC shows data from
-    {connections}. Everyone it admits sees that data after signing in: {audience}. Confirm that each of them may see
-    it, that it serves only to try out this PoC, and that you will remove anyone who should no longer see it." de:
-    "Dieser PoC zeigt Daten aus {connections}. Alle, die er zulässt, sehen diese Daten nach der Anmeldung:
-    {audience}. Bestätigen Sie, dass jede dieser Personen sie sehen darf, dass sie nur dem Ausprobieren dieses PoC
-    dienen und dass Sie alle entfernen, die sie nicht mehr sehen sollen."
+    (audience; each technical connection's slice and masked columns) matches. Default (approved by the operator
+    2026-12-21) en: "This PoC shows data from {connections}. After signing in, {audience} can use this data. Please
+    confirm that using this data complies with the data security policies and that these users may see it." de:
+    "Dieser PoC zeigt Daten aus {connections}. Diese Daten können nach der Anmeldung von {audience} genutzt werden.
+    Bestätigen Sie bitte, dass die Nutzung dieser Daten den Datensicherheitsbestimmungen entspricht und die Nutzer
+    diese sehen dürfen."
     GATE: step PocAudienceGate (poc-deploy, poc-publish, before GitOpsCommit) refuses outside the frame or
     unconfirmed, naming what changed.
     ADMISSION (7534a's seam): maker; or tenant or listed, frame met, fingerprint current. 7534c asks it per app
@@ -80,4 +80,4 @@ tests:
   - "PocAudienceEndpoints_NonMaker_404; PocMakerCandidates_ViewerOnly_LeftOut; AudiencePanel.test: accept adds"
 
 done:
-  - "Notice text approved; affected classes green; spec gate green; upgrading.md lines"
+  - "Notice text approved (operator, 2026-12-21, the wording above); affected classes green; spec gate green; upgrading.md lines"

@@ -17,6 +17,7 @@ DELETE	/api/pocs/chat/{dialogId}	pocs.write	-
 DELETE	/api/pocs/chat/{dialogId}/images/{imageId:long}	pocs.write	-
 DELETE	/api/pocs/chat/{dialogId}/references/{setId}	pocs.write	-
 DELETE	/api/pocs/sketches/{sessionId}/shares/{shareId:long}	pocs.write	-
+DELETE	/api/pocs/{pocId:long}/audience/viewers/{viewerId:long}	pocs.write	poc
 DELETE	/api/pocs/{pocId:long}/image	pocs.write	poc
 DELETE	/api/pocs/{pocId:long}/makers/{makerId:long}	pocs.write	poc
 DELETE	/api/projects/{name}/memories/{slug}	runs.control	route:name
@@ -96,6 +97,8 @@ GET	/api/pocs/sketches/{sessionId}/{key}/{version:int}/html	pocs.write	-
 GET	/api/pocs/sketches/{sessionId}/{key}/{version:int}/shot	pocs.write	-
 GET	/api/pocs/template-app	pocs.read	-
 GET	/api/pocs/{pocId:long}	pocs.read	poc
+GET	/api/pocs/{pocId:long}/audience	pocs.write	poc
+GET	/api/pocs/{pocId:long}/audience/candidates	pocs.write	poc
 GET	/api/pocs/{pocId:long}/image	pocs.read	poc
 GET	/api/pocs/{pocId:long}/makers/candidates	pocs.write	poc
 GET	/api/pocs/{pocId:long}/preview/url	pocs.write	poc
@@ -210,6 +213,7 @@ POST	/api/identity/tokens	identity.read	-
 POST	/api/mcp/	identity.read	-
 POST	/api/mcp/admin/	admin.assistant	-
 POST	/api/mcp/work-it-out/	dialog.write	tool-calls
+POST	/api/poc-sign-in/access-requests	identity.read	-
 POST	/api/poc-sign-in/code	identity.read	-
 POST	/api/poc-sign-in/exchange	anonymous	-
 POST	/api/pocs/chat	pocs.write	-
@@ -223,6 +227,10 @@ POST	/api/pocs/uploads	pocs.write	-
 POST	/api/pocs/uploads/{uploadId}/import	pocs.write	-
 POST	/api/pocs/{pocId:long}/acts/extend	pocs.write	poc
 POST	/api/pocs/{pocId:long}/acts/{act}	pocs.write	poc
+POST	/api/pocs/{pocId:long}/audience/confirm	pocs.write	poc
+POST	/api/pocs/{pocId:long}/audience/requests/{requestId:long}/accept	pocs.write	poc
+POST	/api/pocs/{pocId:long}/audience/requests/{requestId:long}/decline	pocs.write	poc
+POST	/api/pocs/{pocId:long}/audience/viewers	pocs.write	poc
 POST	/api/pocs/{pocId:long}/chat	pocs.write	poc
 POST	/api/pocs/{pocId:long}/makers	pocs.write	poc
 POST	/api/pocs/{pocId:long}/preview/touch	pocs.write	poc

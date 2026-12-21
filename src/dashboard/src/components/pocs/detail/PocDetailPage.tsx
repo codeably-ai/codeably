@@ -26,6 +26,7 @@ import { LifetimePanel } from "./LifetimePanel";
 import { PocDetailVariables } from "./PocDetailVariables";
 import { PeoplePanel } from "./PeoplePanel";
 import { SignInModePanel } from "./SignInModePanel";
+import { AudiencePanel } from "./AudiencePanel";
 import { PocHeader, isDeleting, mayUploadVersion } from "./PocHeader";
 import { ReadinessSetting } from "./ReadinessSetting";
 import { TransferCard } from "./TransferCard";
@@ -328,6 +329,8 @@ export function PocDetailView({ poc, revisions, reread, reads, issued, onRemoved
           <SignInModePanel key={poc.signInMode} pocId={poc.id} mode={poc.signInMode} mayChange={poc.mayAct}
             maySetPublic={poc.maySetPublic ?? false} guardState={poc.guardState} onChanged={reread} />
         )}
+        {/* 2026-12-20-7534e: who views it, for a named PoC; its makers' panel. */}
+        {poc.signInMode === "named" && poc.mayAct && <AudiencePanel pocId={poc.id} />}
         <p className="poc-meta" data-testid="poc-people-project">{t("pocs.people.project")} <span className="mono">{poc.project}</span></p>
         {/* 2026-12-01-bfd2b: an admin hands the PoC over to a project. */}
         <TransferCard poc={poc} onDone={reread} />

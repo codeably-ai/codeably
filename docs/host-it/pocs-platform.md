@@ -236,10 +236,14 @@ A published PoC runs codeably's guard (`poc-guard`) in front of its app. The gua
 Each PoC has a mode, set on its People tab:
 
 - **Everyone in the company** (`tenant`): anyone the authority signs in.
-- **Only the people named here** (`named`, the default for a new PoC): its makers.
+- **Only the people named here** (`named`, the default for a new PoC): its makers and the viewers listed under **Who views it**.
 - **Anyone with the link** (`public`): no sign-in, and the app learns no name. Only `pocs.admin` sets it or takes it back; the change queues an apply run.
 
 The guard's key, `POC_GUARD_KEY`, is minted once per PoC by its deploy or publish run and held only by codeably and the guard. A PoC that signs people in needs `auth.authority` and `dialogue.dashboard_url`; without them its run fails naming the missing key. A viewer's email is read from `pocs.audience.email_claim`, or the name claim when that is empty.
+
+**Who views a named PoC.** Its makers list viewers on the People tab: a person picked from those the installation has seen sign in, or anyone by email. A typed email matches the first sign-in whose email claim is the same, case ignored, and from then on only that person's `sub` matches. Someone the PoC refuses can press **Request access** on the sign-in page; the makers let them in or decline under **Who views it**, and the request answers the same whatever became of it. A viewer never shows up among the people a maker or an admin picks from. Someone removed keeps the app's own pages until their guard session ends (`pocs.sign_in.session_hours`); the data a PoC reads through codeably stops for them at once.
+
+**Connections and the privacy notice.** A PoC that shows data from a technical connection must be named, and its makers and viewers together stay within the smallest `max_people` its connections allow. Before it deploys, a maker confirms the privacy notice (`pocs.audience.privacy_notice`, in English and German), which names the connections and everyone the PoC admits. Adding someone, or a connection that discloses more, asks again; removing someone does not. Until then the deploy and publish runs stop at the step `PocAudienceGate`, and nobody but the makers gets in. Connections are assigned to PoCs once the connection catalogue is in place.
 
 ## The live preview
 

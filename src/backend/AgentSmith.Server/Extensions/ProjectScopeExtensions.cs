@@ -25,7 +25,8 @@ internal static class ProjectScopeExtensions
         // 2026-11-23-933da: the pocs switch, the act rule and the list.
         services.AddTransient<PocsGate>().AddSingleton<PocActAccess>().AddScoped<PocVisibility>().AddScoped<PocListReader>().AddScoped<Services.Pocs.Templates.PocInstallationTemplates>() /* 2026-12-09-06d8 */.AddSingleton<Services.Pocs.Images.PocImageRules>()
             .AddScoped<Services.Pocs.Lifetime.PocLifetimeViews>() // 2026-11-23-c81ee: the list's lifetime fields
-            .AddScoped<Services.Pocs.Makers.PocMakerCandidates>(); // 2026-12-01-9351b; PocMakerChanges joins the imports (2026-12-02-d5fb: it provisions a project)
+            .AddScoped<Services.Pocs.Makers.PocMakerCandidates>() // 2026-12-01-9351b; PocMakerChanges joins the imports (2026-12-02-d5fb: it provisions a project)
+            .AddScoped<Contracts.IPocViewerPrincipals, Services.Pocs.Audience.PocViewerPrincipals>(); // 2026-12-20-7534e: the candidates leave out viewers
         return services;
     }
 }

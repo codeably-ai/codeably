@@ -124,7 +124,7 @@ describe("PocsSettingsForm", () => {
       template: { offerCodeably: true }, // 06d8
       gitSandbox: { keepSeconds: 7200, warmOnStart: false }, // 2026-12-17-3524a
       signIn: { sessionHours: 8 }, // 2026-12-20-7534a
-      audience: { emailClaim: null }, // 2026-12-20-7534a
+      audience: { emailClaim: null, privacyNotice: { en: null, de: null } }, // 2026-12-20-7534a, 7534e
     });
   });
 
@@ -138,7 +138,18 @@ describe("PocsSettingsForm", () => {
     fireEvent.change(screen.getByTestId("setting-pocs-signIn-emailClaim"), { target: { value: "email" } });
     const saved = seen[seen.length - 1] as PocsSetting;
     expect(saved.signIn).toEqual({ sessionHours: 4 });
-    expect(saved.audience).toEqual({ emailClaim: "email" });
+    expect(saved.audience).toEqual({ emailClaim: "email", privacyNotice: { en: null, de: null } });
+  });
+
+  // 2026-12-20-7534e: the privacy notice saves as pocs.audience.privacy_notice; an emptied text goes back to the default.
+  it("PocsSettingsForm_SignIn_SavesThePrivacyNotice", () => {
+    const seen: SettingValue[] = [];
+    render(<Harness seen={seen} />);
+    openPocsArea("chat", "signIn");
+    fireEvent.change(screen.getByTestId("setting-pocs-signIn-privacyNotice-de"), { target: { value: "Daten aus {connections} für {audience}." } });
+    fireEvent.change(screen.getByTestId("setting-pocs-signIn-privacyNotice-en"), { target: { value: "  " } });
+    const saved = seen[seen.length - 1] as PocsSetting;
+    expect(saved.audience?.privacyNotice).toEqual({ en: null, de: "Daten aus {connections} für {audience}." });
   });
 
   // 2026-12-17-3524a: the git sandbox's keep and warm start are fields of their own under Limits and defaults.

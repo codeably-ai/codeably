@@ -2,6 +2,7 @@ using System.Security.Claims;
 using AgentSmith.Contracts.Models.Access;
 using AgentSmith.Contracts.Pocs;
 using AgentSmith.Contracts.Services;
+using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Security;
 
 namespace AgentSmith.Server.Services.Pocs.Makers;
@@ -12,18 +13,21 @@ namespace AgentSmith.Server.Services.Pocs.Makers;
 /// claim's values, the groups the mapping maps, a person grant on the name claim, and the environment admin grant, through
 /// the role catalog. Not listed: a person holding pocs.write only as a permission claim on the token (observations keep no
 /// such claim), one never signed in, and one the observation retention has forgotten. Unenforced, everyone seen is listed.
+/// 2026-12-20-7534e: except a PoC viewer whose roles do not hold pocs.write — a viewer is nobody a maker or an admin picks from.
 /// </summary>
 internal sealed class PocMakerCandidates(
     IObservedCallerStore observed, RoleMappingSource mapping, AdminGrant grant, ProjectAccess access,
-    ILogger<PocMakerCandidates> logger)
+    IPocViewerPrincipals viewers, ILogger<PocMakerCandidates> logger)
 {
     private const string Observed = "observed";
 
     public async Task<IReadOnlyList<PocPerson>> ListAsync(CancellationToken ct)
     {
         var current = mapping.Current();
-        return [.. (await ObservedAsync(ct))
-            .Where(caller => !access.Enforcing || Makes(current, caller))
+        var seen = await ObservedAsync(ct);
+        var onlyViewing = access.Enforcing ? new HashSet<string>() : await viewers.AmongAsync([.. seen.Select(c => c.Subject)], ct);
+        return [.. seen
+            .Where(caller => access.Enforcing ? Makes(current, caller) : !onlyViewing.Contains(caller.Subject) || Makes(current, caller))
             .Select(caller => new PocPerson(caller.Subject, caller.NameValue))
             .OrderBy(person => person.Name, StringComparer.OrdinalIgnoreCase)];
     }

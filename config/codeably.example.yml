@@ -899,6 +899,10 @@ pocs:
   #   session_hours: 8
   # audience:
   #   email_claim: ""
+  #   # 2026-12-20-7534e: confirmed by a maker before a PoC showing a technical connection's data deploys; empty reads the default.
+  #   privacy_notice:
+  #     en: "This PoC shows data from {connections}. After signing in, {audience} can use this data. Please confirm that using this data complies with the data security policies and that these users may see it."
+  #     de: "Dieser PoC zeigt Daten aus {connections}. Diese Daten können nach der Anmeldung von {audience} genutzt werden. Bestätigen Sie bitte, dass die Nutzung dieser Daten den Datensicherheitsbestimmungen entspricht und die Nutzer diese sehen dürfen."
   # 2026-12-17-3524a: the sandbox PoC git work runs in. Each server keeps one, shared by every PoC and person, for
   # keep_seconds after the last operation (0: a fresh sandbox per operation, else 300 to 7776000); warm_on_start starts
   # it once the server has started.

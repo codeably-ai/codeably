@@ -421,7 +421,16 @@
           "additionalProperties": false,
           "description": "2026-12-20-7534a: who a PoC's viewers are.",
           "properties": {
-            "email_claim": { "type": ["string", "null"], "description": "The token claim a viewer's email is read from (Entra: upn or preferred_username). Empty reads the installation's name claim." }
+            "email_claim": { "type": ["string", "null"], "description": "The token claim a viewer's email is read from (Entra: upn or preferred_username). Empty reads the installation's name claim." },
+            "privacy_notice": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "2026-12-20-7534e: the notice a maker confirms before a PoC that shows a technical connection's data deploys. {connections} is replaced by the connections' names, {audience} by everyone the PoC admits. Empty reads the default text the operator approved.",
+              "properties": {
+                "en": { "type": ["string", "null"], "description": "The English text." },
+                "de": { "type": ["string", "null"], "description": "The German text." }
+              }
+            }
           }
         },
         "git_sandbox": {

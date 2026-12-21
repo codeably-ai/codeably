@@ -70,6 +70,10 @@ public sealed class PocRepository(IUnitOfWork unitOfWork)
     public Task SetSignInModeAsync(long id, string mode, CancellationToken ct) =>
         unitOfWork.Set<Poc>().Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.SignInMode, mode), ct);
 
+    /// <summary>2026-12-20-7534e: the privacy notice a maker confirmed, as PocPrivacyConfirmation JSON.</summary>
+    public Task SetPrivacyConfirmationAsync(long id, string json, CancellationToken ct) =>
+        unitOfWork.Set<Poc>().Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.PrivacyConfirmation, json), ct);
+
     // 2026-12-01-9351b: a PoC is read with its co-makers, because who may see and act on it is decided on the row.
     private IQueryable<Poc> Rows() => unitOfWork.Set<Poc>().AsNoTracking().Include(p => p.Makers);
 }

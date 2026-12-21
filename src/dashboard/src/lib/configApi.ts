@@ -1333,6 +1333,8 @@ export interface PocSignInSetting {
 /** 2026-12-20-7534a: codeably.yml pocs.audience — the claim a viewer's email is read from; null reads the name claim. */
 export interface PocAudienceSetting {
   emailClaim: string | null;
+  /** 2026-12-20-7534e: pocs.audience.privacy_notice — the notice a maker confirms; an empty text reads the approved default. */
+  privacyNotice?: { en: string | null; de: string | null };
 }
 
 /** 2026-12-17-3524a: codeably.yml pocs.git_sandbox — the sandbox PoC git work runs in; keepSeconds 0 keeps none. */

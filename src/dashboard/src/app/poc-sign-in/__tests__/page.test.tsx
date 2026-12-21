@@ -8,6 +8,7 @@ import PocSignInPage from "../page";
 const boot = vi.hoisted(() => ({ session: null as null | { attempted: Promise<void>; signIn: (r: string) => Promise<void> } }));
 const token = vi.hoisted(() => ({ value: null as string | null }));
 const code = vi.hoisted(() => vi.fn());
+const access = vi.hoisted(() => vi.fn());
 const assign = vi.fn();
 
 vi.mock("@/lib/auth/session", () => ({ startAuthSession: async () => boot.session }));
@@ -15,10 +16,12 @@ vi.mock("@/lib/auth/AccessTokenStore", () => ({ getAccessTokenStore: () => ({ cu
 vi.mock("@/lib/pocSignIn/pocSignIn", async (original) => ({
   ...(await original<typeof import("@/lib/pocSignIn/pocSignIn")>()),
   requestPocSignInCode: (...args: unknown[]) => code(...args),
+  requestPocAccess: (...args: unknown[]) => access(...args),
 }));
 
 beforeEach(() => {
   code.mockReset();
+  access.mockReset();
   assign.mockReset();
   token.value = null;
   boot.session = { attempted: Promise.resolve(), signIn: vi.fn(async () => {}) };
@@ -54,5 +57,29 @@ describe("PocSignInPage", () => {
 
     expect(await screen.findByText(/Only the people named on this PoC may open it/)).toBeInTheDocument();
     expect(assign).not.toHaveBeenCalled();
+  });
+
+  // 2026-12-20-7534e: refused by the PoC's admission, the viewer asks its makers for access; the answer reads the same.
+  it("PocSignIn_RefusedByThePoc_RequestsAccess", async () => {
+    token.value = "t";
+    const { PocSignInRefusal } = await import("@/lib/pocSignIn/pocSignIn");
+    code.mockRejectedValue(new PocSignInRefusal("'app' is open to the people its makers name, and you are not one of them.", true));
+    access.mockResolvedValue(undefined);
+
+    render(<PocSignInPage />);
+    (await screen.findByTestId("poc-sign-in-request")).click();
+
+    await waitFor(() => expect(access).toHaveBeenCalledWith(7));
+    expect(await screen.findByTestId("poc-sign-in-requested")).toBeInTheDocument();
+  });
+
+  it("PocSignIn_OtherFailure_OffersNoRequest", async () => {
+    token.value = "t";
+    code.mockRejectedValue(new Error("HTTP 500"));
+
+    render(<PocSignInPage />);
+
+    expect(await screen.findByText(/HTTP 500/)).toBeInTheDocument();
+    expect(screen.queryByTestId("poc-sign-in-request")).not.toBeInTheDocument();
   });
 });

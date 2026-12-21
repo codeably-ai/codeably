@@ -17,6 +17,7 @@ public static partial class PipelinePresets
         CommandNames.EnsurePocDatabase, // 2026-12-07-77d3b: its schema and login, when it keeps data in a database
         CommandNames.EnsurePocSignIn, // 2026-12-20-7534a: its guard key, and the sign-in it needs from the installation
         CommandNames.SealPocVariables, // 2026-11-23-933dg: the secret variables, sealed for the commit
+        CommandNames.PocAudienceGate, // 2026-12-20-7534e: its audience inside its connections' frames, its privacy notice confirmed
         CommandNames.GitOpsCommit, // 2026-11-23-c81eb: the manifests and the sealed files, committed to the deploy folder
         CommandNames.PocRolloutFollow, // 2026-11-23-c81ec: Argo CD's rollout of this render, followed until it settles
         CommandNames.PocLiveCheck, // 2026-12-10-0e50b: the live address checked for exposed files; notes only
@@ -36,6 +37,7 @@ public static partial class PipelinePresets
         CommandNames.EnsurePocDatabase,
         CommandNames.EnsurePocSignIn, // 2026-12-20-7534a
         CommandNames.SealPocVariables,
+        CommandNames.PocAudienceGate, // 2026-12-20-7534e
         CommandNames.GitOpsCommit,
         CommandNames.PocRolloutFollow,
         CommandNames.PocLiveCheck, // 2026-12-10-0e50b

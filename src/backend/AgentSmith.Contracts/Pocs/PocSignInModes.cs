@@ -2,7 +2,7 @@ namespace AgentSmith.Contracts.Pocs;
 
 /// <summary>
 /// 2026-12-20-7534a: who a PoC's guard lets in (Pocs.SignInMode) — everyone of the installation's directory who signs in
-/// (tenant), the people it names (named: its makers; 2026-12-20-7534e adds its viewers), or anyone without signing in
+/// (tenant), the people it names (named: its makers and, since 2026-12-20-7534e, its viewers), or anyone without signing in
 /// (public, set only by pocs.admin). A new PoC is named; a PoC created before the column existed is tenant.
 /// </summary>
 public static class PocSignInModes

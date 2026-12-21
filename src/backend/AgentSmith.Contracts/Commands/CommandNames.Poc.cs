@@ -36,6 +36,10 @@ public static partial class CommandNames
     /// no auth.authority or dialogue.dashboard_url.</summary>
     public const string EnsurePocSignIn = "EnsurePocSignInCommand";
 
+    /// <summary>2026-12-20-7534e: refuses a deploy whose audience is outside its technical connections' frames or whose
+    /// privacy notice is unconfirmed or confirmed for less than it discloses.</summary>
+    public const string PocAudienceGate = "PocAudienceGateCommand";
+
     /// <summary>2026-11-23-c81eb: renders a PoC's hardened manifests from the source repo's app template and the desired
     /// state, and commits them with the sealed secrets straight onto the default branch.</summary>
     public const string GitOpsCommit = "GitOpsCommitCommand";

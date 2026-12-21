@@ -36,6 +36,7 @@ const SECTION_OF: Record<string, StepSectionId> = {
   PocPipelineBuild: "deliver", PocTargetInstall: "deliver", // 2026-11-23-933dd: the host builds and pushes; the install writes its pipeline
   EnsurePocDatabase: "deliver", // 2026-12-07-77d3b: the PoC's schema and login, before its variables are sealed
   EnsurePocSignIn: "deliver", // 2026-12-20-7534a: the PoC's guard key, before its variables are sealed
+  PocAudienceGate: "deliver", // 2026-12-20-7534e: the PoC's audience and privacy notice, before its manifests are committed
   SealPocVariables: "deliver", GitOpsCommit: "deliver", // 2026-11-23-933dg / c81eb: sealed variables, the deploy folder committed
   PocRolloutFollow: "deliver", // 2026-11-23-c81ec: Argo CD followed until the live Deployment matches the commit
   PocLiveCheck: "verify", // 2026-12-10-0e50b: the live address checked for exposed files after the rollout

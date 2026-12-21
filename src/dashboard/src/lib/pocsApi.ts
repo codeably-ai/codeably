@@ -385,7 +385,7 @@ export async function retryPocRevision(pocId: number, n: number, signal?: AbortS
 
 // The upload routes answer a refusal as one plain sentence that names the file, the value and the config key; it is
 // carried whole as the reason, not cut or parsed. A missing permission or sign-in stays the shared refusal.
-async function refusedAsSaid(res: Response, path: string): Promise<Error> {
+export async function refusedAsSaid(res: Response, path: string): Promise<Error> {
   if (res.status === 401 || res.status === 403) return refused(res, path);
   const text = (await res.text().catch(() => "")).trim();
   return new ApiResponseError(path, res.status, `HTTP ${res.status}${text ? ` — ${text}` : ""}`, text || null);

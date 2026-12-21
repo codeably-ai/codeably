@@ -35,7 +35,7 @@ public sealed class PocAppTemplateWrite(
         await using var tree = await checkout.OpenAsync(repo, target, Patterns(target), ct);
         var app = await AppChangesAsync(tree, repo, target, bounds.MaxFolderFiles, ct);
         var chartChanges = await guardChart.ChangesAsync(tree, target, bounds.MaxFolderFiles, ct);
-        if (chartChanges.Count > 0 && !target.Gateway.IsSet) return (false, NoGateway(repo, target, PocAppTemplateDefaults.Chart(target)));
+        if (chartChanges.Count > 0 && !target.Gateway.IsSet) return (false, PocAppTemplateRefusals.GatewayRemoved(repo, target, PocAppTemplateDefaults.Chart(target)));
         var preview = await previewChart.StaleAsync(tree, target, ct);
         var skipped = target.Gateway.IsSet ? "" : " " + PocPreviewChartFiles.NoGateway(target);
         var files = app.Concat(chartChanges).Concat(preview).ToList();
@@ -71,7 +71,7 @@ public sealed class PocAppTemplateWrite(
         await using var tree = await checkout.OpenAsync(repo, target, Patterns(target), ct);
         if (await PushRefusalAsync(tree, repo, target, ct) is { } refused) return refused;
         if (target.Gateway.IsSet) return null;
-        return await IsEmptyAsync(tree, chart, maxFiles, ct) ? NoGateway(repo, target, chart) : null;
+        return await IsEmptyAsync(tree, chart, maxFiles, ct) ? PocAppTemplateRefusals.NoGateway(repo, target, chart) : null;
     }
 
     // 2026-12-21-7ca1: with a gateway each app template file that differs; without one the starter into an empty folder.
@@ -113,8 +113,4 @@ public sealed class PocAppTemplateWrite(
     private static string Refused(RepoConnection repo, PocTargetConfig target, string why) =>
         $"{PocTargetRepos.PushCredential(repo, target)} cannot push to {repo.Name}, so no PoC of target '{target.Name}' could be "
         + $"deployed; it needs write access to that repository (GitLab: write_repository). {why}";
-
-    private static string NoGateway(RepoConnection repo, PocTargetConfig target, string folder) =>
-        $"{repo.Name}:{folder}/ is empty, so Install would write codeably's guarded chart and its Gateway API route, but {PocGatewayConfig.Key}.name and namespace "
-        + $"of target '{target.Name}' are not both set; set them. A chart of your own there is kept, but no PoC that signs people in is rendered on it.";
 }

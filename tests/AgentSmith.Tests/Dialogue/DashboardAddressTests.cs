@@ -30,6 +30,9 @@ public sealed class DashboardAddressTests
     [InlineData("http://localhost:3000")]
     [InlineData("http://127.0.0.1:3000,http://0.0.0.0:3000")]
     [InlineData("http://[::1]:3000")]
+    [InlineData("http://[::]:3000")]
+    [InlineData("http://localhost.:3000")]
+    [InlineData("https://user:pw@codeably.example.com")]
     public void DashboardAddress_OnlyLoopback_None(string origins) =>
         Of(null, origins).Should().Match<DashboardAddressResolution>(r => r.Address == null && r.Source == DashboardAddressSources.None && r.Missing != null);
 

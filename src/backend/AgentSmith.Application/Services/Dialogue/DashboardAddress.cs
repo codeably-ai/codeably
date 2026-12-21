@@ -36,6 +36,7 @@ public sealed class DashboardAddress(DashboardOriginSetting origins)
 
     private static string? Public(string entry) =>
         Uri.TryCreate(entry, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" && !uri.IsLoopback
-        && !uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) && uri.Host != "0.0.0.0"
+        && !uri.Host.TrimEnd('.').Equals("localhost", StringComparison.OrdinalIgnoreCase) && uri.Host is not ("0.0.0.0" or "[::]")
+        && uri.UserInfo.Length == 0
             ? uri.GetLeftPart(UriPartial.Authority) : null;
 }

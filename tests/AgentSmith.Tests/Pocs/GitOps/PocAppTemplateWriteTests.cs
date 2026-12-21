@@ -185,6 +185,20 @@ public sealed class PocAppTemplateWriteTests
     }
 
     [Fact]
+    public async Task WriteAsync_CodeablyChartGatewayRemoved_SaysItCannotRenew()
+    {
+        await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), default);
+        _branch.Files["poc-template/chart/values.yaml"] += "# out of date\n";
+        var target = Target();
+        target.Gateway = new PocGatewayConfig();
+
+        var (written, said) = await Sut().WriteAsync(Repo(), target, new PocGitOpsConfig(), default);
+
+        written.Should().BeFalse();
+        said.Should().Contain("holds codeably's guarded chart").And.Contain("no longer both set").And.NotContain("is empty");
+    }
+
+    [Fact]
     public async Task RefusalAsync_OperatorChartNoGateway_Passes()
     {
         _branch.Files["poc-template/chart/Chart.yaml"] = "# mine\n";

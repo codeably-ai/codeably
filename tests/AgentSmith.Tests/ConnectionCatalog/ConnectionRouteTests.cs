@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using static AgentSmith.Tests.ConnectionCatalog.ConnectionRoutesFixture;
 
 namespace AgentSmith.Tests.ConnectionCatalog;
@@ -115,5 +116,19 @@ public sealed class ConnectionRouteTests(ConnectionRoutesFixture fixture) : ICla
         refused.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         made.StatusCode.Should().Be(HttpStatusCode.OK, await made.Content.ReadAsStringAsync());
         fixture.Store.GetMcpServers().Single(c => c.Id == "admin-made").Owner!.Principal.Should().Be($"{Admins}-person");
+    }
+
+    [Fact]
+    public async Task PocConnectionFrames_AssignedTechnical_ReadsOwnersFrame()
+    {
+        var poc = await fixture.PocAsync("conn-frames");
+        fixture.Connection("ann-frames", Ann);
+        var put = await fixture.CallAsync(Ann, HttpMethod.Put, $"/api/pocs/{poc.Id}/connections", new { connections = new[] { "ann-frames" } });
+        put.StatusCode.Should().Be(HttpStatusCode.OK, await put.Content.ReadAsStringAsync());
+
+        await using var scope = fixture.Server.Services.CreateAsyncScope();
+        var frames = await scope.ServiceProvider.GetRequiredService<AgentSmith.Contracts.Pocs.IPocConnectionFrames>().TechnicalAsync(poc.Id, default);
+
+        frames.Should().ContainSingle(f => f.Name == "ann-frames", "the PoC's audience is held to the connection its maker gave it");
     }
 }

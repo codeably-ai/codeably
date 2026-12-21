@@ -1267,6 +1267,29 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                     b.Property<string>("PlainVariablesJson")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<long?>("PreviewActiveAtTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PreviewOrigin")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("PreviewRendered")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("PreviewRunId")
+                        .HasMaxLength(191)
+                        .HasColumnType("nvarchar(191)");
+
+                    b.Property<string>("PreviewState")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("PreviewTemplateVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<string>("Project")
                         .IsRequired()
                         .HasMaxLength(191)

@@ -88,7 +88,7 @@ public sealed partial class Poc : EntityBase, IProjectOwned
     public string? DatabaseKind { get; set; }
 
     /// <summary>2026-12-21-20d2: its preview app's state (table Previews), read with the row by PocRepository; null: never
-    /// woken. 2026-12-07-77d3e kept it in six Preview* columns of this table, which stay unmapped until a later release.</summary>
+    /// woken. 2026-12-07-77d3e kept it in six Preview* columns of this table, which stay mapped and unread below until a later release.</summary>
     public Preview? Preview { get; set; }
 
     /// <summary>2026-12-01-9351b: the people working on it besides its owner; read with the row by PocRepository.</summary>
@@ -99,4 +99,14 @@ public sealed partial class Poc : EntityBase, IProjectOwned
 
     /// <summary>2026-12-01-9351b: whether this principal is one of its co-makers (the owner is not).</summary>
     public bool IsCoMaker(string principal) => Makers.Any(m => m.Principal == principal);
+
+    // 2026-12-21-20d2: the columns 2026-12-07-77d3e kept the preview state in. Nothing reads or writes them — Previews holds
+    // the state; they stay mapped so SQLite's table rebuilds and the data archive keep them until the drop spec copies late
+    // rows over and removes them.
+    public string? PreviewState { get; set; }
+    public long? PreviewActiveAtTicks { get; set; }
+    public string? PreviewTemplateVersion { get; set; }
+    public string? PreviewRunId { get; set; }
+    public string? PreviewOrigin { get; set; }
+    public string? PreviewRendered { get; set; }
 }

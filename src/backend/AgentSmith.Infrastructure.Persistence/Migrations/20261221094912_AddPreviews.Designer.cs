@@ -1232,6 +1232,29 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                     b.Property<string>("PlainVariablesJson")
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("PreviewActiveAtTicks")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PreviewOrigin")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PreviewRendered")
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PreviewRunId")
+                        .HasMaxLength(191)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PreviewState")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PreviewTemplateVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Project")
                         .IsRequired()
                         .HasMaxLength(191)

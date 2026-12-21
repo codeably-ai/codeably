@@ -31,6 +31,7 @@ internal static class ProjectScopeExtensions
         services.AddSingleton<Services.Connections.IConnectionGrants, Services.Connections.ConnectionGrants>()
             .AddScoped<Services.Connections.ConnectionChoices>().AddScoped<Services.Connections.ProjectConnectionAssignment>()
             .AddScoped<Services.Connections.PocConnectionAssignment>().AddScoped<Services.Connections.ConnectionChangeChecks>();
+        services.Replace(ServiceDescriptor.Singleton<AgentSmith.Contracts.Pocs.IPocConnectionFrames, Services.Connections.PocConnectionFrames>()); // 7534e on 7534b
         return services;
     }
 }

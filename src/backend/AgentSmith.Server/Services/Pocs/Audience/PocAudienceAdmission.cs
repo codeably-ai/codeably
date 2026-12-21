@@ -15,7 +15,7 @@ namespace AgentSmith.Server.Services.Pocs.Audience;
 /// listed viewers — a sub listed or pinned, or a typed email matched case-insensitively
 /// on a row nobody has pinned, which this sign-in then pins. A PoC that does not exist or is deleted lets nobody in.
 /// </summary>
-internal sealed class PocAudienceAdmission(IServiceScopeFactory scopes, IPocConnectionFrames connections) : IPocSignInAdmission
+internal sealed class PocAudienceAdmission(IServiceScopeFactory scopes) : IPocSignInAdmission
 {
     public async Task<string?> RefusalAsync(PocSignInViewer viewer, CancellationToken ct)
     {
@@ -29,6 +29,7 @@ internal sealed class PocAudienceAdmission(IServiceScopeFactory scopes, IPocConn
         var audience = new PocAudience(poc.Id, poc.Title, poc.SignInMode, DbPocAudienceStore.Members(poc, viewers),
             DbPocAudienceStore.Confirmation(poc.PrivacyConfirmation));
         // The rule's sentence names the audience and the connections: it is for the makers, never for the person refused.
+        var connections = scope.ServiceProvider.GetRequiredService<IPocConnectionFrames>(); // scoped: it reads the PoC's rows
         if (PocAudienceRule.WhyNot(audience, await connections.TechnicalAsync(poc.Id, ct)) is not null)
             return $"'{poc.Title}' lets nobody but its makers in until they confirm who may see the data it shows.";
         if (poc.SignInMode != PocSignInModes.Named || await IsListedAsync(repository, viewers, viewer, ct)) return null;

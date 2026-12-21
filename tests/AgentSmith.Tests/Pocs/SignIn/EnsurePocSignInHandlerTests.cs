@@ -14,6 +14,7 @@ using AgentSmith.Infrastructure.Persistence.Entities;
 using AgentSmith.Tests.Pocs.Variables;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace AgentSmith.Tests.Pocs.SignIn;
@@ -131,7 +132,9 @@ public sealed class EnsurePocSignInHandlerTests : IDisposable
         var source = new PocsConfigSource(Mock.Of<IConfigurationLoader>(l => l.LoadConfig(It.IsAny<string>()) == config), new ServerContext("c.yml"));
         var bootstrap = BootstrapConfig.Default() with { Auth = new TokenAuthorityConfig { Authority = authority } };
         var vault = _rig.Vault();
-        var keys = new PocGuardKeyStore(_rig.PocValues(), new SecretWrite(vault, Mock.Of<IConfigStore>()), new PocGuardKeys());
+        var scopes = new ServiceCollection().AddScoped(_ => new SecretWrite(vault, Mock.Of<IConfigStore>())).BuildServiceProvider()
+            .GetRequiredService<IServiceScopeFactory>();
+        var keys = new PocGuardKeyStore(_rig.PocValues(), scopes, new PocGuardKeys());
         return new EnsurePocSignInHandler(_rig.Variables(), keys, source, bootstrap)
             .ExecuteAsync(new EnsurePocSignInContext(pipeline, new ResolvedProject { Name = poc.Project }, PocSeeds.From(pipeline)), default);
     }

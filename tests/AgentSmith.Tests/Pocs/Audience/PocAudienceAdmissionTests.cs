@@ -76,7 +76,7 @@ public sealed class PocAudienceAdmissionTests(PocVariablesFixture fixture) : ICl
         var poc = await SeedAsync("au-slice");
         await _client.ReadAsync(db => AddViewerAsync(db, new PocViewer { PocId = poc.Id, Principal = "bob-person", Name = "Bob" }));
         var frames = new PocAudienceGateTests.Frames([new PocConnectionFrame("sales-db", 5, null, "orders: region=EU")]);
-        var admission = new PocAudienceAdmission(fixture.Server.Services.GetRequiredService<IServiceScopeFactory>(), frames);
+        var admission = new PocAudienceAdmission(new FramedScopes(fixture.Server.Services.GetRequiredService<IServiceScopeFactory>(), frames));
         var viewer = new PocSignInViewer(poc.Id, "bob-person", "Bob", null);
 
         var unconfirmed = await admission.RefusalAsync(viewer, default);
@@ -97,7 +97,7 @@ public sealed class PocAudienceAdmissionTests(PocVariablesFixture fixture) : ICl
         var poc = await SeedAsync("au-public");
         await _client.ReadAsync(db => db.Set<Poc>().Where(p => p.Id == poc.Id).ExecuteUpdateAsync(s => s.SetProperty(p => p.SignInMode, PocSignInModes.Public)));
         var frames = new PocAudienceGateTests.Frames([new PocConnectionFrame("sales-db", 5, null, "orders")]);
-        var admission = new PocAudienceAdmission(fixture.Server.Services.GetRequiredService<IServiceScopeFactory>(), frames);
+        var admission = new PocAudienceAdmission(new FramedScopes(fixture.Server.Services.GetRequiredService<IServiceScopeFactory>(), frames));
         var anyone = new PocSignInViewer(poc.Id, "eve-person", "Eve", null);
 
         (await admission.RefusalAsync(anyone, default)).Should().NotBeNull("a technical connection's frame never allows a public PoC");
@@ -126,4 +126,18 @@ public sealed class PocAudienceAdmissionTests(PocVariablesFixture fixture) : ICl
     }
 
     private Task<Poc> SeedAsync(string name) => _client.ReadAsync(db => PocRows.AddAsync(db, PocRows.Poc(name, "poc-ann")));
+
+    // The admission asks its scope for the PoC's frames; these scopes answer with the test's frames and everything else as the server.
+    private sealed class FramedScopes(IServiceScopeFactory inner, IPocConnectionFrames frames) : IServiceScopeFactory
+    {
+        public IServiceScope CreateScope() => new Scope(inner.CreateScope(), frames);
+
+        private sealed class Scope(IServiceScope inner, IPocConnectionFrames frames) : IServiceScope, IServiceProvider
+        {
+            public IServiceProvider ServiceProvider => this;
+            public object? GetService(Type serviceType) =>
+                serviceType == typeof(IPocConnectionFrames) ? frames : inner.ServiceProvider.GetService(serviceType);
+            public void Dispose() => inner.Dispose();
+        }
+    }
 }

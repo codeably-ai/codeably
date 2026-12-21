@@ -17,6 +17,13 @@ public sealed partial class PocGatewayConfig
     /// <summary>The namespace the Gateway lives in, a DNS label.</summary>
     public string? Namespace { get; set; }
 
+    /// <summary>2026-12-21-0b32: the namespace whose pods may reach a guarded PoC's guard port (the guarded chart's
+    /// NetworkPolicy) — the namespace the Gateway's proxy pods run in; empty means <see cref="Namespace"/>.</summary>
+    public string? Peer { get; set; }
+
+    /// <summary>2026-12-21-0b32: <see cref="Peer"/>, else the Gateway's namespace.</summary>
+    public string PeerNamespace => string.IsNullOrWhiteSpace(Peer) ? Namespace?.Trim() ?? string.Empty : Peer.Trim();
+
     /// <summary>Both set, as the starter needs them.</summary>
     public bool IsSet => !string.IsNullOrWhiteSpace(Name) && !string.IsNullOrWhiteSpace(Namespace);
 
@@ -33,6 +40,8 @@ public sealed partial class PocGatewayConfig
                 + "a Kubernetes object name";
         if (ns.Length > 0 && !Label().IsMatch(ns))
             yield return $"{K("namespace")} is '{ns}'; it must be a DNS label, because it is a Kubernetes namespace";
+        if (Peer?.Trim() is { Length: > 0 } peer && !Label().IsMatch(peer))
+            yield return $"{K("peer")} is '{peer}'; it must be a DNS label, because it is a Kubernetes namespace";
     }
 
     [GeneratedRegex(@"^(?=.{1,253}$)[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?(\.[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)*$")]

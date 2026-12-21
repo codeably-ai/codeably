@@ -51,7 +51,7 @@ internal sealed class PocDetailReader(
             ActRuns = await history.OfAsync(poc, entries, liveRunId, caller, ct), // 2026-12-02-8d8d
             PreviewState = poc.PreviewState, FromZip = (await pocs.FromZipAsync([poc.Id], ct)).Contains(poc.Id), // 2026-12-07-77d3g
             LatestRevision = (await pocs.LatestRevisionsAsync([poc.Id], ct)).TryGetValue(poc.Id, out var latest) ? latest : null,
-            SignInMode = poc.SignInMode, MaySetPublic = access.IsAdmin(user), // 2026-12-20-7534a
+            SignInMode = poc.SignInMode, MaySetPublic = access.IsAdmin(user), GuardState = poc.GuardState, // 2026-12-20-7534a, 2026-12-21-0b32
         };
     }
 

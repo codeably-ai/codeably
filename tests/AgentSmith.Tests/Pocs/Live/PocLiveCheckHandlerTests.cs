@@ -24,7 +24,10 @@ public sealed class PocLiveCheckHandlerTests
     private readonly FakeScanStore _scans = new();
     private readonly FakeGitOpsStore _pocs = new()
     {
-        Poc = new PocGitOpsSubject(7, "todo", "poc-ann", "main", 1, 2, null, null, null, null, "todo") { Branch = "poc/main/todo" },
+        Poc = new PocGitOpsSubject(7, "todo", "poc-ann", "main", 1, 2, null, null, null, null, "todo")
+        {
+            Branch = "poc/main/todo", SignInMode = PocSignInModes.Public, // 2026-12-21-0b32: no guard verdict for an open PoC
+        },
     };
 
     [Fact]
@@ -89,6 +92,60 @@ public sealed class PocLiveCheckHandlerTests
         _probe.Probed.Should().BeEmpty();
     }
 
+    // 2026-12-21-0b32: a PoC that signs people in fails the check when its root does not send an anonymous caller to sign in.
+    [Fact]
+    public async Task PocLiveResult_NamedNoRedirect_Fails()
+    {
+        _pocs.Poc = _pocs.Poc with { SignInMode = PocSignInModes.Named };
+        _scans.Rows[2] = new FakeScanStore.Row { RolloutState = PocRolloutStates.Healthy };
+
+        var result = await Handler().ExecuteAsync(Context(), default);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().Contain("its guard is not running").And.Contain("https://codeably.example.internal/poc-sign-in");
+        PocScanVerdict.FromJson(_scans.Live.Single().VerdictJson)!.Blocks.Should().ContainSingle().Which.Id.Should().Be("live:guard");
+        _pocs.Poc.GuardState.Should().Be(PocGuardStates.Missing);
+    }
+
+    [Fact]
+    public async Task PocLiveResult_NamedRedirectingToSignIn_IsVerified()
+    {
+        _pocs.Poc = _pocs.Poc with { SignInMode = PocSignInModes.Tenant };
+        _scans.Rows[2] = new FakeScanStore.Row { RolloutState = PocRolloutStates.Healthy };
+        _probe.Status = _ => 302;
+        _probe.Location = _ => new Uri("https://codeably.example.internal/poc-sign-in?poc=7&state=s&return=%2F");
+
+        var result = await Handler().ExecuteAsync(Context(), default);
+
+        result.IsSuccess.Should().BeTrue(result.Message);
+        PocScanVerdict.FromJson(_scans.Live.Single().VerdictJson)!.Blocks.Should().BeEmpty();
+        _pocs.Poc.GuardState.Should().Be(PocGuardStates.Verified);
+    }
+
+    [Fact]
+    public async Task PocLiveResult_NamedRedirectingElsewhere_Fails()
+    {
+        _pocs.Poc = _pocs.Poc with { SignInMode = PocSignInModes.Named };
+        _scans.Rows[2] = new FakeScanStore.Row { RolloutState = PocRolloutStates.Healthy };
+        _probe.Status = _ => 302;
+        _probe.Location = _ => new Uri("https://evil.example/poc-sign-in");
+
+        (await Handler().ExecuteAsync(Context(), default)).IsSuccess.Should().BeFalse();
+        _pocs.Poc.GuardState.Should().Be(PocGuardStates.Missing);
+    }
+
+    [Fact]
+    public async Task PocLiveResult_NamedRedirectingToItsOwnSignInPath_Fails()
+    {
+        _pocs.Poc = _pocs.Poc with { SignInMode = PocSignInModes.Named };
+        _scans.Rows[2] = new FakeScanStore.Row { RolloutState = PocRolloutStates.Healthy };
+        _probe.Status = _ => 302;
+        _probe.Location = _ => new Uri("/poc-sign-in", UriKind.Relative);
+
+        (await Handler().ExecuteAsync(Context(), default)).IsSuccess.Should().BeFalse("the path alone, on the PoC's host, is not codeably's page");
+        _pocs.Poc.GuardState.Should().Be(PocGuardStates.Missing);
+    }
+
     [Fact]
     public void Presets_DeployAndPublish_CheckRightAfterTheFollow()
     {
@@ -107,6 +164,7 @@ public sealed class PocLiveCheckHandlerTests
     private PocLiveCheckHandler Handler()
     {
         var config = new AgentSmithConfig { Pocs = PocsConfigTests.Sound() };
+        config.Dialogue.DashboardUrl = "https://codeably.example.internal/";
         var source = new PocsConfigSource(Mock.Of<IConfigurationLoader>(l => l.LoadConfig(It.IsAny<string>()) == config), new ServerContext("c.yml"));
         return new PocLiveCheckHandler(_pocs, _scans, source, new PocLiveCheck(_probe, new PocExposurePaths()), TimeProvider.System,
             NullLogger<PocLiveCheckHandler>.Instance);

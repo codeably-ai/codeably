@@ -39,6 +39,7 @@ export function PocTargetFields({ target, index, catalog, enabled, saved, proble
   const notesOf = (area: PocTargetAreaId, except: string[] = []) => POC_AREA_FIELDS[area]
     .filter((field) => !except.includes(field)).flatMap((field) => problems[field] ?? []);
   const host = pocSourceHost(target.sourceRepo, catalog.connections, catalog.repos);
+  const gateway = { name: target.gateway?.name ?? null, namespace: target.gateway?.namespace ?? null, peer: target.gateway?.peer ?? null };
 
   const body = () => {
     switch (open) {
@@ -85,9 +86,12 @@ export function PocTargetFields({ target, index, catalog, enabled, saved, proble
             {/* 2026-12-01-ebf3c: the Gateway the starter's HTTPRoute attaches to; needed only when Install writes the starter. */}
             <TextField label={t("config.pocs.target.gatewayName")} info={t("config.pocs.target.gatewayName.info")} value={target.gateway?.name ?? ""} mono
               testId={`${id}-gateway-name`} help={t("config.pocs.target.gatewayName.help")}
-              onChange={(v) => onChange({ gateway: { name: v.trim() || null, namespace: target.gateway?.namespace ?? null } })} />
+              onChange={(v) => onChange({ gateway: { ...gateway, name: v.trim() || null } })} />
             <TextField label={t("config.pocs.target.gatewayNamespace")} info={t("config.pocs.target.gatewayNamespace.info")} value={target.gateway?.namespace ?? ""} mono
-              testId={`${id}-gateway-namespace`} onChange={(v) => onChange({ gateway: { name: target.gateway?.name ?? null, namespace: v.trim() || null } })} />
+              testId={`${id}-gateway-namespace`} onChange={(v) => onChange({ gateway: { ...gateway, namespace: v.trim() || null } })} />
+            {/* 2026-12-21-0b32: the namespace the guarded chart's NetworkPolicy admits. */}
+            <TextField label={t("config.pocs.target.gatewayPeer")} info={t("config.pocs.target.gatewayPeer.info")} value={target.gateway?.peer ?? ""} mono
+              testId={`${id}-gateway-peer`} placeholder={target.gateway?.namespace ?? ""} onChange={(v) => onChange({ gateway: { ...gateway, peer: v.trim() || null } })} />
             <PocsFieldNotes testId={`${id}-gateway`} problems={notesOf("address")} />
           </PocArea>
         );

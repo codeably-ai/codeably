@@ -16,12 +16,15 @@ namespace AgentSmith.Application.Services.Pocs.GitOps;
 /// item saying why. 2026-12-01-d644a: the template is read from a sparse clone of the GitOps repo in a sandbox, so the
 /// connection's token needs repository read access only, no API scope. 2026-12-02-a44d: it fills the template a second
 /// time for the example without variables and answers that file too, so a key left out for want of variables shows.
-/// 2026-12-07-77d3e: one more item names a missing or outdated &lt;template_path&gt;/preview-chart.
+/// 2026-12-07-77d3e: one more item names a missing or outdated &lt;template_path&gt;/preview-chart. 2026-12-21-0b32: and two
+/// more — guard (<see cref="PocGuardChartCheck"/>: adopted, current, placeholders placed) and network_policy
+/// (<see cref="PocNetworkPolicyProbe"/>).
 /// </summary>
 public sealed class PocTemplateCheck(
     PocsConfigSource config, PocTargetRepos repos, IPocGitOpsCheckout checkout, PocTemplateRead read, PocAppRender render,
     PocTemplateExample example, PocTemplateChecklist checklist, PocDeployFile file, PocSealedDocuments sealedDocuments,
-    PocPreviewChartFiles previewChart, ILogger<PocTemplateCheck> logger) : IPocTemplateCheck
+    PocPreviewChartFiles previewChart, PocGuardChartCheck guardChart, PocNetworkPolicyProbe networkPolicy, ILogger<PocTemplateCheck> logger)
+    : IPocTemplateCheck
 {
     public const string WithoutVariablesKey = "without_variables";
     public const string WithoutVariablesSuffix = "(without variables)";
@@ -35,7 +38,7 @@ public sealed class PocTemplateCheck(
             var all = config.All();
             var (repo, unresolved) = repos.GitOps(all, target);
             if (repo is null) return Broken(unresolved!);
-            await using var tree = await checkout.OpenAsync(repo, target, [PocTemplateRead.Pattern(target), PocPreviewChartFiles.Pattern(target)], cancellationToken);
+            await using var tree = await checkout.OpenAsync(repo, target, [PocTemplateRead.Pattern(target), PocPreviewChartFiles.Pattern(target), PocAppTemplateDefaults.Chart(target) + "/"], cancellationToken);
             // 2026-12-10-110b: what the preview Application reads, from the repo and branch just opened.
             var preview = PocPreviewTemplate.Source(target, new PocStarterSource(repo.Url ?? string.Empty, tree.Branch));
             var (template, unreadable) = await read.ReadAsync(tree, target, all.Pocs.Gitops.MaxFolderFiles, cancellationToken);
@@ -44,7 +47,8 @@ public sealed class PocTemplateCheck(
             var (rendered, refused) = render.Render(template, input);
             if (rendered is null) return Broken(refused!, preview);
             var text = file.Compose(input.Name, rendered.Documents, Sealed(input, rendered));
-            IReadOnlyList<PocTemplateCheckItem> items = [.. checklist.Check(template, rendered, input, text), await previewChart.CheckAsync(tree, target, cancellationToken)];
+            IReadOnlyList<PocTemplateCheckItem> items = [.. checklist.Check(template, rendered, input, text), await previewChart.CheckAsync(tree, target, cancellationToken),
+                await guardChart.CheckAsync(tree, target, template, all.Pocs.Gitops.MaxFolderFiles, cancellationToken), await networkPolicy.CheckAsync(target, cancellationToken)];
             var bare = example.WithoutVariables(target);
             var (renderedBare, refusedBare) = render.Render(template, bare);
             List<PocTemplateCheckFile> files = [new(target.DeployFile(input.Name), text)];

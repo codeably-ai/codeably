@@ -2051,6 +2051,13 @@ export const configMessages = {
   "config.pocs.bar.allReady": { en: "Every area is set up.", de: "Alle Bereiche sind eingerichtet." },
   "config.pocs.bar.install": { en: "Install pipeline and charts", de: "Pipeline und Charts installieren" },
   "config.pocs.bar.checkAll": { en: "Check everything", de: "Alles prüfen" },
+  // 2026-12-21-0b32: Adopt chart — codeably's guarded chart replaces the operator's.
+  "config.pocs.bar.adopt": { en: "Adopt chart", de: "Chart übernehmen" },
+  "config.pocs.bar.adoptQuestion": {
+    en: "Replace {chart}/ and {app} with codeably's guarded chart?\n\nEvery file in {chart}/ is overwritten, and files codeably does not ship are deleted. {app} is overwritten too. Your edits there are gone; other files in the app folder stay.\n\nRunning PoCs sync to the new chart with the guard off. Each stays open until it is rendered again (Apply). Until you adopt, a PoC that signs people in only renders as a stop.",
+    de: "{chart}/ und {app} durch das abgesicherte Chart von codeably ersetzen?\n\nJede Datei in {chart}/ wird überschrieben, und Dateien, die codeably nicht mitliefert, werden gelöscht. {app} wird ebenfalls überschrieben. Deine Änderungen dort gehen verloren; andere Dateien im App-Ordner bleiben.\n\nLaufende PoCs synchronisieren auf das neue Chart mit ausgeschaltetem Guard. Jeder bleibt offen, bis er neu gerendert wird (Apply). Bis du übernimmst, rendert ein PoC mit Anmeldung nur als Stopp.",
+  },
+  "config.pocs.bar.adoptConfirm": { en: "Replace and adopt", de: "Ersetzen und übernehmen" },
   "config.pocs.bar.checking": { en: "Checking…", de: "Wird geprüft…" },
   "config.pocs.bar.saveFirst": {
     en: "Save first: Install and the build check use the saved target.",

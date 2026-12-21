@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-21-0b32: PoC guard chart (PoCs, GitOps): Adopt chart writes codeably's guarded chart; a non-public PoC renders only behind the guard (fail closed), its key sealed alone into poc-guard, NetworkPolicy to gateway.peer, Pocs.GuardState, live check fails without a guard. -> .codeably/specs/done/2026-12-21-0b32-poc-guard-chart.yaml
 - 2026-12-20-7534a: PoC sign-in broker (PoCs, auth): poc-guard image, /poc-sign-in page, code and exchange routes, POC_GUARD_KEY, Pocs.SignInMode tenant/named/public, viewer token; sign_in_proxy retired. -> .codeably/specs/done/2026-12-20-7534a-poc-sign-in-broker.yaml
 - p0342: RETIRED (2026-12-21, superseded before it was built by 2026-12-20-7534g): the MCP client with per-project allow-lists of MCP refs; 7534g builds the client over typed connections instead. Moved to done/ as historical record, never implemented. -> .codeably/specs/done/p0342-mcp-tool-integration.yaml
 - 2026-12-17-5712: POC BRANCH READ ORDER (PoC branch read). Kinds and count refused from a sizeless listing, then the checkout fetches the folder's blobs in one request, then sizes from a local listing without a credential; was one fetch per file. -> .codeably/specs/done/2026-12-17-5712-poc-branch-read-order.yaml

@@ -510,7 +510,8 @@
                 "description": "The Gateway API Gateway the starter template's HTTPRoute attaches to; needed only when Install writes the starter into an empty template folder. Its listener must admit routes from poc-* namespaces and its hostname must cover domain_pattern.",
                 "properties": {
                   "name": { "type": ["string", "null"], "description": "The Gateway's name, a DNS subdomain; set together with namespace." },
-                  "namespace": { "type": ["string", "null"], "description": "The Gateway's namespace, a DNS label." }
+                  "namespace": { "type": ["string", "null"], "description": "The Gateway's namespace, a DNS label." },
+                  "peer": { "type": ["string", "null"], "description": "2026-12-21-0b32: the namespace whose pods may reach a guarded PoC's guard port, the only ingress the guarded chart's NetworkPolicy admits: the namespace the Gateway's proxy pods run in, a DNS label. Empty means the Gateway's namespace." }
                 }
               },
               "secrets": {

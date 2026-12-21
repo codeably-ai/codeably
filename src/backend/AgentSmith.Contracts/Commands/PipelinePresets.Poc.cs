@@ -58,8 +58,9 @@ public static partial class PipelinePresets
 
     public static readonly IReadOnlyList<string> PocRender =
     [
-        CommandNames.LoadCatalog, CommandNames.PocAct, CommandNames.SealPocVariables, CommandNames.GitOpsCommit,
-        CommandNames.PocRolloutFollow,
+        CommandNames.LoadCatalog, CommandNames.PocAct,
+        CommandNames.EnsurePocSignIn, // 2026-12-21-0b32: the guard key the seal puts into poc-guard; a stop is never refused
+        CommandNames.SealPocVariables, CommandNames.GitOpsCommit, CommandNames.PocRolloutFollow,
     ];
 
     public static readonly IReadOnlyList<string> PocDelete =

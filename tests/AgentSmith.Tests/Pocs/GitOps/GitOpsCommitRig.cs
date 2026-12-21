@@ -6,6 +6,7 @@ using AgentSmith.Application.Services.Pocs;
 using AgentSmith.Application.Services.Pocs.GitOps;
 using AgentSmith.Application.Services.Pocs.Lifetime;
 using AgentSmith.Application.Services.Pocs.Pipeline;
+using AgentSmith.Application.Services.Pocs.SignIn;
 using AgentSmith.Contracts.Commands;
 using AgentSmith.Contracts.Events;
 using AgentSmith.Contracts.Models.Configuration;
@@ -42,6 +43,24 @@ internal sealed class GitOpsCommitRig
             Branch.Files[$"poc-template/app/{file.Name}"] = file.Text;
     }
 
+    /// <summary>2026-12-21-0b32: the guard image this release records, and the sign-in page the guard sends people to.</summary>
+    public PocGuardImages Images { get; set; } = PocGuardImages.Given("ghcr.io/codeably-ai/poc-guard",
+        new Dictionary<string, string> { ["1.0.0"] = GuardDigest }, "1.0.0");
+
+    public const string GuardDigest = "sha256:" + "0b32000000000000000000000000000000000000000000000000000000000000";
+
+    public string? DashboardUrl { get; set; } = "https://codeably.example.internal/";
+
+    /// <summary>2026-12-21-0b32: the branch holds codeably's adopted chart and its starter app/poc.yaml in place of the legacy
+    /// template.</summary>
+    public void Adopt()
+    {
+        foreach (var key in Branch.Files.Keys.Where(k => k.StartsWith("poc-template/app/", StringComparison.Ordinal)).ToList()) Branch.Files.Remove(key);
+        var defaults = new PocAppTemplateDefaults(new PocYamlFill());
+        foreach (var file in defaults.Render(Pocs.Targets[0], PocRenderRig.Source)) Branch.Files[$"poc-template/app/{file.Name}"] = file.Text;
+        foreach (var file in defaults.RenderChart(Pocs.Targets[0])) Branch.Files[$"poc-template/chart/{file.Name}"] = file.Text;
+    }
+
     public GitOpsCommitHandler Handler()
     {
         var events = new Mock<IEventPublisher>();
@@ -49,7 +68,7 @@ internal sealed class GitOpsCommitRig
             .Callback<RunEvent, CancellationToken>((e, _) => Record(e)).Returns(Task.CompletedTask);
         var config = new AgentSmithConfig // 2026-12-01-ebf3a: the target's repos come from the catalog
         {
-            Pocs = Pocs,
+            Pocs = Pocs, Dialogue = new DialogueGlobalConfig { DashboardUrl = DashboardUrl }, // 2026-12-21-0b32
             Repos = new()
             {
                 [Pocs.Targets[0].SourceRepo] = new RepoConnection { Name = "poc-src", Type = RepoType.GitHub, Url = "https://github.com/example/poc-src" },
@@ -61,7 +80,9 @@ internal sealed class GitOpsCommitRig
         var planner = new PocGitOpsPlanner(new PocTemplateRead(), PocRenderRig.Render(),
             new PocDeployFilePlan(file, PocRenderRig.SealedDocuments(file), new PocLegacyDeployFolder(file)), new PocSealedScope());
         var acted = new PocActedPublisher(events.Object, TimeProvider.System);
-        var commit = new PocGitOpsCommit(Branch, planner, Store, new PocDeployedPublisher(events.Object, TimeProvider.System), acted);
+        var defaults = new PocAppTemplateDefaults(new PocYamlFill());
+        var guard = new PocGuardRender(new PocGuardChartCheck(defaults), new PocTemplateRead(), Images, source); // 2026-12-21-0b32
+        var commit = new PocGitOpsCommit(Branch, planner, Store, new PocDeployedPublisher(events.Object, TimeProvider.System), acted, guard);
         var delete = new PocGitOpsDelete(Branch, new PocDeployRemovalPlan(file, new PocLegacyDeployFolder(file), new PocPreviewFile()), Store, new NoPocPreviewStore(), acted); // 2026-11-23-c81ed
         return new GitOpsCommitHandler(Store, source, new PocDesiredStates(Store, source, new PocLifetime(), Clock), new PocRenderInputs(Store), commit, delete,
             new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>()), NullLogger<GitOpsCommitHandler>.Instance);

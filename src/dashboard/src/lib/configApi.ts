@@ -1362,6 +1362,8 @@ export interface PocPreviewSetting {
 export interface PocGatewaySetting {
   name: string | null;
   namespace: string | null;
+  /** 2026-12-21-0b32: the namespace the guarded chart's NetworkPolicy admits; empty is the Gateway's namespace. */
+  peer?: string | null;
 }
 
 /** 2026-11-23-c81eb: codeably.yml pocs.gitops — how a PoC's manifests are committed. */

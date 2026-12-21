@@ -1928,6 +1928,11 @@ export const coreMessages = {
     de: "nötig, wenn Install die Startvorlage in einen leeren Ordner schreibt",
   },
   "config.pocs.target.gatewayNamespace": { en: "Gateway namespace", de: "Gateway-Namespace" },
+  "config.pocs.target.gatewayPeer": { en: "Gateway pods' namespace", de: "Namespace der Gateway-Pods" }, // 2026-12-21-0b32
+  "config.pocs.target.gatewayPeer.info": {
+    en: "The namespace the Gateway's proxy pods run in. The guarded chart's NetworkPolicy lets only pods of this namespace reach a PoC, and only on the guard's port. Leave it empty when they run in the Gateway namespace. Example: gateway-system",
+    de: "Der Namespace, in dem die Proxy-Pods des Gateways laufen. Die NetworkPolicy des abgesicherten Charts lässt nur Pods dieses Namespace an einen PoC, und nur auf den Port des Guards. Leer lassen, wenn sie im Gateway-Namespace laufen. Beispiel: gateway-system",
+  },
   "config.pocs.template.title": { en: "Kubernetes template", de: "Kubernetes-Vorlage" },
   "config.pocs.template.help": {
     en: "fills the template the GitOps repo holds for an example PoC, as a deploy would, and checks what a deploy needs; nothing is written",
@@ -2943,6 +2948,11 @@ export const coreMessages = {
     en: "No sign-in, and the app learns nobody's name. Only a PoC admin sets this or takes it back.",
     de: "Keine Anmeldung, und die App erfährt keinen Namen. Nur ein PoC-Admin stellt das ein oder nimmt es zurück.",
   },
+  // 2026-12-21-0b32: whether the PoC's guard was rendered and seen (Pocs.GuardState).
+  "pocs.guardState.none": { en: "Guard not deployed: the last render put no sign-in in front of this PoC.", de: "Guard nicht ausgerollt: Der letzte Render hat keine Anmeldung vor diesen PoC gesetzt." },
+  "pocs.guardState.rendered": { en: "Guard rendered. The live check has not confirmed it yet.", de: "Guard gerendert. Der Live-Check hat ihn noch nicht bestätigt." },
+  "pocs.guardState.verified": { en: "Guard verified: an anonymous visitor is sent to sign in.", de: "Guard bestätigt: Ein anonymer Besucher wird zur Anmeldung geschickt." },
+  "pocs.guardState.missing": { en: "Guard missing: the address does not send an anonymous visitor to sign in. The PoC is open.", de: "Guard fehlt: Die Adresse schickt einen anonymen Besucher nicht zur Anmeldung. Der PoC ist offen." },
   "pocs.signInMode.applyQueued": {
     en: "Saved. An apply run puts the change in front of the PoC.",
     de: "Gespeichert. Ein Apply-Lauf bringt die Änderung vor den PoC.",

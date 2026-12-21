@@ -1230,6 +1230,13 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                         .HasMaxLength(191)
                         .HasColumnType("nvarchar(191)");
 
+                    b.Property<string>("GuardState")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasDefaultValue("none");
+
                     b.Property<string>("ImageDigest")
                         .HasMaxLength(71)
                         .HasColumnType("nvarchar(71)");

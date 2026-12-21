@@ -77,6 +77,29 @@ public sealed class EnsurePocSignInHandlerTests : IDisposable
         result.IsSuccess.Should().BeTrue(result.Message);
     }
 
+    // 2026-12-21-0b32: in PocRender a stop renders no replica, so it serves nobody and is not refused for the installation;
+    // its key is still ensured, so the seal holds it.
+    [Fact]
+    public async Task PocRender_StopWithoutDashboardUrl_Passes()
+    {
+        var poc = await _rig.PocAsync("stop-app", "poc-ann");
+
+        var result = await RunAsync(poc, authority: null, dashboard: null, new PocDesiredState(0, 1, "sha256:" + new string('0', 64), null));
+
+        result.IsSuccess.Should().BeTrue(result.Message);
+        (await GuardKeyAsync(poc.Id)).Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task PocRender_StartWithoutDashboardUrl_FailsNamingKey()
+    {
+        var poc = await _rig.PocAsync("start-app", "poc-ann");
+
+        var result = await RunAsync(poc, Authority, dashboard: null, new PocDesiredState(1, 1, "sha256:" + new string('0', 64), null));
+
+        result.Message.Should().Contain(EnsurePocSignInHandler.DashboardUrlKey);
+    }
+
     [Fact]
     public async Task PocSecretRemoval_DeletesTheGuardKey()
     {
@@ -97,9 +120,10 @@ public sealed class EnsurePocSignInHandlerTests : IDisposable
     private async Task<string?> GuardKeyAsync(long pocId) =>
         (await _rig.PocValues().ReadGuardAsync(pocId, default)).Values.TryGetValue(PocGuardNames.GuardKey, out var key) ? key.Reveal() : null;
 
-    private Task<CommandResult> RunAsync(Poc poc, string? authority, string? dashboard)
+    private Task<CommandResult> RunAsync(Poc poc, string? authority, string? dashboard, PocDesiredState? act = null)
     {
         var pipeline = new PipelineContext();
+        if (act is not null) pipeline.Set(ContextKeys.PocDesiredState, act);
         pipeline.Set(ContextKeys.PocId, poc.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
         pipeline.Set(ContextKeys.RunId, "deploy-1");
         var config = new AgentSmithConfig { Pocs = PocsConfigTests.Sound() };

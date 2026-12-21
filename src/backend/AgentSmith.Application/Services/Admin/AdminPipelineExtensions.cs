@@ -43,7 +43,7 @@ public static class AdminPipelineExtensions
             .AddTransient<ICommandHandler<EnsurePocDatabaseContext>, EnsurePocDatabaseHandler>();
         // 2026-12-20-7534a: EnsurePocSignIn mints POC_GUARD_KEY through the same SecretWrite, in the guard's scope.
         services.AddSingleton<Pocs.SignIn.PocGuardKeys>().AddSingleton<Pocs.SignIn.PocViewerTokens>()
-            .AddSingleton<Pocs.SignIn.PocGuardImages>().AddTransient<Pocs.SignIn.PocGuardKeyStore>()
+            .AddTransient<Pocs.SignIn.PocGuardKeyStore>()
             .AddTransient<ICommandHandler<EnsurePocSignInContext>, EnsurePocSignInHandler>();
         // 2026-12-07-77d3e: the preview's seal step mints its tokens and DB_URL through the same SecretWrite, in its own scope.
         services.AddTransient<Pocs.Preview.PocPreviewSecrets>()

@@ -98,7 +98,7 @@ export function newPocTarget(): PocTargetSetting {
   return {
     name: "", sourceRepo: "", gitopsRepo: null, root: "pocs", deployRoot: "", templatePath: "poc-template",
     domainPattern: null, lifetimeDays: 90, reminderDays: [14, 7, 1], perPersonLimit: 3, registry: newPocRegistry(),
-    secrets: newPocSecrets(), gateway: { name: null, namespace: null }, argo: null,
+    secrets: newPocSecrets(), gateway: { name: null, namespace: null, peer: null }, argo: null,
   };
 }
 

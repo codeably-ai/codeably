@@ -39,7 +39,7 @@ public sealed class PocSealedDocuments(PocDeployFile file, PocSealedValues value
         var none = new Dictionary<string, string>();
         IReadOnlyDictionary<string, string>? found = !seal.Unchanged
             ? values.EncryptedData(seal.Files.SelectMany(f => file.Documents(f.Content))) ?? none
-            : seal.NeededFiles.Count == 0 ? none : current is null ? null : values.Kept(current, placements);
+            : !seal.HasSecrets ? none : current is null ? null : values.Kept(current, placements); // 0b32: the guard's file is no variable
         if (found is null) return [PocPlaceholders.SealedVariables];
         values.Place(placements, found);
         return [];

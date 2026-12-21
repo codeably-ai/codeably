@@ -17,7 +17,7 @@ facts:
     evidence: "src/backend/AgentSmith.Server/Extensions/PocMakerEndpoints.cs:16-19; src/dashboard/src/components/pocs/detail/PeoplePanel.tsx:11-19"
   - claim: "Publish's row rule covers poc-publish only; a ZIP runs poc-deploy; both run GitOpsCommit."
     evidence: "src/backend/AgentSmith.Server/Extensions/PocRevisionEndpoints.cs:24-27; src/backend/AgentSmith.Server/Services/Pocs/Publish/PocPublishLauncher.cs:27-29; src/backend/AgentSmith.Server/Services/Pocs/Publish/PocPublishRule.cs:8-13; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Poc.cs:10-22,29-40"
-  - claim: "The live check only notes anonymous reach; it never blocks."
+  - claim: "The live check only notes anonymous reach; since 2026-12-21-0b32 only a missing guard on a PoC that signs in blocks."
     evidence: "src/backend/AgentSmith.Application/Services/Pocs/Live/PocLiveResult.cs:13-14,29-35"
   - claim: "Every signed-in caller holds identity.read, so a refused viewer can call a route."
     evidence: "src/backend/AgentSmith.Server/Security/CallerIdentityResolver.cs:92-102"

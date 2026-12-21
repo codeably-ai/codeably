@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useT } from "@/hooks/useT";
 import type { TextKey } from "@/lib/i18n/translate";
-import { putPocSignInMode, type PocSignInMode } from "@/lib/pocsApi";
+import { putPocSignInMode, type PocGuardState, type PocSignInMode } from "@/lib/pocsApi";
 import { actRefusal } from "./actRefusal";
 
 // 2026-12-20-7534a: who may open the PoC. Everyone in the company, only the named people, or anyone with the link —
@@ -15,8 +15,13 @@ const MODES: { mode: PocSignInMode; label: TextKey; help: TextKey }[] = [
   { mode: "public", label: "pocs.signInMode.public", help: "pocs.signInMode.public.help" },
 ];
 
-export function SignInModePanel({ pocId, mode, mayChange, maySetPublic, onChanged }: {
-  pocId: number; mode: PocSignInMode; mayChange: boolean; maySetPublic: boolean; onChanged: () => void;
+// 2026-12-21-0b32: and whether its guard was rendered and seen (Pocs.GuardState); a public PoC needs none.
+const GUARD: Record<PocGuardState, TextKey> = {
+  none: "pocs.guardState.none", rendered: "pocs.guardState.rendered", verified: "pocs.guardState.verified", missing: "pocs.guardState.missing",
+};
+
+export function SignInModePanel({ pocId, mode, mayChange, maySetPublic, guardState, onChanged }: {
+  pocId: number; mode: PocSignInMode; mayChange: boolean; maySetPublic: boolean; guardState?: PocGuardState; onChanged: () => void;
 }) {
   const t = useT();
   const [current, setCurrent] = useState(mode);
@@ -52,6 +57,11 @@ export function SignInModePanel({ pocId, mode, mayChange, maySetPublic, onChange
           </label>
         ))}
       </div>
+      {current !== "public" && guardState && (
+        <p className="poc-meta" data-testid="poc-guard-state" data-state={guardState}>
+          <span className={`poc-badge ${guardState === "verified" ? "ok" : guardState === "rendered" ? "run" : "bad"}`}>{t(GUARD[guardState])}</span>
+        </p>
+      )}
       {said && <p className="poc-meta" role="status" data-testid="poc-sign-in-mode-said">{said}</p>}
     </section>
   );

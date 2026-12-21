@@ -38,7 +38,7 @@ public sealed class PocDeployFile
         var config = documents.FindIndex(IsConfig);
         if (config >= 0) return documents[(config + 1)..];
         var start = documents.Count;
-        while (start > 0 && IsSealedSecrets(documents[start - 1])) start--;
+        while (start > 0 && (IsSealedSecrets(documents[start - 1]) || IsGuardSecret(documents[start - 1]))) start--; // 0b32
         return documents[start..];
     }
 
@@ -52,6 +52,9 @@ public sealed class PocDeployFile
 
     /// <summary>2026-12-01-6f93: whether a document is the SealedSecret poc-secrets codeably seals.</summary>
     public bool IsSealedSecrets(YamlMappingNode document) => Is(document, "SealedSecret", PocSecretNames.Secrets);
+
+    /// <summary>2026-12-21-0b32: whether a document is the SealedSecret poc-guard codeably seals the guard's key into.</summary>
+    public bool IsGuardSecret(YamlMappingNode document) => Is(document, "SealedSecret", PocSecretNames.Guard);
 
     /// <summary>Whether a document is the ConfigMap poc-config codeably generates.</summary>
     public bool IsConfig(YamlMappingNode document) => Is(document, "ConfigMap", PocSecretNames.Config);

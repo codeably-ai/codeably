@@ -400,8 +400,9 @@ export interface PocTargetInstalled {
   runId: string;
 }
 
-export async function installPocTarget(name: string, signal?: AbortSignal): Promise<PocTargetInstalled> {
-  const path = `${POCS_PATH}/targets/${encodeURIComponent(name)}/install`;
+// 2026-12-21-0b32: adopt is Adopt chart — the same run, taking codeably's guarded chart over the operator's.
+export async function installPocTarget(name: string, signal?: AbortSignal, adopt = false): Promise<PocTargetInstalled> {
+  const path = `${POCS_PATH}/targets/${encodeURIComponent(name)}/install${adopt ? "?adopt=true" : ""}`;
   const res = await apiFetch(path, { method: "POST", signal });
   if (!res.ok) throw await refusedAsSaid(res, path);
   return readJson<PocTargetInstalled>(res, path);
@@ -579,7 +580,12 @@ export interface PocDetail {
   signInMode?: PocSignInMode;
   /** 2026-12-20-7534a: pocs.admin — only they make a PoC public or take it back from public. */
   maySetPublic?: boolean;
+  /** 2026-12-21-0b32: whether its guard was rendered and seen — none, rendered, verified or missing. */
+  guardState?: PocGuardState;
 }
+
+/** 2026-12-21-0b32: Pocs.GuardState. */
+export type PocGuardState = "none" | "rendered" | "verified" | "missing";
 
 /** 2026-12-02-8d8d: the acts whose run the cluster card follows live; 2026-12-02-765fb: a deployment's delete too;
  *  2026-12-02-7754: and Delete PoC (remove). */

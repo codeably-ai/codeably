@@ -812,6 +812,10 @@ pocs:
   #    gateway:
   #      name: poc-gateway
   #      namespace: gateway-system
+  #      # 2026-12-21-0b32: the namespace whose pods may reach a guarded PoC (the guarded chart's
+  #      # NetworkPolicy admits only it, only to the guard's port) — where the Gateway's proxy pods run.
+  #      # Empty means namespace above.
+  #      peer: gateway-system
   #    # 2026-11-23-c81ec: the Argo CD a PoC run follows its rollout on (optional: without it no
   #    # rollout is followed), read through its API with an AppProject role token stored as an
   #    # installation secret. 2026-12-01-f674: read-only — the follow reads the Application

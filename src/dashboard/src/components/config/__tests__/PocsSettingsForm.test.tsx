@@ -106,7 +106,7 @@ describe("PocsSettingsForm", () => {
         domainPattern: "{app}.poc.example.internal", lifetimeDays: 90, reminderDays: [10, 2], perPersonLimit: 3,
         registry: { loginServer: "", repository: "pocs" },
         secrets: { provider: "sealed_secrets", sealedSecretsCert: null, sealedSecretsCertUrl: null, scope: "strict" },
-        gateway: { name: null, namespace: null },
+        gateway: { name: null, namespace: null, peer: null },
         argo: null,
       }],
       archive: POC_ARCHIVE_DEFAULTS,
@@ -348,7 +348,7 @@ describe("PocsSettingsForm", () => {
     render(<Harness seen={[]} start={on} persisted={on} />);
     fireEvent.click(screen.getByTestId("setting-pocs-target-0-bar-install"));
 
-    expect(install).toHaveBeenCalledWith("main");
+    expect(install).toHaveBeenCalledWith("main", undefined, false);
     expect(await screen.findByText("The build pipeline of target 'main' is commit abc123.")).toBeInTheDocument();
   });
 
@@ -480,9 +480,10 @@ describe("PocsSettingsForm", () => {
     openTargetArea("address");
     fireEvent.change(screen.getByTestId(`${id}-gateway-name`), { target: { value: "poc-gateway" } });
     fireEvent.change(screen.getByTestId(`${id}-gateway-namespace`), { target: { value: "gateway-system" } });
+    fireEvent.change(screen.getByTestId(`${id}-gateway-peer`), { target: { value: "edge-proxies" } }); // 2026-12-21-0b32
 
     const saved = JSON.parse(JSON.stringify(seen[seen.length - 1])) as PocsSetting;
-    expect(saved.targets[0].gateway).toEqual({ name: "poc-gateway", namespace: "gateway-system" });
+    expect(saved.targets[0].gateway).toEqual({ name: "poc-gateway", namespace: "gateway-system", peer: "edge-proxies" });
     for (const gone of ["ingress", "auth", "network", "quota", "container"]) {
       expect(screen.queryByTestId(`${id}-${gone}-toggle`)).toBeNull();
       expect(saved.targets[0]).not.toHaveProperty(gone);

@@ -35,6 +35,51 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
+        {{- if .Values.guard.enabled }}
+        # codeably's sign-in guard: it holds the Service's port, alone reads the guard's Secret, and passes a request to the
+        # app's port beside it only with a signed-in person's identity headers (or anyone's, guard.public).
+        - name: guard
+          image: {{ .Values.guard.image | quote }}
+          ports:
+            - name: guard
+              containerPort: {{ .Values.guard.port }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.guard.port }}
+          env:
+            - name: PORT
+              value: {{ .Values.guard.port | quote }}
+            - name: POC_APP_PORT
+              value: {{ .Values.port | quote }}
+            - name: POC_ID
+              value: {{ .Values.guard.pocId | quote }}
+            - name: POC_DASHBOARD_URL
+              value: {{ .Values.guard.dashboardUrl | quote }}
+            - name: POC_GUARD_PUBLIC
+              value: {{ .Values.guard.public | quote }}
+            - name: POC_GUARD_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.guard.secret | quote }}
+                  key: POC_GUARD_KEY
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "64Mi"
+            limits:
+              memory: "256Mi"
+          volumeMounts:
+            - name: tmp-guard
+              mountPath: /tmp
+        {{- end }}
         - name: app
           image: {{ .Values.image | quote }}
           ports:
@@ -52,9 +97,28 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ .Values.configMap | quote }}
+            {{- if .Values.guard.enabled }}
+          # Behind the guard the app reads the PoC's own secrets by name, never a whole Secret, and never the guard's.
+          env:
+            {{- range .Values.appSecrets }}
+            - name: {{ . | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.secret.name | quote }}
+                  key: {{ . | quote }}
+                  optional: true
+            {{- end }}
+            {{- if not .Values.guard.public }}
+            - name: POC_SIGN_IN
+              value: "proxy"
+            - name: CODEABLY_DATA_URL
+              value: {{ .Values.dataUrl | quote }}
+            {{- end }}
+            {{- else }}
             - secretRef:
                 name: {{ .Values.secret.name | quote }}
                 optional: {{ .Values.secret.optional }}
+            {{- end }}
           securityContext:
             runAsNonRoot: true
             runAsUser: 10001
@@ -77,3 +141,8 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 64Mi
+        {{- if .Values.guard.enabled }}
+        - name: tmp-guard
+          emptyDir:
+            sizeLimit: 64Mi
+        {{- end }}

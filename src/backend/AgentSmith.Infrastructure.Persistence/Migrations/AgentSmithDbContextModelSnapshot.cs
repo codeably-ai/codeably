@@ -1236,29 +1236,6 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                     b.Property<string>("PlainVariablesJson")
                         .HasColumnType("TEXT");
 
-                    b.Property<long?>("PreviewActiveAtTicks")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("PreviewOrigin")
-                        .HasMaxLength(256)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("PreviewRendered")
-                        .HasMaxLength(512)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("PreviewRunId")
-                        .HasMaxLength(191)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("PreviewState")
-                        .HasMaxLength(16)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("PreviewTemplateVersion")
-                        .HasMaxLength(32)
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("PrivacyConfirmation")
                         .HasColumnType("TEXT");
 
@@ -2010,6 +1987,51 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                     b.HasKey("Repository", "Number");
 
                     b.ToTable("PrSweepStates", (string)null);
+                });
+
+            modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.Preview", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ActiveAtTicks")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Origin")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("PocId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Rendered")
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RunId")
+                        .HasMaxLength(191)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("State")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TemplateVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PocId")
+                        .IsUnique();
+
+                    b.ToTable("Previews", (string)null);
                 });
 
             modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.ProjectMemory", b =>
@@ -4508,6 +4530,14 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.Preview", b =>
+                {
+                    b.HasOne("AgentSmith.Infrastructure.Persistence.Entities.Poc", null)
+                        .WithOne("Preview")
+                        .HasForeignKey("AgentSmith.Infrastructure.Persistence.Entities.Preview", "PocId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
             modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.ProjectMemory", b =>
                 {
                     b.HasOne("AgentSmith.Infrastructure.Persistence.Entities.ConfigEntity", null)
@@ -4528,6 +4558,8 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.Poc", b =>
                 {
                     b.Navigation("Makers");
+
+                    b.Navigation("Preview");
                 });
 #pragma warning restore 612, 618
         }

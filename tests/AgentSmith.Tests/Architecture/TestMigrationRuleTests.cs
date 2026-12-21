@@ -42,6 +42,7 @@ public sealed class TestMigrationRuleTests
         "PocUndeployedMigrationTests.cs", // 2026-12-02-765fb: deleted PoCs become undeployed and take a free address back
         "ChatSessionCloseMigrationTests.cs", // 2026-12-06-d153b: open Slack and Teams sessions are closed
         "ChatRunBindingCloseMigrationTests.cs", // 2026-12-06-d153e: open chat-run bindings from before the upgrade are closed
+        "PreviewMigrationTests.cs", // 2026-12-21-20d2: a PoC's preview columns copied into one Previews row
     ];
 
     [Fact]

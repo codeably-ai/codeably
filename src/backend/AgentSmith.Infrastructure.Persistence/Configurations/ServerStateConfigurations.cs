@@ -32,7 +32,8 @@ public sealed class ServerStateConfigurations
             .ApplyConfiguration(new PocMakerConfiguration()) // 2026-12-01-9351b
             .ApplyConfiguration(new PocSignInCodeConfiguration()) // 2026-12-20-7534a
             .ApplyConfiguration(new PocViewerConfiguration()).ApplyConfiguration(new PocAccessRequestConfiguration()) // 2026-12-20-7534e
-            .ApplyConfiguration(new PocConnectionConfiguration()); // 2026-12-20-7534b
+            .ApplyConfiguration(new PocConnectionConfiguration()) // 2026-12-20-7534b
+            .ApplyConfiguration(new PreviewConfiguration()); // 2026-12-21-20d2
         modelBuilder.ApplyConfiguration(new PersonalAccessTokenConfiguration()); // 2026-11-29-6a82
         modelBuilder.ApplyConfiguration(new ChatIdentityLinkConfiguration()).ApplyConfiguration(new ChatLinkCodeConfiguration()) // 2026-12-06-d153a
             .ApplyConfiguration(new ChatLinkNoticeConfiguration());

@@ -1,7 +1,7 @@
 namespace AgentSmith.Contracts.Pocs;
 
 /// <summary>
-/// 2026-12-07-77d3e: the states of a PoC's preview app (Pocs.PreviewState; null: never woken). A wake takes a slot of
+/// 2026-12-07-77d3e: the states of a PoC's preview app (Previews.State, 2026-12-21-20d2; null: never woken). A wake takes a slot of
 /// pocs.preview.max_awake and writes <see cref="Waking"/>; its follow settles it <see cref="Awake"/>; a sync that failed
 /// leaves <see cref="Unsynced"/>, so the next push sends the whole folder; a failed wake leaves <see cref="Failed"/>,
 /// which the sleeper puts to sleep at its next pass (its pods may be starting); a sleep and a removed preview write

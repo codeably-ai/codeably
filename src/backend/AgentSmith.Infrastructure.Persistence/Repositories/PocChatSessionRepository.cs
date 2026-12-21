@@ -57,7 +57,7 @@ public sealed class PocChatSessionRepository(IUnitOfWork unitOfWork)
         sessionIds.Count == 0
             ? []
             : await (from s in unitOfWork.Set<SpecDialogSession>().AsNoTracking()
-                     join p in unitOfWork.Set<Poc>().AsNoTracking() on s.PocId equals p.Id
-                     where sessionIds.Contains(s.SessionId) && p.PreviewActiveAtTicks >= sinceTicks
+                     join p in unitOfWork.Set<Preview>().AsNoTracking() on s.PocId equals p.PocId // 2026-12-21-20d2: the PoC's preview row
+                     where sessionIds.Contains(s.SessionId) && p.ActiveAtTicks >= sinceTicks
                      select s.SessionId).ToListAsync(ct);
 }

@@ -10,7 +10,7 @@ upgrade_impact: "Tables PocViewers, PocAccessRequests; Pocs privacy columns (thr
 
 facts:
   - claim: "A co-maker is a PocMaker row (principal, name, added by); makers are the owner and co-makers."
-    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/PocMaker.cs:3-22; src/backend/AgentSmith.Infrastructure.Persistence/Entities/Poc.cs:113-119"
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/PocMaker.cs:3-22; src/backend/AgentSmith.Infrastructure.Persistence/Entities/Poc.cs:95-101"
   - claim: "Makers are picked from observed callers, which carry sub and the name claim's value, no email."
     evidence: "src/backend/AgentSmith.Server/Services/Pocs/Makers/PocMakerCandidates.cs:16-29; src/backend/AgentSmith.Contracts/Models/Access/ObservedCaller.cs:14-28"
   - claim: "Maker routes are pocs.write in the PoC's project; the detail page's People panel edits them."

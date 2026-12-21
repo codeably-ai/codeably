@@ -7,12 +7,12 @@ using AgentSmith.Server.Services.Lifecycle;
 namespace AgentSmith.Server.Services.Pocs.Preview;
 
 /// <summary>
-/// 2026-12-07-77d3e: one pass over the previews holding a slot. It recounts PocPreviewSlots from the Poc rows — a preview
+/// 2026-12-07-77d3e: one pass over the previews holding a slot. It recounts PocPreviewSlots from the Previews rows (2026-12-21-20d2) — a preview
 /// waking longer than pocs.preview.wake_deadline_seconds without a live run counts as asleep — and queues poc-preview-sleep
 /// for every preview idle longer than pocs.preview.idle_seconds, for every failed wake, and for such a stale wake, each
 /// through the preview gate. An up preview it leaves awake, with no preview run under way, is rendered again when its last
 /// render is stale (<see cref="PocPreviewWakeLauncher.RefreshAsync"/>: an address change whose re-render lost its claim).
-/// The recount is written only when the counter still holds what it held before the Poc rows were read, so a slot taken or
+/// The recount is written only when the counter still holds what it held before the Previews rows were read, so a slot taken or
 /// given back meanwhile is never overwritten; the next pass recounts then. It writes nothing on a PoC itself: the runs do.
 /// </summary>
 internal sealed class PocPreviewSleeper(

@@ -111,11 +111,7 @@ public sealed class PocPreviewServicesTests : IDisposable
     {
         long id;
         await using (var db = Db()) id = (await PocRows.AddAsync(db, PocRows.Poc("store-app", "poc-ann"))).Id;
-        var services = new ServiceCollection().AddScoped(_ => Db())
-            .AddScoped(sp => new PocPreviewRepository(sp.GetRequiredService<AgentSmithDbContext>(), sp.GetRequiredService<PocPreviewSlotRepository>(), TimeProvider.System))
-            .AddScoped<PocPreviewSlotRepository>(sp => new PocPreviewSlotRepository(sp.GetRequiredService<AgentSmithDbContext>()))
-            .BuildServiceProvider();
-        var store = new DbPocPreviewStore(services.GetRequiredService<IServiceScopeFactory>());
+        var store = Store();
 
         await store.RecordAsync(id, PocPreviewStates.Awake, "1.0.0", default);
         await store.TouchAsync(id, default);
@@ -125,6 +121,45 @@ public sealed class PocPreviewServicesTests : IDisposable
 
         (read!.PreviewState, read.PreviewTemplateVersion, read.PreviewActiveAtTicks is > 0).Should().Be((PocPreviewStates.Awake, "1.0.0", true));
         (await store.ReadAsync(id, default))!.PreviewState.Should().BeNull();
+    }
+
+    // 2026-12-21-20d2, characterised before the move: a PoC never woken reads no preview, its removal takes the gate, and
+    // forgetting it changes nothing.
+    [Fact]
+    public async Task DbStore_ANeverWokenPoc_ReadsNoPreview_ItsRemovalTakesTheGate_AndForgetChangesNothing()
+    {
+        long id;
+        await using (var db = Db()) id = (await PocRows.AddAsync(db, PocRows.Poc("never-app", "poc-ann"))).Id;
+        var store = Store();
+
+        var read = await store.ReadAsync(id, default);
+        var taken = await store.ClaimForRunAsync(id, "remove-1", TimeSpan.FromMinutes(3), default);
+        await store.ForgetAsync(id, default);
+
+        (read!.PreviewState, read.PreviewActiveAtTicks, read.PreviewTemplateVersion, read.PreviewOrigin)
+            .Should().Be(((string?)null, (long?)null, (string?)null, (string?)null));
+        taken.Should().BeNull();
+        (await store.ClaimForRunAsync(id, "remove-1", TimeSpan.FromMinutes(3), default)).Should().BeNull("it is already its");
+        (await store.ReadAsync(id, default))!.PreviewState.Should().BeNull();
+        (await store.ReadAsync(id + 1000, default)).Should().BeNull("no PoC, no subject");
+    }
+
+    private DbPocPreviewStore Store()
+    {
+        var services = new ServiceCollection().AddScoped(_ => Db())
+            .AddScoped(sp => new PocPreviewRepository(sp.GetRequiredService<AgentSmithDbContext>(), sp.GetRequiredService<PocPreviewSlotRepository>(),
+                sp.GetRequiredService<PocPreviewRowRepository>(), TimeProvider.System))
+            .AddScoped(sp => new PocPreviewRowRepository(sp.GetRequiredService<AgentSmithDbContext>(), NullLogger<PocPreviewRowRepository>.Instance))
+            .AddScoped<PocPreviewSlotRepository>(sp => new PocPreviewSlotRepository(sp.GetRequiredService<AgentSmithDbContext>()))
+            .AddScoped(sp =>
+            {
+                var db = sp.GetRequiredService<AgentSmithDbContext>();
+                var runs = new InitRunRepository(db, TimeProvider.System);
+                return new PocPreviewGateRepository(db, runs, new PocRunGateRepository(db, runs, TimeProvider.System),
+                    sp.GetRequiredService<PocPreviewSlotRepository>(), sp.GetRequiredService<PocPreviewRowRepository>(), TimeProvider.System);
+            })
+            .BuildServiceProvider();
+        return new DbPocPreviewStore(services.GetRequiredService<IServiceScopeFactory>());
     }
 
     private static PocPreviewSecrets Secrets(Mock<ISecretVault> vault, PocVariableValues held)

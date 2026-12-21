@@ -1271,29 +1271,6 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                     b.Property<string>("PlainVariablesJson")
                         .HasColumnType("text");
 
-                    b.Property<long?>("PreviewActiveAtTicks")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("PreviewOrigin")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
-
-                    b.Property<string>("PreviewRendered")
-                        .HasMaxLength(512)
-                        .HasColumnType("character varying(512)");
-
-                    b.Property<string>("PreviewRunId")
-                        .HasMaxLength(191)
-                        .HasColumnType("character varying(191)");
-
-                    b.Property<string>("PreviewState")
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
-
-                    b.Property<string>("PreviewTemplateVersion")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
                     b.Property<string>("PrivacyConfirmation")
                         .HasColumnType("text");
 
@@ -2061,6 +2038,53 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                     b.HasKey("Repository", "Number");
 
                     b.ToTable("PrSweepStates", (string)null);
+                });
+
+            modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.Preview", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("ActiveAtTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Origin")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<long?>("PocId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Rendered")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("RunId")
+                        .HasMaxLength(191)
+                        .HasColumnType("character varying(191)");
+
+                    b.Property<string>("State")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("TemplateVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PocId")
+                        .IsUnique();
+
+                    b.ToTable("Previews", (string)null);
                 });
 
             modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.ProjectMemory", b =>
@@ -4634,6 +4658,14 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.Preview", b =>
+                {
+                    b.HasOne("AgentSmith.Infrastructure.Persistence.Entities.Poc", null)
+                        .WithOne("Preview")
+                        .HasForeignKey("AgentSmith.Infrastructure.Persistence.Entities.Preview", "PocId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
             modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.ProjectMemory", b =>
                 {
                     b.HasOne("AgentSmith.Infrastructure.Persistence.Entities.ConfigEntity", null)
@@ -4654,6 +4686,8 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
             modelBuilder.Entity("AgentSmith.Infrastructure.Persistence.Entities.Poc", b =>
                 {
                     b.Navigation("Makers");
+
+                    b.Navigation("Preview");
                 });
 #pragma warning restore 612, 618
         }

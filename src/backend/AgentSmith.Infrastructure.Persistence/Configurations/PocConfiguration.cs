@@ -40,11 +40,6 @@ public sealed class PocConfiguration : IEntityTypeConfiguration<Poc>
         builder.Property(p => p.SealFingerprint).HasMaxLength(SealFingerprintLength);
         builder.Property(p => p.ImageSetId).HasMaxLength(PersistenceLimits.IndexedString); // 2026-12-01-b518c
         builder.Property(p => p.DatabaseKind).HasMaxLength(16); // 2026-12-07-77d3b: not a limit, one of two fixed words
-        builder.Property(p => p.PreviewState).HasMaxLength(16); // 2026-12-07-77d3e: not a limit, one of four fixed words
-        builder.Property(p => p.PreviewTemplateVersion).HasMaxLength(32); // 2026-12-07-77d3e: not a limit, a semantic version
-        builder.Property(p => p.PreviewRunId).HasMaxLength(PersistenceLimits.IndexedString);
-        builder.Property(p => p.PreviewOrigin).HasMaxLength(256); // 2026-12-07-77d3e: not a limit, one URL origin
-        builder.Property(p => p.PreviewRendered).HasMaxLength(512); // 2026-12-07-77d3e: not a limit, a host and an origin
         builder.Property(p => p.SignInMode).HasMaxLength(16).IsRequired() // 2026-12-20-7534a: not a limit, one of three fixed words
             .HasDefaultValue(AgentSmith.Contracts.Pocs.PocSignInModes.Tenant);
         builder.Property(p => p.GuardState).HasMaxLength(16).IsRequired() // 2026-12-21-0b32: not a limit, one of four fixed words

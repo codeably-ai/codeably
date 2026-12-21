@@ -74,6 +74,7 @@ public sealed class PocRepository(IUnitOfWork unitOfWork)
     public Task SetPrivacyConfirmationAsync(long id, string json, CancellationToken ct) =>
         unitOfWork.Set<Poc>().Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.PrivacyConfirmation, json), ct);
 
-    // 2026-12-01-9351b: a PoC is read with its co-makers, because who may see and act on it is decided on the row.
-    private IQueryable<Poc> Rows() => unitOfWork.Set<Poc>().AsNoTracking().Include(p => p.Makers);
+    // 2026-12-01-9351b: a PoC is read with its co-makers, because who may see and act on it is decided on the row;
+    // 2026-12-21-20d2: and with its preview row, which its list, detail, workspace and preview acts read.
+    private IQueryable<Poc> Rows() => unitOfWork.Set<Poc>().AsNoTracking().Include(p => p.Makers).Include(p => p.Preview);
 }

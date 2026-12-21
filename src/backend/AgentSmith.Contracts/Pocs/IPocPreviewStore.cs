@@ -17,13 +17,13 @@ public interface IPocPreviewStore
     /// one that holds none gives the slot back.</summary>
     Task RecordAsync(long pocId, string state, string? templateVersion, CancellationToken ct);
 
-    /// <summary>After a wake's commit: what it rendered, '&lt;host&gt; &lt;frame ancestors&gt;' (Poc.PreviewRendered).</summary>
+    /// <summary>After a wake's commit: what it rendered, '&lt;host&gt; &lt;frame ancestors&gt;' (Previews.Rendered).</summary>
     Task RecordRenderedAsync(long pocId, string rendered, CancellationToken ct);
 
     /// <summary>Marks the preview active now (PreviewActiveAtTicks), so the sleeper leaves it awake.</summary>
     Task TouchAsync(long pocId, CancellationToken ct);
 
-    /// <summary>2026-12-07-77d3f: a draft's removal takes the preview gate (Poc.PreviewRunId) for its own run
+    /// <summary>2026-12-07-77d3f: a draft's removal takes the preview gate (the RunId of its Previews row) for its own run
     /// <paramref name="runId"/>, so no wake or sleep starts after it; null when taken, else the preview run under way that
     /// holds it (live as the run gate judges it with <paramref name="staleAfter"/>).</summary>
     Task<string?> ClaimForRunAsync(long pocId, string runId, TimeSpan staleAfter, CancellationToken ct);

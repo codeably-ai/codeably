@@ -33,14 +33,14 @@ internal sealed class PocPreviewWakeLauncher(
             return (null, PocRefusal.Conflict($"'{poc.Name}' names the target '{poc.Target}', which pocs.targets no longer holds."));
         if (PocActSubjects.Map(poc).IsDeletePending)
             return (null, PocRefusal.Conflict($"The deployment of '{poc.Name}' is being deleted; its preview cannot wake."));
-        if (PocPreviewStates.IsUp(poc.PreviewState))
+        if (PocPreviewStates.IsUp(poc.Preview?.State))
         {
             await previews.TouchAsync(poc.Id, ct);
             await RerenderWhenStaleAsync(poc, actor, ct);
-            return (new PocPreviewAnswer(poc.Id, poc.PreviewState, null), null);
+            return (new PocPreviewAnswer(poc.Id, poc.Preview?.State, null), null);
         }
-        if (await gate.LiveRunAsync(poc, ct) is { } live && PocPreviewStates.IsWaking(poc.PreviewState)) // 2026-12-10-0bcea: syncing too
-            return (new PocPreviewAnswer(poc.Id, poc.PreviewState, live), null);
+        if (await gate.LiveRunAsync(poc, ct) is { } live && PocPreviewStates.IsWaking(poc.Preview?.State)) // 2026-12-10-0bcea: syncing too
+            return (new PocPreviewAnswer(poc.Id, poc.Preview?.State, live), null);
         return await QueueAsync(poc, actor, origin, pocs.Preview, ct);
     }
 
@@ -49,7 +49,7 @@ internal sealed class PocPreviewWakeLauncher(
     public static bool AwaitsFirstVersion(Poc poc)
     {
         ArgumentNullException.ThrowIfNull(poc);
-        return poc.State == PocStates.Drafting && poc.PreviewState is null;
+        return poc.State == PocStates.Drafting && poc.Preview?.State is null;
     }
 
     /// <summary>Renders an up preview again (an address change); nothing for a preview that is not up. A lost claim (a
@@ -57,7 +57,7 @@ internal sealed class PocPreviewWakeLauncher(
     public async Task RerenderAsync(Poc poc, string actor, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(poc);
-        if (!PocPreviewStates.IsUp(poc.PreviewState)) return;
+        if (!PocPreviewStates.IsUp(poc.Preview?.State)) return;
         var (answer, refusal) = await QueueAsync(poc, actor, null, projects.Config().Pocs.Preview, ct);
         if (answer is null)
             logger.LogInformation("The preview of PoC {PocId} is rendered again at the sleeper's next pass: {Refusal}", poc.Id, refusal?.Reason);
@@ -69,7 +69,7 @@ internal sealed class PocPreviewWakeLauncher(
     {
         ArgumentNullException.ThrowIfNull(poc);
         await RememberAsync(poc, origin, ct);
-        if (PocPreviewStates.IsUp(poc.PreviewState)) await RerenderWhenStaleAsync(poc, actor, ct);
+        if (PocPreviewStates.IsUp(poc.Preview?.State)) await RerenderWhenStaleAsync(poc, actor, ct);
     }
 
     /// <summary>What a wake would render now, '&lt;host&gt; &lt;frame ancestors&gt; &lt;variables stamp&gt;'; null when the target is
@@ -79,19 +79,19 @@ internal sealed class PocPreviewWakeLauncher(
         ArgumentNullException.ThrowIfNull(poc);
         var host = projects.Config().Pocs.Targets.FirstOrDefault(t => string.Equals(t.Name, poc.Target, StringComparison.OrdinalIgnoreCase))
             ?.HostOf(PocPreviewNames.Address(poc.Address));
-        return host is null ? null : PocPreviewFrame.Rendered(host, frame.AncestorsFor(poc.PreviewOrigin), await stamp.OfAsync(poc.Id, ct));
+        return host is null ? null : PocPreviewFrame.Rendered(host, frame.AncestorsFor(poc.Preview?.Origin), await stamp.OfAsync(poc.Id, ct));
     }
 
     private async Task RememberAsync(Poc poc, string? origin, CancellationToken ct)
     {
-        if (PocPreviewFrame.OriginOf(origin) is not { } asked || asked == poc.PreviewOrigin) return;
+        if (PocPreviewFrame.OriginOf(origin) is not { } asked || asked == poc.Preview?.Origin) return;
         await previews.RememberOriginAsync(poc.Id, asked, ct);
-        poc.PreviewOrigin = asked;
+        (poc.Preview ??= new Infrastructure.Persistence.Entities.Preview { PocId = poc.Id }).Origin = asked; // 2026-12-21-20d2: the store created the row
     }
 
     private async Task RerenderWhenStaleAsync(Poc poc, string actor, CancellationToken ct)
     {
-        if (await RenderNowAsync(poc, ct) is not { } now || now == poc.PreviewRendered || await gate.LiveRunAsync(poc, ct) is not null) return;
+        if (await RenderNowAsync(poc, ct) is not { } now || now == poc.Preview?.Rendered || await gate.LiveRunAsync(poc, ct) is not null) return;
         await RerenderAsync(poc, actor, ct);
     }
 

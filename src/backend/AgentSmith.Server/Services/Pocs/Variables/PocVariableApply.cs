@@ -21,7 +21,7 @@ internal sealed class PocVariableApply(PocRepository pocs, PocActPlan plan, PocA
         if (poc.State == PocStates.Undeployed)
             return written with { ApplyNote = $"'{poc.Name}' is not deployed; the change applies when a revision is deployed again." };
         if (poc.State == PocStates.Drafting)
-            return written with { ApplyNote = DraftNote(poc.Name, poc.PreviewState) };
+            return written with { ApplyNote = DraftNote(poc.Name, poc.Preview?.State) };
         if (plan.WhyNot(PocActKinds.Apply, PocActSubjects.Map(poc)) is not null)
             return written with { ApplyNote = $"'{poc.Name}' is {poc.State} and not deployed; the change applies at its next deploy." };
         var (answer, refusal) = await acts.LaunchAsync(poc, PocActKinds.Apply, new PocActRequest(), person, ct, handover: written.RunId);

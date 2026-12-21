@@ -97,6 +97,13 @@ public sealed class PocPreviewRepository(IUnitOfWork unitOfWork, PocPreviewSlotR
         await transaction.CommitAsync(ct);
     }
 
+    /// <summary>2026-12-21-5fc2: a removed branch preview — forgotten first, so a slot it held is given back, then its row deleted.</summary>
+    public async Task DeleteAsync(PreviewId id, CancellationToken ct)
+    {
+        await ForgetAsync(id, ct);
+        await Row(id).ExecuteDeleteAsync(ct);
+    }
+
     // A branch preview (a project on its row) holds its project's slot beside the installation's.
     private async Task GiveBackAsync(string? project, CancellationToken ct)
     {

@@ -46,4 +46,13 @@ public interface IPocPreviewStore
 
     /// <summary>After the PoC's deployment and its preview's file were deleted: no preview state, and its slot given back.</summary>
     Task ForgetAsync(long pocId, CancellationToken ct);
+
+    /// <summary>2026-12-21-5fc2: the ticket branch previews of <paramref name="project"/>.</summary>
+    Task<IReadOnlyList<BranchPreview>> BranchesAsync(string project, CancellationToken ct);
+
+    /// <summary>2026-12-21-5fc2: <see cref="ClaimForRunAsync(long, string, TimeSpan, CancellationToken)"/> on a Previews row.</summary>
+    Task<string?> ClaimForRunAsync(PreviewId previewId, string runId, TimeSpan staleAfter, CancellationToken ct);
+
+    /// <summary>2026-12-21-5fc2: a removed branch preview's row gone, its slots given back first.</summary>
+    Task DeleteAsync(PreviewId previewId, CancellationToken ct);
 }

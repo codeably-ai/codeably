@@ -46,6 +46,13 @@ public sealed class PreviewPlaceRepository(IUnitOfWork unitOfWork)
     public Task<Preview?> BranchAsync(string project, string ticket, CancellationToken ct) =>
         unitOfWork.Set<Preview>().AsNoTracking().FirstOrDefaultAsync(p => p.Kind == PreviewKinds.Branch && p.Project == project && p.Ticket == ticket, ct);
 
+    /// <summary>2026-12-21-5fc2: the ticket branch previews of <paramref name="project"/>.</summary>
+    public async Task<IReadOnlyList<BranchPreview>> BranchesAsync(string project, CancellationToken ct) =>
+        await unitOfWork.Set<Preview>().AsNoTracking().Where(p => p.Kind == PreviewKinds.Branch && p.Project == project)
+            .OrderBy(p => p.Id)
+            .Select(p => new BranchPreview(new PreviewId(p.Id), p.Ticket!, p.Branch!, p.Repo!, p.Key!, p.Target!))
+            .ToListAsync(ct);
+
     /// <summary>A branch preview row by its id, untracked.</summary>
     public Task<Preview?> BranchAsync(PreviewId id, CancellationToken ct) =>
         unitOfWork.Set<Preview>().AsNoTracking().FirstOrDefaultAsync(p => p.Kind == PreviewKinds.Branch && p.Id == id.Value, ct);

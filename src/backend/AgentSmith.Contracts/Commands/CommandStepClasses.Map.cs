@@ -103,7 +103,7 @@ public static partial class CommandStepClasses
         [CommandNames.WriteSpecRecord] = Internal,
         [CommandNames.WriteRunResult] = Internal,        // run-artifact bookkeeping
         [CommandNames.PrCrossLink] = Internal,
-        [CommandNames.CompletePullRequests] = Internal, [CommandNames.InitComplete] = Internal, [CommandNames.CleanupWorkBranches] = Internal, // 713ec, 023fa
+        [CommandNames.CompletePullRequests] = Internal, [CommandNames.InitComplete] = Internal, [CommandNames.CleanupWorkBranches] = Internal, [CommandNames.RemoveBranchPreviews] = Internal, // 713ec, 023fa, 5fc2
         ["SwitchSkillCommand"] = Internal, // retired 2026-11-28-34d9c; old records still read
         [CommandNames.SessionSetup] = Internal, [CommandNames.AuthEnforcementProbe] = Milestone, // 0e50c
         [CommandNames.PersistWorkBranch] = Internal,

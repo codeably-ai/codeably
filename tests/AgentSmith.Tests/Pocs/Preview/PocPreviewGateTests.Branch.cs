@@ -67,6 +67,34 @@ public sealed partial class PocPreviewGateTests
         (await Slots(db).AwakeAsync(_ct, "web")).Should().Be(1);
     }
 
+    // 2026-12-21-5fc2: a removed branch preview's row goes, and the slots it held come back first.
+    [Fact]
+    public async Task Delete_AnAwakeBranchPreview_GivesItsSlotsBack_AndTheRowGoes()
+    {
+        var branch = await BranchAsync("web", "42");
+        await ClaimBranchAsync(branch, "run-1", new PreviewBounds(null, 2));
+
+        await using (var db = Db()) await Previews(db).DeleteAsync(branch, _ct);
+
+        await using var read = Db();
+        (await read.Set<PreviewRow>().AnyAsync(p => p.Id == branch.Value)).Should().BeFalse();
+        (await Slots(read).AwakeAsync(_ct), await Slots(read).AwakeAsync(_ct, "web")).Should().Be((0, 0));
+    }
+
+    [Fact]
+    public async Task Branches_AreTheProjectsBranchPreviews_Only()
+    {
+        var poc = await SeedAsync("todo");
+        await ClaimAsync(poc.Id, "run-poc", wake: false, max: null);
+        var web = await BranchAsync("web", "42");
+        await BranchAsync("api", "42");
+
+        await using var db = Db();
+        var branches = await Places(db).BranchesAsync("web", _ct);
+
+        branches.Should().ContainSingle().Which.Should().Be(new BranchPreview(web, "42", "codeably/42", "web-src", "web-42", "main"));
+    }
+
     private const string PocPreviewConfigKey = AgentSmith.Contracts.Models.Configuration.PocPreviewConfig.MaxAwakePerProjectKey;
 
     private async Task<PreviewId> BranchAsync(string project, string ticket)

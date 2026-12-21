@@ -6,7 +6,7 @@ namespace AgentSmith.Infrastructure.Persistence.Services;
 
 /// <summary>2026-12-07-77d3e: IPocPreviewStore, a scope per operation over the scoped repository — the DbPocGitOpsStore
 /// pattern. 2026-12-20-7534j: the PreviewId-keyed members beside the PoC-keyed ones; who holds a place is asked of
-/// <see cref="PreviewPlaceRepository"/>.</summary>
+/// <see cref="PreviewPlaceRepository"/>. 2026-12-21-5fc2: a branch preview's removal lists, claims and deletes rows.</summary>
 public sealed class DbPocPreviewStore(IServiceScopeFactory scopeFactory) : IPocPreviewStore
 {
     public Task<PocPreviewSubject?> ReadAsync(long pocId, CancellationToken ct) => With(r => r.ReadAsync(pocId, ct));
@@ -42,6 +42,16 @@ public sealed class DbPocPreviewStore(IServiceScopeFactory scopeFactory) : IPocP
         using var scope = scopeFactory.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<PocPreviewGateRepository>().TakeOverAsync(pocId, runId, staleAfter, ct);
     }
+
+    public Task<IReadOnlyList<BranchPreview>> BranchesAsync(string project, CancellationToken ct) => Places(r => r.BranchesAsync(project, ct));
+
+    public async Task<string?> ClaimForRunAsync(PreviewId previewId, string runId, TimeSpan staleAfter, CancellationToken ct)
+    {
+        using var scope = scopeFactory.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<PocPreviewGateRepository>().TakeOverAsync(previewId, runId, staleAfter, ct);
+    }
+
+    public Task DeleteAsync(PreviewId previewId, CancellationToken ct) => With(async r => { await r.DeleteAsync(previewId, ct); return true; });
 
     private async Task<T> With<T>(Func<PocPreviewRepository, Task<T>> work)
     {

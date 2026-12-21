@@ -30,4 +30,10 @@ public sealed class NoPocPreviewStore : IPocPreviewStore
     public Task<string?> ClaimForRunAsync(long pocId, string runId, TimeSpan staleAfter, CancellationToken ct) => Task.FromResult<string?>(null);
 
     public Task ForgetAsync(long pocId, CancellationToken ct) => Task.CompletedTask;
+
+    public Task<IReadOnlyList<BranchPreview>> BranchesAsync(string project, CancellationToken ct) => Task.FromResult<IReadOnlyList<BranchPreview>>([]);
+
+    public Task<string?> ClaimForRunAsync(PreviewId previewId, string runId, TimeSpan staleAfter, CancellationToken ct) => Task.FromResult<string?>(null);
+
+    public Task DeleteAsync(PreviewId previewId, CancellationToken ct) => Task.CompletedTask;
 }

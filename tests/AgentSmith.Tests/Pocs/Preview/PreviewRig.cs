@@ -113,4 +113,20 @@ internal sealed class FakePreviewStore(PocPreviewSubject? subject = null) : IPoc
         Forgotten++;
         return Task.CompletedTask;
     }
+
+    /// <summary>2026-12-21-5fc2: the branch previews BranchesAsync answers, and the rows deleted.</summary>
+    public List<BranchPreview> Branches { get; } = [];
+
+    public List<PreviewId> Deleted { get; } = [];
+
+    public Task<IReadOnlyList<BranchPreview>> BranchesAsync(string project, CancellationToken ct) => Task.FromResult<IReadOnlyList<BranchPreview>>([.. Branches]);
+
+    public Task<string?> ClaimForRunAsync(PreviewId previewId, string runId, TimeSpan staleAfter, CancellationToken ct) =>
+        ClaimForRunAsync(previewId.Value, runId, staleAfter, ct);
+
+    public Task DeleteAsync(PreviewId previewId, CancellationToken ct)
+    {
+        Deleted.Add(previewId);
+        return Task.CompletedTask;
+    }
 }

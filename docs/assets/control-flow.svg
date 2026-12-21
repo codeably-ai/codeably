@@ -272,9 +272,10 @@
   <rect x="760" y="1214" width="11" height="18" rx="3" class="cf-surface"/>
   <line x1="40" y1="1256" x2="880" y2="1256" class="cf-rule"/>
   <text x="40" y="1274" class="cf-mono" font-size="12" font-weight="600" text-anchor="start">branch-cleanup</text>
-  <text x="40" y="1290" class="cf-mute" font-size="9.5" font-weight="400" text-anchor="start"> · 2 steps · 0 with a model</text>
+  <text x="40" y="1290" class="cf-mute" font-size="9.5" font-weight="400" text-anchor="start"> · 3 steps · 0 with a model</text>
   <rect x="430" y="1262" width="11" height="18" rx="3" class="cf-surface"/>
   <rect x="445" y="1262" width="11" height="18" rx="3" class="cf-surface"/>
+  <rect x="460" y="1262" width="11" height="18" rx="3" class="cf-surface"/>
   <line x1="40" y1="1304" x2="880" y2="1304" class="cf-rule"/>
   <text x="40" y="1322" class="cf-mono" font-size="12" font-weight="600" text-anchor="start">close</text>
   <text x="40" y="1338" class="cf-mute" font-size="9.5" font-weight="400" text-anchor="start"> · 1 steps · 0 with a model</text>

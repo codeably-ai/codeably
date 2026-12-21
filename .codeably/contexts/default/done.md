@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-21-5fc2: Ticket branch preview removal: branch-cleanup step RemoveBranchPreviews removes a preview whose ticket is closed or whose branch is gone (gate, GitOps file, SecretScope.Preview values, row last), PocPreviewRemoval file deletion shared -> .codeably/specs/done/2026-12-21-5fc2-preview-branch-removal.yaml
 - 2026-12-20-7534j: Ticket branch previews: project preview block (target, repo, folder), Previews rows per ticket with own secret scope, ticket preview routes on runs.read, per-project awake bound in PocPreviewSlots, sleeper and gate by row, ticket page Preview section, usePreview hook -> .codeably/specs/done/2026-12-20-7534j-preview-project-branch.yaml
 - 2026-12-20-7534e: PoC audience: named viewers (picked or by email, pinned to sub), admission and Request access, Audience panel, privacy notice confirmed by token, PocAudienceGate in poc-deploy/poc-publish; connection frames behind IPocConnectionFrames until 7534b -> .codeably/specs/done/2026-12-20-7534e-poc-audience.yaml
 - 2026-12-21-0b32: PoC guard chart (PoCs, GitOps): Adopt chart writes codeably's guarded chart; a non-public PoC renders only behind the guard (fail closed), its key sealed alone into poc-guard, NetworkPolicy to gateway.peer, Pocs.GuardState, live check fails without a guard. -> .codeably/specs/done/2026-12-21-0b32-poc-guard-chart.yaml

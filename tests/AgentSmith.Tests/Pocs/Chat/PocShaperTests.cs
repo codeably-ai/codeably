@@ -10,7 +10,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AgentSmith.Tests.Pocs.Chat;
 
 /// <summary>2026-12-07-77d3f: the server half of shape_poc — a draft through the import's own checks, bound to the
-/// conversation; later only its data and sign-in change; a taken address and company sign-in without a proxy refused.</summary>
+/// conversation; later only its data and sign-in change; a taken address refused. 2026-12-20-7534a: company sign-in is offered on
+/// every target, the PoC is named, and no POC_SIGN_IN variable is written.</summary>
 [Trait("TestProcess", "env-1")]
 [Collection(EnvVarCollection.Name)]
 public sealed class PocShaperTests(PocImportFixture fixture) : IClassFixture<PocImportFixture>
@@ -50,11 +51,17 @@ public sealed class PocShaperTests(PocImportFixture fixture) : IClassFixture<Poc
     }
 
     [Fact]
-    public async Task Shape_CompanySignIn_WithoutAProxyOnTheTarget_IsRefusedNamingTheKey()
+    public async Task Shape_CompanySignIn_IsANamedPoc_WithoutTheSignInVariable()
     {
         var answer = await ShapeAsync("conv-sso", "Desk", "shape-desk", PocDatabaseKinds.None, signIn: true);
 
-        (answer.PocId, answer.Said).Should().Match<(long?, string)>(a => a.Item1 == null && a.Item2.Contains("sign_in_proxy"));
+        answer.Created.Should().BeTrue(answer.Said);
+        await fixture.SeedAsync(async db =>
+        {
+            var poc = await db.Set<Poc>().SingleAsync(p => p.Id == answer.PocId);
+            poc.SignInMode.Should().Be(PocSignInModes.Named);
+            PocPlainVariables.Parse(poc.PlainVariablesJson).Should().NotContain(v => v.Name == PocShapeChoices.SignInVariable);
+        });
     }
 
     private async Task<PocShapeAnswer> ShapeAsync(string conversation, string title, string address, string data, bool signIn = false)

@@ -18,6 +18,7 @@ import { TicketBucketFilterProvider } from "@/lib/TicketBucketFilter";
 import { TicketListProvider } from "@/lib/tickets/TicketListProvider";
 import { RuntimeSettingsProvider } from "@/lib/runtimeSettings/RuntimeSettingsProvider";
 import { APPEARANCE_BOOT_SCRIPT } from "@/lib/appearance";
+import { ShellSwitch } from "@/components/shell/ShellSwitch";
 import "./globals.css";
 
 // p0174: Inter is the DESIGN.md primary typography — load via next/font
@@ -60,6 +61,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* 2026-08-25-21ae: the settings the container was started with, read
             once above every route. Two reads would be two answers. */}
         {/* 2026-12-01-7cfba: the shell scope is worked out once, above everything that loads or offers. */}
+        {/* 2026-12-20-7534a: a PoC viewer's sign-in renders bare, outside every provider below. */}
+        <ShellSwitch bare={children}>
         <RuntimeSettingsProvider>
           <ShellScopeProvider>
           <EventStoreProvider>
@@ -122,6 +125,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </EventStoreProvider>
           </ShellScopeProvider>
         </RuntimeSettingsProvider>
+        </ShellSwitch>
       </body>
     </html>
   );

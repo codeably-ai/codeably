@@ -4,6 +4,7 @@ using AgentSmith.Application.Services.Pocs.GitOps;
 using AgentSmith.Application.Services.Pocs.Pipeline;
 using AgentSmith.Contracts.Models.ConfigStudio;
 using AgentSmith.Contracts.Models.Configuration;
+using AgentSmith.Contracts.Pocs;
 using AgentSmith.Contracts.Services;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -94,7 +95,7 @@ public sealed class PocTemplateCheckTests
             + "        replicas: {replicas}\n")]);
         var report = await Sut().RunAsync(new PocTemplateCheckRequest(Target()), default);
 
-        report.Items.Where(i => !i.Ok).Select(i => i.Key).Should().BeEquivalentTo(["variables", "checksum", "namespace", "argo"]);
+        report.Items.Where(i => !i.Ok).Select(i => i.Key).Should().BeEquivalentTo(["variables", "checksum", "namespace", "argo", "guard"]); // 0b32: no guard placeholders
         report.Items.Single(i => i.Key == "checksum").Sentence.Should().Contain("variable changes do not restart the pods");
     }
 
@@ -232,7 +233,13 @@ public sealed class PocTemplateCheckTests
     {
         foreach (var file in files) _branch.Files[$"poc-template/app/{file.Name}"] = file.Text;
         foreach (var file in new PocPreviewTemplate(new PocYamlFill()).RenderChart(Target())) _branch.Files[$"poc-template/preview-chart/{file.Name}"] = file.Text;
+        foreach (var file in Defaults.RenderChart(Target())) _branch.Files[$"poc-template/chart/{file.Name}"] = file.Text; // 2026-12-21-0b32
     }
+
+    private static readonly PocAppTemplateDefaults Defaults = new(new PocYamlFill());
+
+    /// <summary>2026-12-21-0b32: what the network probe's connect answers.</summary>
+    public PocServiceConnectAnswer Connect { get; set; } = PocServiceConnectAnswer.Blocked;
 
     private static PocTargetConfig Target() => PocRenderRig.Target();
 
@@ -246,6 +253,9 @@ public sealed class PocTemplateCheckTests
         var source = new PocsConfigSource(Mock.Of<IConfigurationLoader>(l => l.LoadConfig(It.IsAny<string>()) == config), new ServerContext("c.yml"));
         return new PocTemplateCheck(source, new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>()), _branch, new PocTemplateRead(),
             PocRenderRig.Render(), new PocTemplateExample([]), new PocTemplateChecklist(new PocVariablesReach(), new PocSealedScope()), new PocDeployFile(),
-            PocRenderRig.SealedDocuments(new PocDeployFile()), new PocPreviewChartFiles(new PocPreviewTemplate(new PocYamlFill())), NullLogger<PocTemplateCheck>.Instance);
+            PocRenderRig.SealedDocuments(new PocDeployFile()), new PocPreviewChartFiles(new PocPreviewTemplate(new PocYamlFill())),
+            new PocGuardChartCheck(Defaults), new PocNetworkPolicyProbe(new FakeGitOpsStore(), Mock.Of<IPocServiceConnect>(c =>
+                c.ConnectAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()) == Task.FromResult(Connect)), source),
+            NullLogger<PocTemplateCheck>.Instance);
     }
 }

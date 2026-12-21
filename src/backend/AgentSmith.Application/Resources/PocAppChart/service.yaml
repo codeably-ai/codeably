@@ -10,4 +10,8 @@ spec:
   ports:
     - name: http
       port: 80
+      {{- if .Values.guard.enabled }}
+      targetPort: {{ .Values.guard.port }}
+      {{- else }}
       targetPort: {{ .Values.port }}
+      {{- end }}

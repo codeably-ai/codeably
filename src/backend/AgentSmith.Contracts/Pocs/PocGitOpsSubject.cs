@@ -22,6 +22,13 @@ public sealed record PocGitOpsSubject(
     /// <summary>2026-12-01-ebf3a: the source repo branch the PoC's code lives on — 2026-12-01-9351a: as the row stored it.</summary>
     public string Branch { get; init; } = string.Empty;
 
+    /// <summary>2026-12-21-0b32: who its guard lets in (PocSignInModes); null where a reader does not say, which a render
+    /// treats as signing in, so an unknown mode is never rendered open.</summary>
+    public string? SignInMode { get; init; }
+
+    /// <summary>2026-12-21-0b32: Pocs.GuardState (PocGuardStates).</summary>
+    public string GuardState { get; init; } = PocGuardStates.None;
+
     /// <summary>2026-11-23-c81ed: a render must not reach the deploy folder — its delete commit landed and the follow has not
     /// settled (ready, stopped or failed, no revision). 2026-12-02-765fb: an undeployed PoC renders again through a rollback;
     /// a removed one has no row.</summary>

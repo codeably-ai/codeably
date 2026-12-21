@@ -43,6 +43,8 @@ public sealed class PocAppRender(
     {
         if (files.FirstOrDefault(f => f.Documents.Any(file.IsConfig)) is { } config)
             return $"the app template's {config.Name} holds a ConfigMap {PocSecretNames.Config}, which codeably generates into the PoC's file; rename it";
+        if (files.FirstOrDefault(f => f.Documents.Any(file.IsGuardSecret)) is { } guard) // 2026-12-21-0b32: the guard's key is codeably's alone
+            return $"the app template's {guard.Name} holds a SealedSecret {PocSecretNames.Guard}, which codeably seals the guard's key into; rename it";
         return files.FirstOrDefault(f => f.Documents.Any(file.IsSealedSecrets)) is { } secrets
             ? $"the app template's {secrets.Name} holds a SealedSecret {PocSecretNames.Secrets}, which codeably seals into the PoC's file; rename it"
             : null;

@@ -25,8 +25,8 @@ facts:
     evidence: "src/backend/AgentSmith.Application/Services/Pocs/Live/PocLiveResult.cs:7-14,18-21; src/backend/AgentSmith.Application/Services/Handlers/PocLiveCheckHandler.cs:12-17,38-45"
   - claim: "gateway.namespace is the namespace of the Gateway resource, written into the HTTPRoute's parentRef."
     evidence: "src/backend/AgentSmith.Application/Resources/PocAppChart/httproute.yaml:8-10; src/backend/AgentSmith.Contracts/Models/Configuration/PocGatewayConfig.cs:17-18"
-  - claim: "Company sign-in is stored as the plain PoC variable POC_SIGN_IN=proxy."
-    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Chat/PocShaper.cs:53-56"
+  - claim: "Since 7534a the chat stores no POC_SIGN_IN and drops a stored one; only the chart sets it."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Chat/PocShaper.cs:35,45,52-54"
 
 assumptions:
   - claim: "Argo CD renders the chart with valuesObject as today."

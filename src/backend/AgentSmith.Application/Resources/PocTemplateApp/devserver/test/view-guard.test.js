@@ -1,5 +1,6 @@
 "use strict";
-const { createViewGuard, withoutGuardCookie, signed } = require("../src/view-guard");
+const { createViewGuard, signed } = require("../src/view-guard");
+const { withoutGuardCookies } = require("../src/identity");
 
 const KEY = "view-key-for-tests";
 const NOW = 1_800_000_000;
@@ -10,11 +11,12 @@ test("a valid token becomes a partitioned cookie and the address loses it", () =
   const verdict = guard.check(request(`/page?x=1&codeably_view=${signed(KEY, "view", NOW + 60)}`));
 
   expect(verdict.redirect).toBe("/page?x=1");
-  expect(verdict.cookie).toMatch(/^codeably_view=\d+\.[\w-]+; Path=\/; Max-Age=3600; HttpOnly; Secure; SameSite=None; Partitioned$/);
+  expect(verdict.cookies).toHaveLength(2);
+  expect(verdict.cookies[0]).toMatch(/^codeably_view=\d+\.[\w-]+; Path=\/; Max-Age=3600; HttpOnly; Secure; SameSite=None; Partitioned$/);
 });
 
 test("the cookie it set lets the next request through", () => {
-  const cookie = guard.check(request(`/?codeably_view=${signed(KEY, "view", NOW + 60)}`)).cookie.split(";")[0];
+  const cookie = guard.check(request(`/?codeably_view=${signed(KEY, "view", NOW + 60)}`)).cookies[0].split(";")[0];
 
   expect(guard.check(request("/assets/app.js", `other=1; ${cookie}`))).toEqual({ pass: true });
 });
@@ -43,7 +45,7 @@ test("a path that normalises to two leading slashes is redirected to one, never 
 });
 
 test("the guard's cookie is taken out of what the app is handed", () => {
-  expect(withoutGuardCookie(`a=1; codeably_view=${signed(KEY, "session", NOW)}; b=2`)).toBe("a=1; b=2");
-  expect(withoutGuardCookie(`codeably_view=${signed(KEY, "session", NOW)}`)).toBeNull();
-  expect(withoutGuardCookie(undefined)).toBeNull();
+  expect(withoutGuardCookies(`a=1; codeably_view=${signed(KEY, "session", NOW)}; b=2`)).toBe("a=1; b=2");
+  expect(withoutGuardCookies(`codeably_view=${signed(KEY, "session", NOW)}`)).toBeNull();
+  expect(withoutGuardCookies(undefined)).toBeNull();
 });

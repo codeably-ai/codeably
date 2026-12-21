@@ -5,7 +5,11 @@ namespace AgentSmith.Tests.Pocs.GitOps;
 /// <summary>2026-11-23-c81eb: one PoC row and its revisions in memory.</summary>
 internal sealed class FakeGitOpsStore : IPocGitOpsStore
 {
-    public PocGitOpsSubject Poc { get; set; } = new(7, "shop", "poc-ann", "main", 1, null, null, null, null, null, "shop") { Branch = "poc/main/shop" }; // 9351a
+    // 2026-12-21-0b32: public, so the tests written before the guard render as they did; the guarded ones set the mode.
+    public PocGitOpsSubject Poc { get; set; } = new(7, "shop", "poc-ann", "main", 1, null, null, null, null, null, "shop")
+    {
+        Branch = "poc/main/shop", SignInMode = PocSignInModes.Public, // 9351a
+    };
 
     public Dictionary<int, PocRenderRevision> Revisions { get; } = new() { [2] = new(2, 8080, "abc", PocRenderRig.Digest) };
 
@@ -35,6 +39,15 @@ internal sealed class FakeGitOpsStore : IPocGitOpsStore
         Poc = Poc with { Revision = null, ImageDigest = null, SealFingerprint = null };
         return Task.CompletedTask;
     }
+
+    public Task RecordGuardStateAsync(long pocId, string state, CancellationToken ct)
+    {
+        Poc = Poc with { GuardState = state };
+        return Task.CompletedTask;
+    }
+
+    public Task<string?> GuardedPocAsync(string target, CancellationToken ct) =>
+        Task.FromResult<string?>(Poc.GuardState is PocGuardStates.Rendered or PocGuardStates.Verified ? Poc.Name : null);
 
     public Task ClearSealFingerprintAsync(long pocId, CancellationToken ct)
     {

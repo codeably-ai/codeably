@@ -280,6 +280,8 @@ public sealed class RoutePermissionGuardTests
             "/api/sketches/shared/{token}",
             // 2026-12-15-4d80a: the A2A Agent Card, read by a client before it holds a token.
             "/.well-known/agent-card.json", "/api/a2a/agent-card.json",
+            // 2026-12-20-7534a: a PoC's guard trades a sign-in code, proving itself with its own key.
+            "/api/poc-sign-in/exchange",
         ]);
         anonymous.Should().OnlyContain(fact => fact.AnonymousReason!.Length > 0);
         anonymous.Should().OnlyContain(fact => fact.Permissions.Count == 0);

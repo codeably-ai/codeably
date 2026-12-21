@@ -17,4 +17,11 @@ public sealed record PocSealResult(bool Unchanged, IReadOnlyList<PocSecretFile> 
     /// <summary>2026-11-23-c81eb: the sealed files the PoC needs in its deploy folder, sealed now or held on the branch —
     /// with <see cref="Unchanged"/> the commit keeps these and fails naming one the branch lost.</summary>
     public IReadOnlyList<string> NeededFiles { get; init; } = [];
+
+    /// <summary>2026-12-21-0b32: whether the PoC's POC_GUARD_KEY is sealed into the guard's own Secret poc-guard.</summary>
+    public bool HasGuardKey { get; init; }
+
+    /// <summary>2026-12-21-0b32: the names of the PoC's secret variables in poc-secrets (never the guard key) — what the
+    /// guarded chart's app container reads by name.</summary>
+    public IReadOnlyList<string> SecretNames { get; init; } = [];
 }

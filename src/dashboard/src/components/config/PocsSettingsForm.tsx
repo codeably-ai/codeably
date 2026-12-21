@@ -16,6 +16,7 @@ import { MachineIdentityFields } from "./MachineIdentityFields";
 import { POC_PREVIEW_DEFAULTS, PocPreviewFields } from "./PocPreviewFields";
 import { POC_GIT_SANDBOX_DEFAULTS, PocGitSandboxFields } from "./PocGitSandboxFields";
 import { POC_CHAT_DEFAULTS, PocChatFields } from "./PocChatFields";
+import { POC_AUDIENCE_DEFAULTS, POC_SIGN_IN_DEFAULTS, PocSignInFields } from "./PocSignInFields";
 import { POC_TEMPLATE_DEFAULTS, PocAppTemplateFields } from "./PocAppTemplateFields";
 import { PocArea, PocAreaLayout, type PocAreaItem } from "./PocAreaLayout";
 import { PocTargetFields } from "./PocTargetFields";
@@ -97,7 +98,7 @@ export function newPocTarget(): PocTargetSetting {
   return {
     name: "", sourceRepo: "", gitopsRepo: null, root: "pocs", deployRoot: "", templatePath: "poc-template",
     domainPattern: null, lifetimeDays: 90, reminderDays: [14, 7, 1], perPersonLimit: 3, registry: newPocRegistry(),
-    secrets: newPocSecrets(), gateway: { name: null, namespace: null }, argo: null,
+    secrets: newPocSecrets(), gateway: { name: null, namespace: null, peer: null }, argo: null,
   };
 }
 
@@ -139,6 +140,8 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null, p
   const chat = value.chat ?? POC_CHAT_DEFAULTS; // 2026-12-07-77d3f
   const template = value.template ?? POC_TEMPLATE_DEFAULTS; // 2026-12-09-06d8
   const gitSandbox = value.gitSandbox ?? POC_GIT_SANDBOX_DEFAULTS; // 2026-12-17-3524a
+  const signIn = value.signIn ?? POC_SIGN_IN_DEFAULTS; // 2026-12-20-7534a
+  const audience = value.audience ?? POC_AUDIENCE_DEFAULTS; // 2026-12-20-7534a
   // 2026-11-23-933dg: a target read without a secrets block is given the defaults and sends them back;
   // 2026-11-23-c81eb: so is one without an ingress, auth, network, quota or container block. 2026-11-30-c7d6: argo is
   // optional, so a target without it stays without it until its Argo section is edited.
@@ -147,7 +150,7 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null, p
   const set = (patch: Partial<PocsSetting>) =>
     onChange({
       ...value, archive, scan, blockedRetentionDays, variables, gitops, rollout, runWallTimeSeconds, readinessPathMaxChars,
-      lifetime, display, preview, chat, template, gitSandbox, targets, ...patch,
+      lifetime, display, preview, chat, template, gitSandbox, signIn, audience, targets, ...patch,
     });
   const setAt = (i: number, patch: Partial<PocTargetSetting>) =>
     set({ targets: targets.map((target, j) => (j === i ? { ...target, ...patch } : target)) });
@@ -164,6 +167,7 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null, p
   const chatItems: PocAreaItem[] = [
     { id: "preview", name: t("config.pocs.preview.title") },
     { id: "chat", name: t("config.pocs.chat.title") },
+    { id: "signIn", name: t("config.pocs.signIn.title") },
     { id: "appTemplate", name: t("config.pocs.appTemplate.title") },
   ];
   const limitItems: PocAreaItem[] = [
@@ -245,6 +249,7 @@ export function PocsSettingsForm({ value, onChange, catalog, saveError = null, p
           <PocAreaLayout label={t("config.pocs.areas.label")} items={chatItems} open={chatArea} onOpen={setChatArea} testId="setting-pocs">
             {chatArea === "preview" && <PocPreviewFields preview={preview} onChange={(next) => set({ preview: next })} />}
             {chatArea === "chat" && <PocChatFields chat={chat} onChange={(next) => set({ chat: next })} />}
+            {chatArea === "signIn" && <PocSignInFields signIn={signIn} audience={audience} onChange={(patch) => set(patch)} />}
             {chatArea === "appTemplate" && <PocAppTemplateFields template={template} onChange={(next) => set({ template: next })} />}
           </PocAreaLayout>
         </div>

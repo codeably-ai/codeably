@@ -23,6 +23,8 @@ public static class PocGitOpsExtensions
             .AddTransient<PocDeployedPublisher>().AddTransient<PocGitOpsCommit>()
             .AddTransient<PocActedPublisher>().AddTransient<PocGitOpsDelete>() // 2026-11-23-c81ed
             .AddTransient<PocAppTemplateDefaults>().AddTransient<PocAppTemplateWrite>()
+            .AddTransient<PocGuardChartCheck>().AddTransient<PocGuardRender>().AddTransient<PocNetworkPolicyProbe>() // 2026-12-21-0b32
+            .AddSingleton<SignIn.PocGuardImages>() // 2026-12-21-0b32: the render records the guard image; the CLI composes no admin steps
             .AddTransient<PocTemplateExample>().AddSingleton<PocTemplateChecklist>() // 2026-12-01-ebf3c
             .AddTransient<IPocTemplateCheck, PocTemplateCheck>().AddSingleton<PocVariablesReach>().AddSingleton<PocSealedScope>()
             .AddTransient<ICommandHandler<GitOpsCommitContext>, GitOpsCommitHandler>();

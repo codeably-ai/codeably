@@ -31,6 +31,9 @@ public static partial class ContextKeys
     /// <summary>2026-11-23-933dd: the PoC target a poc-target-install run writes the build pipeline for.</summary>
     public const string PocTargetName = "PocTargetName";
 
+    /// <summary>2026-12-21-0b32: true when a poc-target-install run adopts codeably's guarded chart (Install with adopt).</summary>
+    public const string PocTargetAdopt = "PocTargetAdopt";
+
     /// <summary>2026-11-23-933dg: the poc-variables run's seed (PocVariableWrite) — in memory only, never checkpointed.</summary>
     public const string PocVariableWrite = "PocVariableWrite";
 

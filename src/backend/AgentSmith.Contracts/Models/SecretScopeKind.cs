@@ -17,4 +17,7 @@ public enum SecretScopeKind
 
     /// <summary>One A2A push notification config — its credentials and token, keyed by its row (2026-12-15-4d80c).</summary>
     A2aPush,
+
+    /// <summary>One PoC's guard — its POC_GUARD_KEY (2026-12-20-7534a).</summary>
+    PocGuard,
 }

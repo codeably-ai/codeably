@@ -47,4 +47,13 @@ internal sealed record PocDetailAnswer(
 
     /// <summary>2026-12-07-77d3g: its newest revision's number, null before the first — Publish names the next one.</summary>
     public int? LatestRevision { get; init; }
+
+    /// <summary>2026-12-20-7534a: who its guard lets in (PocSignInModes) — the Sign-in panel.</summary>
+    public string SignInMode { get; init; } = AgentSmith.Contracts.Pocs.PocSignInModes.Default;
+
+    /// <summary>2026-12-20-7534a: whether the caller may make it public or end that (pocs.admin).</summary>
+    public bool MaySetPublic { get; init; }
+
+    /// <summary>2026-12-21-0b32: whether its guard was rendered and seen (PocGuardStates) — the Sign-in panel.</summary>
+    public string GuardState { get; init; } = AgentSmith.Contracts.Pocs.PocGuardStates.None;
 }

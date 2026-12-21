@@ -137,6 +137,29 @@ public sealed class SealPocVariablesHandlerTests : IDisposable
         context.Pipeline.Has(ContextKeys.PocSeal).Should().BeFalse();
     }
 
+    // 2026-12-21-0b32: the guard's key is sealed into its own Secret poc-guard, never into poc-secrets, and never named among
+    // the secrets the app reads; it joins the fingerprint.
+    [Fact]
+    public async Task Seal_TheGuardKey_GoesIntoPocGuardAlone()
+    {
+        var poc = await _rig.PocAsync("todo", "poc-ann");
+        await _rig.SetAsync(SecretScope.Poc(poc.Id), "OPENAI_API_KEY", "sk-live-value-933dg");
+        var without = await SealAsync(poc);
+        await _rig.SetAsync(SecretScope.PocGuard(poc.Id), "POC_GUARD_KEY", "guard-key-0b32");
+
+        var seal = await SealAsync(poc);
+
+        var secrets = seal.Files.Single(f => f.FileName == "poc-secrets.sealed.yaml").Content;
+        var guard = seal.Files.Single(f => f.FileName == "poc-guard.sealed.yaml").Content;
+        secrets.Should().NotContain("POC_GUARD_KEY");
+        guard.Should().NotContain("OPENAI_API_KEY").And.NotContain("guard-key-0b32");
+        Open(guard, "POC_GUARD_KEY", "poc-todo", PocSecretNames.Guard).Should().Be("guard-key-0b32");
+        (seal.HasGuardKey, seal.HasSecrets).Should().Be((true, true));
+        seal.SecretNames.Should().Equal("OPENAI_API_KEY");
+        seal.NeededFiles.Should().Equal("poc-secrets.sealed.yaml", "poc-guard.sealed.yaml");
+        seal.SealFingerprint.Should().NotBe(without.SealFingerprint);
+    }
+
     private async Task<PocSealResult> SealAsync(Poc poc)
     {
         var context = Context(poc);

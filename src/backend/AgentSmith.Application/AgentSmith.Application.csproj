@@ -60,6 +60,7 @@
                       Exclude="Resources/PocTemplateApp/**/node_modules/**;Resources/PocTemplateApp/**/dist/**;Resources/PocTemplateApp/web/src/tokens.css"
                       LogicalName="AgentSmith.Application.Resources.PocTemplateApp/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="Resources/PocTemplateDevImages/dev-images.json" LogicalName="AgentSmith.Application.Resources.PocTemplateDevImages.dev-images.json" /> <!-- 2026-12-07-77d3a -->
+    <EmbeddedResource Include="Resources/PocGuardImages/guard-images.json" LogicalName="AgentSmith.Application.Resources.PocGuardImages.guard-images.json" /> <!-- 2026-12-20-7534a -->
     <EmbeddedResource Include="Resources/model-prices.json" LogicalName="AgentSmith.Application.Resources.model-prices.json" />
     <EmbeddedResource Include="Resources/model-prices.supplement.json" LogicalName="AgentSmith.Application.Resources.model-prices.supplement.json" />
     <!-- p0128a: schemas live under .codeably/schemas/ as the source-of-truth visible

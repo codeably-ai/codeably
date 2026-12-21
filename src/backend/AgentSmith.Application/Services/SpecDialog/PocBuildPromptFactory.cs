@@ -7,7 +7,8 @@ namespace AgentSmith.Application.Services.SpecDialog;
 
 /// <summary>
 /// 2026-12-07-77d3f: the PoC builder's prompt — the conversation so far, whether the PoC exists yet, which answers shape_poc
-/// takes on this installation (company sign-in only on a target whose proxy signs people in), and what this turn opened.
+/// takes on this installation, and what this turn opened. 2026-12-20-7534a: every PoC signs its viewers in through codeably,
+/// so company sign-in is offered on every target.
 /// 2026-12-10-0bcec: and the conversation's uploads, each with its path under /work/uploads. 2026-12-10-0bceb: on the
 /// repair pass, the red check's output and what to do about it. 2026-12-14-666cd: and the PoC's variables by name and kind,
 /// never a value, with request_variable as the way to ask for one. 2026-12-14-666cc: and the sketch the person accepted with
@@ -101,11 +102,9 @@ public sealed class PocBuildPromptFactory(PocsConfigSource config)
 
     private string Targets()
     {
-        var targets = config.Current().Targets;
-        var signIn = targets.Where(t => t.SignInProxy).Select(t => t.Name).ToList();
-        var names = string.Join(", ", targets.Select(t => t.Name));
-        return signIn.Count == 0
-            ? $"Targets: {names}. No target has a proxy that signs people in, so PoCs here run without sign-in: ask nothing about it and pass sign_in '{PocShapeChoices.NoSignIn}'."
-            : $"Targets: {names}. Company sign-in can be offered on: {string.Join(", ", signIn)}.";
+        var names = string.Join(", ", config.Current().Targets.Select(t => t.Name));
+        return $"Targets: {names}. codeably signs every PoC's viewers in with the company sign-in; pass sign_in "
+            + $"'{PocShapeChoices.CompanySignIn}' when the app should show or use who is signed in (GET /api/me), "
+            + $"'{PocShapeChoices.NoSignIn}' when it never asks.";
     }
 }

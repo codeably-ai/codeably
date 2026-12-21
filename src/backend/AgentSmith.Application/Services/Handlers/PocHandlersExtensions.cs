@@ -30,6 +30,9 @@ public static class PocHandlersExtensions
         services.TryAddSingleton<IPocVariableStore, Pocs.Variables.NoPocVariableStore>();
         services.TryAddSingleton<IPocVariableStates, Pocs.Variables.NoPocVariableStates>(); // 2026-12-14-666cd
         services.TryAddSingleton<IPocSealFingerprint, Pocs.Sealing.NoPocSealFingerprint>();
+        services.TryAddSingleton<IPocAudienceStore, Pocs.Audience.NoPocAudienceStore>(); // 2026-12-20-7534e
+        services.TryAddSingleton<IPocConnectionFrames, Pocs.Audience.NoPocConnectionFrames>(); // 7534e: until 2026-12-20-7534b assigns connections
+        services.AddTransient<ICommandHandler<PocAudienceGateContext>, PocAudienceGateHandler>();
         services.AddSingleton<Secrets.RunMasking>().AddSingleton<Secrets.SecretNameRule>().AddSingleton<Pocs.Variables.PocVariableRules>()
             .AddTransient<Pocs.Variables.PocVariableAnswer>() // 2026-12-14-666cd
             .AddTransient<Pocs.Sealing.PocSealPlanner>().AddTransient<Pocs.Sealing.PocSealer>()

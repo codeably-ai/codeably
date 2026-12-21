@@ -1,0 +1,14 @@
+# codeably: poc app template of target main, written once by poc-target-install; yours to edit
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+spec:
+  selector:
+    app.kubernetes.io/name: app
+    agent-smith.io/poc: {{ .Values.app | quote }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: {{ .Values.port }}
+

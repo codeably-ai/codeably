@@ -22,6 +22,11 @@ public sealed class DbPocGitOpsStore(IServiceScopeFactory scopeFactory) : IPocGi
     public Task RecordAbsentAsync(long pocId, CancellationToken ct) =>
         With(async r => { await r.RecordAbsentAsync(pocId, ct); return true; });
 
+    public Task RecordGuardStateAsync(long pocId, string state, CancellationToken ct) =>
+        With(async r => { await r.RecordGuardStateAsync(pocId, state, ct); return true; });
+
+    public Task<string?> GuardedPocAsync(string target, CancellationToken ct) => With(r => r.GuardedPocAsync(target, ct));
+
     private async Task<T> With<T>(Func<PocGitOpsRepository, Task<T>> work)
     {
         using var scope = scopeFactory.CreateScope();

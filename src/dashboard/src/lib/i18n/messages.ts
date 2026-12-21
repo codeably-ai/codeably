@@ -1928,6 +1928,11 @@ export const coreMessages = {
     de: "nötig, wenn Install die Startvorlage in einen leeren Ordner schreibt",
   },
   "config.pocs.target.gatewayNamespace": { en: "Gateway namespace", de: "Gateway-Namespace" },
+  "config.pocs.target.gatewayPeer": { en: "Gateway pods' namespace", de: "Namespace der Gateway-Pods" }, // 2026-12-21-0b32
+  "config.pocs.target.gatewayPeer.info": {
+    en: "The namespace the Gateway's proxy pods run in. The guarded chart's NetworkPolicy lets only pods of this namespace reach a PoC, and only on the guard's port. Leave it empty when they run in the Gateway namespace. Example: gateway-system",
+    de: "Der Namespace, in dem die Proxy-Pods des Gateways laufen. Die NetworkPolicy des abgesicherten Charts lässt nur Pods dieses Namespace an einen PoC, und nur auf den Port des Guards. Leer lassen, wenn sie im Gateway-Namespace laufen. Beispiel: gateway-system",
+  },
   "config.pocs.template.title": { en: "Kubernetes template", de: "Kubernetes-Vorlage" },
   "config.pocs.template.help": {
     en: "fills the template the GitOps repo holds for an example PoC, as a deploy would, and checks what a deploy needs; nothing is written",
@@ -1942,15 +1947,6 @@ export const coreMessages = {
   "config.pocs.target.reminders.help": { en: "comma-separated, e.g. 14, 7, 1", de: "durch Kommas getrennt, z. B. 14, 7, 1" },
   "config.pocs.target.limit": { en: "PoCs per person", de: "PoCs pro Person" },
   "config.pocs.target.limit.help": { en: "admins have no limit", de: "für Admins gilt keine Grenze" },
-  "config.pocs.target.signInProxy": { en: "A sign-in proxy stands in front", de: "Ein Anmelde-Proxy steht davor" },
-  "config.pocs.target.signInProxy.help": {
-    en: "Turn on only when a proxy strips the user headers from every request and sets them for the signed-in person. Then a chat-built PoC can offer company sign-in.",
-    de: "Nur einschalten, wenn ein Proxy die Benutzer-Header aus jeder Anfrage entfernt und für die angemeldete Person setzt. Dann kann ein per Chat gebauter PoC die Firmenanmeldung anbieten.",
-  },
-  "config.pocs.target.signInProxy.info": {
-    en: "Company sign-in trusts the user headers a request carries. That is safe only when a proxy removes them from what the browser sends and sets them itself.",
-    de: "Die Firmenanmeldung vertraut den Benutzer-Headern einer Anfrage. Das ist nur sicher, wenn ein Proxy sie aus dem entfernt, was der Browser schickt, und sie selbst setzt.",
-  },
   // --- The installation's own PoC template (2026-12-09-06d8) ---
   "config.pocs.appTemplate.title": { en: "PoC template", de: "PoC-Vorlage" },
   "config.pocs.appTemplate.help": {
@@ -1979,6 +1975,28 @@ export const coreMessages = {
   "config.pocs.chat.claimIdleSeconds.help": {
     en: "After this many seconds without a message from the writer, another maker may write. Never while a turn runs.",
     de: "Nach so vielen Sekunden ohne Nachricht der schreibenden Person darf ein anderer Macher schreiben. Nie während ein Zug läuft.",
+  },
+  "config.pocs.signIn.title": { en: "PoC sign-in", de: "PoC-Anmeldung" },
+  "config.pocs.signIn.help": {
+    en: "People open a PoC through codeably's sign-in. Its guard keeps them signed in for a while, then sends them through the sign-in again.",
+    de: "Wer einen PoC öffnet, meldet sich über codeably an. Der Wächter des PoC hält die Anmeldung eine Weile und schickt danach erneut durch die Anmeldung.",
+  },
+  "config.pocs.signIn.sessionHours": { en: "Signed in for (hours)", de: "Angemeldet für (Stunden)" },
+  "config.pocs.signIn.sessionHours.help": {
+    en: "Someone removed from a PoC keeps its pages until this runs out; its data stops at once.",
+    de: "Wer aus einem PoC entfernt wird, sieht dessen Seiten, bis diese Zeit abläuft; die Daten enden sofort.",
+  },
+  "config.pocs.signIn.emailClaim": { en: "Email claim", de: "E-Mail-Claim" },
+  "config.pocs.signIn.emailClaim.help": {
+    en: "The token claim a viewer's email is read from. Empty uses the name claim of the sign-in settings.",
+    de: "Der Token-Claim, aus dem die E-Mail gelesen wird. Leer nimmt den Namens-Claim der Anmelde-Einstellungen.",
+  },
+  // 2026-12-20-7534e: pocs.audience.privacy_notice, the notice a maker confirms before a PoC showing a connection's data deploys.
+  "config.pocs.signIn.privacyNoticeEn": { en: "Privacy notice (English)", de: "Datenschutzhinweis (Englisch)" },
+  "config.pocs.signIn.privacyNoticeDe": { en: "Privacy notice (German)", de: "Datenschutzhinweis (Deutsch)" },
+  "config.pocs.signIn.privacyNotice.help": {
+    en: "A maker confirms this before a PoC showing a connection's data deploys. {connections} becomes the connections' names, {audience} everyone it admits. Empty uses the approved default.",
+    de: "Ein Macher bestätigt ihn, bevor ein PoC mit Daten einer Connection ausgerollt wird. {connections} wird zu den Namen der Connections, {audience} zu allen, die er zulässt. Leer nimmt den freigegebenen Standardtext.",
   },
   "config.pocs.gitSandbox.title": { en: "Git sandbox", de: "Git-Sandbox" },
   "config.pocs.gitSandbox.help": {
@@ -2911,6 +2929,78 @@ export const coreMessages = {
   "pocs.detail.audit.makerAdded": { en: "Added to the PoC", de: "Zum PoC hinzugefügt" },
   "pocs.detail.audit.makerRemoved": { en: "Removed from the PoC", de: "Vom PoC entfernt" },
   "pocs.detail.audit.ownerChanged": { en: "Owner changed", de: "Besitzer gewechselt" },
+  "pocs.signIn.signingIn": { en: "Signing you in to the PoC…", de: "Anmeldung beim PoC…" },
+  "pocs.signIn.refused": { en: "The PoC could not sign you in: {refusal}", de: "Die Anmeldung beim PoC ging nicht: {refusal}" },
+  "pocs.signIn.badLink": {
+    en: "This link is missing the PoC or its state. Open the PoC's address again.",
+    de: "Diesem Link fehlt der PoC oder sein Zustand. Öffnet die Adresse des PoC noch einmal.",
+  },
+  // 2026-12-20-7534e: a viewer the PoC refuses asks its makers for access; the answer reads the same whatever became of it.
+  "pocs.signIn.requestAccess": { en: "Request access", de: "Zugang anfragen" },
+  "pocs.signIn.requested": {
+    en: "Your request is noted. The PoC's makers decide on it; try the PoC's address again later.",
+    de: "Deine Anfrage ist notiert. Die Macher des PoC entscheiden darüber; versuche die Adresse des PoC später noch einmal.",
+  },
+  "pocs.signIn.requestFailed": { en: "The request could not be sent. Try again.", de: "Die Anfrage ging nicht raus. Versuche es noch einmal." },
+  "pocs.signIn.noAuthority": {
+    en: "This installation has no sign-in set up, so it cannot sign anyone in to a PoC.",
+    de: "Diese Installation hat keine Anmeldung eingerichtet und kann daher niemanden bei einem PoC anmelden.",
+  },
+  "pocs.signInMode.title": { en: "Who may open it", de: "Wer ihn öffnen darf" },
+  "pocs.signInMode.tenant": { en: "Everyone in the company", de: "Alle im Unternehmen" },
+  "pocs.signInMode.tenant.help": {
+    en: "Anyone who can sign in to the company account opens it.",
+    de: "Wer sich mit dem Firmenkonto anmelden kann, öffnet ihn.",
+  },
+  "pocs.signInMode.named": { en: "Only the people named here", de: "Nur die hier genannten Personen" },
+  "pocs.signInMode.named.help": {
+    en: "The people who make it and the people listed under Who views it sign in and open it; nobody else.",
+    de: "Wer ihn baut und wer unter Wer ihn sieht steht, meldet sich an und öffnet ihn; sonst niemand.",
+  },
+  "pocs.signInMode.public": { en: "Anyone with the link", de: "Alle mit dem Link" },
+  "pocs.signInMode.public.help": {
+    en: "No sign-in, and the app learns nobody's name. Only a PoC admin sets this or takes it back.",
+    de: "Keine Anmeldung, und die App erfährt keinen Namen. Nur ein PoC-Admin stellt das ein oder nimmt es zurück.",
+  },
+  // 2026-12-21-0b32: whether the PoC's guard was rendered and seen (Pocs.GuardState).
+  "pocs.guardState.none": { en: "Guard not deployed: the last render put no sign-in in front of this PoC.", de: "Guard nicht ausgerollt: Der letzte Render hat keine Anmeldung vor diesen PoC gesetzt." },
+  "pocs.guardState.rendered": { en: "Guard rendered. The live check has not confirmed it yet.", de: "Guard gerendert. Der Live-Check hat ihn noch nicht bestätigt." },
+  "pocs.guardState.verified": { en: "Guard verified: an anonymous visitor is sent to sign in.", de: "Guard bestätigt: Ein anonymer Besucher wird zur Anmeldung geschickt." },
+  "pocs.guardState.missing": { en: "Guard missing: the address does not send an anonymous visitor to sign in. The PoC is open.", de: "Guard fehlt: Die Adresse schickt einen anonymen Besucher nicht zur Anmeldung. Der PoC ist offen." },
+  "pocs.signInMode.applyQueued": {
+    en: "Saved. An apply run puts the change in front of the PoC.",
+    de: "Gespeichert. Ein Apply-Lauf bringt die Änderung vor den PoC.",
+  },
+  // 2026-12-20-7534e: who views a named-mode PoC besides its makers, the frames of its connections and its privacy notice.
+  "pocs.audience.title": { en: "Who views it", de: "Wer ihn sieht" },
+  "pocs.audience.removedNote": {
+    en: "Someone you remove keeps the app's own pages until their sign-in ends (up to {hours} hours); its data stops for them at once.",
+    de: "Wen du entfernst, sieht die Seiten der App, bis die Anmeldung endet (bis zu {hours} Stunden); die Daten enden für ihn sofort.",
+  },
+  "pocs.audience.notSignedInYet": { en: "(not signed in yet)", de: "(noch nicht angemeldet)" },
+  "pocs.audience.removeNamed": { en: "Remove {name}", de: "{name} entfernen" },
+  "pocs.audience.none": { en: "Only its makers view this PoC.", de: "Nur seine Macher sehen diesen PoC." },
+  "pocs.audience.requests": { en: "Access requests", de: "Zugangsanfragen" },
+  "pocs.audience.accept": { en: "Let in", de: "Zulassen" },
+  "pocs.audience.decline": { en: "Decline", de: "Ablehnen" },
+  "pocs.audience.email": { en: "Email of a viewer", de: "E-Mail einer Person" },
+  "pocs.audience.emailPlaceholder": { en: "name@example.com", de: "name@example.com" },
+  "pocs.audience.addEmail": { en: "Add by email", de: "Per E-Mail hinzufügen" },
+  "pocs.audience.pick": { en: "Pick someone", de: "Jemanden auswählen" },
+  "pocs.audience.noConnection": {
+    en: "This PoC shows no data from a connection, so there is no privacy notice to confirm.",
+    de: "Dieser PoC zeigt keine Daten aus einer Connection, daher gibt es keinen Datenschutzhinweis zu bestätigen.",
+  },
+  "pocs.audience.connections": { en: "Connections and their frames", de: "Connections und ihr Rahmen" },
+  "pocs.audience.maxPeople": { en: "at most {max} people", de: "höchstens {max} Personen" },
+  "pocs.audience.noMax": { en: "no limit on people", de: "keine Grenze für Personen" },
+  "pocs.audience.notice": { en: "Privacy notice", de: "Datenschutzhinweis" },
+  "pocs.audience.confirmedBy": { en: "Confirmed by {name} on {date}.", de: "Bestätigt von {name} am {date}." },
+  "pocs.audience.confirm": { en: "Confirm", de: "Bestätigen" },
+  "pocs.audience.current": {
+    en: "The confirmation covers everyone it admits and the data it shows.",
+    de: "Die Bestätigung deckt alle ab, die er zulässt, und die Daten, die er zeigt.",
+  },
   "pocs.people.title": { en: "People", de: "Personen" },
   "pocs.people.owner": { en: "Owner", de: "Besitzer" },
   "pocs.people.ownerYou": { en: "Owner (you)", de: "Besitzer (du)" },

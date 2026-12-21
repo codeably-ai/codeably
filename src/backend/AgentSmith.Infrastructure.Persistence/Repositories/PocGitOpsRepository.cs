@@ -15,6 +15,7 @@ public sealed class PocGitOpsRepository(IUnitOfWork unitOfWork)
                 p.ReadinessPath, p.SealFingerprint, p.PlainVariablesJson, p.Address)
             {
                 Branch = p.Branch, // 2026-12-01-9351a
+                SignInMode = p.SignInMode, GuardState = p.GuardState, // 2026-12-21-0b32
                 State = p.State, Lifetime = new PocLifetimeFacts(p.CreatedAt, p.ExpiresAtTicks, p.ReminderSeenAtTicks, p.Extensions), // c81ee
                 SourceSha = unitOfWork.Set<PocRevision>().Where(r => r.PocId == p.Id && r.CommitSha != null) // 2026-12-01-ebf3a
                     .OrderByDescending(r => r.Number).Select(r => r.CommitSha).FirstOrDefault(),
@@ -37,6 +38,16 @@ public sealed class PocGitOpsRepository(IUnitOfWork unitOfWork)
         unitOfWork.Set<Poc>().Where(p => p.Id == pocId).ExecuteUpdateAsync(set => set
             .SetProperty(p => p.Revision, (int?)null).SetProperty(p => p.ImageDigest, (string?)null)
             .SetProperty(p => p.SealFingerprint, (string?)null), ct);
+
+    /// <summary>2026-12-21-0b32: Pocs.GuardState, set alone.</summary>
+    public Task RecordGuardStateAsync(long pocId, string state, CancellationToken ct) =>
+        unitOfWork.Set<Poc>().Where(p => p.Id == pocId).ExecuteUpdateAsync(set => set.SetProperty(p => p.GuardState, state), ct);
+
+    /// <summary>2026-12-21-0b32: one PoC of the target rendered behind its guard, the lowest id first.</summary>
+    public Task<string?> GuardedPocAsync(string target, CancellationToken ct) =>
+        unitOfWork.Set<Poc>().AsNoTracking()
+            .Where(p => p.Target == target && (p.GuardState == PocGuardStates.Rendered || p.GuardState == PocGuardStates.Verified))
+            .OrderBy(p => p.Id).Select(p => p.Name).FirstOrDefaultAsync(ct);
 
     public Task ClearSealFingerprintAsync(long pocId, CancellationToken ct) =>
         unitOfWork.Set<Poc>().Where(p => p.Id == pocId).ExecuteUpdateAsync(set => set.SetProperty(p => p.SealFingerprint, (string?)null), ct);

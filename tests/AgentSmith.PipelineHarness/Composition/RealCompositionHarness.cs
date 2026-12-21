@@ -124,7 +124,7 @@ public sealed class RealCompositionHarness : IAsyncDisposable
         services.RemoveAll<BootstrapConfig>();
         services.AddSingleton(new BootstrapConfig(
             new PersistenceConfig { Provider = "sqlite", ConnectionString = $"Data Source={configDbPath}" },
-            raw.Secrets));
+            raw.Secrets, raw.Auth)); // 2026-12-20-7534a: a fixture's auth block, which a PoC that signs people in needs
     }
 
     // p0349: migrate the throwaway config DB and import the fixture config into it —

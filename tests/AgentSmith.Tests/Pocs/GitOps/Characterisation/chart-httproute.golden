@@ -1,0 +1,18 @@
+# codeably: poc app template of target main, written once by poc-target-install; yours to edit
+# Gateway API: the PoC's host on the target's Gateway. Its listener must admit routes from poc-* namespaces and its
+# hostname must cover the target's domain pattern.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: app
+spec:
+  parentRefs:
+    - name: {{ .Values.gateway.name | quote }}
+      namespace: {{ .Values.gateway.namespace | quote }}
+  hostnames:
+    - {{ .Values.host | quote }}
+  rules:
+    - backendRefs:
+        - name: app
+          port: 80
+

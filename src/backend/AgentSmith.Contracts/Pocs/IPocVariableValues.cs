@@ -9,4 +9,8 @@ public interface IPocVariableValues
     /// <summary>2026-12-07-77d3e: the stored values of the PoC's preview app (SecretScope.PocPreview), for its seal and its
     /// sync and view token — never shown.</summary>
     Task<PocVariableValues> ReadPreviewAsync(long pocId, CancellationToken ct);
+
+    /// <summary>2026-12-20-7534a: the stored values of the PoC's guard (SecretScope.PocGuard) — its POC_GUARD_KEY, for the
+    /// sign-in exchange and the guard's seal — never shown.</summary>
+    Task<PocVariableValues> ReadGuardAsync(long pocId, CancellationToken ct);
 }

@@ -106,7 +106,7 @@ describe("PocsSettingsForm", () => {
         domainPattern: "{app}.poc.example.internal", lifetimeDays: 90, reminderDays: [10, 2], perPersonLimit: 3,
         registry: { loginServer: "", repository: "pocs" },
         secrets: { provider: "sealed_secrets", sealedSecretsCert: null, sealedSecretsCertUrl: null, scope: "strict" },
-        gateway: { name: null, namespace: null },
+        gateway: { name: null, namespace: null, peer: null },
         argo: null,
       }],
       archive: POC_ARCHIVE_DEFAULTS,
@@ -123,7 +123,33 @@ describe("PocsSettingsForm", () => {
       chat: { claimIdleSeconds: 300 }, // 77d3f
       template: { offerCodeably: true }, // 06d8
       gitSandbox: { keepSeconds: 7200, warmOnStart: false }, // 2026-12-17-3524a
+      signIn: { sessionHours: 8 }, // 2026-12-20-7534a
+      audience: { emailClaim: null, privacyNotice: { en: null, de: null } }, // 2026-12-20-7534a, 7534e
     });
+  });
+
+  // 2026-12-20-7534a: the viewer session and the email claim save as pocs.sign_in and pocs.audience.
+  it("PocsSettingsForm_SignIn_SavesSessionHoursAndEmailClaim", () => {
+    const seen: SettingValue[] = [];
+    render(<Harness seen={seen} />);
+    openPocsArea("chat", "signIn");
+    expect(screen.getByTestId("setting-pocs-signIn-sessionHours")).toHaveValue(8);
+    fireEvent.change(screen.getByTestId("setting-pocs-signIn-sessionHours"), { target: { value: "4" } });
+    fireEvent.change(screen.getByTestId("setting-pocs-signIn-emailClaim"), { target: { value: "email" } });
+    const saved = seen[seen.length - 1] as PocsSetting;
+    expect(saved.signIn).toEqual({ sessionHours: 4 });
+    expect(saved.audience).toEqual({ emailClaim: "email", privacyNotice: { en: null, de: null } });
+  });
+
+  // 2026-12-20-7534e: the privacy notice saves as pocs.audience.privacy_notice; an emptied text goes back to the default.
+  it("PocsSettingsForm_SignIn_SavesThePrivacyNotice", () => {
+    const seen: SettingValue[] = [];
+    render(<Harness seen={seen} />);
+    openPocsArea("chat", "signIn");
+    fireEvent.change(screen.getByTestId("setting-pocs-signIn-privacyNotice-de"), { target: { value: "Daten aus {connections} für {audience}." } });
+    fireEvent.change(screen.getByTestId("setting-pocs-signIn-privacyNotice-en"), { target: { value: "  " } });
+    const saved = seen[seen.length - 1] as PocsSetting;
+    expect(saved.audience?.privacyNotice).toEqual({ en: null, de: "Daten aus {connections} für {audience}." });
   });
 
   // 2026-12-17-3524a: the git sandbox's keep and warm start are fields of their own under Limits and defaults.
@@ -333,7 +359,7 @@ describe("PocsSettingsForm", () => {
     render(<Harness seen={[]} start={on} persisted={on} />);
     fireEvent.click(screen.getByTestId("setting-pocs-target-0-bar-install"));
 
-    expect(install).toHaveBeenCalledWith("main");
+    expect(install).toHaveBeenCalledWith("main", undefined, false);
     expect(await screen.findByText("The build pipeline of target 'main' is commit abc123.")).toBeInTheDocument();
   });
 
@@ -465,9 +491,10 @@ describe("PocsSettingsForm", () => {
     openTargetArea("address");
     fireEvent.change(screen.getByTestId(`${id}-gateway-name`), { target: { value: "poc-gateway" } });
     fireEvent.change(screen.getByTestId(`${id}-gateway-namespace`), { target: { value: "gateway-system" } });
+    fireEvent.change(screen.getByTestId(`${id}-gateway-peer`), { target: { value: "edge-proxies" } }); // 2026-12-21-0b32
 
     const saved = JSON.parse(JSON.stringify(seen[seen.length - 1])) as PocsSetting;
-    expect(saved.targets[0].gateway).toEqual({ name: "poc-gateway", namespace: "gateway-system" });
+    expect(saved.targets[0].gateway).toEqual({ name: "poc-gateway", namespace: "gateway-system", peer: "edge-proxies" });
     for (const gone of ["ingress", "auth", "network", "quota", "container"]) {
       expect(screen.queryByTestId(`${id}-${gone}-toggle`)).toBeNull();
       expect(saved.targets[0]).not.toHaveProperty(gone);

@@ -13,11 +13,11 @@ public sealed class PocSecretRemoval(ISecretVault vault, SecretWrite secrets)
 {
     public const string Actor = "poc-remove";
 
-    /// <summary>How many values were deleted, or why not all of them were. 2026-12-07-77d3e: the preview's scope's too.</summary>
+    /// <summary>How many values were deleted, or why not all of them were. 2026-12-07-77d3e: the preview's scope's too; 2026-12-20-7534a: and the guard's.</summary>
     public async Task<(int Deleted, string? Refusal)> DeleteAsync(long pocId, string runId, CancellationToken ct)
     {
         var total = 0;
-        foreach (var scope in new[] { SecretScope.Poc(pocId), SecretScope.PocPreview(pocId) })
+        foreach (var scope in new[] { SecretScope.Poc(pocId), SecretScope.PocPreview(pocId), SecretScope.PocGuard(pocId) })
         {
             var (deleted, refused) = await DeleteAsync(scope, runId, ct);
             total += deleted;

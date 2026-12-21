@@ -1,0 +1,52 @@
+# codeably: poc app template of target main, written once by poc-target-install; yours to edit
+# One file, two documents: the PoC's Namespace and its Argo CD Application poc-{app} over the chart Install wrote
+# beside this folder. codeably fills the placeholders at every commit; the chart reads them as Helm values.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: "{namespace}"
+  labels:
+    agent-smith.io/poc: "{app}"
+---
+# Synced after the Namespace, the ConfigMap poc-config and the sealed secrets (wave 0), so the pods find them.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: "poc-{app}"
+  namespace: "argocd"
+  labels:
+    agent-smith.io/poc: "{app}"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: "pocs"
+  source:
+    repoURL: "https://git.example.internal/platform/poc-gitops.git"
+    path: "poc-template/chart"
+    targetRevision: "main"
+    helm:
+      releaseName: "{namespace}"
+      valuesObject:
+        app: "{app}"
+        image: "{image}"
+        replicas: {replicas}
+        port: {port}
+        host: "{host}"
+        variablesChecksum: "{variables_checksum}"
+        readinessPath: "{readiness_path}"
+        # codeably renders the ConfigMap poc-config beside this file, and the SealedSecret poc-secrets when the PoC has
+        # secret variables; the chart reads both as envFrom.
+        configMap: poc-config
+        secret:
+          name: poc-secrets
+          optional: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: "{namespace}"
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+

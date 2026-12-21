@@ -13,23 +13,30 @@ namespace AgentSmith.Application.Services.Pocs.GitOps;
 /// records, so a retried run ends the same. A sealed document an unchanged seal keeps but the branch lost clears the
 /// fingerprint and fails naming it, so the retry seals again. poc-deploy publishes PocDeployedEvent on every good end;
 /// 2026-11-23-c81ed: a lifecycle act publishes PocActedEvent instead. 2026-11-30-c7d6: a render that placed no variables checksum is said, and
-/// ContextKeys.PocChecksumPlaced tells the follow.
+/// ContextKeys.PocChecksumPlaced tells the follow. 2026-12-21-0b32: the guard is decided first (<see cref="PocGuardRender"/>,
+/// which reads the chart too) — a PoC that signs people in is refused rather than rendered open — and Pocs.GuardState is
+/// recorded with the desired state.
 /// </summary>
 public sealed class PocGitOpsCommit(
-    IPocGitOpsCheckout checkout, PocGitOpsPlanner planner, IPocGitOpsStore store, PocDeployedPublisher deployed, PocActedPublisher acted)
+    IPocGitOpsCheckout checkout, PocGitOpsPlanner planner, IPocGitOpsStore store, PocDeployedPublisher deployed, PocActedPublisher acted,
+    PocGuardRender guard)
 {
     public async Task<CommandResult> RunAsync(PocGitOpsJob job, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(job);
         var target = job.Input.Target;
-        await using var tree = await checkout.OpenAsync(job.Repo, target, [PocTemplateRead.Pattern(target), .. job.Paths.Patterns()], ct);
-        var (plan, skipped, placed, refused) = await planner.PlanAsync(tree, job.Input, job.Paths, job.Bounds.MaxFolderFiles, ct);
+        await using var tree = await checkout.OpenAsync(job.Repo, target,
+            [PocTemplateRead.Pattern(target), PocAppTemplateDefaults.Chart(target) + "/", .. job.Paths.Patterns()], ct);
+        var (input, unguarded) = await guard.ApplyAsync(tree, job.Poc, job.Input, job.Bounds.MaxFolderFiles, ct);
+        if (input is null) return CommandResult.Fail($"The deployment file of '{job.Poc.Name}' was not rendered: {unguarded}.");
+        var (plan, skipped, placed, refused) = await planner.PlanAsync(tree, input, job.Paths, job.Bounds.MaxFolderFiles, ct);
         if (plan is null) return CommandResult.Fail($"The deployment file of '{job.Poc.Name}' was not rendered: {refused}.");
         if (await LostAsync(job, plan) is { } lost) return CommandResult.Fail(lost);
         var sha = plan.IsEmpty ? null
             : await tree.CommitAsync(plan.Changes, $"poc {job.Poc.Name}: revision {job.Desired.Revision}", PocTargetRepos.PushAs(job.Repo, target),
                 job.Bounds.CommitAttempts, ct); // 2026-12-01-d644b: pushed with the target's GitOps push token
         await store.RecordDeployedAsync(job.Poc.PocId, job.Desired, job.Input.Seal.SealFingerprint, ct);
+        await store.RecordGuardStateAsync(job.Poc.PocId, PocGuardRender.StateOf(job.Poc, input), ct);
         if (sha is not null) job.Pipeline.Set(ContextKeys.PocCommitSha, sha);
         job.Pipeline.Set(ContextKeys.PocChecksumPlaced, placed);
         await PublishAsync(job, sha, ct);

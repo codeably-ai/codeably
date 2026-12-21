@@ -28,7 +28,7 @@ internal static class PocPreviewEndpoints
     {
         if (await pocs.FindAsync(pocId, cancellationToken) is not { } poc || !access.MayAct(http.User, poc)) return Results.NotFound();
         await launcher.RefreshAsync(poc, SpecDialogOwnership.PrincipalOf(http.User), OriginOf(http.Request), cancellationToken);
-        var (answer, refusal) = await urls.ForAsync(poc, cancellationToken);
+        var (answer, refusal) = await urls.ForAsync(poc, http.User, cancellationToken);
         return answer is not null ? Results.Ok(answer) : refusal!.Answer();
     }
 

@@ -32,6 +32,7 @@ public static class SourceProvidersExtensions
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
         // 2026-12-02-d5ff: the PoC address check — straight out, no redirects, no loopback or link-local host.
         services.AddSingleton<AgentSmith.Contracts.Pocs.IPocAddressProbe, AgentSmith.Infrastructure.Services.Pocs.HttpPocAddressProbe>();
+        services.AddSingleton<AgentSmith.Contracts.Pocs.IPocServiceConnect, AgentSmith.Infrastructure.Services.Pocs.TcpPocServiceConnect>(); // 2026-12-21-0b32
         services.AddHttpClient(AgentSmith.Infrastructure.Services.Pocs.HttpPocAddressProbe.ClientName).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
         {
             AllowAutoRedirect = false, UseProxy = false, ConnectCallback = AgentSmith.Infrastructure.Services.Pocs.PocAddressDial.ConnectAsync,

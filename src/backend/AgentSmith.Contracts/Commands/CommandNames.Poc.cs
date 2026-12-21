@@ -32,6 +32,14 @@ public static partial class CommandNames
     /// DB_URL, DB_SCHEMA and DB_PROVIDER as its variables for the seal.</summary>
     public const string EnsurePocDatabase = "EnsurePocDatabaseCommand";
 
+    /// <summary>2026-12-20-7534a: mints a PoC's POC_GUARD_KEY once and refuses a signed-in PoC on an installation that names
+    /// no auth.authority or dialogue.dashboard_url.</summary>
+    public const string EnsurePocSignIn = "EnsurePocSignInCommand";
+
+    /// <summary>2026-12-20-7534e: refuses a deploy whose audience is outside its technical connections' frames or whose
+    /// privacy notice is unconfirmed or confirmed for less than it discloses.</summary>
+    public const string PocAudienceGate = "PocAudienceGateCommand";
+
     /// <summary>2026-11-23-c81eb: renders a PoC's hardened manifests from the source repo's app template and the desired
     /// state, and commits them with the sealed secrets straight onto the default branch.</summary>
     public const string GitOpsCommit = "GitOpsCommitCommand";

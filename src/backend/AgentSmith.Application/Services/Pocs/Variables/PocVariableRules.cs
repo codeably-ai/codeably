@@ -13,7 +13,7 @@ namespace AgentSmith.Application.Services.Pocs.Variables;
 /// is <see cref="SecretNameRule"/>, shared with project secrets. 2026-12-07-77d3b: DB_URL, DB_SCHEMA and DB_PROVIDER
 /// are refused whether set, written plain or deleted: EnsurePocDatabase owns them. 2026-12-14-666cd: so are the preview's
 /// own names (<see cref="Preview.PocPreviewSecretNames.Reserved"/>) when set: the preview owns them; one stored
-/// before may still be deleted.
+/// before may still be deleted. 2026-12-20-7534a: so is POC_GUARD_KEY, the guard's key, kept in a scope of its own.
 /// </summary>
 public sealed class PocVariableRules(SecretNameRule names)
 {
@@ -40,6 +40,8 @@ public sealed class PocVariableRules(SecretNameRule names)
         if (names.Problem(name, "PoC variable") is { } problem) return problem;
         if (PocDatabaseVariables.Reserved.Contains(name)) // 2026-12-07-77d3b
             return $"{name} is reserved: codeably sets it from the PoC's database schema, so it cannot be written here.";
+        if (SignIn.PocGuardNames.Reserved.Contains(name)) // 2026-12-20-7534a
+            return $"{name} is reserved: it is the key of the PoC's sign-in guard, which only codeably and the guard hold.";
         return Preview.PocPreviewSecretNames.Reserved.Contains(name) // 2026-12-14-666cd
             ? $"{name} is reserved: codeably sets it for the PoC's preview, so it cannot be written here."
             : null;

@@ -1,0 +1,21 @@
+# @@MARKER@@
+{{- if .Values.guard.enabled }}
+# With the guard on, only pods of the gateway's namespace (gateway.peer) reach the PoC, and only on the guard's port: the
+# app's own port, which trusts the identity headers the guard sets, is reachable from nowhere but the guard beside it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: app
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.gateway.peer | quote }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.guard.port }}
+{{- end }}

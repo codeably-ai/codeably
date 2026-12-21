@@ -6,7 +6,7 @@ namespace AgentSmith.Server.Services.Pocs;
 internal static class PocUploadExtensions
 {
     internal static IServiceCollection AddPocImports(this IServiceCollection services) =>
-        services.AddSingleton<PocUploadBody>().AddScoped<PocUploadStore>().AddScoped<PocIdentity>().AddScoped<PocUploadAdmission>()
+        SignIn.PocSignInExtensions.AddPocSignIn(services) /* 2026-12-20-7534a */.AddSingleton<PocUploadBody>().AddScoped<PocUploadStore>().AddScoped<PocIdentity>().AddScoped<PocUploadAdmission>()
             .AddScoped<PocProjectProvisioner>().AddScoped<PocRunGate>().AddScoped<Makers.PocOwnerProject>().AddScoped<Makers.PocMakerChanges>() /* 2026-12-02-d5fb */.AddScoped<PocImportChoice>().AddScoped<PocImportLauncher>().AddScoped<PocAddressCheck>().AddScoped<Naming.PocAddressChange>()
             .AddSingleton<PocPrefixFindings>().AddSingleton<PocSandboxFinding>()
             .AddSingleton<Revisions.PocOverruleRule>().AddScoped<Revisions.PocRevisionReader>().AddScoped<Revisions.PocRevisionArchive>() /* 2026-12-15-1de8d */.AddScoped<Rollouts.PocRolloutReader>().AddScoped<Revisions.PocOverruleLauncher>().AddScoped<Revisions.PocRetryRule>().AddScoped<Revisions.PocRetryLauncher>() /* 2026-12-01-7adeb */.AddScoped<Publish.PocPublishLauncher>() /* 2026-12-07-77d3c */

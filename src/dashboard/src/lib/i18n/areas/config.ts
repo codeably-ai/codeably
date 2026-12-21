@@ -1104,12 +1104,29 @@ export const configMessages = {
   "config.connection.type": { en: "type", de: "Typ" },
   "config.connection.type.mcp": { en: "MCP server", de: "MCP-Server" },
   "config.connection.type.database": { en: "database", de: "Datenbank" },
+  "config.connection.type.mail": { en: "mailbox", de: "Postfach" }, // 2026-12-20-7534d
   "config.connection.mode": { en: "mode", de: "Modus" },
   "config.connection.mode.technical": { en: "technical — one account for everyone", de: "technisch — ein Konto für alle" },
   "config.connection.mode.delegated": { en: "delegated — as the person using it", de: "delegiert — als die Person, die sie nutzt" },
   "config.connection.mode.help": {
-    en: "a delegated connection waits for delegated runs",
-    de: "eine delegierte Verbindung wartet auf delegierte Läufe",
+    en: "a delegated connection reads with each person's own access, and only for a PoC that person allowed; mailboxes are always delegated",
+    de: "eine delegierte Verbindung liest mit dem Zugriff der jeweiligen Person, und nur für einen PoC, den diese Person erlaubt hat; Postfächer sind immer delegiert",
+  },
+  // 2026-12-20-7534d: a mail connection's fields.
+  "config.connection.mail.clientId": { en: "client id", de: "Client-ID" },
+  "config.connection.mail.clientId.help": {
+    en: "the Entra app registration codeably signs in with; it must be the audience of this installation's tokens (auth.audience), and the auth secret holds its client secret",
+    de: "die Entra-App-Registrierung, mit der codeably sich anmeldet; sie muss die Audience der Tokens dieser Installation sein (auth.audience), und das Auth-Secret enthält ihr Client-Secret",
+  },
+  "config.connection.mail.mailbox": { en: "mailbox", de: "Postfach" },
+  "config.connection.mail.mailbox.help": {
+    en: "the address of a shared mailbox; empty reads each person's own",
+    de: "die Adresse eines geteilten Postfachs; leer liest das eigene Postfach der jeweiligen Person",
+  },
+  "config.connection.mail.folders": { en: "folders", de: "Ordner" },
+  "config.connection.mail.folders.help": {
+    en: "the folders a PoC may read, separated by commas; empty means Inbox",
+    de: "die Ordner, die ein PoC lesen darf, durch Kommas getrennt; leer heißt Posteingang (Inbox)",
   },
   "config.connection.owner": { en: "owner", de: "Besitzer" },
   "config.connection.owner.you": { en: "you, once saved", de: "du, sobald gespeichert" },

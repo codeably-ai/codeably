@@ -19,7 +19,7 @@ public sealed class DataReadToolHost(IDataLayer layer, IReadOnlyList<string> con
     public IEnumerable<AIFunction> GetTools(SkillExecutionPhase? phase, string? investigatorMode) =>
         [AIFunctionFactory.Create(DataRead, name: Name)];
 
-    [Description("Reads a database connection this work was given, read-only. action 'describe' lists its tables and columns (masked columns marked: you see their values as ***, and may not filter or order on them). action 'query' reads one table: name the table, optionally the columns, filters (column, op one of = <> < <= > >= in like is_null, value), order_by and limit/offset — no SQL. A limit over the connection's row limit is refused; page with offset. Use what you read to build and to reason; do not paste rows into the conversation.")]
+    [Description("Reads a database connection this work was given, read-only. action 'describe' lists its tables and columns (masked columns marked: you see their values as ***, and may not filter or order on them). action 'query' reads one table: name the table, optionally the columns, filters (column, op one of = <> < <= > >= in like is_null, value), order_by and limit/offset — no SQL. A limit over the connection's row limit is refused; page with offset. A mail connection answers describe only: its folders and the form of a message, never mail. Use what you read to build and to reason; do not paste rows into the conversation.")]
     public async Task<string> DataRead(
         [Description("The connection's name.")] string connection,
         [Description("'describe' or 'query'.")] string action,

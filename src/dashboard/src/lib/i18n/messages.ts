@@ -2953,6 +2953,15 @@ export const coreMessages = {
     en: "This installation has no sign-in set up, so it cannot sign anyone in to a PoC.",
     de: "Diese Installation hat keine Anmeldung eingerichtet und kann daher niemanden bei einem PoC anmelden.",
   },
+  // 2026-12-20-7534d: the consent a PoC needs before it reads a delegated connection with the viewer's access. The text is
+  // operator-approved (cross-decision 23) and kept verbatim; the PoC's name and makers stand above it.
+  "pocs.signIn.consent.makers": { en: "Made by {makers}", de: "Gebaut von {makers}" },
+  "pocs.signIn.consent.text": {
+    en: "When you use {poc}, e-mails can be read from the mailbox {mailbox} through the connection {connection} with your access. Do you consent to the access to this data and to its storage?",
+    de: "Wenn Sie {poc} nutzen, können E-Mails über die Connection {connection} mit Ihrem Zugriff aus dem Postfach {mailbox} gelesen werden. Stimmen Sie dem Zugriff auf die Daten und deren Speicherung zu?",
+  },
+  "pocs.signIn.consent.allow": { en: "Allow", de: "Zustimmen" },
+  "pocs.signIn.consent.decline": { en: "Decline", de: "Ablehnen" },
   "pocs.signInMode.title": { en: "Who may open it", de: "Wer ihn öffnen darf" },
   "pocs.signInMode.tenant": { en: "Everyone in the company", de: "Alle im Unternehmen" },
   "pocs.signInMode.tenant.help": {

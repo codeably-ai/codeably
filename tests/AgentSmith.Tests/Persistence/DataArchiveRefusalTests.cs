@@ -100,7 +100,7 @@ public sealed class DataArchiveRefusalTests : IDisposable
 
         var manifest = await _archive.Writer.WriteAsync(db, archive);
 
-        manifest.Tables.Sum(t => t.Rows).Should().Be(170); // two rows each, 7534f's DataAccessEntries, 20d2's Previews, 7534b's PocConnections, 7534e's PocViewers and PocAccessRequests, 7534a's PocSignInCodes, 4d80c's A2aPushConfigs, 666cb's SketchShares, 77d3e's PocPreviewSlots, d153b's ChatThreadLinks, d153a's three chat link tables, c7c2d's SpecDialogTranscriptRead, 6a82's PersonalAccessTokens, 933db's PocRevisions, 933da's Pocs and PocAuditEntries, 747da's DataMigrationHistory, 0207a's SeriesRuns, f3a8d's StoredSecrets, 3863f's DeployRecords and 24bd's ModelRunSlots and ModelRunWaits included
+        manifest.Tables.Sum(t => t.Rows).Should().Be(174); // two rows each, 7534d's DelegatedGrants and DelegatedConsents, 7534f's DataAccessEntries, 20d2's Previews, 7534b's PocConnections, 7534e's PocViewers and PocAccessRequests, 7534a's PocSignInCodes, 4d80c's A2aPushConfigs, 666cb's SketchShares, 77d3e's PocPreviewSlots, d153b's ChatThreadLinks, d153a's three chat link tables, c7c2d's SpecDialogTranscriptRead, 6a82's PersonalAccessTokens, 933db's PocRevisions, 933da's Pocs and PocAuditEntries, 747da's DataMigrationHistory, 0207a's SeriesRuns, f3a8d's StoredSecrets, 3863f's DeployRecords and 24bd's ModelRunSlots and ModelRunWaits included
     }
 
     private static DataArchiveManifest Overstated(DataArchiveManifest manifest) =>

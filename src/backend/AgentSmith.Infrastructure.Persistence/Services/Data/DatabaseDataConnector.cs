@@ -21,9 +21,11 @@ public sealed class DatabaseDataConnector(
     public Task<IReadOnlyList<DataTable>> SchemaAsync(McpServerEntity connection, int timeoutSeconds, CancellationToken ct) =>
         GuardAsync(connection, () => reader.SchemaAsync(Dialect(connection), ConnectionString(connection), timeoutSeconds, ct));
 
-    public Task<DataRows> QueryAsync(McpServerEntity connection, CheckedDataQuery query, int timeoutSeconds, CancellationToken ct)
+    public Task<DataRows> QueryAsync(McpServerEntity connection, CheckedDataQuery query, DataSourceCall call, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(call);
+        var timeoutSeconds = call.TimeoutSeconds;
         var dialect = Dialect(connection);
         var statement = compiler.Compile(dialect, query);
         return GuardAsync(connection, () => reader.ReadAsync(dialect, ConnectionString(connection), statement, query.Limit, timeoutSeconds, ct));

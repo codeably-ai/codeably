@@ -13,7 +13,17 @@ public static class DataLayerExtensions
             .AddSingleton<DataRowMask>().AddSingleton<IDataLayer, DataLayer>()
             .AddSingleton<DataAccessRecorder>() // 2026-12-20-7534f; the database log replaces the refusing default
             .AddDataAccessLogDefault()
+            .AddDelegatedDefault() // 2026-12-20-7534d
             .AddTransient<Tools.DataReadToolHostFactory>();
+
+    // 2026-12-20-7534d: the server's database-backed grants replace these; elsewhere a delegated connection serves no one.
+    private static IServiceCollection AddDelegatedDefault(this IServiceCollection services)
+    {
+        services.TryAddSingleton<NoDelegatedGrants>();
+        services.TryAddSingleton<IDelegatedAccess>(sp => sp.GetRequiredService<NoDelegatedGrants>());
+        services.TryAddSingleton<IDelegatedTokens>(sp => sp.GetRequiredService<NoDelegatedGrants>());
+        return services;
+    }
 
     private static IServiceCollection AddDataAccessLogDefault(this IServiceCollection services)
     {

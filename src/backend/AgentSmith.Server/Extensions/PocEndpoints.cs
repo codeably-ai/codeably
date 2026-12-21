@@ -50,6 +50,7 @@ internal static class PocEndpoints
         pocs.MapPocSignInEndpoints().MapPocAudienceEndpoints(); // 2026-12-20-7534a, 2026-12-20-7534e
         pocs.MapPocConnectionEndpoints(); // 2026-12-20-7534b
         pocs.MapDataEndpoints(); // 2026-12-20-7534c
+        pocs.MapPocConsentPromptEndpoint(); // 2026-12-20-7534d
         return app;
     }
 

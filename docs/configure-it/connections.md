@@ -8,7 +8,7 @@ Agents and PoC apps read a database connection through codeably's data layer, wh
 
 | Field | What it says |
 |---|---|
-| type | `mcp` (an MCP server) or `database` |
+| type | `mcp` (an MCP server), `database`, or `mail` (a Microsoft 365 mailbox, delegated only) |
 | mode | `technical`: reads with the connection's own credential. `delegated`: reads with the person's own grant; such a connection waits for delegated runs and shows that wherever it is picked |
 | transport, url | where it is reached |
 | auth secret | the name of a [secret](secrets.md) holding the credential, never the value. The studio refuses a name the Secrets catalog doesn't hold, and a secret a connection names can't be deleted |
@@ -20,6 +20,7 @@ Agents and PoC apps read a database connection through codeably's data layer, wh
 | provider | for a database: `sqlserver` or `postgres`; its auth secret holds the connection string |
 | slice | for a database: the tables and, per table, the columns that may be read, and the columns masked from every model |
 | agent row limit | for a database: the most rows one agent call may ask for; empty uses `data_layer.agent_row_limit` |
+| client id, mailbox, folders | for mail: the Entra app the person's token is exchanged at, the mailbox read (empty: the person's own) and the folders that may be read (default `Inbox`) |
 
 An entry written before connections had a type reads as an MCP server used technically. The YAML key stays `mcp_servers:`:
 
@@ -70,7 +71,7 @@ A connection a PoC holds can't be deleted. The refusal names the PoCs; take it f
 Nothing reads a database directly: every read goes through the data layer, and it is a structured query (a table, columns, filters, ordering, a limit), never SQL. The data layer checks, in this order:
 
 1. **Assigned.** A PoC app reads only the connections given to its own PoC. An agent building a PoC reads that PoC's connections; an agent in a run reads its project's.
-2. **Technical.** A delegated connection is not read here.
+2. **Technical, or delegated mail.** A delegated connection is read only when it is of type mail: an app reads it with the person's own grant and consent (see [Reading a mailbox](#reading-a-mailbox)); an agent gets its form only.
 3. **Approved.** An agent reads only when the connection's approved agents name its catalog id or its provider.
 4. **The slice.** The table, the columns, and every column a filter or an ordering names must be in the slice. Operators are `=`, `<>`, `<`, `<=`, `>`, `>=`, `in`, `like` and `is_null`.
 5. **Masked columns.** An agent sees a masked column's values as `***` and may not filter or order on it. An app's answer reaches a person and no model, so it gets the values.
@@ -87,6 +88,29 @@ An agent building a PoC gets the tool `data_read` when its PoC was given a datab
 ### PoC apps
 
 A PoC app reads at `CODEABLY_DATA_URL`, which the platform sets (it isn't a secret), from its own server code: `GET /api/data/{connection}/tables` and `POST /api/data/{connection}/query`, forwarding the `x-codeably-viewer` header its guard put on the request. codeably takes the PoC and the person from that signed token alone and asks again on every call whether the PoC lets that person in, so a viewer the makers remove loses the data at once (the app's own page stays until its session ends). A public PoC reads no connection. The app holds no credential; the template's `api/src/data/codeably-data.ts` is the client. A preview reads the same way, as the maker who opened it, once it runs the template's dev image 1.3.0.
+
+## Reading a mailbox
+
+A `mail` connection is always `delegated`: it reads with the access of the person viewing the PoC, never with a credential of its own. It works only with Entra ID as the installation's sign-in authority.
+
+**Set it up in Entra.** The API app whose client id is `auth.audience` (or `api://<client id>`) needs the Microsoft Graph delegated permissions `Mail.Read.Shared` and `offline_access`, admin consent, and a client secret. Put that secret in the Secrets catalog and name it as the connection's auth secret; put the app's client id in the connection's client id. The studio refuses the connection, naming the key, when the authority is not Entra, the client id is missing or is not the audience, or no secret is named.
+
+```yaml
+mcp_servers:
+  team-mailbox:
+    type: mail
+    mode: delegated
+    client_id: 3f1c…
+    auth: mail_api_secret
+    mailbox: team@example.com
+    folders: [Inbox, Orders]
+```
+
+**Connect and consent.** A person connects a mailbox connection once: codeably exchanges their sign-in token for a grant on their behalf and keeps its refresh token sealed in the secret vault. A personal access token can't connect. Before a PoC's code reads the connection, the person consents for that PoC on the sign-in page, which shows the PoC, its makers and the question; declining still signs them in, and the PoC's reads then answer "no consent". One consent opens the mailbox to that PoC only.
+
+**What the PoC reads.** The form is `id`, `from`, `to`, `subject`, `received`, `preview` and `has_attachments`, one table per folder. A list filters on `from` (`=`) and `received` (`<`, `<=`, `>`, `>=`) and takes a search text; a read by `id =` adds the text `body` and is refused unless the message lies in that folder. Attachments are not read.
+
+**Your connections.** On Your identity, each person sees the connections they connected, whether the grant is live or expired, when it was last used and which PoCs they allowed. They can withdraw one PoC, connect again after a grant expired, or revoke the connection, which deletes the grant, every consent and the stored token.
 
 ## The access log
 

@@ -6,13 +6,15 @@ import { useT } from "@/hooks/useT";
 import { MultiPickField, NumberField, RefSelect, SelectField, TextField } from "./formFields";
 import type { ConfigCatalog } from "./useConfigCatalog";
 import { DatabaseSliceFields } from "./DatabaseSliceFields";
+import { MailConnectionFields } from "./MailConnectionFields";
 
 // 2026-12-20-7534b: the drawer of one connection (the mcp-servers kind) — an MCP server or a
 // database. The owner is shown, never edited: the server fills the creator on create and keeps
 // the stored owner when the form sends it back. Frame and approved agents are sent as loaded
 // unless the form changes them, so an untouched save keeps what is stored.
 
-const TYPES = ["mcp", "database"] as const;
+// 2026-12-20-7534d: or a mailbox, read with the person's own access — a mail connection is delegated.
+const TYPES = ["mcp", "database", "mail"] as const;
 const MODES = ["technical", "delegated"] as const;
 
 /** The names an approved-agents list may hold: every catalog agent id and every provider. */
@@ -49,7 +51,10 @@ export function ConnectionForm({
         options={TYPES.map((v) => ({ value: v, label: t(`config.connection.type.${v}`) }))}
         required
         testId="form-field-connectionType"
-        onChange={(v) => onChange({ ...draft, type: v === "database" ? "database" : "mcp" })}
+        onChange={(v) => {
+          const type = TYPES.find((x) => x === v) ?? "mcp";
+          onChange({ ...draft, type, mode: type === "mail" ? "delegated" : draft.mode });
+        }}
       />
       <SelectField
         label={t("config.connection.mode")}
@@ -105,6 +110,7 @@ export function ConnectionForm({
         onChange={(v) => onChange({ ...draft, environment: v || null })}
       />
       {draft.type === "database" && <DatabaseSliceFields draft={draft} onChange={onChange} />}
+      {draft.type === "mail" && <MailConnectionFields draft={draft} onChange={onChange} />}
       <MultiPickField
         label={t("config.connection.approvedAgents")}
         values={agents}

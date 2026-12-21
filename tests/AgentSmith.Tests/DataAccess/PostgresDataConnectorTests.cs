@@ -43,7 +43,7 @@ public sealed class PostgresDataConnectorTests : IAsyncLifetime
         var hostile = new DataFilter("customer", "<>", JsonSerializer.SerializeToElement("x'; DROP TABLE orders; --"));
         var query = new CheckedDataQuery(Orders, ["id", "customer"], [hostile], [new DataOrder("id")], 2, 0);
 
-        var rows = await _connector.QueryAsync(Shop(), query, 30, default);
+        var rows = await _connector.QueryAsync(Shop(), query, new DataSourceCall(30), default);
 
         rows.Rows.Should().HaveCount(2);
         rows.Rows[0].Should().Equal(1, "Ann");
@@ -78,7 +78,7 @@ public sealed class PostgresDataConnectorTests : IAsyncLifetime
     {
         var connection = Shop() with { AuthSecret = "MISSING" };
 
-        await FluentActions.Awaiting(() => _connector.QueryAsync(connection, new CheckedDataQuery(Orders, ["id"], [], [], 1, 0), 30, default))
+        await FluentActions.Awaiting(() => _connector.QueryAsync(connection, new CheckedDataQuery(Orders, ["id"], [], [], 1, 0), new DataSourceCall(30), default))
             .Should().ThrowAsync<DataSourceException>().WithMessage("*'shop'*MISSING*");
     }
 

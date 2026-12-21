@@ -38,11 +38,11 @@ scope:
     refresh token under SecretScope.Delegated(id); on-behalf-of from the caller's OIDC token (PAT refused) with the
     connection's client_id and auth secret, on Connect.
     CONSENT (never silent): a delegated connection serves a PoC only for a person who consented for it on
-    /poc-sign-in or Your connections; DelegatedConsents (Principal, Connection, PocId, AtTicks). Prompt en: "While
-    you use {poc}, its code reads the mailbox {mailbox} through {connection} with your access. {makers} wrote that
-    code, and it can store what it reads. Allow this for {poc}?" de: "Während Sie {poc} nutzen, liest sein Code über
-    {connection} mit Ihrem Zugriff das Postfach {mailbox}. {makers} haben diesen Code geschrieben, und er kann
-    speichern, was er liest. Für {poc} erlauben?" Declining still signs in; the app's call answers "no consent".
+    /poc-sign-in or Your connections; DelegatedConsents (Principal, Connection, PocId, AtTicks). Prompt (operator-approved, cross-decision 23), the PoC
+    name and its makers above it. en: "When you use {poc}, e-mails can be read from the mailbox {mailbox} through the
+    connection {connection} with your access. Do you consent to the access to this data and to its storage?" de: "Wenn
+    Sie {poc} nutzen, können E-Mails über die Connection {connection} mit Ihrem Zugriff aus dem Postfach {mailbox}
+    gelesen werden. Stimmen Sie dem Zugriff auf die Daten und deren Speicherung zu?" Declining still signs in; the app's call answers "no consent".
     VALID only with an Entra authority and client_id = auth.audience, or auth.audience = api://<client_id>; refused
     on write, naming the key.
     USE: IDelegatedTokens.AccessFor(principal, connection): refresh, rotated token stored, access token kept half

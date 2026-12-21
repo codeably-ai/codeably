@@ -133,7 +133,7 @@ public sealed class DataLayerTests
 
         var answer = await d.Layer().QueryAsync(DataLayerDoubles.Connection, Orders(), DataLayerDoubles.App(), default);
 
-        answer.Refusal.Should().Contain("technical connections only");
+        answer.Refusal.Should().Contain("delegated ones of type mail");
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public sealed class DataLayerTests
     public async Task DataLayer_SourceFails_AnswersFailedNamingConnection()
     {
         var d = new DataLayerDoubles();
-        d.Connector.Setup(c => c.QueryAsync(It.IsAny<McpServerEntity>(), It.IsAny<CheckedDataQuery>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+        d.Connector.Setup(c => c.QueryAsync(It.IsAny<McpServerEntity>(), It.IsAny<CheckedDataQuery>(), It.IsAny<DataSourceCall>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new DataSourceException("Connection 'shop' did not answer: timeout."));
 
         var answer = await d.Layer().QueryAsync(DataLayerDoubles.Connection, Orders(), DataLayerDoubles.App(), default);

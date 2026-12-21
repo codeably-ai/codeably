@@ -26,6 +26,8 @@ public sealed class DataQueryCheck
             return (null, $"Column '{stray}' is not in the slice of table '{table.Name}' (mcp_servers.{connection.Id}.slice); it holds {Names(table.Columns)}.");
         if (filters.FirstOrDefault(f => !DataFilterOps.IsKnown(f.Op)) is { } op)
             return (null, $"Operator '{op.Op}' is not one of {string.Join(" ", DataFilterOps.All)}.");
+        if (!string.IsNullOrWhiteSpace(query.Search) && connection.Type != ConnectionTypes.Mail) // 2026-12-20-7534d
+            return (null, $"Connection '{connection.Id}' is of type '{connection.Type}'; a search text is offered by mail connections only. Use filters.");
         if (caller.IsAgent && filters.Select(f => f.Column).Concat(orders.Select(o => o.Column)).FirstOrDefault(table.IsMasked) is { } masked)
             return (null, $"Column '{table.Name}.{masked}' is masked (mcp_servers.{connection.Id}.slice masked); an agent may not filter or order on it.");
         return Limited(connection, query, caller, config, table, [.. columns.Select(c => table.Column(c)!)], filters, orders);
@@ -43,7 +45,7 @@ public sealed class DataQueryCheck
         if (limit < 1) return (null, $"A limit of {limit} asks for no rows; ask for 1 to {max}.");
         if (limit > max) return (null, $"A limit of {limit} is over {max} ({key}) per call: {reason}. Ask for fewer rows and page with offset.");
         if (query.Offset is < 0) return (null, $"An offset of {query.Offset} is before the first row.");
-        return (new CheckedDataQuery(table, columns, filters, orders, limit, query.Offset ?? 0), null);
+        return (new CheckedDataQuery(table, columns, filters, orders, limit, query.Offset ?? 0, query.Search?.Trim()), null);
     }
 
     private static string Names(IEnumerable<string> names) => string.Join(", ", names) is { Length: > 0 } list ? list : "nothing";

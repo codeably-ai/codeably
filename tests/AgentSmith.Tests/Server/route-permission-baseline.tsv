@@ -12,6 +12,8 @@ DELETE	/api/config/repos/{id}	config.write	-
 DELETE	/api/config/secret-values/{name}	secrets.write	-
 DELETE	/api/config/secrets/{id}	secrets.write	-
 DELETE	/api/config/trackers/{id}	config.write	-
+DELETE	/api/identity/connections/grants/{id:long}	identity.read	-
+DELETE	/api/identity/connections/{connection}/consents/{pocId:long}	identity.read	-
 DELETE	/api/identity/tokens/{id}	identity.read	-
 DELETE	/api/pocs/chat/{dialogId}	pocs.write	-
 DELETE	/api/pocs/chat/{dialogId}/images/{imageId:long}	pocs.write	-
@@ -83,12 +85,14 @@ GET	/api/diagnostics/connections	diagnostics.read	-
 GET	/api/diagnostics/model-quota	diagnostics.read	-
 GET	/api/holds/admin	config.write	-
 GET	/api/identity	identity.read	-
+GET	/api/identity/connections	identity.read	-
 GET	/api/identity/tokens	identity.read	-
 GET	/api/mcp/admin/manifest	admin.assistant	-
 GET	/api/mcp/manifest	identity.read	-
 GET	/api/mcp/oauth-protected-resource	anonymous	-
 GET	/api/mcp/work-it-out/manifest	dialog.write	tool-calls
 GET	/api/openapi.json	anonymous	-
+GET	/api/poc-sign-in/consents	identity.read	-
 GET	/api/pocs	pocs.read	-
 GET	/api/pocs/address-check	pocs.write	-
 GET	/api/pocs/chat	pocs.write	-
@@ -216,6 +220,8 @@ POST	/api/config/trackers/check	config.write,diagnostics.probe	-
 POST	/api/config/trackers/validate	config.write	-
 POST	/api/data/{connection}/query	anonymous	-
 POST	/api/diagnostics/connections/{name}/probe	diagnostics.probe	-
+POST	/api/identity/connections/{connection}/connect	identity.read	-
+POST	/api/identity/connections/{connection}/consents/{pocId:long}	identity.read	-
 POST	/api/identity/tokens	identity.read	-
 POST	/api/mcp/	identity.read	-
 POST	/api/mcp/admin/	admin.assistant	-

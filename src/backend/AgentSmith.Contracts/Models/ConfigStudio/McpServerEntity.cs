@@ -12,6 +12,9 @@ namespace AgentSmith.Contracts.Models.ConfigStudio;
 /// 2026-12-20-7534c: a database connection names its <see cref="Provider"/> (<c>sqlserver</c> | <c>postgres</c>), the
 /// <see cref="Slice"/> the data layer serves of it and the <see cref="AgentRowLimit"/> one agent call may ask for (absent:
 /// data_layer.agent_row_limit); its <see cref="AuthSecret"/> names the connection-string secret.
+/// 2026-12-20-7534d: a mail connection (delegated only) names the <see cref="ClientId"/> the on-behalf-of exchange runs as
+/// (its <see cref="AuthSecret"/> names that client's secret), the <see cref="Mailbox"/> it reads (empty: the person's own)
+/// and the <see cref="Folders"/> that are its slice (default Inbox); its <see cref="Slice"/> is derived from them.
 /// </summary>
 public sealed record McpServerEntity(
     string Id,
@@ -27,7 +30,10 @@ public sealed record McpServerEntity(
     string? Environment = null,
     string? Provider = null,
     IReadOnlyList<ConnectionSliceTable>? Slice = null,
-    int? AgentRowLimit = null)
+    int? AgentRowLimit = null,
+    string? ClientId = null,
+    string? Mailbox = null,
+    IReadOnlyList<string>? Folders = null)
 {
     public McpServerEntity() : this(string.Empty, string.Empty, null, null) { }
 }

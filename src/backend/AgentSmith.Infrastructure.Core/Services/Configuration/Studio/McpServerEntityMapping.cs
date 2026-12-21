@@ -19,7 +19,8 @@ internal static class McpServerEntityMapping
             raw.Owner is { } owner ? new ConnectionOwner(owner.Principal, owner.Name) : null,
             raw.Frame is { } frame ? new ConnectionFrame(frame.MaxPeople, frame.Note) : null,
             [.. raw.ApprovedAgents], raw.Description, raw.Environment,
-            raw.Provider, DatabaseConnectionFields.Slice(raw), raw.AgentRowLimit); // 2026-12-20-7534c
+            raw.Provider, raw.Type == ConnectionTypes.Mail ? MailConnectionFields.Slice(raw) : DatabaseConnectionFields.Slice(raw), raw.AgentRowLimit, // 2026-12-20-7534c
+            raw.ClientId, raw.Mailbox, raw.Type == ConnectionTypes.Mail ? MailConnectionFields.Folders(raw) : null); // 2026-12-20-7534d
 
     /// <summary>The studio's write: the auth must name a catalog secret (<see cref="ConfigReferentialValidator"/>).</summary>
     public static RawMcpServerEntry Apply(McpServerEntity entity, RawMcpServerEntry? existing, ConfigCatalog catalog)
@@ -37,6 +38,7 @@ internal static class McpServerEntityMapping
         mcp.Description = Blank(entity.Description);
         mcp.Environment = Blank(entity.Environment);
         DatabaseConnectionFields.Apply(entity, mcp); // 2026-12-20-7534c
+        MailConnectionFields.Apply(entity, mcp); // 2026-12-20-7534d
         return mcp;
     }
 

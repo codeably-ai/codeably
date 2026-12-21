@@ -1,3 +1,4 @@
+using AgentSmith.Server.Services.Connections.Delegated;
 using AgentSmith.Server.Services.Pocs.Audience;
 
 namespace AgentSmith.Server.Services.Pocs.SignIn;
@@ -12,5 +13,6 @@ internal static class PocSignInExtensions
             .AddScoped<PocSignInCodes>().AddScoped<PocSignInExchange>().AddScoped<PocSignInModeChange>()
             .AddSingleton<Data.DataAppCaller>() // 2026-12-20-7534c
             .AddScoped<Data.DataAccessLogPage>() // 2026-12-20-7534f
+            .AddDelegatedConnections() // 2026-12-20-7534d
             .AddPocAudience();
 }

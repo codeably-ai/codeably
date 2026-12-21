@@ -16,5 +16,7 @@ public static class DataConnectorExtensions
             .AddSingleton<IDataConnector, DatabaseDataConnector>()
             .AddSingleton<IAssignedConnections, DbAssignedConnections>()
             .AddScoped<Repositories.DataAccessEntryRepository>().AddScoped<Repositories.DataAccessLogReader>() // 2026-12-20-7534f
-            .AddSingleton<IDataAccessLog, DbDataAccessLog>();
+            .AddSingleton<IDataAccessLog, DbDataAccessLog>()
+            .AddScoped<Repositories.DelegatedGrantRepository>().AddScoped<Repositories.DelegatedConsentRepository>() // 2026-12-20-7534d
+            .AddSingleton<IDelegatedAccess, DbDelegatedAccess>().AddSingleton<Services.Secrets.DelegatedSecretValues>();
 }

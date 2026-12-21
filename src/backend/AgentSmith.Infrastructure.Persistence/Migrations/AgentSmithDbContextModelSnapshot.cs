@@ -837,6 +837,16 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                         .HasMaxLength(191)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("WatchFindingJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("WatchProposedAtTicks")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("WatchRunId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("RunId");
 
                     b.HasIndex("SettledAtTicks");

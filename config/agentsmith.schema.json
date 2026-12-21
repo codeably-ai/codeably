@@ -1164,6 +1164,15 @@
         "gitlab_trigger": { "$ref": "#/$defs/webhookTrigger", "deprecated": true, "description": "2026-10-29-6bd3a: superseded by resolution plus the tracker's fields. Still read: at load it is folded into whatever the project and its tracker leave unset." },
         "azuredevops_trigger": { "$ref": "#/$defs/webhookTrigger", "deprecated": true, "description": "2026-10-29-6bd3a: superseded by resolution plus the tracker's fields. Still read: at load it is folded into whatever the project and its tracker leave unset." },
         "jira_trigger": { "$ref": "#/$defs/jiraTrigger", "deprecated": true, "description": "2026-10-29-6bd3a: superseded by resolution plus the tracker's fields. Still read: at load it is folded into whatever the project and its tracker leave unset." },
+        "deploy_watch": {
+          "type": "object",
+          "description": "2026-12-20-7534i: after a deploy settles green, compare the errors of the window before and after T0 (settle + rollout lag) over the environment's connections; absent or a window of 0 is off.",
+          "additionalProperties": false,
+          "properties": {
+            "window_minutes": { "type": "integer", "minimum": 0, "default": 0, "description": "Minutes before and after T0 compared; 0 turns the watch off. Each watch is a paid run." },
+            "rollout_lag_minutes": { "type": "integer", "minimum": 0, "default": 0, "description": "Minutes from settle to T0; under GitOps settle is the merge, before the rollout." }
+          }
+        },
         "merge": {
           "type": "object",
           "description": "2026-11-17-023fa: how the host's CI is read. 2026-11-25-9992i: when a pull request merges is the project's review; absent means every key at its default.",

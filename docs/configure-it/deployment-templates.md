@@ -151,6 +151,16 @@ An environment with approval on, the default, is never deployed without a person
 
 A series run's master can deploy as well, through the same entry the ticket page uses, but only to environments the binding delivers without approval and only when the series' approver holds `runs.control`. It names the context, the environment and, for an entry environment, the version.
 
+## Watching a deploy
+
+A project can have codeably watch each deploy that settles green. Set `deploy_watch.window_minutes` on the project (Projects → Merge → Deploy watch window); 0, the default, leaves it off, because every watch is a paid run. T0 is the settle time plus `deploy_watch.rollout_lag_minutes` (0 by default). Set the lag under GitOps, where a deploy settles at the merge and the new version rolls out later.
+
+Once T0 plus the window has passed, the deploy follow starts one `deploy-watch` run for the deploy. That needs a connection assigned to the project whose `environment` matches the deploy's environment (compared trimmed and case-insensitive) and which approves the run's agent. With none, no watch starts and the deploy's note says why. The run reads the errors of the window before T0 and the window after it through `connection_call`, and only that environment's connections are mounted. It groups the errors into signatures; one that wasn't there before is new.
+
+The run also maps each spec the deploy shipped to the files it changed. It reads the first-parent commits from the previous green version of that environment to this one, and a merge or squash commit that adds a spec's done file gives that spec the code it changes. A done file that comes in a commit of its own (a rebase-merge), or a spec carried in another repository, stays unattributed. A version that is no git ref turns attribution off. The finding says which of these happened. A new signature with a frame in a file only one spec changed is tied with confidence high; a file several specs changed gives medium.
+
+For each spec tied with high or medium confidence, codeably looks up the conversation its series was approved in and puts a fix spec there as a proposal for approval, marked so its filing waits for a person (as an [investigation's fix](../how-it-works/work-it-out.md#investigating-with-the-projects-connections) does). It skips a spec the watch of an earlier environment of the same version already proposed, and it never replaces a proposal already awaiting a decision. Otherwise the finding stays on the watch run's page and the deploy's note says why. The watch writes nothing to a repository or a tracker.
+
 ## The Deployments page
 
 **Deployments** in the sidebar lists, over the last 7, 30 or 90 days, the merged pull requests of tickets and every deploy run codeably made, for the projects you read runs in. What each list shows is on [CI loop: After the merge](../how-it-works/ci-loop.md#after-the-merge-deployments). The same read is `GET /api/deployments?days=<n>` (7 when absent), and `find` with `kind: deployment` on the [MCP server](../connect-your-stuff/mcp.md).

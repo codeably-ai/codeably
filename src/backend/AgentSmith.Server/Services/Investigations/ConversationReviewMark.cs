@@ -18,6 +18,14 @@ public sealed class ConversationReviewMark(IServiceScopeFactory scopes)
         return await Sessions(scope, conversation).AsNoTracking().AnyAsync(s => s.HumanReview, ct);
     }
 
+    /// <summary>2026-12-20-7534i: marks the conversation — a deploy watch's fix draft waits for a person as an investigation's does.
+    /// </summary>
+    public async Task MarkAsync(string conversation, CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        await Sessions(scope, conversation).ExecuteUpdateAsync(r => r.SetProperty(s => s.HumanReview, true), ct);
+    }
+
     public async Task ClearAsync(string conversation, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();

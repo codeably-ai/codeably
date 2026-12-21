@@ -48,6 +48,9 @@ public sealed record ResolvedProject
     /// <summary>2026-11-17-023fa: how the host's CI is read (2026-11-25-9992i: the decision went to <see cref="Review"/>).</summary>
     public MergePolicyConfig Merge { get; init; } = new();
 
+    /// <summary>2026-12-20-7534i: the deploy watch's window and rollout lag; off unless the project sets a window.</summary>
+    public DeployWatchConfig DeployWatch { get; init; } = new();
+
     /// <summary>2026-11-25-9992i: when a person looks — at the series' end, at each ticket, or never (merge on green).</summary>
     public ReviewMode Review { get; init; } = ReviewMode.End;
 

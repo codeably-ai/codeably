@@ -35,4 +35,14 @@ public sealed class ConnectionSelection(IConfigStore store)
 }
 
 /// <summary>2026-12-20-7534g: the connections an agent may read, and a sentence for each one left out.</summary>
-public sealed record ConnectionChoice(IReadOnlyList<McpServerEntity> Mounted, IReadOnlyList<string> Skipped);
+public sealed record ConnectionChoice(IReadOnlyList<McpServerEntity> Mounted, IReadOnlyList<string> Skipped)
+{
+    /// <summary>2026-12-20-7534i: only the connections of <paramref name="environment"/>, compared trimmed and case-insensitive;
+    /// each other one is skipped with why.</summary>
+    public ConnectionChoice InEnvironment(string environment)
+    {
+        bool Matches(McpServerEntity c) => string.Equals(c.Environment?.Trim(), environment.Trim(), StringComparison.OrdinalIgnoreCase);
+        return new([.. Mounted.Where(Matches)], [.. Skipped, .. Mounted.Where(c => !Matches(c)).Select(c =>
+            $"Connection '{c.Id}' is of environment '{c.Environment}', not '{environment.Trim()}'.")]);
+    }
+}

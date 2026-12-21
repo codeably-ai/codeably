@@ -28,6 +28,7 @@ public static class TicketFactStoreExtensions
             .AddSingleton<ITicketLandingStore, LandedTicketRepository>()
             .AddSingleton<ITicketClosedMarkStore, ClosedTicketRepository>() // 2026-10-15-114fa: the close marks
             .AddSingleton<ISeriesRunStore, SeriesRunRepository>() // 2026-11-17-0207a: the series runs
-            .AddSingleton<ITicketReviewMarks, DbTicketReviewMarks>(); // 2026-12-20-7534h
+            .AddSingleton<ITicketReviewMarks, DbTicketReviewMarks>() // 2026-12-20-7534h
+            .AddSingleton<AgentSmith.Contracts.Deployment.IDeployWatchFindings, DbDeployWatchFindings>(); // 2026-12-20-7534i
     }
 }

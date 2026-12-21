@@ -89,4 +89,8 @@ public sealed class PipelinePresetsSystemTests
     // 2026-12-20-7534h: a person asked for the investigation in a conversation.
     [Fact]
     public void Investigate_IsWork() => PipelinePresets.IsSystem(PipelinePresets.InvestigateName).Should().BeFalse();
+
+    // 2026-12-20-7534i: the deploy follow starts the watch.
+    [Fact]
+    public void DeployWatch_IsSystem() => PipelinePresets.IsSystem(PipelinePresets.DeployWatchName).Should().BeTrue();
 }

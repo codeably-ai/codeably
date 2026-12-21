@@ -51,6 +51,8 @@ public static partial class PipelinePresets
             + "again on every poll; start it from the ticket page or the ticket's conversation",
         [InvestigateName] = "its run needs the question and the conversation a Work it out turn asked it from, so a ticket "
             + "routed to it fails when it starts", // 2026-12-20-7534h
+        [DeployWatchName] = "the deploy follow starts it for a deploy that settled green, with the window and the versions it "
+            + "compares, so a ticket routed to it has nothing to watch", // 2026-12-20-7534i
         [FileName] = "its run needs an approved proposal and a report slot, which only a design conversation's approval "
             + "supplies, so a ticket routed to it fails when it starts",
         [RefreshBaseName] = "it refreshes one open pull request after a landing, and the server starts it", // 2026-11-17-023fb

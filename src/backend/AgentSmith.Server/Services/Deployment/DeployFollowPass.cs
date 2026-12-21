@@ -8,7 +8,8 @@ namespace AgentSmith.Server.Services.Deployment;
 /// 2026-11-18-3863f: one pass of the deploy follow, ridden by the pull-request re-read's leader loop — the unsettled
 /// records least recently read, at most tickets.pr_reread_open_cap per pass (the re-read's own bound), each read when
 /// due. Answers the tick the follow needs next: the smallest merge.ci_poll_seconds while any record is unsettled.
-/// 2026-11-18-3863h: a record that settled green promotes (<see cref="DeployPromotion"/>).
+/// 2026-11-18-3863h: a record that settled green promotes (<see cref="DeployPromotion"/>). 2026-12-20-7534i: then the watch
+/// starts what is due and proposes from what ended; the tick holds while a watch is undecided or unproposed.
 /// </summary>
 public sealed class DeployFollowPass(IServiceScopeFactory scopes, DeployFollow follow, TimeProvider clock)
 {
@@ -26,7 +27,10 @@ public sealed class DeployFollowPass(IServiceScopeFactory scopes, DeployFollow f
             if (project is not null) await scope.ServiceProvider.GetRequiredService<DeployPromotion>().PromoteAsync(record, project, ct); // 3863h
         }
         await records.SaveAsync(ct);
-        return await records.AnyUnsettledAsync(ct) && config.Projects.Count > 0
+        await scope.ServiceProvider.GetRequiredService<DeployWatchStart>().StartDueAsync(config, ct); // 2026-12-20-7534i
+        await scope.ServiceProvider.GetRequiredService<DeployWatchProposal>().ProposeAsync(config.Tickets.PrRereadOpenCap, ct);
+        var pending = await scope.ServiceProvider.GetRequiredService<DeployWatchRepository>().AnyPendingAsync(ct);
+        return (pending || await records.AnyUnsettledAsync(ct)) && config.Projects.Count > 0
             ? TimeSpan.FromSeconds(config.Projects.Values.Min(p => Math.Max(1, p.Merge.CiPollSeconds)))
             : null;
     }

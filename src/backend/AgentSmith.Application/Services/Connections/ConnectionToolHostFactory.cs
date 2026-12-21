@@ -24,6 +24,7 @@ public sealed class ConnectionToolHostFactory(
         if (!mounts) return null;
         var caller = RunAgentSeed.Caller(pipeline, null);
         var choice = selection.Select(caller.Project, caller.AgentId, caller.AgentProvider);
+        if (pipeline.Text(ContextKeys.DeployWatchEnvironment) is { } environment) choice = choice.InEnvironment(environment); // 7534i
         foreach (var line in choice.Skipped) await trail.ShowAsync(pipeline, line, ct);
         var mcp = new List<OpenConnection>();
         foreach (var entity in choice.Mounted.Where(c => c.Type == ConnectionTypes.Mcp))

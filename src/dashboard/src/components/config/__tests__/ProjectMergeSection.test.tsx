@@ -39,6 +39,17 @@ describe("ProjectMergeSection", () => {
     expect(screen.queryByTestId("form-field-merge-approvalAuth")).toBeNull();
   });
 
+  // 2026-12-20-7534i: the deploy watch's window and rollout lag, off until a window is set.
+  it("writes the deploy watch's window and rollout lag", () => {
+    const onChange = vi.fn();
+    render(<ProjectMergeSection project={project} onChange={onChange} capabilities={capabilities} />);
+
+    fireEvent.change(screen.getByTestId("form-field-deployWatch-windowMinutes"), { target: { value: "30" } });
+    expect(onChange.mock.calls.at(-1)![0].deployWatch).toEqual({ windowMinutes: 30 });
+    fireEvent.change(screen.getByTestId("form-field-deployWatch-rolloutLagMinutes"), { target: { value: "5" } });
+    expect(onChange.mock.calls.at(-1)![0].deployWatch).toEqual({ rolloutLagMinutes: 5 });
+  });
+
   // 2026-11-25-9992i: one review select replaces the two merge-mode selects and the two protection/refresh switches.
   it("offers one review select and none of the retired merge controls", () => {
     render(<ProjectMergeSection project={project} onChange={() => {}} capabilities={capabilities} />);

@@ -862,6 +862,16 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                         .HasMaxLength(191)
                         .HasColumnType("character varying(191)");
 
+                    b.Property<string>("WatchFindingJson")
+                        .HasColumnType("text");
+
+                    b.Property<long?>("WatchProposedAtTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("WatchRunId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.HasKey("RunId");
 
                     b.HasIndex("SettledAtTicks");

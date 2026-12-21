@@ -18,6 +18,6 @@ public static class InvestigationPrompt
     {
         ArgumentNullException.ThrowIfNull(pipeline);
         var question = pipeline.Text(ContextKeys.InvestigationQuestion)?.Trim() ?? "No question was given; look for what fails.";
-        return $"## The question\n\n{question}\n\n{Closing}";
+        return $"## The question\n\n{question}\n\n{pipeline.Text(ContextKeys.FindingClosing) ?? Closing}"; // 7534i: a run may set its own
     }
 }

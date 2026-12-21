@@ -832,6 +832,8 @@ export interface StudioProject {
   merge?: ProjectMerge | null;
   /** 2026-11-25-9992i: end, each or none — when a person looks. ABSENT leaves the stored value alone; blank clears it to end. */
   review?: string | null;
+  /** 2026-12-20-7534i: the deploy watch's window and rollout lag; null when the project declares none. ABSENT leaves it alone. */
+  deployWatch?: ProjectDeployWatch | null;
   /** 2026-11-25-9992d: the project's private package feeds. ABSENT leaves the stored list alone; [] clears it. */
   registries?: RegistryEntry[] | null;
   /** 2026-11-25-9992h: the machine identity; null when the project declares none. ABSENT leaves it alone. */
@@ -867,6 +869,12 @@ export interface ProjectMerge {
   ciFixAttempts?: number | null;
   ciExcerptChars?: number | null;
   ciFailedChecksRead?: number | null;
+}
+
+/** 2026-12-20-7534i: the project's deploy_watch: block; absent or null is 0 (window 0 is off). */
+export interface ProjectDeployWatch {
+  windowMinutes?: number | null;
+  rolloutLagMinutes?: number | null;
 }
 
 /** 2026-12-20-7534b: who owns a connection — the principal and the name it is shown by. */

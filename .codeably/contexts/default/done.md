@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-20-7534i: Deploy watch (deploy follow): deploy_watch.window_minutes/rollout_lag_minutes; a green deploy past its window starts deploy-watch over its environment's connections, maps shipped specs to files, and proposes a fix spec in the approving conversation, marked for review. -> .codeably/specs/done/2026-12-20-7534i-deploy-watch.yaml
 - 2026-12-20-7534h: Investigation run from Work it out: tool investigate starts pipeline investigate (finding schema, Review surface with connections), one per conversation; the finding returns as the poster's message; a fix from it marks its tickets, raising review none to each. -> .codeably/specs/done/2026-12-20-7534h-investigation-run.yaml
 - 2026-12-20-7534g: Connections in runs: MCP client (ModelContextProtocol.Core), one connection_call tool on coding masters over the project's technical, approved connections, listed tools only, each call access-logged, unreachable left out on the trail; tools route and studio picker; transport closed set -> .codeably/specs/done/2026-12-20-7534g-connections-in-runs.yaml
 - 2026-12-20-7534f: Access log (connections): every data-layer read, answered or refused, recorded fail-closed in DataAccessEntries (three providers); GET /api/data/access-log (pocs.read, makers see own PoCs), Access log page linked from connections, runs and PoCs; daily data-access-purge run, data_layer.access_log_retention_days. -> .codeably/specs/done/2026-12-20-7534f-data-access-log.yaml

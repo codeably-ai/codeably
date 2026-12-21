@@ -862,6 +862,16 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                         .HasMaxLength(191)
                         .HasColumnType("nvarchar(191)");
 
+                    b.Property<string>("WatchFindingJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long?>("WatchProposedAtTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("WatchRunId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.HasKey("RunId");
 
                     b.HasIndex("SettledAtTicks");

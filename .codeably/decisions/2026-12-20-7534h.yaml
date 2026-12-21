@@ -46,3 +46,7 @@ decisions:
     chose: "The first design turn's size ceiling in SpecDialogPromptSizeTests and AgentSurfaceTextTests goes from 42000 to 43000 characters, with the investigate tool's text cut to two sentences; the design-turn golden pins are regenerated with the tool"
     over: "Leaving investigate off the agent surface, or cutting other tools' text to fit"
     reason: "decider: claude. Offered always is the operator's decision, so every first turn carries the tool; the agent surface's first turn measured 42272 with it. The ceiling has been raised the same way with a measurement before (2026-11-20-4cfa)."
+  - category: Scope
+    chose: "Merge note 2026-12-21 (spec/2026-12-20-7534c into spec/2026-12-20-7534a): the skills patches of 7534c, 7534g, 7534h and 7534i were rebased onto codeably-skills main (coding-agent-master 3.9.0 -> 3.10.0, design-partner-master 3.10.0 -> 3.11.0, ticket-steward-master 1.4.0, poc-builder-master 1.2.0, investigation-master and deploy-watch-master 1.0.0), merged as codeably-skills #348, released as v5.55.0 and pinned here; the design-turn golden pins carry the new Investigations section"
+    over: "Shipping the series with the v5.54.1 pin and the masters missing"
+    reason: "decider: operator (confirmed default: a skills PR with release and pin). Without the pin an investigate or deploy-watch run has no master skill to load."

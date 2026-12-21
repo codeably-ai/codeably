@@ -6,4 +6,7 @@ public static class PocSecretNames
 {
     public const string Secrets = "poc-secrets";
     public const string Config = "poc-config";
+
+    /// <summary>2026-12-21-0b32: the guard's own Secret — POC_GUARD_KEY alone, mounted only into the guard container.</summary>
+    public const string Guard = "poc-guard";
 }

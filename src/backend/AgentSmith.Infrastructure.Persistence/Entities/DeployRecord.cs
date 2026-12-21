@@ -36,4 +36,14 @@ public sealed class DeployRecord : EntityBase, IProjectOwned // 2026-11-23-8df6a
 
     /// <summary>2026-11-18-3863h: the environments deployed once this one settles green, comma-separated; null for none.</summary>
     public string? PromotesTo { get; set; }
+
+    /// <summary>2026-12-20-7534i: the deploy-watch run that follows this deploy; empty when the follow decided no watch (off,
+    /// not green, no connection — said in <see cref="Note"/>); null while undecided.</summary>
+    public string? WatchRunId { get; set; }
+
+    /// <summary>2026-12-20-7534i: when the follow claimed the watch's finding for proposals (UTC ticks); null until then.</summary>
+    public long? WatchProposedAtTicks { get; set; }
+
+    /// <summary>2026-12-20-7534i: the watch's finding (DeployWatchFinding as JSON), written by its closing step.</summary>
+    public string? WatchFindingJson { get; set; }
 }

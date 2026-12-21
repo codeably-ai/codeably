@@ -30,6 +30,9 @@ public static class ConfigReferentialValidator
         ValidateTemplates(errors, project, catalog);
         foreach (var source in project.DesignSources ?? []) // 2026-10-01-7f7aa
             Check(errors, project.Id, "design source", source, catalog.DesignSources.Select(d => d.Id));
+        foreach (var connection in project.McpServers ?? []) // 2026-12-20-7534b
+            Check(errors, project.Id, "connection", connection, catalog.McpServers.Select(m => m.Id));
+        if (project.Preview is { Target.Length: > 0 } preview) errors.AddRange(preview.Problems(project.Id, project.Repos)); // 7534j
 
         ThrowIfAny(errors);
     }
@@ -38,12 +41,21 @@ public static class ConfigReferentialValidator
     /// 2026-10-01-7f7aa: a design source's auth must name a catalog secret — the token is looked
     /// up by that name at the first read, and the store's reference edge needs a target.
     /// </summary>
-    public static void ValidateDesignSource(DesignSourceEntity source, ConfigCatalog catalog)
+    public static void ValidateDesignSource(DesignSourceEntity source, ConfigCatalog catalog) =>
+        ValidateSecret($"design source '{source.Id}'", source.AuthSecret, catalog);
+
+    /// <summary>2026-12-20-7534b: a connection's auth, when it names one, must name a catalog secret — as a design source's.</summary>
+    public static void ValidateMcpServer(McpServerEntity connection, ConfigCatalog catalog)
     {
-        var matches = catalog.Secrets.Count(s => ConfigNames.AreSame(s.Id, source.AuthSecret));
+        if (!string.IsNullOrWhiteSpace(connection.AuthSecret))
+            ValidateSecret($"connection '{connection.Id}'", connection.AuthSecret, catalog);
+    }
+
+    private static void ValidateSecret(string owner, string secret, ConfigCatalog catalog)
+    {
+        var matches = catalog.Secrets.Count(s => ConfigNames.AreSame(s.Id, secret));
         if (matches == 1) return;
-        ThrowIfAny([$"design source '{source.Id}' references "
-            + (matches == 0 ? "unknown" : "ambiguous") + $" secret '{source.AuthSecret}'"]);
+        ThrowIfAny([$"{owner} references " + (matches == 0 ? "unknown" : "ambiguous") + $" secret '{secret}'"]);
     }
 
     private static void ThrowIfAny(List<string> errors)

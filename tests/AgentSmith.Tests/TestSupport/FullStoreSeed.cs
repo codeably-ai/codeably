@@ -80,6 +80,11 @@ internal sealed class FullStoreSeed
         // 2026-12-01-9351b: a PoC's co-maker points at its PoC.
         var poc = rows.OfType<Poc>().First();
         foreach (var maker in rows.OfType<PocMaker>()) maker.PocId = poc.Id;
+        // 2026-12-20-7534e: a PoC's viewers and access requests point at it too.
+        foreach (var viewer in rows.OfType<PocViewer>()) viewer.PocId = poc.Id;
+        foreach (var request in rows.OfType<PocAccessRequest>()) request.PocId = poc.Id;
+        // 2026-12-21-20d2: so does its preview row; the other one, with every nullable column null, previews no PoC.
+        foreach (var preview in rows.OfType<Preview>().Where(p => p.PocId is not null)) preview.PocId = poc.Id;
     }
 
     private static object Row(IEntityType type, int index, bool nullNullables)

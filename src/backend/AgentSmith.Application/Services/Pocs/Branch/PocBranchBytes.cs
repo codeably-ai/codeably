@@ -18,7 +18,7 @@ public sealed class PocBranchBytes(PocBranchSliceScript script)
         var buffers = entries.ToDictionary(e => e.Path, e => new MemoryStream(), StringComparer.Ordinal);
         foreach (var step in Plan(entries))
             await ReadStepAsync(sandbox, step, buffers, ct);
-        var prefix = folder.TrimEnd('/').Length + 1;
+        var prefix = folder.TrimEnd('/') is { Length: > 0 } inner ? inner.Length + 1 : 0; // 2026-12-20-7534j: the root has no prefix
         return [.. entries.Select(e => new ReferenceSetFile(e.Path[prefix..], buffers[e.Path].ToArray()))];
     }
 

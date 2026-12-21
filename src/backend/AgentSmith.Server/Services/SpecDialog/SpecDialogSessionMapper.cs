@@ -42,7 +42,7 @@ internal static class SpecDialogSessionMapper
         Subject = session.Subject,
         WorkPicture = ReadWorkPicture(session.WorkPictureJson), RunningRunId = session.RunningRunId, // d854c
         Tracker = session.Tracker,
-        TicketKey = session.TicketKey,
+        TicketKey = session.TicketKey, HumanReview = session.HumanReview, // 2026-12-20-7534h
         IsPocChat = session.Origin == SpecDialogOrigin.Poc, PocId = session.PocId, // 2026-12-07-77d3f
         Scope = new ActiveScope
         {

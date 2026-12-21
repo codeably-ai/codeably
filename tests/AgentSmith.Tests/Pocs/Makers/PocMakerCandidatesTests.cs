@@ -1,6 +1,7 @@
 using AgentSmith.Contracts.Models.Access;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Services;
+using AgentSmith.Server.Contracts;
 using AgentSmith.Server.Security;
 using AgentSmith.Server.Services.Pocs.Makers;
 using AgentSmith.Tests.Server.Auth;
@@ -12,7 +13,7 @@ namespace AgentSmith.Tests.Pocs.Makers;
 /// <summary>
 /// 2026-12-01-9351b: the people a PoC can be shared with are the observed callers whose roles hold pocs.write — by an app
 /// role on the role claim, a mapped group, a person grant on the name claim or the environment admin grant; anyone else is
-/// left out, and unenforced everyone seen is listed.
+/// left out, and unenforced everyone seen is listed. 2026-12-20-7534e: except who is only a PoC viewer.
 /// </summary>
 public sealed class PocMakerCandidatesTests
 {
@@ -32,7 +33,19 @@ public sealed class PocMakerCandidatesTests
     public async Task ListAsync_NothingEnforced_EveryoneSeen() =>
         (await Candidates(new TokenAuthorityConfig { NameClaim = "preferred_username" }).ListAsync(default)).Should().HaveCount(5);
 
-    private static PocMakerCandidates Candidates(TokenAuthorityConfig auth, string? grant = null)
+    [Fact]
+    public async Task PocMakerCandidates_ViewerOnly_LeftOut()
+    {
+        var unenforced = new TokenAuthorityConfig { NameClaim = "preferred_username" };
+
+        var people = (await Candidates(unenforced, viewers: ["sub-reader", "sub-role"]).ListAsync(default)).Select(p => p.Principal).ToList();
+
+        people.Should().NotContain("sub-reader", "a viewer whose roles do not hold pocs.write is nobody a maker picks from");
+        people.Should().Contain("sub-role", "a viewer who holds pocs.write may still make PoCs");
+        people.Should().HaveCount(4);
+    }
+
+    private static PocMakerCandidates Candidates(TokenAuthorityConfig auth, string? grant = null, string[]? viewers = null)
     {
         var mapping = new RoleMappingConfig
         {
@@ -42,7 +55,14 @@ public sealed class PocMakerCandidatesTests
         };
         var source = new RoleMappingSource(new StoredMappingStub(mapping), auth);
         var access = ProjectScopeUnderTest.Access(auth, ResolverUnderTest.Over(auth, new StoredMappingStub(mapping)));
-        return new PocMakerCandidates(new Observed(), source, ResolverUnderTest.Grant(grant), access, NullLogger<PocMakerCandidates>.Instance);
+        return new PocMakerCandidates(new Observed(), source, ResolverUnderTest.Grant(grant), access, new Viewers(viewers ?? []),
+            NullLogger<PocMakerCandidates>.Instance);
+    }
+
+    private sealed class Viewers(string[] subs) : IPocViewerPrincipals
+    {
+        public Task<IReadOnlySet<string>> AmongAsync(IReadOnlyCollection<string> principals, CancellationToken ct) =>
+            Task.FromResult<IReadOnlySet<string>>(principals.Where(subs.Contains).ToHashSet());
     }
 
     private sealed class Observed : IObservedCallerStore

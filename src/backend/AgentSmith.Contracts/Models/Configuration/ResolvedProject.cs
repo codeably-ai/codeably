@@ -12,6 +12,9 @@ public sealed record ResolvedProject
 {
     public string Name { get; init; } = string.Empty;
     public AgentConfig Agent { get; init; } = new();
+
+    /// <summary>2026-12-20-7534c: the agents: catalog id <see cref="Agent"/> was resolved from; empty when built by hand.</summary>
+    public string AgentName { get; init; } = string.Empty;
     public TrackerConnection Tracker { get; init; } = new();
     public IReadOnlyList<RepoConnection> Repos { get; init; } = [];
 
@@ -45,6 +48,9 @@ public sealed record ResolvedProject
     /// <summary>2026-11-17-023fa: how the host's CI is read (2026-11-25-9992i: the decision went to <see cref="Review"/>).</summary>
     public MergePolicyConfig Merge { get; init; } = new();
 
+    /// <summary>2026-12-20-7534i: the deploy watch's window and rollout lag; off unless the project sets a window.</summary>
+    public DeployWatchConfig DeployWatch { get; init; } = new();
+
     /// <summary>2026-11-25-9992i: when a person looks — at the series' end, at each ticket, or never (merge on green).</summary>
     public ReviewMode Review { get; init; } = ReviewMode.End;
 
@@ -53,6 +59,10 @@ public sealed record ResolvedProject
 
     /// <summary>2026-11-25-9992h: the identity agent-smith acts under; null when the project declares none.</summary>
     public MachineIdentityConfig? Machine { get; init; }
+
+    /// <summary>2026-12-20-7534j: where the project's ticket branches are previewed — its repo resolved to a name of
+    /// <see cref="Repos"/>; null when the project declares no preview block, or a block that was refused.</summary>
+    public ProjectPreviewConfig? Preview { get; init; }
 
     /// <summary>2026-11-25-9992h: the name the project's acts are booked under — its machine's once it acts on a hoster, else
     /// agent-smith: a name with no hoster entry acts under nobody's token of its own.</summary>

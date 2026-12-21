@@ -385,7 +385,7 @@ export async function retryPocRevision(pocId: number, n: number, signal?: AbortS
 
 // The upload routes answer a refusal as one plain sentence that names the file, the value and the config key; it is
 // carried whole as the reason, not cut or parsed. A missing permission or sign-in stays the shared refusal.
-async function refusedAsSaid(res: Response, path: string): Promise<Error> {
+export async function refusedAsSaid(res: Response, path: string): Promise<Error> {
   if (res.status === 401 || res.status === 403) return refused(res, path);
   const text = (await res.text().catch(() => "")).trim();
   return new ApiResponseError(path, res.status, `HTTP ${res.status}${text ? ` — ${text}` : ""}`, text || null);
@@ -400,8 +400,9 @@ export interface PocTargetInstalled {
   runId: string;
 }
 
-export async function installPocTarget(name: string, signal?: AbortSignal): Promise<PocTargetInstalled> {
-  const path = `${POCS_PATH}/targets/${encodeURIComponent(name)}/install`;
+// 2026-12-21-0b32: adopt is Adopt chart — the same run, taking codeably's guarded chart over the operator's.
+export async function installPocTarget(name: string, signal?: AbortSignal, adopt = false): Promise<PocTargetInstalled> {
+  const path = `${POCS_PATH}/targets/${encodeURIComponent(name)}/install${adopt ? "?adopt=true" : ""}`;
   const res = await apiFetch(path, { method: "POST", signal });
   if (!res.ok) throw await refusedAsSaid(res, path);
   return readJson<PocTargetInstalled>(res, path);
@@ -575,7 +576,16 @@ export interface PocDetail {
   fromZip?: boolean;
   /** 2026-12-07-77d3g: its newest revision's number, null before the first — Publish names the next one. */
   latestRevision?: number | null;
+  /** 2026-12-20-7534a: who may open it — tenant, named or public. */
+  signInMode?: PocSignInMode;
+  /** 2026-12-20-7534a: pocs.admin — only they make a PoC public or take it back from public. */
+  maySetPublic?: boolean;
+  /** 2026-12-21-0b32: whether its guard was rendered and seen — none, rendered, verified or missing. */
+  guardState?: PocGuardState;
 }
+
+/** 2026-12-21-0b32: Pocs.GuardState. */
+export type PocGuardState = "none" | "rendered" | "verified" | "missing";
 
 /** 2026-12-02-8d8d: the acts whose run the cluster card follows live; 2026-12-02-765fb: a deployment's delete too;
  *  2026-12-02-7754: and Delete PoC (remove). */
@@ -843,6 +853,24 @@ export async function putPocAddress(pocId: number, address: string, signal?: Abo
   const res = await apiFetch(path, { method: "PUT", body: JSON.stringify({ address }), headers: { "Content-Type": "application/json" }, signal });
   if (!res.ok) throw await refused(res, path);
   return readJson<PocAddressChanged>(res, path);
+}
+
+// 2026-12-20-7534a: PUT /api/pocs/{id}/sign-in-mode — who may open the PoC. A change to or from public queues an apply run,
+// because the guard is rendered differently then; the answer names that run, or why none was queued.
+export type PocSignInMode = "tenant" | "named" | "public";
+
+export interface PocSignInModeChanged {
+  pocId: number;
+  mode: PocSignInMode;
+  runId: string | null;
+  note: string | null;
+}
+
+export async function putPocSignInMode(pocId: number, mode: PocSignInMode, signal?: AbortSignal): Promise<PocSignInModeChanged> {
+  const path = `${pocDetailPath(pocId)}/sign-in-mode`;
+  const res = await apiFetch(path, { method: "PUT", body: JSON.stringify({ mode }), headers: { "Content-Type": "application/json" }, signal });
+  if (!res.ok) throw await refusedAsSaid(res, path);
+  return readJson<PocSignInModeChanged>(res, path);
 }
 
 // 2026-12-01-9351b: who makes a PoC — its owner and co-makers. The owner or pocs.admin adds and removes co-makers from the

@@ -14,7 +14,8 @@ export const POC_PROJECT_PREFIX = "poc-";
 /** Where a PoC-only caller's shell lives. */
 export const POCS_HOME = "/pocs";
 
-const POC_ONLY_GLOBAL = new Set([POCS_READ, "pocs.write", "identity.read"]);
+// 2026-12-20-7534b: the poc bundle also carries connections.assign, so a PoC maker assigns connections to their PoC.
+const POC_ONLY_GLOBAL = new Set([POCS_READ, "pocs.write", "identity.read", "connections.assign"]);
 
 export function isPocOnly(identity: CallerIdentity | null): boolean {
   if (!identity || !identity.permissions.includes(POCS_READ)) return false;

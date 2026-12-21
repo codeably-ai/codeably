@@ -18,7 +18,9 @@ public sealed class PipelineConfigResolver : IPipelineConfigResolver
         var agent = definition.Agent ?? project.Agent;
         var skillsPath = ResolveSkillsPath(definition, pipelineName);
         var codingPrinciplesPath = definition.CodingPrinciplesPath ?? project.CodingPrinciplesPath;
-        return new ResolvedPipelineConfig(pipelineName, agent, skillsPath, codingPrinciplesPath);
+        var agentName = definition.Agent is not null ? definition.AgentName : project.AgentName; // 2026-12-20-7534c
+        return new ResolvedPipelineConfig(pipelineName, agent, skillsPath, codingPrinciplesPath,
+            string.IsNullOrWhiteSpace(agentName) ? null : agentName);
     }
 
     public string ResolveDefaultPipelineName(ResolvedProject project)

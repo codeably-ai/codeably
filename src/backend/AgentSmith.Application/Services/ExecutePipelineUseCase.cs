@@ -279,6 +279,7 @@ public sealed class ExecutePipelineUseCase(
         pipeline.Set(ContextKeys.CatalogResolution, catalogResolution);
         pipeline.Set<IReadOnlyList<RepoConnection>>(ContextKeys.Repos, repos);
         pipeline.Set(ContextKeys.ResolvedPipeline, resolved);
+        Data.RunAgentSeed.Apply(pipeline, resolved); // 2026-12-20-7534c: the agent the data layer checks approval against
         pipeline.Set(ContextKeys.Headless, request.Headless);
         // A provided RunId means this launch REUSES an existing run row (p0320c
         // capacity-queue relaunch): every attempt of the same logical run must not

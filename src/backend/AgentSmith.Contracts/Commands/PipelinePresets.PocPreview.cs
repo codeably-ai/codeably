@@ -4,7 +4,7 @@ public static partial class PipelinePresets
 {
     /// <summary>2026-12-07-77d3e: the run that wakes a chat-built PoC's preview app — its own render, seal, commit and
     /// follow on the file &lt;poc&gt;-preview.yaml, then the PoC's folder synced into it. It claims the PoC's preview gate
-    /// (Pocs.PreviewRunId), never the PoC's own, so a running publish never blocks it.</summary>
+    /// (the RunId of its Previews row, 2026-12-21-20d2), never the PoC's own, so a running publish never blocks it.</summary>
     public const string PocPreviewWakeName = "poc-preview-wake";
 
     public static readonly IReadOnlyList<string> PocPreviewWake =

@@ -16,4 +16,8 @@ public sealed class NoPocGitOpsStore : IPocGitOpsStore
     public Task ClearSealFingerprintAsync(long pocId, CancellationToken ct) => Task.CompletedTask;
 
     public Task RecordAbsentAsync(long pocId, CancellationToken ct) => Task.CompletedTask;
+
+    public Task RecordGuardStateAsync(long pocId, string state, CancellationToken ct) => Task.CompletedTask;
+
+    public Task<string?> GuardedPocAsync(string target, CancellationToken ct) => Task.FromResult<string?>(null);
 }

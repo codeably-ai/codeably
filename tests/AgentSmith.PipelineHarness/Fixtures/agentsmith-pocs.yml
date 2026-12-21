@@ -1,5 +1,13 @@
 # 2026-11-23-933db harness fixture: PoCs switched on with one target; no project yet — a person's first import creates
 # their poc- project.
+# 2026-12-20-7534a: a PoC that signs people in needs an authority and the dashboard's address; nothing here calls either.
+auth:
+  authority: https://login.stub.test/tenant/v2.0
+  audience: agent-smith-harness
+
+dialogue:
+  dashboard_url: https://codeably.stub.test
+
 agents:
   openai-default:
     type: openai

@@ -25,6 +25,9 @@ public sealed class RawProjectEntry
     /// <summary>2026-10-01-7f7aa: names from the <c>design_sources:</c> catalog.</summary>
     public List<string> DesignSources { get; set; } = [];
 
+    /// <summary>2026-12-20-7534b: names from the <c>mcp_servers:</c> (connections) catalog this project is given.</summary>
+    public List<string> McpServers { get; set; } = [];
+
     public string Pipeline { get; set; } = string.Empty;
     public List<RawPipelineEntry> Pipelines { get; set; } = [];
     public string? DefaultPipeline { get; set; }
@@ -65,11 +68,17 @@ public sealed class RawProjectEntry
     /// <summary>2026-11-17-023fa: the merge block — 2026-11-25-9992i: the CI reading keys; null is every default.</summary>
     public MergePolicyConfig? Merge { get; set; }
 
+    /// <summary>2026-12-20-7534i: the deploy watch's window and rollout lag; null is off.</summary>
+    public DeployWatchConfig? DeployWatch { get; set; }
+
     /// <summary>2026-11-25-9992i: <c>end</c> (absent), <c>each</c> or <c>none</c>.</summary>
     public string? Review { get; set; }
 
     /// <summary>2026-11-25-9992h: the identity agent-smith acts under on each hoster; null: each repo's own auth.</summary>
     public MachineIdentityConfig? Machine { get; set; }
+
+    /// <summary>2026-12-20-7534j: where the project's ticket branches are previewed; null: no ticket preview.</summary>
+    public ProjectPreviewConfig? Preview { get; set; }
 
     /// <summary>2026-11-17-9a39a: <c>on_green_push</c> (absent) or <c>on_merge</c>.</summary>
     public string? RequiresStart { get; set; }

@@ -71,6 +71,9 @@ public sealed record ConversationState
     /// <summary>2026-11-10-d854c: the run id of the turn last started on this conversation, or null before any.</summary>
     public string? RunningRunId { get; init; }
 
+    /// <summary>2026-12-20-7534h: an investigation's finding came back here; the proposal filed next waits for a person.</summary>
+    public bool HumanReview { get; init; }
+
     /// <summary>2026-12-07-77d3f: a PoC conversation (origin poc) and the PoC it shaped, null before shape_poc.</summary>
     public bool IsPocChat { get; init; }
 

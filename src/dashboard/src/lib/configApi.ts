@@ -823,16 +823,32 @@ export interface StudioProject {
   /** 2026-10-01-7f7aa: names from the design-sources catalog. ABSENT leaves the stored list
    *  alone, like templates and sandbox. */
   designSources?: string[] | null;
+  /** 2026-12-20-7534b: names from the mcp-servers (connections) catalog a run may mount. ABSENT
+   *  or null leaves the stored list alone; [] clears it. */
+  mcpServers?: string[] | null;
   /** 2026-11-17-9a39a: on_green_push or on_merge. ABSENT leaves the stored value alone. */
   requiresStart?: string | null;
   /** 2026-11-17-b34eb: the merge block's CI reading keys; null when the project declares none. ABSENT leaves it alone. */
   merge?: ProjectMerge | null;
   /** 2026-11-25-9992i: end, each or none — when a person looks. ABSENT leaves the stored value alone; blank clears it to end. */
   review?: string | null;
+  /** 2026-12-20-7534i: the deploy watch's window and rollout lag; null when the project declares none. ABSENT leaves it alone. */
+  deployWatch?: ProjectDeployWatch | null;
   /** 2026-11-25-9992d: the project's private package feeds. ABSENT leaves the stored list alone; [] clears it. */
   registries?: RegistryEntry[] | null;
   /** 2026-11-25-9992h: the machine identity; null when the project declares none. ABSENT leaves it alone. */
   machine?: ProjectMachine | null;
+  /** 2026-12-20-7534j: where the project's ticket branches are previewed. ABSENT or null leaves it alone; an empty target
+   *  clears it. */
+  preview?: ProjectPreview | null;
+}
+
+/** 2026-12-20-7534j: the project's preview: block — the PoC target, the repo (empty: the first) and the folder holding
+ *  TEMPLATE_VERSION (empty: the repository's root). */
+export interface ProjectPreview {
+  target: string;
+  repo?: string | null;
+  folder?: string | null;
 }
 
 /** 2026-11-25-9992h: the project's machine: block — the actor name, the commit email and per hoster its secret. */
@@ -866,11 +882,85 @@ export interface ProjectMerge {
   ciFailedChecksRead?: number | null;
 }
 
+/** 2026-12-20-7534i: the project's deploy_watch: block; absent or null is 0 (window 0 is off). */
+export interface ProjectDeployWatch {
+  windowMinutes?: number | null;
+  rolloutLagMinutes?: number | null;
+}
+
+/** 2026-12-20-7534b: who owns a connection — the principal and the name it is shown by. */
+export interface ConnectionOwner {
+  principal: string;
+  name: string;
+}
+
+/** 2026-12-20-7534b: the persons a delegated connection is meant for; null keeps the stored frame. */
+export interface ConnectionFrame {
+  maxPeople: number | null;
+  note: string | null;
+}
+
+export type ConnectionType = "mcp" | "database" | "mail";
+export type ConnectionMode = "technical" | "delegated";
+
+/** p0345 + 2026-12-20-7534b: a connection — an MCP server or a database. The UI calls the kind
+ *  "Connections". An entry without type reads as mcp + technical. `owner` null on create lets the
+ *  server fill the creator; null on update keeps the stored owner, as do null frame and approvedAgents. */
 export interface StudioMcpServer {
   id: string;
   transport: string;
   url: string;
   authSecret: string;
+  type?: ConnectionType | null;
+  mode?: ConnectionMode | null;
+  owner?: ConnectionOwner | null;
+  frame?: ConnectionFrame | null;
+  approvedAgents?: string[] | null;
+  description?: string | null;
+  environment?: string | null;
+  /** 2026-12-20-7534c: a database's provider, the slice the data layer serves of it, and its per-call agent row limit. */
+  provider?: DatabaseProvider | null;
+  slice?: ConnectionSliceTable[] | null;
+  agentRowLimit?: number | null;
+  /** 2026-12-20-7534d: a mail connection (delegated only): the client id the on-behalf-of exchange runs as, the mailbox it
+   *  reads (empty: the person's own) and the folders that are its slice (empty: Inbox). */
+  clientId?: string | null;
+  mailbox?: string | null;
+  folders?: string[] | null;
+  /** 2026-12-20-7534g: an MCP connection's tools a run may call; empty offers none. */
+  tools?: string[] | null;
+}
+
+/** 2026-12-20-7534g: a tool an MCP connection's server offers, as GET /api/config/mcp-servers/{id}/tools lists it. */
+export interface ConnectionServerTool {
+  name: string;
+  description?: string | null;
+  readOnlyHint?: boolean | null;
+}
+
+/** 2026-12-20-7534g: the tools a SAVED MCP connection's server offers (connections.write). */
+export async function fetchConnectionTools(id: string, signal?: AbortSignal): Promise<ConnectionServerTool[]> {
+  return (await getJson<{ tools: ConnectionServerTool[] }>(`/api/config/mcp-servers/${encodeURIComponent(id)}/tools`, signal)).tools;
+}
+
+export type DatabaseProvider = "sqlserver" | "postgres";
+
+/** 2026-12-20-7534c: one table of a database connection's slice; masked columns are hidden from every model. */
+export interface ConnectionSliceTable {
+  name: string;
+  columns: string[];
+  masked?: string[] | null;
+}
+
+/** 2026-12-20-7534c: a table of a connection's source, as GET /api/config/mcp-servers/{id}/schema lists it. */
+export interface ConnectionSourceTable {
+  name: string;
+  columns: { name: string }[];
+}
+
+/** 2026-12-20-7534c: the tables and columns a SAVED connection's source holds (connections.write). */
+export async function fetchConnectionSchema(id: string, signal?: AbortSignal): Promise<ConnectionSourceTable[]> {
+  return (await getJson<{ tables: ConnectionSourceTable[] }>(`/api/config/mcp-servers/${encodeURIComponent(id)}/schema`, signal)).tables;
 }
 
 /** 2026-10-01-7f7aa: a design tool a project reads designs from. `authSecret` is the NAME
@@ -1038,7 +1128,8 @@ export type SettingKey =
   | "holds"
   | "pocs"
   | "theme"
-  | "api_scan";
+  | "api_scan"
+  | "data_layer";
 
 export interface OrchestratorSetting {
   maxRunWallTimeSeconds: number;
@@ -1259,8 +1350,6 @@ export interface PocTargetSetting {
   lifetimeDays: number;
   reminderDays: number[];
   perPersonLimit: number;
-  /** 2026-12-07-77d3f: a proxy in front of this target's PoCs strips and sets the user headers, so a chat-built PoC may offer company sign-in. */
-  signInProxy?: boolean;
   /** 2026-11-23-933de: the container registry PoC images are read from; required, null on a target saved before it. */
   registry: PocRegistrySetting | null;
   /** 2026-11-23-933dg: how a PoC's secret variables and pull secret are sealed; absent reads as the defaults. */
@@ -1327,6 +1416,18 @@ export interface PocChatSetting {
   claimIdleSeconds: number;
 }
 
+/** 2026-12-20-7534a: codeably.yml pocs.sign_in — hours a PoC viewer's guard session holds. */
+export interface PocSignInSetting {
+  sessionHours: number;
+}
+
+/** 2026-12-20-7534a: codeably.yml pocs.audience — the claim a viewer's email is read from; null reads the name claim. */
+export interface PocAudienceSetting {
+  emailClaim: string | null;
+  /** 2026-12-20-7534e: pocs.audience.privacy_notice — the notice a maker confirms; an empty text reads the approved default. */
+  privacyNotice?: { en: string | null; de: string | null };
+}
+
 /** 2026-12-17-3524a: codeably.yml pocs.git_sandbox — the sandbox PoC git work runs in; keepSeconds 0 keeps none. */
 export interface PocGitSandboxSetting {
   keepSeconds: number;
@@ -1343,6 +1444,8 @@ export interface PocPreviewSetting {
   idleSeconds: number;
   wakeDeadlineSeconds: number;
   maxAwake: number | null;
+  /** 2026-12-20-7534j: ticket branch previews of one project awake at once (null: no bound). */
+  maxAwakePerProject?: number | null;
   syncMaxBytes: number;
   memoryLimit: string;
   storageLimit: string;
@@ -1354,6 +1457,8 @@ export interface PocPreviewSetting {
 export interface PocGatewaySetting {
   name: string | null;
   namespace: string | null;
+  /** 2026-12-21-0b32: the namespace the guarded chart's NetworkPolicy admits; empty is the Gateway's namespace. */
+  peer?: string | null;
 }
 
 /** 2026-11-23-c81eb: codeably.yml pocs.gitops — how a PoC's manifests are committed. */
@@ -1422,6 +1527,10 @@ export interface PocsSetting {
   template?: PocTemplateSetting;
   /** 2026-12-17-3524a: the sandbox PoC git work runs in — how long each server keeps it, and whether it starts warm. */
   gitSandbox?: PocGitSandboxSetting;
+  /** 2026-12-20-7534a: how long a PoC viewer stays signed in. */
+  signIn?: PocSignInSetting;
+  /** 2026-12-20-7534a: which claim names a PoC viewer's email. */
+  audience?: PocAudienceSetting;
   /** 2026-11-25-0873: the identity every PoC act runs under, for a poc- project with no machine block of its own. */
   machine?: ProjectMachine | null;
 }
@@ -1459,6 +1568,15 @@ export interface PocArchiveSetting {
 export interface BranchCleanupSetting {
   enabled: boolean;
   intervalSeconds: number;
+}
+
+/** 2026-12-20-7534c: the bounds the data layer puts on one read (codeably.yml data_layer:). */
+export interface DataLayerSetting {
+  agentRowLimit: number;
+  appMaxRows: number;
+  queryTimeoutSeconds: number;
+  /** 2026-12-20-7534f: days an access log entry is kept. */
+  accessLogRetentionDays: number;
 }
 
 /** 2026-12-10-0e50c: the bounds on the requests an api-security-scan sends of its own (codeably.yml api_scan:). */
@@ -1519,6 +1637,7 @@ export interface SettingShapes {
   pocs: PocsSetting;
   theme: ThemeSetting;
   api_scan: ApiScanSetting;
+  data_layer: DataLayerSetting;
 }
 
 export type SettingValue = SettingShapes[SettingKey];

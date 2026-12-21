@@ -15,6 +15,9 @@ public sealed record SecretScope
     private const string ProjectPrefix = "project:";
     private const string PocPreviewPrefix = "poc-preview:";
     private const string A2aPushPrefix = "a2a-push:";
+    private const string PocGuardPrefix = "poc-guard:";
+    private const string DelegatedPrefix = "delegated:";
+    private const string PreviewPrefix = "preview:";
 
     /// <summary>The Scope column's width: 'project:' plus a long id (27 characters) fits.</summary>
     public const int MaxLength = 32; // not a limit: the column width 'project:' + a 64-bit id fits in
@@ -37,6 +40,20 @@ public sealed record SecretScope
     /// nothing of it is sealed into the PoC and the variables page never shows it.</summary>
     public static SecretScope PocPreview(long pocId) =>
         new(SecretScopeKind.PocPreview, PocPreviewPrefix + pocId.ToString(CultureInfo.InvariantCulture), pocId);
+
+    /// <summary>2026-12-20-7534a: the scope of one PoC's guard — 'poc-guard:&lt;id&gt;', holding POC_GUARD_KEY apart from the PoC's
+    /// variables, so it is never listed, written by the variables route or sealed into the app's secret.</summary>
+    public static SecretScope PocGuard(long pocId) =>
+        new(SecretScopeKind.PocGuard, PocGuardPrefix + pocId.ToString(CultureInfo.InvariantCulture), pocId);
+
+    /// <summary>2026-12-20-7534d: the scope of one person's delegated grant — 'delegated:&lt;id&gt;', the id its DelegatedGrants
+    /// row's, holding the grant's refresh token; never listed, never read by a run, deleted with the grant.</summary>
+    public static SecretScope Delegated(long grantId) =>
+        new(SecretScopeKind.Delegated, DelegatedPrefix + grantId.ToString(CultureInfo.InvariantCulture), grantId);
+    /// <summary>2026-12-20-7534j: the scope of one branch preview — 'preview:&lt;id&gt;', the id its Previews row's, holding its
+    /// sync token and view key apart from every PoC's, so its urls never sign with another preview's key.</summary>
+    public static SecretScope Preview(long previewId) =>
+        new(SecretScopeKind.Preview, PreviewPrefix + previewId.ToString(CultureInfo.InvariantCulture), previewId);
 
     /// <summary>2026-12-15-4d80c: the scope of one A2A push notification config — 'a2a-push:&lt;id&gt;', the id its
     /// A2aPushConfigs row's, holding the webhook's credentials and token.</summary>
@@ -67,6 +84,9 @@ public sealed record SecretScope
         if (IdAfter(text, PocPrefix) is { } poc) return Poc(poc);
         if (IdAfter(text, PocPreviewPrefix) is { } preview) return PocPreview(preview); // 2026-12-07-77d3e
         if (IdAfter(text, A2aPushPrefix) is { } push) return A2aPush(push); // 2026-12-15-4d80c
+        if (IdAfter(text, PocGuardPrefix) is { } guard) return PocGuard(guard); // 2026-12-20-7534a
+        if (IdAfter(text, DelegatedPrefix) is { } grant) return Delegated(grant); // 2026-12-20-7534d
+        if (IdAfter(text, PreviewPrefix) is { } branchPreview) return Preview(branchPreview); // 2026-12-20-7534j
         return IdAfter(text, ProjectPrefix) is { } project ? Project(project) : null;
     }
 

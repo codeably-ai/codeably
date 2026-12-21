@@ -125,7 +125,7 @@ public sealed class PocBuildCheckoutTests
 
     private PocBuildCheckout Checkout()
     {
-        var subject = new PocPreviewSubject(7, "shop", "shop", "main", "poc/main/shop", "pocs/shop", null, PocPreviewStates.Asleep, null, null);
+        var subject = new PocPreviewSubject(new PreviewId(70), 7, "shop", "shop", "main", "poc/main/shop", "pocs/shop", null, PocPreviewStates.Asleep, null, null);
         var branches = new Mock<IPocBranchFiles>();
         branches.Setup(b => b.HeadAsync(It.IsAny<PocBranchRevision>(), It.IsAny<PocArchiveLimits>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new PocBranchRead([new ReferenceSetFile("TEMPLATE_VERSION", Encoding.UTF8.GetBytes("1.2.0\n")),
@@ -137,6 +137,6 @@ public sealed class PocBuildCheckoutTests
             new PocBuildUploads(_sets.Object, new ReferenceSetMaterialiser(_sets.Object, readers, new SandboxBinaryFileWriter()), readers,
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<PocBuildUploads>.Instance),
             new PocChangeCheck(new PocsConfigSource()), Mock.Of<IPocVariableStates>(v => v.ReadAsync(It.IsAny<long>(), It.IsAny<CancellationToken>())
-                == Task.FromResult(Held)));
+                == Task.FromResult(Held)), new AgentSmith.Application.Services.Data.NoAssignedConnections());
     }
 }

@@ -24,9 +24,15 @@ internal static class ConfigChangeEndpoints
             Results.Ok(store.GetChanges().Select(Services.Config.ConfigChangeView.From)))
            .Needs(Permissions.ConfigRead, Permissions.SecretsRead);
         app.MapPost("/api/config/changes/{id}/revert",
-            (string id, IConfigStore store, [FromServices] ConfigChangedSignal signal, HttpContext ctx) =>
-                GuardSignalingAsync(ctx, signal,
-                    () => { store.Revert(id, Attribution(ctx)); return Results.NoContent(); }))
+            async (string id, IConfigStore store, [FromServices] ConfigChangedSignal signal, HttpContext ctx,
+                [FromServices] Services.Connections.ConnectionChangeChecks connections) =>
+            {
+                // 2026-12-20-7534b: a revert writes the connection catalogue like the studio does.
+                if (await connections.RevertAsync(ctx.User, store, id, ctx.RequestAborted) is { } refused)
+                    return Results.Json(new { error = refused.Error }, statusCode: refused.Status);
+                return await GuardSignalingAsync(ctx, signal,
+                    () => { store.Revert(id, Attribution(ctx)); return Results.NoContent(); });
+            })
            .Needs(Permissions.ConfigWrite, Permissions.SecretsWrite);
 
         return app;

@@ -20,6 +20,8 @@ public static class PocStoreExtensions
             .AddSingleton<IPocRemovalStore, DbPocRemovalStore>() // 2026-12-02-765fb
             .AddSingleton<IPocPreviewStore, DbPocPreviewStore>() // 2026-12-07-77d3e
             .AddSingleton<IPocChatStore, DbPocChatStore>() // 2026-12-07-77d3f
+            .AddSingleton<IPocAudienceStore, DbPocAudienceStore>() // 2026-12-20-7534e
             .AddSingleton<IPocDatabaseProvisioner, SqlServerPocDatabaseProvisioner>() // 2026-12-07-77d3b
-            .AddSingleton<IPocDatabaseProvisioner, PostgresPocDatabaseProvisioner>();
+            .AddSingleton<IPocDatabaseProvisioner, PostgresPocDatabaseProvisioner>()
+            .AddDataConnectors(); // 2026-12-20-7534c
 }

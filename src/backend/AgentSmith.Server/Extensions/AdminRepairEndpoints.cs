@@ -47,7 +47,9 @@ internal static class AdminRepairEndpoints
 
     internal static async Task<IResult> ChangeConfigAsync(
         [FromBody] ConfigChangesBody body, ClaimsPrincipal user, HttpContext ctx, [FromServices] ConfigChangePreview preview,
-        [FromServices] IConfigApplyRun apply, [FromServices] DialogMessageScope scope, CancellationToken cancellationToken)
+        [FromServices] IConfigApplyRun apply, [FromServices] DialogMessageScope scope,
+        [FromServices] Services.Connections.IConnectionGrants grants, [FromServices] Services.Connections.ConnectionDraftApproval connections,
+        CancellationToken cancellationToken)
     {
         if (body.Changes is not { Count: > 0 } changes)
             return Results.BadRequest(new { error = "A configuration change names its changes." });
@@ -65,7 +67,10 @@ internal static class AdminRepairEndpoints
         if (!string.Equals(body.Digest?.Trim(), read.Digest, StringComparison.Ordinal))
             return Conflict(string.IsNullOrWhiteSpace(body.Digest)
                 ? "Confirm with the digest to apply." : "The configuration moved since the digest was taken; nothing was applied. This is the new preview.", read, null);
-        var report = await apply.RunAsync(new ConfigChangeOutcome(items), Attribution(ctx).Actor, mayWriteSecrets);
+        var grant = grants.Of(user); // 2026-12-20-7534b: the connection catalogue's own grant, asked before the run and in it
+        if (await connections.RefusalAsync(items, grant, cancellationToken) is { } refused)
+            return Results.Json(new { error = refused }, statusCode: StatusCodes.Status403Forbidden);
+        var report = await apply.RunAsync(new ConfigChangeOutcome(items), Attribution(ctx).Actor, mayWriteSecrets, grant);
         return report.Applied ? Results.Ok(new { line = report.Line }) : Results.UnprocessableEntity(new { error = report.Line });
     }
 

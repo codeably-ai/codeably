@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-20-7534i
+goal: "After a deploy settles green, a deploy-watch run compares error signatures before and after over a window, ties a new one to a spec it shipped and proposes a fix spec for approval."
+
+applies_to: "default (DeployFollowPass, DeployWatchProposal, DeployRecord, preset + deploy_watch keys, DeployWatchChanges, CollectDeployWatchFinding) + dashboard + agent-smith-skills"
+
+requires: [2026-12-20-7534g, 2026-12-20-7534h]
+
+upgrade_impact: "Project keys deploy_watch.window_minutes (0 = off) and deploy_watch.rollout_lag_minutes (0), studio fields. Columns DeployRecords.WatchRunId, WatchProposedAtTicks (three providers). Preset deploy-watch; skills pinned."
+
+facts:
+  - claim: "One leader pass follows unsettled deploy records and promotes each that settled green, started once by a compare-and-set."
+    evidence: "src/backend/AgentSmith.Server/Services/Deployment/DeployFollowPass.cs:7-32; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/DeployRecordRepository.cs:28-45"
+  - claim: "Green is a pipeline that succeeded or a pull request merged with CI green; GitOps follows the merge, not a rollout."
+    evidence: "src/backend/AgentSmith.Server/Services/Deployment/DeployFollowVerdict.cs:29-38"
+  - claim: "A deploy record holds project, context, environment, version, run id, settle time and a note."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/DeployRecord.cs:10-38"
+  - claim: "A version is any token of the template's shape, not necessarily a git ref."
+    evidence: "src/backend/AgentSmith.Application/Services/Deployment/DeployVersionShape.cs:12-14; src/backend/AgentSmith.Application/Services/Deployment/DeployVersion.cs:3-7"
+  - claim: "An executed spec's done file lands in a record commit apart from its code; a ticket PR merges with the host's default method, squashed only into a series branch."
+    evidence: "src/backend/AgentSmith.Contracts/Specs/SeriesPaths.cs:23; src/backend/AgentSmith.Application/Services/SpecExecution/SeriesRecordCommit.cs:8-9,29-31,40-42; src/backend/AgentSmith.Application/Services/Builders/CompletePullRequestsContextBuilder.cs:46-49"
+  - claim: "An approved series row holds its base id, its ticket and the conversation the approval was given in."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/ApprovedSeries.cs:31-39,55-59; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/ApprovedSeriesRepository.cs:104-110"
+  - claim: "A run's clone holds the whole history."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/CheckoutStepFactory.cs:20-23"
+  - claim: "A stored proposal is one row per key."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/SpecDialogProposal.cs:17-18"
+  - claim: "A stored proposal is keyed by the run id, shown on the page and as a card in the linked thread; a new one replaces an awaiting one."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOutcomeFlow.cs:35-59; src/backend/AgentSmith.Infrastructure.Persistence/Entities/ChatThreadLink.cs:3-8"
+
+scope:
+  in: >
+    START: DeployFollowPass starts deploy-watch for a green-settled record once settle + lag + window passed (WatchRunId
+    by compare-and-set) if window_minutes > 0 and a connection of the record's environment (trimmed, case-insensitive)
+    mounts under 7534g for the preset's agent (as in 7534h); none: no watch, named in Note. T0 = settle + lag.
+    PRESET deploy-watch (System, Structured, not routable) = LoadCatalog, CheckoutSource (context repo, full history,
+    no work branch), DeployWatchChanges, AgenticMaster(deploy-watch-master, schema finding as 7534h, window and
+    changes in its prompt), CollectDeployWatchFinding.
+    CHANGES: from the previous green version (same project, context, environment), each first-parent commit (merge or
+    squash: one PR) gives the specs/done files it adds the other files it changes. A version that is no ref turns
+    attribution off; a done file alone in its commit (rebase-merge) or carried in another repo leaves its spec
+    unattributed; said in the finding.
+    MASTER: errors in [T0-w, T0) and [T0, T0+w) grouped into signatures by judgement; one absent before is new; a frame
+    on a file only that spec changed = high, shared = medium, none = low. The finding names the GitOps caveat.
+    PROPOSAL: DeployFollowPass reads records whose watch ended unproposed, claims each by compare-and-set on
+    WatchProposedAtTicks; per spec with a high or medium signature, unless an earlier environment of that version
+    proposed it: spec id -> series base -> ApprovedSeries row -> its ticket and ApprovedInConversation, which gets a
+    fix draft keyed {watchRunId}:{specId}, marked HumanReview (7534h), if nothing awaits; else (or no row) the finding
+    stays on run page and record.
+  out: "Argo-synced start; deploys outside codeably; delegated connections; any PR from the watch."
+
+
+decisions:
+  - start_at_settle: "Settle green is the one signal both deliveries share; projects have no Argo."
+  - run_after_window: "Starting after the window holds no slot."
+  - opt_in: "Default 0, not 30: a paid run after every green deploy needs the project's yes."
+  - rollout_lag: "Settle is the merge under GitOps; a lag key moves T0."
+  - first_parent: "The done file is its own commit; a merge or squash puts it beside its code."
+  - no_new_conversation: "Promotions run as a machine identity: no owner to open one; the approval's, not the series' (ecf2e)."
+  - first_environment_wins: "A promotion chain would propose a spec once per environment."
+  - approval_only: "Operator 2026-12-21: approval, then human review; the watch writes to no repo or tracker."
+  - no_overwrite: "An awaiting proposal is never replaced."
+  - data_boundary: "As 7534h (default, operator may overrule)."
+
+steps:
+  - id: config
+    action: "Both keys, validation, studio fields, upgrading.md."
+  - id: record
+    action: "WatchRunId, migrations; due query; start and Note."
+  - id: preset
+    action: "Preset, Origin, PipelineType, master, NotRoutable; both steps."
+  - id: proposal
+    action: "DeployWatchProposal; claim column; approval lookup."
+  - id: skills
+    action: "deploy-watch-master; release; pin."
+  - id: tests
+    action: "Tests below; harness: fake log MCP, settled record -> card."
+
+proven_live: "Deploying a spec that adds a thrown error yields a card in its thread."
+
+tests:
+  - "DeployFollowPass_GreenSettledPastWindow_StartsWatchOnce"
+  - "DeployFollowPass_WindowZero_StartsNoWatch"
+  - "DeployFollowPass_NoConnectionInEnvironment_NotesNoWatch"
+  - "DeployWatchChanges_SquashMerge_MapsSpecToFiles"
+  - "DeployWatchChanges_VersionNotARef_TurnsAttributionOff"
+  - "DeployWatchChanges_DoneFileAlone_LeavesSpecUnattributed"
+  - "DeployWatchProposal_ClaimedTwice_ProposesOnce"
+  - "DeployWatchProposal_SpecProposedEarlier_IsSkipped"
+  - "DeployWatchProposal_NoApprovedSeries_StaysOnRunPage"
+  - "DeployWatchProposal_Draft_CarriesHumanReview"
+  - "DeployWatchProposal_TwoSpecs_StoresTwoDrafts"
+
+done:
+  - "proven_live holds; approval files the fix; gate green; skills pinned; upgrading.md line."

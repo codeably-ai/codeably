@@ -23,7 +23,7 @@ public static class AdminPipelineExtensions
         services.AddTransient<ICommandHandler<FrontDeskTurnContext>, FrontDeskTurnHandler>()
             .AddTransient<ICommandHandler<CollectFrontDeskReplyContext>, CollectFrontDeskReplyHandler>();
         // 2026-11-17-f3a8c: the config run.
-        services.AddSingleton<ConfigEntityKinds>().AddScoped<OrphanedSecretValues>().AddScoped<ConfigChangeApplier>().TryAddSingleton<ConfigChangedSignal>();
+        services.AddSingleton<ConfigEntityKinds>().AddScoped<OrphanedSecretValues>().AddScoped<ConfigChangeApplier>().AddScoped<ConnectionChangesApproval>() /* 2026-12-20-7534b */.TryAddSingleton<ConfigChangedSignal>();
         services.AddTransient<ICommandHandler<ApplyConfigChangesContext>, ApplyConfigChangesHandler>();
         // 2026-11-17-f3a8d: the secret run.
         services.AddScoped<SecretWrite>().AddTransient<ICommandHandler<WriteSecretContext>, WriteSecretHandler>();
@@ -41,14 +41,22 @@ public static class AdminPipelineExtensions
         // 2026-12-07-77d3b: EnsurePocDatabase writes DB_URL and DB_SCHEMA through the same SecretWrite, in the PoC's scope.
         services.AddScoped<Pocs.Database.PocDatabaseVariableWriter>()
             .AddTransient<ICommandHandler<EnsurePocDatabaseContext>, EnsurePocDatabaseHandler>();
+        // 2026-12-20-7534a: EnsurePocSignIn mints POC_GUARD_KEY through the same SecretWrite, in the guard's scope.
+        services.AddSingleton<Pocs.SignIn.PocGuardKeys>().AddSingleton<Pocs.SignIn.PocViewerTokens>().AddSingleton<Pocs.SignIn.PocViewerTokenCheck>() // 7534c
+            .AddTransient<Pocs.SignIn.PocGuardKeyStore>()
+            .AddTransient<ICommandHandler<EnsurePocSignInContext>, EnsurePocSignInHandler>();
         // 2026-12-07-77d3e: the preview's seal step mints its tokens and DB_URL through the same SecretWrite, in its own scope.
         services.AddTransient<Pocs.Preview.PocPreviewSecrets>()
             .AddTransient<ICommandHandler<PocPreviewSealContext>, PocPreviewSealHandler>();
         // 2026-11-23-c81ee: the poc-upload-purge run deletes old uploads.
         services.AddTransient<ICommandHandler<PurgePocUploadsContext>, PurgePocUploadsHandler>();
+        services.AddTransient<ICommandHandler<PurgeDataAccessContext>, PurgeDataAccessHandler>(); // 2026-12-20-7534f
         // 2026-12-02-765fb: the poc-remove run deletes the PoC's secrets through the same SecretWrite, then its rows.
         services.TryAddSingleton<Contracts.Pocs.IPocRemovalStore, Pocs.Removal.NoPocRemovalStore>();
         services.AddTransient<Pocs.Removal.PocSecretRemoval>().AddTransient<ICommandHandler<PocRemoveContext>, PocRemoveHandler>();
+        // 2026-12-21-5fc2: the branch-cleanup run's second step removes closed tickets' previews, their secrets through the same removal.
+        services.AddTransient<Pocs.Preview.BranchPreviewRemoval>()
+            .AddTransient<ICommandHandler<RemoveBranchPreviewsContext>, RemoveBranchPreviewsHandler>();
         // 2026-11-29-c7c2f: the repair run — one handler over the repair kinds, previewed by the same planner the route uses.
         services.AddScoped<Repairs.IRepairKind, Repairs.QueueDropRepair>().AddScoped<Repairs.IRepairKind, Repairs.QueueRequeueRepair>()
             .AddScoped<Repairs.IRepairKind, Repairs.SeriesStopRepair>().AddScoped<Repairs.IRepairKind, Repairs.SeriesDeleteRepair>()

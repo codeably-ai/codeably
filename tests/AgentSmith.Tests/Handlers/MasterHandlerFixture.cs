@@ -38,7 +38,8 @@ internal static class MasterHandlerFixture
         IDecisionLogger? decisions = null,
         AgentSmith.Contracts.Events.IEventPublisher? recordEvents = null,
         AgentSmith.Contracts.Memory.IProjectMemoryRepository? projectMemory = null,
-        AgentSmith.Contracts.Services.IChatClientFactory? reportReads = null) =>
+        AgentSmith.Contracts.Services.IChatClientFactory? reportReads = null,
+        AgentSmith.Application.Services.Connections.ConnectionToolHostFactory? connections = null) =>
         new(loop, prompts, RecordHosts(decisions ?? new NoOpDecisionLogger(), recordEvents, projectMemory),
             new AgentSmith.Infrastructure.Services.ContextYamlSerializer(
                 new AgentSmith.Infrastructure.Services.ContextYamlBuilders()),
@@ -86,7 +87,7 @@ internal static class MasterHandlerFixture
             Composition(maxSubAgents, subAgents, limits, figma, render),
             ReportRecorder(reportReads ?? new AgentSmith.Tests.TestHelpers.ScriptedChatClientFactory()),
             AgentSmith.Tests.TestHelpers.TurnActivityRecorder.Tools(), new AgentSmith.Application.Services.Turns.MidTurnMessageTools(),
-            NullLogger<AgenticMasterHandler>.Instance);
+            NullLogger<AgenticMasterHandler>.Instance, connectionHosts: connections);
 
     /// <summary>2026-11-22-96c8a: the report recorder over a chat factory that answers the report's read.</summary>
     internal static AgentSmith.Application.Services.Specs.Reports.MasterReportRecorder ReportRecorder(

@@ -14,6 +14,7 @@ public sealed partial class PocPreviewConfig
     public const string IdleSecondsKey = Key + ".idle_seconds";
     public const string WakeDeadlineSecondsKey = Key + ".wake_deadline_seconds";
     public const string MaxAwakeKey = Key + ".max_awake";
+    public const string MaxAwakePerProjectKey = Key + ".max_awake_per_project";
     public const string SyncMaxBytesKey = Key + ".sync_max_bytes";
     public const string MemoryLimitKey = Key + ".memory_limit";
     public const string StorageLimitKey = Key + ".storage_limit";
@@ -27,6 +28,10 @@ public sealed partial class PocPreviewConfig
 
     /// <summary>The most previews awake or waking at once on this installation, all targets together; null bounds nothing.</summary>
     public int? MaxAwake { get; set; }
+
+    /// <summary>2026-12-20-7534j: the most ticket branch previews awake or waking at once in one project; null bounds nothing.
+    /// PoC previews do not count against it.</summary>
+    public int? MaxAwakePerProject { get; set; } = 2;
 
     /// <summary>The largest sync body the preview's dev server takes (POC_SYNC_MAX_BYTES), 25 MB by default.</summary>
     public int SyncMaxBytes { get; set; } = 26_214_400;
@@ -52,6 +57,9 @@ public sealed partial class PocPreviewConfig
                 + "and npm's first start take at least half a minute, and a longer wait keeps a person in front of an empty frame");
         if (MaxAwake is < 1)
             problems.Add($"{MaxAwakeKey} is {MaxAwake}; it must be 1 or more, or empty for no bound, because 0 would refuse every preview");
+        if (MaxAwakePerProject is < 1)
+            problems.Add($"{MaxAwakePerProjectKey} is {MaxAwakePerProject}; it must be 1 or more, or empty for no bound, because 0 would "
+                + "refuse every ticket preview");
         if (SyncMaxBytes is < 1_048_576 or > 268_435_456)
             problems.Add($"{SyncMaxBytesKey} is {SyncMaxBytes}; it must be 1048576 to 268435456 (1 to 256 MB), because a sync carries "
                 + "the whole app folder after a wake and the dev server holds it in memory");

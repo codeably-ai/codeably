@@ -25,6 +25,8 @@ public static class AdminAssistantExtensions
         services.AddSingleton<IAdminTurnOutcome, ConfigDraftOutcome>();
         services.AddScoped<Config.IConfigApplyRun, Config.ConfigApplyRun>().AddScoped<Config.ConfigOutcomeSink>();
         services.AddScoped<DialogDeciderGrants>(); // 2026-11-18-78efa: set by the dashboard dispatch of the decider's message
+        // 2026-12-20-7534b: a draft over the connection catalogue — the run's own check and the PoCs holding a connection.
+        services.AddScoped<Connections.ConnectionHoldRefusal>().AddScoped<Connections.ConnectionDraftApproval>();
         // 2026-11-17-f3a8d: the secret values, written by a secret run and read without their values.
         services.AddScoped<Secrets.ISecretWriteRun, Secrets.SecretWriteRun>().AddScoped<Secrets.SecretValuesReader>();
         // 2026-11-30-9f35a: a project's own values, written by a project-secrets run and read without their values.

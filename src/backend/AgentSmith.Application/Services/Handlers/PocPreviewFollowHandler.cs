@@ -25,21 +25,21 @@ public sealed class PocPreviewFollowHandler(
         var (poc, target, refused) = await run.ResolveAsync(context.Seeds, cancellationToken);
         if (poc is null || target is null) return CommandResult.Fail(refused!);
         if (!context.Pipeline.TryGet<PocPreviewPlan>(ContextKeys.PocPreviewPlan, out var plan) || plan is null)
-            return await failure.FailAsync(poc.PocId, true, $"The preview of '{poc.Name}' cannot be followed: PocPreviewRender did not run first.", cancellationToken);
+            return await failure.FailAsync(poc.Id, true, $"The preview of '{poc.Name}' cannot be followed: PocPreviewRender did not run first.", cancellationToken);
         var checksum = context.Pipeline.TryGet<PocSealResult>(ContextKeys.PocPreviewSeal, out var seal) ? seal?.VariablesChecksum : null;
         try
         {
             var (ready, sentence) = await follow.WaitAsync(
                 context.Pipeline, poc, target, plan, checksum, config.Current(), parents.Of(config.All(), target), cancellationToken);
-            if (!ready) return await failure.FailAsync(poc.PocId, true, sentence, cancellationToken);
-            await store.RecordAsync(poc.PocId, PocPreviewStates.Syncing, null, cancellationToken);
-            await store.TouchAsync(poc.PocId, cancellationToken);
+            if (!ready) return await failure.FailAsync(poc.Id, true, sentence, cancellationToken);
+            await store.RecordAsync(poc.Id, PocPreviewStates.Syncing, null, cancellationToken);
+            await store.TouchAsync(poc.Id, cancellationToken);
             return CommandResult.Ok(sentence);
         }
         catch (ArgoCdException ex)
         {
             logger.LogWarning(ex, "The preview follow of PoC {PocId} was refused by Argo CD", poc.PocId);
-            return await failure.FailAsync(poc.PocId, true, $"The preview of '{poc.Name}' could not be followed: {ex.Message}.", cancellationToken);
+            return await failure.FailAsync(poc.Id, true, $"The preview of '{poc.Name}' could not be followed: {ex.Message}.", cancellationToken);
         }
     }
 }

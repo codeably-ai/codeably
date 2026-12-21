@@ -60,8 +60,8 @@ public sealed class PocPreviewSync(
         if (unaddressed is not null) return await FailAsync(poc, unaddressed, ct);
         var answer = await transport.PostAsync(new Uri($"https://{host}{Path}"), token!, body, ct);
         if (!answer.Succeeded) return await FailAsync(poc, $"the dev server answered {answer.Status?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "nothing"}: {answer.Said}", ct);
-        if (poc.PreviewState == PocPreviewStates.Unsynced) await store.RecordAsync(poc.PocId, PocPreviewStates.Awake, null, ct);
-        await store.TouchAsync(poc.PocId, ct);
+        if (poc.PreviewState == PocPreviewStates.Unsynced) await store.RecordAsync(poc.Id, PocPreviewStates.Awake, null, ct);
+        await store.TouchAsync(poc.Id, ct);
         return new(true, replace
             ? $"The whole folder ({files.Count} file(s)) replaced the preview of '{poc.Name}': {answer.Said}"
             : $"{files.Count} file(s) written and {deleted.Count} deleted in the preview of '{poc.Name}': {answer.Said}")
@@ -98,7 +98,8 @@ public sealed class PocPreviewSync(
 
     private async Task<(string? Token, string? Host, string? Problem)> AddressAsync(PocPreviewSubject poc, PocsConfig all, CancellationToken ct)
     {
-        var token = (await values.ReadPreviewAsync(poc.PocId, ct)).Values.GetValueOrDefault(PocPreviewSecretNames.SyncToken)?.Reveal();
+        var stored = poc.PocId is { } pocId ? await values.ReadPreviewAsync(pocId, ct) : await values.ReadPreviewAsync(poc.Id, ct); // 7534j
+        var token = stored.Values.GetValueOrDefault(PocPreviewSecretNames.SyncToken)?.Reveal();
         var host = all.Targets.FirstOrDefault(t => string.Equals(t.Name, poc.Target, StringComparison.OrdinalIgnoreCase))?.HostOf(PocPreviewNames.Address(poc.Address));
         return token is null ? (null, null, "its sync token is not stored")
             : host is null ? (null, null, "its target names no domain_pattern") : (token, host, null);
@@ -106,7 +107,7 @@ public sealed class PocPreviewSync(
 
     private async Task<PocPreviewSyncResult> FailAsync(PocPreviewSubject poc, string why, CancellationToken ct)
     {
-        await store.RecordAsync(poc.PocId, PocPreviewStates.Unsynced, null, ct);
+        await store.RecordAsync(poc.Id, PocPreviewStates.Unsynced, null, ct);
         return new(false, $"The preview of '{poc.Name}' was not synced: {why}; the next push sends the whole folder.");
     }
 }

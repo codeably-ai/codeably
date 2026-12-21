@@ -31,6 +31,9 @@ public static partial class ContextKeys
     /// <summary>2026-11-23-933dd: the PoC target a poc-target-install run writes the build pipeline for.</summary>
     public const string PocTargetName = "PocTargetName";
 
+    /// <summary>2026-12-21-0b32: true when a poc-target-install run adopts codeably's guarded chart (Install with adopt).</summary>
+    public const string PocTargetAdopt = "PocTargetAdopt";
+
     /// <summary>2026-11-23-933dg: the poc-variables run's seed (PocVariableWrite) — in memory only, never checkpointed.</summary>
     public const string PocVariableWrite = "PocVariableWrite";
 
@@ -103,4 +106,8 @@ public static partial class ContextKeys
 
     /// <summary>2026-12-07-77d3e: set by PocPreviewRender when a sleep finds nothing ever committed; the commit ends green on it.</summary>
     public const string PocPreviewSettled = "PocPreviewSettled";
+
+    /// <summary>2026-12-20-7534j: a preview run's seed naming a branch preview's Previews row; a PoC's preview runs keep
+    /// <see cref="PocId"/>. A key of its own, so a seed written before the upgrade is never read as a row id.</summary>
+    public const string PreviewId = "PreviewId";
 }

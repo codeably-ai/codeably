@@ -173,9 +173,9 @@ public sealed class PocPreviewRenderTests
     {
         var failure = new PocPreviewFailure(_store);
 
-        (await failure.FailAsync(7, wake: false, "no", default)).IsSuccess.Should().BeFalse();
+        (await failure.FailAsync(new PreviewId(70), wake: false, "no", default)).IsSuccess.Should().BeFalse();
         _store.Recorded.Should().BeEmpty();
-        await failure.FailAsync(7, wake: true, "no", default);
+        await failure.FailAsync(new PreviewId(70), wake: true, "no", default);
         _store.Recorded.Should().Equal(PocPreviewStates.Failed);
     }
 

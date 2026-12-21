@@ -41,5 +41,6 @@ public sealed class ResolvedConfigComposer
             Pocs = raw.Pocs, // 2026-11-23-933da
             Theme = raw.Theme, // 2026-12-03-2ab4b
             ApiScan = raw.ApiScan, // 2026-12-10-0e50c
+            DataLayer = raw.DataLayer, // 2026-12-20-7534c
         };
 }

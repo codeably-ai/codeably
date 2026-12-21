@@ -102,6 +102,9 @@ public sealed class ScanFailurePersistGuardTests
     [InlineData(PipelinePresets.PocBuildName, false)] // 2026-12-07-77d3f: a PoC turn writes through PocFolderWrite, no work branch
     [InlineData(PipelinePresets.PocDraftRemoveName, false)] // 2026-12-07-77d3f: it removes an expired draft, no code
     [InlineData(PipelinePresets.PocUploadPurgeName, false)] // 2026-11-23-c81ee: the purge deletes stored uploads, no code
+    [InlineData(PipelinePresets.DataAccessPurgeName, false)] // 2026-12-20-7534f: the purge deletes old access log entries, no code
+    [InlineData(PipelinePresets.InvestigateName, false)] // 2026-12-20-7534h: an investigation reads, its finding goes to a conversation
+    [InlineData(PipelinePresets.DeployWatchName, false)] // 2026-12-20-7534i: a watch reads, its finding goes to the deploy record
     [InlineData(PipelinePresets.ThemeReadName, false)] // 2026-12-03-2ab4d: the theme read drafts a DESIGN.md as an event, no code
     public void PersistPolicy_PerPreset_MatchesTruthTable(string preset, bool persists) =>
         WorkBranchPersistPolicy.IntendedToChangeCode(PipelinePresets.TryResolve(preset)!).Should().Be(persists);
@@ -109,7 +112,7 @@ public sealed class ScanFailurePersistGuardTests
     [Fact]
     public void PersistPolicy_TruthTable_CoversEveryPreset() =>
         PipelinePresets.Names.Should().BeEquivalentTo([PipelinePresets.CodeName, "mad-discussion", "pr-review", "security-scan",
-            "api-security-scan", "legal-analysis", PipelinePresets.SpecDialogName, "init-project", PipelinePresets.SpecDeriveName,
+            "api-security-scan", "legal-analysis", PipelinePresets.SpecDialogName, "init-project", PipelinePresets.SpecDeriveName, PipelinePresets.InvestigateName, PipelinePresets.DeployWatchName,
             PipelinePresets.FileName, PipelinePresets.BranchCleanupName, PipelinePresets.RefreshBaseName, PipelinePresets.CloseName, PipelinePresets.ReopenName,
             PipelinePresets.StartName, PipelinePresets.AmendName, PipelinePresets.CommentName,
             PipelinePresets.RetargetName, PipelinePresets.MergeGreenName, PipelinePresets.DeployName, PipelinePresets.SeriesRunName, PipelinePresets.SeriesVerifyName, PipelinePresets.PocDeployName, PipelinePresets.PocPublishName, PipelinePresets.PocVariablesName, PipelinePresets.ProjectSecretsName, .. PocActPresets, .. InstallationPresets]);
@@ -118,7 +121,7 @@ public sealed class ScanFailurePersistGuardTests
     private static readonly string[] PocActPresets = [PipelinePresets.PocStopName, PipelinePresets.PocStartName, PipelinePresets.PocRollbackName, PipelinePresets.PocApplyName, PipelinePresets.PocDeleteName, PipelinePresets.PocExtendName, PipelinePresets.PocTransferName, PipelinePresets.PocRemoveName, PipelinePresets.PocPreviewWakeName, PipelinePresets.PocPreviewSleepName, PipelinePresets.PocBuildName, PipelinePresets.PocDraftRemoveName]; // 77d3f: a PoC turn and the draft removal
 
     // 2026-11-17-f3a8a: the runs on the installation, none of which commits work.
-    private static readonly string[] InstallationPresets = [PipelinePresets.AdminTurnName, PipelinePresets.ConfigName, PipelinePresets.SecretName, PipelinePresets.RepairName, PipelinePresets.PocTargetInstallName, PipelinePresets.PocUploadPurgeName, PipelinePresets.ThemeReadName, PipelinePresets.FrontDeskTurnName]; // 933dd, c81ee, c7c2f, 2ab4d, d153d: the install commits its pipeline itself
+    private static readonly string[] InstallationPresets = [PipelinePresets.AdminTurnName, PipelinePresets.ConfigName, PipelinePresets.SecretName, PipelinePresets.RepairName, PipelinePresets.PocTargetInstallName, PipelinePresets.PocUploadPurgeName, PipelinePresets.ThemeReadName, PipelinePresets.FrontDeskTurnName, PipelinePresets.DataAccessPurgeName]; // 7534f; 933dd, c81ee, c7c2f, 2ab4d, d153d: the install commits its pipeline itself
 
     // The webhook path: a PR push routes to the resolver's default pipeline, which must never persist.
     [Fact]

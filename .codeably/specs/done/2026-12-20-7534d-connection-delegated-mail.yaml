@@ -1,0 +1,84 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-20-7534d
+goal: "A delegated connection reads with the person's own token after they consent per PoC: per-person grants, a Graph mail connector, Your connections to revoke."
+
+applies_to: "default (grants, consents, mail connector) + dashboard (Your connections, consent)"
+
+requires: [2026-12-20-7534a, 2026-12-20-7534b, 2026-12-20-7534c, 2026-12-20-7534f]
+
+upgrade_impact: "Tables DelegatedGrants, DelegatedConsents; secret scope delegated:<id>. Type mail. Entra only: the API app of auth.audience needs Graph Mail.Read.Shared + offline_access, admin consent, a client secret named in the connection's auth."
+
+facts:
+  - claim: "The dashboard is a public client for any OIDC authority (Keycloak too); the server validates against one authority, and an empty audience is not checked."
+    evidence: "src/dashboard/src/lib/auth/createAuthorityClient.ts:4-12; src/dashboard/src/lib/runtimeSettings/runtimeSettings.ts:6-9; src/backend/AgentSmith.Contracts/Models/Configuration/TokenAuthorityConfig.cs:30-34; src/backend/AgentSmith.Server/Security/JwtBearerSetup.cs:71-72"
+  - claim: "codeably already posts a confidential token request to Entra (client credentials) and keeps the token for half its life."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Providers/Source/EntraPrincipalTokens.cs:10-16,36-58"
+  - claim: "Stored secrets are keyed by an owner scope (installation, poc, project, poc-preview, a2a-push), 32 characters wide; a set seals under the current master key and a re-wrap moves every row."
+    evidence: "src/backend/AgentSmith.Contracts/Models/SecretScope.cs:13-23,41-44,64-71; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/StoredSecretRepository.cs:10-14,32,48; src/backend/AgentSmith.Infrastructure.Persistence/Services/Secrets/SecretEnvelope.cs:7-10"
+  - claim: "A person lists and revokes their own personal tokens under identity.read on the identity page."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PersonalTokenEndpoints.cs:12-35"
+  - claim: "A personal token is codeably's own (issuer agentsmith-personal-token), not the authority's, so no provider exchanges it."
+    evidence: "src/backend/AgentSmith.Server/Security/PersonalTokenPrincipal.cs:13-16"
+  - claim: "The MCP catalog entry names its auth secret by name, never a value."
+    evidence: "src/backend/AgentSmith.Contracts/Models/ConfigStudio/McpServerEntity.cs:3-11"
+  - claim: "codeably has no Microsoft Graph client today."
+    evidence: "observed: grep 'graph.microsoft.com' over src/backend finds nothing, 2026-12-20"
+  - claim: "A portal-created Entra API gets version-1 tokens, whose aud is api://<api-client-id>."
+    evidence: "docs/reference/security/access-control.md:163-170"
+
+assumptions:
+  - claim: "7534b's connection carries type, mode, owner, slice, settings, auth; 7534c registers connectors by type and reads poc and principal from the viewer token."
+    check: "7534b and 7534c merged."
+  - claim: "Entra's OBO answer carries a refresh token (offline_access) for tokens whose aud is auth.audience."
+    check: "OBO on the dev tenant."
+
+scope:
+  in: >
+    GRANT: DelegatedGrants (Id, Principal, Connection, Scopes, GrantedAtTicks, LastUsedAtTicks, State live|expired),
+    refresh token under SecretScope.Delegated(id); on-behalf-of from the caller's OIDC token (PAT refused) with the
+    connection's client_id and auth secret, on Connect.
+    CONSENT (never silent): a delegated connection serves a PoC only for a person who consented for it on
+    /poc-sign-in or Your connections; DelegatedConsents (Principal, Connection, PocId, AtTicks). Prompt (operator-approved, cross-decision 23), the PoC
+    name and its makers above it. en: "When you use {poc}, e-mails can be read from the mailbox {mailbox} through the
+    connection {connection} with your access. Do you consent to the access to this data and to its storage?" de: "Wenn
+    Sie {poc} nutzen, können E-Mails über die Connection {connection} mit Ihrem Zugriff aus dem Postfach {mailbox}
+    gelesen werden. Stimmen Sie dem Zugriff auf die Daten und deren Speicherung zu?" Declining still signs in; the app's call answers "no consent".
+    VALID only with an Entra authority and client_id = auth.audience, or auth.audience = api://<client_id>; refused
+    on write, naming the key.
+    USE: IDelegatedTokens.AccessFor(principal, connection): refresh, rotated token stored, access token kept half
+    its life; invalid_grant marks it expired.
+    DATA LAYER: registers mail on 7534c's seam and admits delegated: an app call needs a live grant and a consent
+    for its PoC; agents get the form only. 7534f logs mailbox, folder, message id.
+    MAIL (delegated only): settings mailbox (empty = own) and folders (the slice, default Inbox); form messages {id,
+    from, to, subject, received, preview, has_attachments}; list_messages (folder, from, since, search, top ≤ row
+    limit), read_message (text body; refused unless parentFolderId is in the slice) over Graph /users/{mailbox}/…
+    with Mail.Read.Shared; from and search escaped (OData quotes doubled, search quoted).
+    YOUR CONNECTIONS (identity page): grants, state, last use, consented PoCs; Connect; withdraw; Revoke deletes
+    grant, consents, secret.
+  out: "IMAP, attachments, SharePoint, files; delegated in runs; admin grant list; Keycloak."
+
+decisions:
+  - obo: "OBO on the dashboard's app registration (operator, 2026-12-21): one redirect URI."
+  - consent_per_poc: "One grant must not open a mailbox to every PoC's code."
+  - audience_client: "OBO needs the token's aud to be its client."
+  - store_extends_secrets: "StoredSecrets under a new scope, not a second store."
+
+steps:
+  - {id: store, action: "migrations, scope", new: [DelegatedGrant, DelegatedConsent], modify: [SecretScope]}
+  - {id: tokens, action: "OBO, refresh, VALID", new: [DelegatedTokens, DelegatedGrantWriter]}
+  - {id: mail, action: "form, list, read, slice, escaping", new: [GraphMailConnector, GraphMailClient]}
+  - {id: datalayer, action: "register, delegated check, 7534f fields", modify: [DataLayer, DataEndpoints]}
+  - {id: routes, action: "grants, consents", new: [DelegatedConnectionEndpoints]}
+  - {id: ui, action: "Your connections, consent prompt, i18n"}
+
+proven_live: "Dev tenant: a viewer consents and the PoC lists the shared mailbox; withdrawn, nothing."
+
+tests:
+  - "DelegatedTokens_Refresh_RotatedTokenStored, _InvalidGrant_MarksExpired; DelegatedGrantWriter_PersonalToken_Refused"
+  - "DelegatedConnection_ClientNotAudience_Refused, _ApiUriAudience_Admitted, _KeycloakAuthority_Refused"
+  - "DataLayer_ConsentForOtherPoc_Refused"
+  - "GraphMailConnector_FolderOutsideSlice_Refused, _ReadMessageOtherFolder_Refused, _QuoteInFrom_Escaped, _Agent_FormOnly"
+  - "DelegatedConnectionEndpoints_OthersGrant_404; YourConnections.test: revoke removes consents"
+
+done:
+  - "Consent text approved; affected classes and spec gate green; upgrading.md lines"

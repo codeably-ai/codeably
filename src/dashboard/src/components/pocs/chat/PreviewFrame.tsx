@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/hooks/useT";
 import { ApiResponseError } from "@/lib/apiResponse";
 import type { TextKey } from "@/lib/i18n/translate";
@@ -33,6 +33,8 @@ export interface PocPreview {
   /** Bumped by reload, so the iframe loads again. */
   generation: number;
   wake: () => void;
+  /** 2026-12-20-7534j: wakes it again at the branch head, even while up (a ticket preview's Load latest). */
+  latest: () => void;
   reload: () => void;
 }
 
@@ -57,8 +59,36 @@ export function waitWord(state: string | null | undefined, steps: readonly RunSt
     : "pocs.preview.stage.building";
 }
 
+/** 2026-12-20-7534j: one preview's routes — a PoC's (/api/pocs/{id}/preview) or a ticket branch's
+ *  (/api/tickets/{project}/{ticketId}/preview); <see usePreview> wakes, follows and keeps alive either. */
+export interface PreviewApi {
+  wake: (latest: boolean) => Promise<{ state: string | null; runId: string | null }>;
+  touch: () => Promise<void>;
+  url: () => Promise<{ url: string }>;
+  /** The state as it stands now, polled while waking; undefined when it could not be read. */
+  state: () => Promise<string | null | undefined>;
+  steps: (runId: string) => Promise<RunStepRow[]>;
+}
+
+/** A PoC's preview routes. */
+export function pocPreviewApi(pocId: number): PreviewApi {
+  return {
+    wake: () => wakePocPreview(pocId),
+    touch: () => touchPocPreview(pocId),
+    url: () => getPocPreviewUrl(pocId),
+    state: () => getPocDetail(pocId).then((detail) => (detail ? detail.previewState ?? null : undefined)),
+    steps: (runId) => fetchRunSteps(runId, undefined, pocId),
+  };
+}
+
 /** Wakes, follows and keeps alive the preview of `pocId`; off when there is none to show. */
 export function usePocPreview(pocId: number | null, enabled: boolean): PocPreview {
+  const api = useMemo(() => (pocId === null ? null : pocPreviewApi(pocId)), [pocId]);
+  return usePreview(api, enabled);
+}
+
+/** Wakes, follows and keeps alive the preview `api` addresses; off when there is none to show. */
+export function usePreview(api: PreviewApi | null, enabled: boolean): PocPreview {
   const [status, setStatus] = useState<PreviewStatus>("off");
   const [url, setUrl] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -72,9 +102,9 @@ export function usePocPreview(pocId: number | null, enabled: boolean): PocPrevie
     return () => { live.current = false; };
   }, []);
 
-  const address = useCallback(async (id: number) => {
+  const address = useCallback(async (to: PreviewApi) => {
     try {
-      const answer = await getPocPreviewUrl(id);
+      const answer = await to.url();
       if (!live.current) return;
       setUrl(answer.url);
       setStatus("up");
@@ -84,64 +114,67 @@ export function usePocPreview(pocId: number | null, enabled: boolean): PocPrevie
     }
   }, []);
 
-  const wake = useCallback(() => {
-    if (pocId === null || !enabled) return;
+  const wakeAt = useCallback((latest: boolean) => {
+    if (api === null || !enabled) return;
     setRefusal(null);
-    void wakePocPreview(pocId)
+    if (latest) setStatus("waking");
+    void api.wake(latest)
       .then((answer) => {
         if (!live.current) return;
         setState(answer.state);
         setRunId(answer.runId);
         setSteps(null);
         const next = statusOf(answer.state);
-        if (next === "up") void address(pocId);
-        else setStatus(next === "asleep" ? "waking" : next); // 2026-12-10-1df7: no state yet reads as asleep, and waits
+        if (next === "up" && !(latest && answer.runId)) void address(api);
+        else setStatus(next === "asleep" || next === "up" ? "waking" : next); // 2026-12-10-1df7: no state yet reads as asleep, and waits
       })
       .catch((thrown: unknown) => {
         if (!live.current) return;
         setRefusal(thrown instanceof ApiResponseError ? thrown.reason ?? thrown.message : String(thrown));
         setStatus("refused");
       });
-  }, [pocId, enabled, address]);
+  }, [api, enabled, address]);
+  const wake = useCallback(() => wakeAt(false), [wakeAt]);
+  const latest = useCallback(() => wakeAt(true), [wakeAt]);
 
   // Opening the workspace wakes the preview.
   useEffect(() => {
-    if (pocId === null || !enabled) {
+    if (api === null || !enabled) {
       setStatus("off");
       setUrl(null);
       return;
     }
     wake();
-  }, [pocId, enabled, wake]);
+  }, [api, enabled, wake]);
 
-  // While it wakes, the PoC is re-read until its preview settles, and the wake run's steps say which step it is at.
+  // While it wakes, the state is re-read until the preview settles, and the wake run's steps say which step it is at.
   // 2026-12-10-1df7: a failed preview is re-read too, since the chat's next turn wakes it again; and a PoC never woken
   // (no state yet) stays waiting, since its chat's seed wakes it once its first version is written.
   useEffect(() => {
-    if ((status !== "waking" && status !== "failed") || pocId === null) return;
+    if ((status !== "waking" && status !== "failed") || api === null) return;
     const timer = setInterval(() => {
-      void getPocDetail(pocId)
-        .then((detail) => {
-          if (!live.current || !detail) return;
-          setState(detail.previewState ?? null);
-          const next = statusOf(detail.previewState);
-          if (next === "up") void address(pocId);
-          else if (detail.previewState != null) setStatus(next);
+      void api.state()
+        .then((now) => {
+          if (!live.current || now === undefined) return;
+          setState(now);
+          const next = statusOf(now);
+          if (next === "up") void address(api);
+          else if (now != null) setStatus(next);
         })
         .catch(() => {});
       if (runId)
-        void fetchRunSteps(runId, undefined, pocId)
+        void api.steps(runId)
           .then((rows) => { if (live.current) setSteps(rows); })
           .catch(() => {});
     }, WAKING_POLL_MS);
     return () => clearInterval(timer);
-  }, [status, pocId, runId, address]);
+  }, [status, api, runId, address]);
 
   // The heartbeat: a touch each minute while the page is visible; back on the page, a wake, since it may have slept.
   useEffect(() => {
-    if (pocId === null || !enabled) return;
+    if (api === null || !enabled) return;
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void touchPocPreview(pocId).catch(() => {});
+      if (document.visibilityState === "visible") void api.touch().catch(() => {});
     }, HEARTBEAT_MS);
     const back = () => {
       if (document.visibilityState === "visible") wake();
@@ -151,14 +184,14 @@ export function usePocPreview(pocId: number | null, enabled: boolean): PocPrevie
       clearInterval(timer);
       document.removeEventListener("visibilitychange", back);
     };
-  }, [pocId, enabled, wake]);
+  }, [api, enabled, wake]);
 
   const reload = useCallback(() => {
-    if (pocId === null || status !== "up") return;
-    void address(pocId).then(() => setGeneration((n) => n + 1));
-  }, [pocId, status, address]);
+    if (api === null || status !== "up") return;
+    void address(api).then(() => setGeneration((n) => n + 1));
+  }, [api, status, address]);
 
-  return { status, url, refusal, stage: waitWord(state, steps), generation, wake, reload };
+  return { status, url, refusal, stage: waitWord(state, steps), generation, wake, latest, reload };
 }
 
 /** The address bar's text: the preview's host and path, without its view token. */

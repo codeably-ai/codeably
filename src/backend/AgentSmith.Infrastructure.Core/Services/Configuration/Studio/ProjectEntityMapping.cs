@@ -29,7 +29,10 @@ internal static class ProjectEntityMapping
             [.. project.DesignSources], RequiresStartNames.Written(project.RequiresStart), ProjectMergeMapping.ToEntity(project.Merge), // 9a39a, b34eb
             [.. project.Registries.Select(r => new RegistryConfig(r.Host, r.Username, r.Token))], // 2026-11-25-9992d
             ProjectMachineMapping.ToEntity(project.Machine), // 2026-11-25-9992h
-            ReviewModeNames.Written(project.Review)); // 2026-11-25-9992i
+            ReviewModeNames.Written(project.Review), // 2026-11-25-9992i
+            [.. project.McpServers], // 2026-12-20-7534b
+            project.DeployWatch is { } watch ? new ProjectDeployWatch(watch.WindowMinutes, watch.RolloutLagMinutes) : null, // 7534i
+            project.Preview is { } preview ? preview with { } : null); // 2026-12-20-7534j
     }
 
     /// <summary>

@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-20-7534i
+
+decisions:
+  - category: Architecture
+    chose: "DeployFollowPass, after its follow and promotion, runs DeployWatchStart (start what is due) and DeployWatchProposal (propose from what ended); the leader loop keeps ticking while a record awaits a watch decision or a proposal"
+    over: "A hosted service of its own"
+    reason: "decider: operator (spec decisions start_at_settle, run_after_window): settle green is the one signal both deliveries share, and the follow's leader lease already guards it. Starting after the window holds no slot."
+  - category: Implementation
+    chose: "WatchRunId is the decision: a run id, or empty for no watch (off, not green, unknown project, no connection of the environment), set by compare-and-set from null; a launch that throws gives it back. Migration AddDeployWatch sets every record settled before it to empty"
+    over: "A separate decided flag, or watching old deploys after an upgrade"
+    reason: "decider: claude. One column decides once across leaders (DeployFollowPass_GreenSettledPastWindow_StartsWatchOnce, two passes at once). Without the backfill, turning a window on would start a paid watch for every green deploy ever recorded."
+  - category: Implementation
+    chose: "Window 0 (the default) decides no watch without a note; no connection of the record's environment decides none with 'no deploy watch: no connection of environment X answers agent Y' on the note. Environments compare trimmed and case-insensitive (ConnectionChoice.InEnvironment), and the run mounts only that environment's connections (DeployWatchEnvironment seed in ConnectionToolHostFactory)"
+    over: "Mounting every connection of the project in the run"
+    reason: "decider: operator (spec decision opt_in; cross-decision on environment matching and naming the unmatched environment on the Note). DeployFollowPass_WindowZero_StartsNoWatch, _NoConnectionInEnvironment_NotesNoWatch, _EnvironmentMatch_IsTrimmedAndCaseInsensitive."
+  - category: Implementation
+    chose: "The watch run is queued as the deploy launcher queues a deploy (a queued run row, then QueuedRunDispatch with string seeds), the clone narrowed to the record's context repository through SourceOverrideRepo"
+    over: "InitRunAdmission as the investigation uses"
+    reason: "decider: claude. The deploy follow starts system runs the way it starts promotions; admission guards PoC and person-started runs. Seeds_AreStrings_AndNameTheContextRepository."
+  - category: Architecture
+    chose: "The deploy-watch master is a finding master (7534h): Review surface plus connections; DeployWatchChanges seeds the question (T0, both windows, the versions, the change map) and a closing of its own through ContextKeys.FindingClosing, which InvestigationPrompt uses in place of the investigation's"
+    over: "A second prompt path in AgenticMasterHandler"
+    reason: "decider: operator (cross-decision: the finding schema is the Review surface, its prompt is the seeded question under a finding closing). The closing asks for the signatures shape, which the investigation's does not."
+  - category: Implementation
+    chose: "Changes: git log --first-parent --diff-merges=first-parent --name-status prev..version; a commit adding a specs/done file gives that spec the commit's other files, files under .codeably excluded; a done file alone leaves its spec unattributed; a version or previous version that is no commit, or no earlier green deploy of the environment, turns attribution off with the reason in the prompt"
+    over: "Attributing through the ticket's pull request"
+    reason: "decider: operator (spec decision first_parent). DeployWatchChanges_SquashMerge_MapsSpecToFiles, _DoneFileAlone_LeavesSpecUnattributed, _VersionNotARef_TurnsAttributionOff."
+  - category: Architecture
+    chose: "The finding is kept on the deploy record in a third new column, DeployRecords.WatchFindingJson, written by CollectDeployWatchFinding through IDeployWatchFindings and read by the proposal pass"
+    over: "The spec's two columns, parsing the finding back out of the run's summary text"
+    reason: "decider: claude. The proposal pass needs the structured signatures, and the spec says the finding stays 'on run page and record'. A summary is display text. Deviates from the spec's column list."
+  - category: Implementation
+    chose: "Proposal: a record whose watch ended is claimed by compare-and-set on WatchProposedAtTicks; per spec with a new high or medium signature, the approval is the newest ApprovedSeries row whose SeriesId is the spec id or its id less the series letter; the conversation gets a SpecOutcome keyed {watchRunId}:{specId} through SpecDialogOutcomeFlow (page and linked-thread card) and its HumanReview mark (7534h) — unless a proposal already awaits or the conversation is closed; each outcome is a line on the record's note"
+    over: "Opening a new conversation, or replacing an awaiting proposal"
+    reason: "decider: operator (spec decisions no_new_conversation, approval_only, no_overwrite; cross-decision: ApprovedSeries.ApprovedInConversation via spec id -> series base). DeployWatchProposal_ClaimedTwice_ProposesOnce, _NoApprovedSeries_StaysOnRunPage, _Draft_CarriesHumanReview, _TwoSpecs_StoresTwoDrafts."
+  - category: Implementation
+    chose: "An earlier environment proposed a spec when a deploy of the same project, context and version delivered no later than this one has a proposal row keyed {its watchRunId}:{specId}"
+    over: "Reading the promotion chain from the template"
+    reason: "decider: operator (spec decision first_environment_wins). DeployWatchProposal_SpecProposedEarlier_IsSkipped."
+  - category: Implementation
+    chose: "The fix draft gets a new date-minted id (SeriesIdFactory), requires the shipped spec, states the ticket and each signature's evidence as facts, and has fix and test steps and a done line on the next deploy"
+    over: "A letter appended to the shipped spec's series"
+    reason: "decider: claude. A spec that turns up later mints its own number and says what it follows (project rule on minting); appending a letter needs knowing which letters are taken."
+  - category: Security
+    chose: "Data boundary as 7534h: a connection's model approval is the owner's consent to agent reads; reads go through connection_call and the data layer (masked model-bound reads, access log); the watch writes to no repository or tracker"
+    over: "A second consent for watches"
+    reason: "decider: operator, may overrule (spec decision data_boundary)."
+  - category: Tooling
+    chose: "Skills: a ready patch for agent-smith-skills, not applied, released or pinned here: new skills/_masters/deploy-watch-master/SKILL.md 1.0.0 (output_schema finding, activates_when pipeline_name = deploy-watch, inputs CodeMapSection, ConnectionsSection, ProjectContextSection; compare both windows with the same query, group by exception and place, high/medium/low by the change map, GitOps caveat in the note, the signatures JSON). The full diff is the session artifact skills-7534i.patch beside this report"
+    over: "Editing the skills repository from this worktree"
+    reason: "decider: operator (builder brief). Until a skills release with it is pinned, a deploy-watch run has no deploy-watch-master to load; the done criterion 'skills pinned' is open."
+  - category: Scope
+    chose: "proven_live (a deploy of a spec that adds a thrown error yields a card in its thread) and the harness step (fake log MCP, settled record -> card) are not run here"
+    over: "Claiming them from unit tests"
+    reason: "decider: claude. Both need the skills release and a live connection; the builder brief forbids touching running installations. The eleven named tests cover each step against a migrated store."

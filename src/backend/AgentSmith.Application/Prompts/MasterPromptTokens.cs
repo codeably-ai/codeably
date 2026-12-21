@@ -22,6 +22,7 @@ public static class MasterPromptTokens
         "ProgressLedgerSection",  // p0341
         "MemoryIndexSection",     // p0380
         "PrDiffSection",          // p0312c
+        "ConnectionsSection",     // 2026-12-20-7534g: the connections that answered the run
         SurfacePromptTokens.Role,        // 2026-12-06-9801b: the design partner's surface paragraphs
         SurfacePromptTokens.FilingOffer,
         SurfacePromptTokens.Questions,

@@ -223,6 +223,14 @@ A series too long for one attempt doesn't need you for every step. One attempt r
 
 An operator's stop (a cancel or a delete) withholds an approval given before it, as it does any other act.
 
+## Investigating with the project's connections
+
+Ask the conversation to look into something the logs, metrics or data would show, such as "look at the log for the 500s since noon", and it starts an investigation: a run of its own (pipeline `investigate`) whose master reads the project's connections and code and changes nothing. It reads through `connection_call` like a coding run (see [Connections](../configure-it/connections.md#connections-in-runs)), so every read is in the access log and model-bound values stay masked. The turn says which run it started, or why it couldn't: starting one needs runs.control, the project needs a connection that approves the investigation's agent, and a conversation runs one investigation at a time.
+
+When the run ends, its finding comes back to the conversation as a message from the person who asked, with the cause, its confidence and the evidence (each query and what it showed). The next turn offers a fix, a bug or a spec, citing that evidence. A run that ends without a finding posts its reason and starts no turn. If someone is typing in the conversation then, the finding waits for the next pass.
+
+A fix proposed from a finding waits for a person. Filing it marks its tickets; a series that holds a marked ticket under review `none` reviews each pull request instead, while `each` and `end` stay as they are. The conversation's mark clears once its proposal is filed.
+
 ## Withdrawing a filing
 
 If you filed something by mistake, say so in the conversation. The design partner can close a ticket this conversation filed, as long as nothing has claimed it yet, and the Filed tab then shows it as withdrawn with your reason. Once a run holds the ticket, the withdrawal is refused and you stop the run from the run controls instead.

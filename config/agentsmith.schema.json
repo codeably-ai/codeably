@@ -38,7 +38,7 @@
     },
     "mcp_servers": {
       "type": "object",
-      "description": "The configuration studio's MCP server catalog. Each key is a server name.",
+      "description": "The configuration studio's connection catalog (MCP servers and databases, read-only). Each key is a connection name; projects list the names under mcp_servers.",
       "additionalProperties": { "$ref": "#/$defs/mcpServer" }
     },
     "design_sources": {
@@ -300,6 +300,17 @@
         "probe_timeout_seconds": { "type": "integer", "minimum": 1, "description": "Seconds one probe request may take before it is recorded as failed. Default 30." }
       }
     },
+    "data_layer": {
+      "type": "object",
+      "description": "The bounds the data layer puts on one read of a connection by an agent or a PoC app. Global; read live.",
+      "additionalProperties": false,
+      "properties": {
+        "agent_row_limit": { "type": "integer", "minimum": 1, "description": "The most rows one agent call may ask for where its connection sets none; bounds one answer's size in the model context. Default 200." },
+        "app_max_rows": { "type": "integer", "minimum": 1, "description": "The most rows one PoC app call may ask for; bounds the memory one response takes. Default 1000." },
+        "query_timeout_seconds": { "type": "integer", "minimum": 1, "description": "Seconds one query may run on the source; bounds the load it puts there. Default 30." },
+        "access_log_retention_days": { "type": "integer", "minimum": 1, "description": "Days an access log entry is kept before the daily data-access-purge run deletes it; bounds the log's growth. Default 365." }
+      }
+    },
     "tickets": {
       "type": "object",
       "description": "How the server keeps filed tickets' requirements and landings current: the bound on showing requires links on a tracker, the dependents-wake recovery and the pull-request re-read. Global; read live.",
@@ -394,6 +405,7 @@
             "idle_seconds": { "type": "integer", "minimum": 60, "maximum": 86400, "description": "Seconds without a message, a sync or a visible workspace after which a preview is put to sleep. Default 300." },
             "wake_deadline_seconds": { "type": "integer", "minimum": 30, "maximum": 1800, "description": "Seconds a wake may take until the preview answers; after them the wake fails. Default 120." },
             "max_awake": { "type": ["integer", "null"], "minimum": 1, "description": "The most previews awake or waking at once on this installation, all targets together; a wake beyond it is refused. Empty bounds nothing." },
+            "max_awake_per_project": { "type": ["integer", "null"], "minimum": 1, "default": 2, "description": "2026-12-20-7534j: the most ticket branch previews of one project awake or waking at once; they count toward max_awake too. Empty bounds nothing." },
             "sync_max_bytes": { "type": "integer", "minimum": 1048576, "maximum": 268435456, "description": "The largest sync body the preview's dev server takes (POC_SYNC_MAX_BYTES). Default 26214400 (25 MB)." },
             "check_timeout_seconds": { "type": "integer", "minimum": 15, "maximum": 900, "description": "Seconds the type check before a PoC change is pushed into its preview may take; longer counts as failed and pushes nothing. Default 120." },
             "memory_limit": { "type": "string", "pattern": "^[1-9][0-9]{0,5}(Ki|Mi|Gi|K|M|G)$", "description": "The dev container's memory limit, a Kubernetes quantity. Default 1Gi." },
@@ -406,6 +418,31 @@
           "description": "2026-12-07-77d3f: a PoC's conversation. One person writes in it at a time; the others read along.",
           "properties": {
             "claim_idle_seconds": { "type": "integer", "minimum": 1, "description": "Seconds after the writer's last message before another maker may write; never while a turn runs. Default 300." }
+          }
+        },
+        "sign_in": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "2026-12-20-7534a: a PoC's sign-in through codeably's guard.",
+          "properties": {
+            "session_hours": { "type": "integer", "minimum": 1, "description": "Hours a viewer's guard session holds before they sign in again. Default 8." }
+          }
+        },
+        "audience": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "2026-12-20-7534a: who a PoC's viewers are.",
+          "properties": {
+            "email_claim": { "type": ["string", "null"], "description": "The token claim a viewer's email is read from (Entra: upn or preferred_username). Empty reads the installation's name claim." },
+            "privacy_notice": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "2026-12-20-7534e: the notice a maker confirms before a PoC that shows a technical connection's data deploys. {connections} is replaced by the connections' names, {audience} by everyone the PoC admits. Empty reads the default text the operator approved.",
+              "properties": {
+                "en": { "type": ["string", "null"], "description": "The English text." },
+                "de": { "type": ["string", "null"], "description": "The German text." }
+              }
+            }
           }
         },
         "git_sandbox": {
@@ -476,7 +513,6 @@
               "lifetime_days": { "type": "integer", "minimum": 1, "description": "How many days a PoC lives. Default 90." },
               "reminder_days": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "description": "Days before expiry the owner is reminded, each below lifetime_days. Default [14, 7, 1]." },
               "per_person_limit": { "type": "integer", "minimum": 1, "description": "The most live PoCs one person holds on this target; pocs.admin is not bound by it. Default 3." },
-              "sign_in_proxy": { "type": "boolean", "description": "2026-12-07-77d3f: a proxy in front of this target's PoCs strips the user headers from every request and sets them for the signed-in person; only then does a chat-built PoC offer company sign-in. Default false." },
               "registry": {
                 "type": "object",
                 "additionalProperties": false,
@@ -495,7 +531,8 @@
                 "description": "The Gateway API Gateway the starter template's HTTPRoute attaches to; needed only when Install writes the starter into an empty template folder. Its listener must admit routes from poc-* namespaces and its hostname must cover domain_pattern.",
                 "properties": {
                   "name": { "type": ["string", "null"], "description": "The Gateway's name, a DNS subdomain; set together with namespace." },
-                  "namespace": { "type": ["string", "null"], "description": "The Gateway's namespace, a DNS label." }
+                  "namespace": { "type": ["string", "null"], "description": "The Gateway's namespace, a DNS label." },
+                  "peer": { "type": ["string", "null"], "description": "2026-12-21-0b32: the namespace whose pods may reach a guarded PoC's guard port, the only ingress the guarded chart's NetworkPolicy admits: the namespace the Gateway's proxy pods run in, a DNS label. Empty means the Gateway's namespace." }
                 }
               },
               "secrets": {
@@ -1085,6 +1122,11 @@
           "description": "Names from the design_sources: catalog this project may read designs from.",
           "items": { "type": "string" }
         },
+        "mcp_servers": {
+          "type": "array",
+          "description": "Names from the mcp_servers: (connections) catalog this project is given; its runs read only these.",
+          "items": { "type": "string" }
+        },
         "templates": {
           "type": "array",
           "description": "What each context of this project is built after: another project's context in one of its repos.",
@@ -1123,6 +1165,15 @@
         "gitlab_trigger": { "$ref": "#/$defs/webhookTrigger", "deprecated": true, "description": "2026-10-29-6bd3a: superseded by resolution plus the tracker's fields. Still read: at load it is folded into whatever the project and its tracker leave unset." },
         "azuredevops_trigger": { "$ref": "#/$defs/webhookTrigger", "deprecated": true, "description": "2026-10-29-6bd3a: superseded by resolution plus the tracker's fields. Still read: at load it is folded into whatever the project and its tracker leave unset." },
         "jira_trigger": { "$ref": "#/$defs/jiraTrigger", "deprecated": true, "description": "2026-10-29-6bd3a: superseded by resolution plus the tracker's fields. Still read: at load it is folded into whatever the project and its tracker leave unset." },
+        "deploy_watch": {
+          "type": "object",
+          "description": "2026-12-20-7534i: after a deploy settles green, compare the errors of the window before and after T0 (settle + rollout lag) over the environment's connections; absent or a window of 0 is off.",
+          "additionalProperties": false,
+          "properties": {
+            "window_minutes": { "type": "integer", "minimum": 0, "default": 0, "description": "Minutes before and after T0 compared; 0 turns the watch off. Each watch is a paid run." },
+            "rollout_lag_minutes": { "type": "integer", "minimum": 0, "default": 0, "description": "Minutes from settle to T0; under GitOps settle is the merge, before the rollout." }
+          }
+        },
         "merge": {
           "type": "object",
           "description": "2026-11-17-023fa: how the host's CI is read. 2026-11-25-9992i: when a pull request merges is the project's review; absent means every key at its default.",
@@ -1140,6 +1191,17 @@
           "type": "array",
           "description": "2026-11-25-9992d: private package feeds this project's runs authenticate against inside the sandbox (nuget.config, .npmrc and other feed configs are matched by host). The token is a ${secret} reference.",
           "items": { "$ref": "#/$defs/registry" }
+        },
+        "preview": {
+          "type": "object",
+          "description": "2026-12-20-7534j: where this project's ticket branches (codeably/<ticket>) are previewed from the ticket page. Absent: the project's tickets have no preview.",
+          "additionalProperties": false,
+          "required": ["target"],
+          "properties": {
+            "target": { "type": "string", "description": "The PoC target (pocs.targets[].name) the previews run on." },
+            "repo": { "type": "string", "description": "The project repository the branch is read from; default the first." },
+            "folder": { "type": "string", "description": "The folder holding TEMPLATE_VERSION, inside the repository; default the root." }
+          }
         },
         "machine": {
           "type": "object",
@@ -1427,11 +1489,49 @@
     },
     "mcpServer": {
       "type": "object",
+      "description": "A read-only connection. Without type it reads as an MCP server used technically.",
       "additionalProperties": false,
       "properties": {
-        "transport": { "type": "string" },
+        "transport": { "type": "string", "description": "How an MCP connection is reached over HTTP: auto (streamable HTTP, else SSE), sse or streamable_http. 'http' and empty read as auto." },
         "url": { "type": "string" },
-        "auth": { "type": "string", "description": "A secret NAME, never a value." }
+        "auth": { "type": "string", "description": "A secret NAME, never a value." },
+        "type": { "type": "string", "enum": ["mcp", "database", "mail"], "description": "What the connection reaches (absent: mcp); mail is delegated only." },
+        "mode": { "type": "string", "enum": ["technical", "delegated"], "description": "technical: its own credential; delegated: the person's own grant (absent: technical)." },
+        "owner": {
+          "type": "object",
+          "description": "The person it belongs to; only they, or a holder of connections.write, give it to a PoC or a project.",
+          "additionalProperties": false,
+          "properties": { "principal": { "type": "string" }, "name": { "type": "string" } }
+        },
+        "frame": {
+          "type": "object",
+          "description": "Who may be shown its data, in persons only.",
+          "additionalProperties": false,
+          "properties": { "max_people": { "type": "integer", "minimum": 1 }, "note": { "type": "string" } }
+        },
+        "approved_agents": { "type": "array", "description": "Agent ids or providers allowed to read it; empty allows none.", "items": { "type": "string" } },
+        "description": { "type": "string", "description": "What it holds, for the agents that read it." },
+        "environment": { "type": "string", "description": "A free label such as prod or staging." },
+        "provider": { "type": "string", "enum": ["sqlserver", "postgres"], "description": "A database's provider; its auth secret holds the connection string." },
+        "slice": {
+          "type": "array",
+          "description": "A database's tables and columns the data layer serves; masked columns are hidden from every model.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "columns"],
+            "properties": {
+              "name": { "type": "string", "description": "The table, schema-qualified as the source names it." },
+              "columns": { "type": "array", "items": { "type": "string" } },
+              "masked": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "agent_row_limit": { "type": "integer", "minimum": 1, "description": "The most rows one agent call may ask for; bounds one answer's size in the model context. Absent: data_layer.agent_row_limit." },
+        "client_id": { "type": "string", "description": "A mail connection's Entra client id the on-behalf-of exchange runs as; it must be the audience of the installation's tokens (auth.audience, or api://<client_id>). Its auth secret holds that client's secret." },
+        "mailbox": { "type": "string", "description": "The mailbox a mail connection reads, as Graph names it (an address); absent: the person's own." },
+        "folders": { "type": "array", "description": "A mail connection's slice: the folders a PoC may read. Absent: Inbox.", "items": { "type": "string" } },
+        "tools": { "type": "array", "items": { "type": "string" }, "description": "An MCP connection's tools a run may call through connection_call; empty offers none." }
       }
     },
     "resourceLimits": {

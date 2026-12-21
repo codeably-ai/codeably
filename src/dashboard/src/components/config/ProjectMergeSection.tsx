@@ -1,8 +1,8 @@
 "use client";
 
-import type { ConfigCapabilities, ProjectMerge, StudioProject } from "@/lib/configApi";
+import type { ConfigCapabilities, ProjectDeployWatch, ProjectMerge, StudioProject } from "@/lib/configApi";
 import { useT } from "@/hooks/useT";
-import { SelectField } from "./formFields";
+import { NumberField, SelectField } from "./formFields";
 import { MergeCiFields } from "./MergeCiFields";
 
 // 2026-11-17-b34eb: requires_start (2026-11-17-9a39a) and the merge: block (2026-11-17-023fa/b). The mode lists come
@@ -14,6 +14,7 @@ import { MergeCiFields } from "./MergeCiFields";
 export const REVIEW_DEFAULT = "end";
 
 const NO_MERGE: ProjectMerge = {};
+const NO_WATCH: ProjectDeployWatch = {};
 
 export function ProjectMergeSection({
   project,
@@ -27,6 +28,9 @@ export function ProjectMergeSection({
   const t = useT();
   const merge = project.merge ?? NO_MERGE;
   const setMerge = (patch: Partial<ProjectMerge>) => onChange({ ...project, merge: { ...merge, ...patch } });
+  // 2026-12-20-7534i: the deploy watch, off (0) until the project sets a window.
+  const watch = project.deployWatch ?? NO_WATCH;
+  const setWatch = (patch: Partial<ProjectDeployWatch>) => onChange({ ...project, deployWatch: { ...watch, ...patch } });
   return (
     <>
       <SelectField
@@ -48,6 +52,12 @@ export function ProjectMergeSection({
         onChange={(v) => onChange({ ...project, requiresStart: v })}
       />
       <MergeCiFields merge={merge} onChange={setMerge} />
+      <NumberField label={t("config.deployWatch.window.label")} value={watch.windowMinutes ?? undefined} placeholder="0"
+        help={t("config.deployWatch.window.help")} testId="form-field-deployWatch-windowMinutes"
+        onChange={(v) => setWatch({ windowMinutes: v ?? null })} />
+      <NumberField label={t("config.deployWatch.lag.label")} value={watch.rolloutLagMinutes ?? undefined} placeholder="0"
+        help={t("config.deployWatch.lag.help")} testId="form-field-deployWatch-rolloutLagMinutes"
+        onChange={(v) => setWatch({ rolloutLagMinutes: v ?? null })} />
     </>
   );
 }

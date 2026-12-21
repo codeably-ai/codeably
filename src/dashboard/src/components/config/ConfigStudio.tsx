@@ -15,6 +15,8 @@ import { RefusalSurface } from "@/components/shell/RefusalSurface";
 import { ConfirmDialog, useConfirmDialog } from "@/components/dialog/ConfirmDialog";
 import { fetchSecretValues, type SecretValueState } from "@/lib/secretValuesApi";
 import { useT } from "@/hooks/useT";
+import Link from "next/link";
+import { ACCESS_LOG_PATH } from "@/lib/accessLogApi";
 
 // p0345: the Configuration studio — the catalog of the editable entity kinds
 // plus the Changes audit view. It loads the whole catalog once (the FK pickers
@@ -66,6 +68,11 @@ export function ConfigStudio({ section }: { section: StudioSection }) {
                 : t(ENTITY_SUBTITLE[section])}
             </div>
           </div>
+          {section === "mcp-servers" && (
+            <Link href={ACCESS_LOG_PATH} className="btn" data-testid="config-access-log-link">
+              {t("accessLog.link")}
+            </Link>
+          )}
           {section !== "changes" && (
             <button
               type="button"

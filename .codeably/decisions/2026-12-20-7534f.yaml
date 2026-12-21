@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-20-7534f
+
+decisions:
+  - category: Architecture
+    chose: "A new table DataAccessEntries, written through IDataAccessLog (Contracts/Data) by DataAccessRecorder, which DataLayer calls on every describe and query after the answer is decided and before it is returned; 7534g's connection_call records through the same recorder"
+    over: "Run events (pruned, need a run), PocAuditEntry (maker acts per PoC), ConfigEntityVersion (config)"
+    reason: "decider: operator (spec decision new_record). It replaces nothing: no existing record fits reads by persons without a run."
+  - category: Security
+    chose: "Fail closed: a write that throws turns the answer into a Failed refusal 'The access was refused because its access log entry could not be written.' and the rows are dropped; the exception is logged, never shown"
+    over: "Fire-and-forget like DesignReadRecorder"
+    reason: "decider: operator (spec decision fail_closed). Proven by DataLayer_LogWriteFails_RefusesTheRead."
+  - category: Security
+    chose: "A composition without a database registers NoDataAccessLog, whose write throws, so every data read there is refused naming 'this installation has no database to keep the access log in'"
+    over: "A no-op log that lets reads through unrecorded"
+    reason: "decider: claude. The spec says every access is logged and fail closed; a no-database installation has no PoCs and reads nothing it could not log. DataLayer_NoDatabase_RefusesTheReadNamingWhy."
+  - category: Implementation
+    chose: "QueryJson holds the DataQuery serialised as sent (web JSON casing), null for a describe; filter values raw"
+    over: "Masking filter values in the log"
+    reason: "decider: operator 2026-12-21 (spec decision query_as_sent); masked-column filters are already refused for agents."
+  - category: Implementation
+    chose: "Environment is read from the connection's catalog entry at write time; Refusal is cut at 1000 characters (a column width)"
+    over: "Passing the entity through the layer's refusal paths"
+    reason: "decider: claude. A refusal for a connection not in the catalog has no entity; the recorder looks it up by name and stores null."
+  - category: Implementation
+    chose: "Purge as a run: preset data-access-purge (installation, system origin) with one step PurgeDataAccess, started by DataAccessPurgePass when the latest such run did not finish within a day and none is live — the PocLifetimePass.PurgeAsync rule — from its own leader-leased subsystem DataAccessPurgeHostedService (LeaderEpochLoop, first pass at once, then daily), never gated on pocs.enabled"
+    over: "Folding it into the PoC lifetime pass; RunRetentionService"
+    reason: "decider: operator (spec decision purge_as_run). The lifetime pass idles without PoCs, and runs read connections without one."
+  - category: Implementation
+    chose: "The pass loop waits DataAccessPurgePass.PurgeEvery (one day) between passes; no new config key"
+    over: "An interval key"
+    reason: "decider: claude. The daily cadence is the spec's, as PocLifetimePass's PurgeEvery; the retention days are the operator's key."
+  - category: Security
+    chose: "GET /api/data/access-log is mapped on the app (outside the PoCs group and 7534c's anonymous routes), Needs(pocs.read); DataAccessLogPage reads every entry for connections.write or an unenforced installation, else only entries whose PocId is a PoC of ListOfMakerAsync where PocActAccess.MayAct holds — never a project's run entries"
+    over: "Route metadata with either-or"
+    reason: "decider: operator (spec decisions makers_see_own, filter_in_handler). AccessLogRoute_Maker_SeesOnlyOwnPocs, AccessLogRoute_Anonymous_Returns401."
+  - category: Implementation
+    chose: "Newest first by id, page of 100 with the cursor 'next' = the last id shown; from/to are ISO dates, to exclusive; person matches the principal or the display name"
+    over: "Offset paging; ordering by AtTicks with a composite cursor"
+    reason: "decider: claude. Ids grow in write order, so one long is a stable cursor; the page size is a page, not a limit — the cursor reaches every entry."
+  - category: Implementation
+    chose: "Dashboard: /config/access-log (AccessLogPage, AccessLogFilterBar) in the Changes view's card style, reached from an 'Access log' button above the connection list (mcp-servers), from the run page head (?run=) and from a PoC's Connections panel (?poc=)"
+    over: "A section nav entry"
+    reason: "decider: claude. The spec places it beside the connection list; the run and PoC links pre-filter it."
+  - category: Implementation
+    chose: "proven_live not run in this build: no live installation was used (builder brief: do not touch running containers or clusters). The chat's data_read entries with run id, the app's reads with the viewer's name and a refused query's reason are proven by DataAccessLogTests, DataEndpointTests (the app route writes through the real DbDataAccessLog on SQLite) and AccessLogRouteTests"
+    over: "Claiming the live demo"
+    reason: "decider: claude. Named in the report as tested-only."

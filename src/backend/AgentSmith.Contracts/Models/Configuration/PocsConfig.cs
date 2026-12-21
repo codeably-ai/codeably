@@ -6,7 +6,7 @@ namespace AgentSmith.Contracts.Models.Configuration;
 /// provisioned poc- project names <see cref="ProjectAgent"/> and <see cref="ProjectTracker"/>, because a project
 /// without either does not resolve.
 /// </summary>
-public sealed class PocsConfig
+public sealed partial class PocsConfig
 {
     public bool Enabled { get; set; }
 
@@ -90,7 +90,7 @@ public sealed class PocsConfig
         problems.AddRange(Gitops.Problems());
         problems.AddRange(Rollout.Problems()); // 2026-11-23-c81ec
         problems.AddRange(Lifetime.Problems().Concat(Display.Problems())); // 2026-11-23-c81ee, 2026-12-01-b518c
-        problems.AddRange(Preview.Problems().Concat(Chat.Problems()).Concat(GitSandbox.Problems())); // 2026-12-07-77d3e, 77d3f, 2026-12-17-3524a
+        problems.AddRange(Preview.Problems().Concat(Chat.Problems()).Concat(GitSandbox.Problems()).Concat(SignIn.Problems())); // 2026-12-07-77d3e, 77d3f, 2026-12-17-3524a, 2026-12-20-7534a
         problems.AddRange(MachineIdentityProblems.Of(Machine, "pocs.machine").Select(p => p.Text)); // 2026-11-25-0873
         problems.AddRange(new PocSharedArgo(Enabled ? Targets : []).Problems());
         if (RunWallTimeSeconds < 60)

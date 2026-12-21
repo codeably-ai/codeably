@@ -19,4 +19,11 @@ public interface IPocGitOpsStore
     /// <summary>2026-11-23-c81ed: after a delete commit landed (or the branch held no folder any more) — Revision,
     /// ImageDigest and the seal fingerprint null, so git and the row agree while the follow is pending or failed.</summary>
     Task RecordAbsentAsync(long pocId, CancellationToken ct);
+
+    /// <summary>2026-12-21-0b32: the PoC's Pocs.GuardState (PocGuardStates) — set by the GitOps commit and the live check.</summary>
+    Task RecordGuardStateAsync(long pocId, string state, CancellationToken ct);
+
+    /// <summary>2026-12-21-0b32: the key of one PoC of <paramref name="target"/> rendered behind its guard (rendered or
+    /// verified), for Check template's network probe; null when there is none.</summary>
+    Task<string?> GuardedPocAsync(string target, CancellationToken ct);
 }

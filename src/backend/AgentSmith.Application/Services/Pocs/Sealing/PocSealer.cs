@@ -8,6 +8,7 @@ namespace AgentSmith.Application.Services.Pocs.Sealing;
 /// fingerprint (unchanged when the branch holds none either); something to seal and no certificate → refused naming
 /// pocs.targets[].secrets.sealed_secrets_cert; a fingerprint equal to the one the branch holds → unchanged, no files;
 /// otherwise poc-secrets, sealed from the secret variables (2026-12-01-3515a: no pull secret any more).
+/// 2026-12-21-0b32: and poc-guard, sealed from the guard's POC_GUARD_KEY alone, after poc-secrets.
 /// </summary>
 public sealed class PocSealer(IPocSealFingerprint fingerprint)
 {
@@ -35,6 +36,9 @@ public sealed class PocSealer(IPocSealFingerprint fingerprint)
         if (plan.Secrets.Count > 0)
             files.Add(plan.Provider.Render(new PocSecretOrder(plan.Namespace, PocSecretNames.Secrets, PocSecretTypes.Opaque, plan.Secrets, certificate,
                 plan.Scope)));
+        if (plan.Guard.Count > 0)
+            files.Add(plan.Provider.Render(new PocSecretOrder(plan.Namespace, PocSecretNames.Guard, PocSecretTypes.Opaque, plan.Guard, certificate,
+                plan.Scope)));
         return files;
     }
 
@@ -43,9 +47,13 @@ public sealed class PocSealer(IPocSealFingerprint fingerprint)
         new(unchanged, files, sealFingerprint, PocVariablesChecksum.Of(sealFingerprint, files, poc.Plain))
         {
             HasSecrets = plan.Secrets.Count > 0, NeededFiles = Needed(plan),
+            HasGuardKey = plan.Guard.Count > 0, SecretNames = [.. plan.Secrets.Keys.Order(StringComparer.Ordinal)],
         };
 
     // 2026-11-23-c81eb: the files the GitOps commit keeps on an unchanged seal, in the order Files renders them.
     private static List<string> Needed(PocSealPlan plan) =>
-        plan.Secrets.Count > 0 ? [plan.Provider.FileNameOf(PocSecretNames.Secrets)] : [];
+    [
+        .. plan.Secrets.Count > 0 ? [plan.Provider.FileNameOf(PocSecretNames.Secrets)] : Array.Empty<string>(),
+        .. plan.Guard.Count > 0 ? [plan.Provider.FileNameOf(PocSecretNames.Guard)] : Array.Empty<string>(),
+    ];
 }

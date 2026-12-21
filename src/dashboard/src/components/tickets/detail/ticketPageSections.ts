@@ -7,6 +7,7 @@ import { TicketAcceptanceTab } from "./TicketAcceptanceTab";
 import { TicketRunsSection } from "./TicketRunsSection";
 import { TicketCostTab } from "./TicketCostTab";
 import { TicketDefaultsTab } from "./TicketDefaultsTab";
+import { TicketPreviewSection } from "./TicketPreviewSection";
 import { TicketSpecsTab } from "./TicketSpecsTab";
 import { sectionIdOf, type TicketSectionId } from "./ticketSectionNames";
 
@@ -74,6 +75,8 @@ export const ticketSections: TicketSection[] = [
       ? { text: String(defaults.pending), hot: defaults.pendingHoldingSeries > 0 }
       : null,
   },
+  // 2026-12-20-7534j: the ticket branch's live preview; a project without a preview block says so in the pane.
+  { id: "preview", label: "tickets.pageSection.preview", Pane: TicketPreviewSection },
 ];
 
 /** The section the address shows: ?section= first, else an older ?tab=, else the conversation when ?causeOf= names

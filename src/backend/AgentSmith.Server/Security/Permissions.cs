@@ -83,20 +83,29 @@ internal static class Permissions
     internal const string PocsOverrule = "pocs.overrule";
     internal const string PocsAdmin = "pocs.admin";
 
+    // 2026-12-20-7534b: the connection catalogue (mcp_servers). Editing it is its own grant, held by admins at first
+    // (operator 2026-12-21), and every writer of an mcp_server doc asks it — studio, assistant, revert, import. Giving a
+    // connection to a PoC or a project is another: only the connection's owner assigns it, unless they hold
+    // connections.write, so assign alone never opens another owner's data.
+    internal const string ConnectionsWrite = "connections.write";
+    internal const string ConnectionsAssign = "connections.assign";
+
     internal static IReadOnlyList<string> All { get; } =
     [
         RunsRead, RunsWatch, RunsControl, RunsDelete, ProjectsInit, CatalogRead,
         DiagnosticsRead, DiagnosticsProbe, ConfigRead, ConfigWrite, ConfigExport,
         ConfigImport, SecretsRead, SecretsWrite, IdentityRead, AccessRead, AccessWrite,
         ArchiveExport, ArchiveImport, DialogWrite, AdminAssistant, AdminRepair,
-        PocsRead, PocsWrite, PocsOverrule, PocsAdmin,
+        PocsRead, PocsWrite, PocsOverrule, PocsAdmin, ConnectionsWrite, ConnectionsAssign,
     ];
 
     // 2026-10-15-4a4da: what a project binding may grant — the acts on a run, a project's
     // init and a dialog. Everything else is global-only: config stays admin business, and a
     // project's member must not read the installation through one project. 2026-11-30-9f35a:
     // and the project's own secrets — secrets.* held in a project reaches only routes that
-    // name it (/api/projects/{name}/secrets); the installation's secret routes stay global.
+    // name it (/api/projects/{name}/secrets); the installation's secret routes stay global. 2026-12-20-7534b: and
+    // connections.assign, which a binding grants for /api/projects/{name}/connections.
     internal static IReadOnlySet<string> ProjectScopable { get; } = new HashSet<string>(
-        [RunsRead, RunsWatch, RunsControl, RunsDelete, ProjectsInit, DialogWrite, SecretsRead, SecretsWrite], StringComparer.Ordinal);
+        [RunsRead, RunsWatch, RunsControl, RunsDelete, ProjectsInit, DialogWrite, SecretsRead, SecretsWrite, ConnectionsAssign],
+        StringComparer.Ordinal);
 }

@@ -14,5 +14,9 @@ public sealed class DialogDeciderGrants
 
     public bool ByChatAct { get; private set; }
 
-    public void Hold(bool mayWriteSecrets, bool byChatAct = false) => (MayWriteSecrets, ByChatAct) = (mayWriteSecrets, byChatAct);
+    /// <summary>2026-12-20-7534b: the poster's principal and whether they hold connections.write; unset holds nothing.</summary>
+    public global::AgentSmith.Contracts.Models.ConnectionGrant? Connections { get; private set; }
+
+    public void Hold(bool mayWriteSecrets, bool byChatAct = false, global::AgentSmith.Contracts.Models.ConnectionGrant? connections = null) =>
+        (MayWriteSecrets, ByChatAct, Connections) = (mayWriteSecrets, byChatAct, connections);
 }

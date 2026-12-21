@@ -54,7 +54,8 @@ public sealed class SecretValuesApprovalTests
     }
 
     private ConfigChangeApplier Applier() => new(
-        _store.Object, new ConfigEntityKinds(), new OrphanedSecretValues(_vault.Object), NullLogger<ConfigChangeApplier>.Instance);
+        _store.Object, new ConfigEntityKinds(), new OrphanedSecretValues(_vault.Object), new ConnectionChangesApproval(_store.Object),
+        NullLogger<ConfigChangeApplier>.Instance);
 
     private static ConfigChangeItem Upsert() => new(ConfigChangeItem.Upsert, "trackers", "jira-b", """{"type":"jira"}""", null);
 

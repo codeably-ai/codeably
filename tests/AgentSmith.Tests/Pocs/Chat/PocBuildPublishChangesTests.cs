@@ -24,7 +24,7 @@ public sealed class PocBuildPublishChangesTests
 
     public PocBuildPublishChangesTests() =>
         _previews.Setup(p => p.ReadAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(
-            new PocPreviewSubject(7, "shop", "shop", "gone", "poc/gone/shop", "pocs/shop", null, null, null, null));
+            new PocPreviewSubject(new PreviewId(70), 7, "shop", "shop", "gone", "poc/gone/shop", "pocs/shop", null, null, null, null));
 
     [Fact]
     public void Diff_NamesNewAndChangedFiles_AndTheDeletedOnes()

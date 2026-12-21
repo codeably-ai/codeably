@@ -40,8 +40,10 @@ public sealed class ResolvedProjectBuilder(
 
         var requiresStart = ProjectModeResolver.RequiresStart(name, raw.RequiresStart, findings);
         var review = ProjectModeResolver.Review(name, raw.Review, findings); // 2026-11-25-9992i
+        var watchProblems = (raw.DeployWatch?.Problems() ?? []).ToList(); // 2026-12-20-7534i
+        findings.AddRange(watchProblems.Select(p => ProjectFindings.Blocking(name, "deploy_watch", $"Project '{name}': {p}")));
         if (agent is null || tracker is null || repoList is null || pipelines is null
-            || designSources is null || requiresStart is null || review is null) return null;
+            || designSources is null || requiresStart is null || review is null || watchProblems.Count > 0) return null;
         if (ProjectMachineStamp.Apply(name, raw.Machine, repoList, findings) is not { } repos) return null; // 2026-11-25-9992h
 
         return CreateProject(name, raw, agent, ProjectMachineStamp.Tracker(name, tracker, raw.Machine), repos, pipelines) with // 2026-11-25-0873
@@ -50,6 +52,8 @@ public sealed class ResolvedProjectBuilder(
             DesignSources = designSources,
             RequiresStart = requiresStart.Value,
             Review = review.Value,
+            Preview = ProjectPreviewResolver.Resolve(name, raw, entry => // 2026-12-20-7534j
+                repoResolver.Resolve(name, [entry], catalogs.Repos, catalogs.Connections, null, [])?.FirstOrDefault()?.Name, findings),
         };
     }
 
@@ -95,6 +99,7 @@ public sealed class ResolvedProjectBuilder(
         {
             Name = name,
             Agent = agent,
+            AgentName = raw.Agent, // 2026-12-20-7534c
             Tracker = tracker,
             Repos = repos,
             Pipeline = raw.Pipeline,
@@ -108,5 +113,6 @@ public sealed class ResolvedProjectBuilder(
             AzuredevopsTrigger = raw.AzuredevopsTrigger,
             Sandbox = raw.Sandbox, Registries = [.. raw.Registries.Select(r => new RegistryConfig(r.Host, r.Username, r.Token))], // 2026-11-25-9992d
             Merge = raw.Merge ?? new MergePolicyConfig(), Machine = raw.Machine, // 2026-11-17-023fa, 2026-11-25-9992h
+            DeployWatch = raw.DeployWatch ?? new DeployWatchConfig(), // 2026-12-20-7534i
         };
 }

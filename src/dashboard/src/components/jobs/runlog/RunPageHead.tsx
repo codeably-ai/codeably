@@ -10,6 +10,7 @@ import { DeleteRunButton } from "@/components/jobs/DeleteRunButton";
 import { useSandboxActivity } from "@/hooks/useSandboxActivity";
 import { useDateLocale, useT } from "@/hooks/useT";
 import { RUNS_PATH } from "@/lib/RunBucketFilter";
+import { accessLogHref } from "@/lib/accessLogApi";
 import type { RunSnapshot } from "@/types/hub-events";
 import { computeOf } from "./runFactWords";
 import { detailLines, metaParts } from "./runMetaWords";
@@ -74,6 +75,7 @@ export function RunPageHead({ runId, snapshot, line, ticket, repoNames, stepCoun
           {CANCELLABLE.has(status)
             ? <CancelRunButton runId={runId} cancelRequested={snapshot?.cancelRequested ?? false} />
             : <CancelRequestedBadge status={status} cancelRequested={snapshot?.cancelRequested ?? false} />}
+          <Link href={accessLogHref({ run: runId })} className="btn sm" data-testid="run-access-log">{t("accessLog.link")}</Link>
           <DeleteRunButton runId={runId} onDeleted={onDeleted} />
         </span>
       </div>

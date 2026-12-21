@@ -19,7 +19,7 @@ internal static class ConfigCatalogMapper
             Trackers: raw.Trackers.Select(kv => ToTracker(kv.Key, kv.Value)).ToList(),
             Repos: raw.Repos.Select(kv => ToRepo(kv.Key, kv.Value)).ToList(),
             Projects: raw.Projects.Select(kv => ProjectEntityMapping.ToProject(kv.Key, kv.Value)).ToList(),
-            McpServers: raw.McpServers.Select(kv => ToMcpServer(kv.Key, kv.Value)).ToList(),
+            McpServers: raw.McpServers.Select(kv => McpServerEntityMapping.ToEntity(kv.Key, kv.Value)).ToList(), // 2026-12-20-7534b
             Secrets: raw.Secrets.Keys.Select(k => new SecretEntity(k)).ToList(),
             Connections: raw.Connections.Select(kv => ToConnection(kv.Key, kv.Value)).ToList(),
             DesignSources: raw.DesignSources.Select(kv => DesignSourceEntityMapping.ToEntity(kv.Key, kv.Value)).ToList());
@@ -107,9 +107,6 @@ internal static class ConfigCatalogMapper
     private static RepoEntity ToRepo(string id, RawRepoEntry repo) =>
         new(id, repo.Url ?? repo.Path ?? string.Empty, repo.DefaultBranch,
             string.IsNullOrWhiteSpace(repo.Auth) ? null : repo.Auth); // 2026-11-30-a950: for the secret card's "used by"
-
-    private static McpServerEntity ToMcpServer(string id, RawMcpServerEntry mcp) =>
-        new(id, mcp.Transport, mcp.Url, mcp.Auth);
 
     // p0345b: the studio's Organization field is the host-kind's org segment —
     // Azure DevOps organization, GitHub owner, or GitLab group (whichever the

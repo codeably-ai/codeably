@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-21-0b32
+
+decisions:
+  - category: Security
+    chose: "Fail closed at the render: a PoC that signs in (tenant, named, or a reader that does not say) with replicas > 0 is refused unless the chart is adopted and current, app/poc.yaml places every guard placeholder and not {sealed_variables}, POC_GUARD_KEY is sealed, a guard image digest is recorded and dialogue.dashboard_url is set; a stop renders"
+    over: "Checking only adoption and the sealed key, as the scope line says"
+    reason: "decider: claude. Each of the extra conditions renders a guard that cannot run (no image, no sign-in page) or hands the app the whole secret ({sealed_variables} places the guard key's sibling secrets as envFrom); refusing names what to fix instead of shipping an open PoC. A null sign-in mode counts as signing in, so a reader that forgets it never opens a PoC."
+  - category: Security
+    chose: "The guard key is sealed into its own SealedSecret poc-guard, mounted by secretKeyRef into the guard container only; the app reads its secret variables by name (appSecrets), never envFrom the secret, and PocAppRender refuses a template SealedSecret named poc-guard"
+    over: "One SealedSecret for app variables and the key"
+    reason: "decider: claude. A Kubernetes Secret is the unit a container mounts; separate Secrets make 'the app never sees the key' hold by construction (cross-decision 18). The key is sealed whenever it is stored, also for a public PoC, so a mode change needs no reseal."
+  - category: Implementation
+    chose: "Placeholders {poc_id} and {dashboard_url} beside the six the spec names; {data_url} is dialogue.dashboard_url"
+    over: "Only the six named placeholders"
+    reason: "decider: claude. The guard reads POC_ID and POC_DASHBOARD_URL (7534a's settings.js) and has no other source; the data layer is served by the same server the dashboard URL reaches (cross-decision 10), so a second key would be a second path."
+  - category: Implementation
+    chose: "Guard listen port 4180 as a chart value (values.yaml guard.port)"
+    over: "A config key per target"
+    reason: "decider: claude. It is a port inside the pod that only the chart's Service and NetworkPolicy refer to; an operator who must change it edits values, nothing in codeably depends on it."
+  - category: Implementation
+    chose: "Adopt is the existing install route with ?adopt=true (pocs.admin as Install), seeded as ContextKeys.PocTargetAdopt into the same poc-target-install run"
+    over: "A new route and preset"
+    reason: "decider: claude. Adopt is Install that may overwrite; a second route would be a second path for the same write (No second path)."
+  - category: Implementation
+    chose: "An adopted chart (Chart.yaml carries codeably's marker) is rewritten by every Install when stale, files outside the chart's list are deleted; an operator's chart without the marker is never touched without adopt"
+    over: "Rewriting only on adopt"
+    reason: "decider: claude. The scope says 'kept current like the preview chart'; an extra template in an adopted chart could undo the guard (a second Service, a policy), so Check template warns on it and Install removes it."
+  - category: Implementation
+    chose: "Guard on for every PoC rendered on an adopted chart; a public PoC gets guard.public=true (the guard passes everyone, no POC_SIGN_IN or CODEABLY_DATA_URL to the app)"
+    over: "Guard only for non-public PoCs"
+    reason: "decider: claude. The Service then targets the guard on every adopted PoC, so a mode change from public to named is one value, not a port move under a running route."
+  - category: Implementation
+    chose: "The live check's guard verdict is a block finding live:guard and the step fails (GuardState missing); an unreachable root leaves GuardState unchanged and stays degraded as today"
+    over: "Only a note"
+    reason: "decider: claude. Spec decision live_fails; an unanswered root proves nothing about the guard."
+  - category: Implementation
+    chose: "Check template item network_policy connects to app.poc-<name>.svc.cluster.local:80 (the Service port) of one guarded PoC; answered = not enforced (warn), blocked = enforced, no DNS or no guarded PoC = unprovable (not a warning); timeout pocs.rollout.poll_seconds"
+    over: "Connecting to the guard's container port"
+    reason: "decider: claude. codeably's pod is outside gateway.peer, so the Service port is exactly the path the policy must close; a new timeout key would be a new limit, the poll interval already bounds one cluster read."
+  - category: Scope
+    chose: "Omitted: Check template's warning when the app's sign-in-headers.json differs"
+    over: "Reading a PoC's source in Check template"
+    reason: "decider: claude. Check template reads the GitOps repository, which holds no PoC source; the header names are pinned on both sides by guard.test.js (7534a). Smallest faithful thing: no item."
+  - category: Implementation
+    chose: "EnsurePocSignIn skips its dashboard-URL/authority refusal for a render whose desired replicas are 0, and skips entirely after a settled act; PocRender gains it before SealPocVariables"
+    over: "Refusing a stop as well"
+    reason: "decider: claude. Spec decision stop_renders."
+  - category: Implementation
+    chose: "The pipeline harness seeds the adopted chart and a guard image digest (PocGuardImages.Given) so its PoCs, which sign in by default, render behind the guard"
+    over: "Making the harness PoCs public"
+    reason: "decider: claude. The harness then proves the guarded render through the real composition: the deploy file holds the poc-guard SealedSecret and no poc-secrets, and the guard image by digest. The shipped guard-images.json carries no digest until the guard's first release, so a real installation refuses until then, naming template 1.3.0."
+  - category: Implementation
+    chose: "PocGuardImages is registered with the GitOps services, not with the admin pipelines"
+    over: "Keeping it in AddAdminPipelines"
+    reason: "decider: claude. The render needs it in every composition, the CLI's too, which composes no admin pipelines."
+  - category: Scope
+    chose: "2026-12-20-7534e's fact 'the live check never blocks' reworded: since 0b32 only a missing guard on a PoC that signs in blocks"
+    over: "Leaving a planned spec's fact false"
+    reason: "decider: claude. Its cited lines (PocLiveResult 13-14, 29-35) are unchanged; only the claim's scope moved."
+  - category: Verification
+    chose: "proven_live NOT run: Adopt on a dev target, Publish a named PoC, anonymous GET answers 302 to /poc-sign-in, another pod cannot reach the guard; and the assumption that Argo CD renders the adopted chart with valuesObject"
+    over: "Running it in this build"
+    reason: "decider: claude. It needs a dev cluster, which this build lane may not touch. Proven only by tests: the chart via a text evaluator of the guard if-blocks (helm is not available here), the render, seal, refusal, live verdict and probe in unit and harness tests."
+  - category: Security
+    chose: "From the security review, fixed: a guarded render is refused when the app's port is the guard's port 4180 (PocGuardValues.Port, pinned to values.yaml), and when dialogue.dashboard_url is not an absolute http(s) address free of quotes and whitespace (it is placed into the PoC's YAML); the live check parses the redirect with TryCreate and compares both sides normalised"
+    over: "Leaving the app port free, the URL unchecked, a raw string comparison"
+    reason: "decider: claude. An app on 4180 takes the Service from the guard; a quote in the URL would inject values; a malformed Location threw instead of failing, and a differently spelled dashboard_url failed every check."
+  - category: Security
+    chose: "From the security review, accepted as stated: the adopted chart and app/poc.yaml are checked when codeably renders, not continuously; the template check matches placeholder text; an app may answer the sign-in redirect itself; a PoC that runs unguarded today stays so until it renders again; the guard and the app share a uid and the guard is an ordinary container, so an app that binds 4180 itself first can take the port"
+    over: "Pinning the chart revision, parsing poc.yaml's structure, a native sidecar with its own uid in this spec"
+    reason: "decider: claude. The chart and template are the operator's repository, which Install keeps current and Check template audits (the operator owns that risk); the data layer trusts only the guard-signed viewer token, whose key the app never holds, so an app that bypasses its guard exposes its own UI, not codeably data; upgrade_impact states that running PoCs stay unguarded until re-rendered. A native sidecar needs Kubernetes 1.29 and a live proof, which this lane cannot give."

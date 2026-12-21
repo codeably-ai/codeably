@@ -15,6 +15,8 @@ namespace AgentSmith.Application.Services.Pocs.GitOps;
 /// finalizer, over &lt;template_path&gt;/chart at the GitOps branch, its helm values the render's placeholders; the chart
 /// (Resources/PocAppChart: the Deployment, Service and HTTPRoute 'app' with the former starter's security context and
 /// limits) carries the gateway as values.
+/// 2026-12-21-0b32: the chart is codeably's guarded chart — its marker (<see cref="ChartMarker"/>) says so and Install keeps it
+/// current (<see cref="PocGuardChartCheck"/>); a NetworkPolicy joins it, and gateway.peer is written as a value.
 /// </summary>
 public sealed class PocAppTemplateDefaults(PocYamlFill fill)
 {
@@ -27,7 +29,15 @@ public sealed class PocAppTemplateDefaults(PocYamlFill fill)
     [
         ("Chart.yaml", "Chart.yaml"), ("values.yaml", "values.yaml"), ("deployment.yaml", "templates/deployment.yaml"),
         ("service.yaml", "templates/service.yaml"), ("httproute.yaml", "templates/httproute.yaml"),
+        ("networkpolicy.yaml", "templates/networkpolicy.yaml"), // 2026-12-21-0b32
     ];
+
+    /// <summary>2026-12-21-0b32: how every file of codeably's adopted chart begins; a chart whose Chart.yaml does not is the
+    /// operator's.</summary>
+    public const string ChartMarkerPrefix = "# codeably: the guarded poc chart of target ";
+
+    public static string ChartMarker(PocTargetConfig target) =>
+        $"{ChartMarkerPrefix[2..]}{target.Name}; codeably's, kept current by poc-target-install, your edits are overwritten";
 
     private const string DefaultArgoNamespace = "argocd";
     private const string DefaultArgoProject = "default"; // not a limit: the AppProject Argo CD ships with
@@ -56,6 +66,7 @@ public sealed class PocAppTemplateDefaults(PocYamlFill fill)
     {
         ArgumentNullException.ThrowIfNull(target);
         var scalars = Scalars(target);
+        scalars["MARKER"] = ChartMarker(target); // 2026-12-21-0b32
         return ChartFiles.Select(f => new PocTemplateFile(f.Path, fill.Fill(Text("PocAppChart." + f.Resource), scalars, Empty))).ToList();
     }
 
@@ -63,9 +74,10 @@ public sealed class PocAppTemplateDefaults(PocYamlFill fill)
 
     private static Dictionary<string, string> Scalars(PocTargetConfig target) => new()
     {
-        ["MARKER"] = $"codeably: poc app template of target {target.Name}, written once by poc-target-install; yours to edit",
+        ["MARKER"] = $"codeably: poc app template of target {target.Name}, written by poc-target-install into an empty folder or by Adopt chart; yours to edit",
         ["GATEWAY_NAME"] = Json(target.Gateway.Name?.Trim() ?? string.Empty),
         ["GATEWAY_NAMESPACE"] = Json(target.Gateway.Namespace?.Trim() ?? string.Empty),
+        ["GATEWAY_PEER"] = Json(target.Gateway.PeerNamespace), // 2026-12-21-0b32
     };
 
     private static string Or(string? value, string fallback) => string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();

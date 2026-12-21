@@ -6,6 +6,9 @@
 //           It alone is handed POC_SYNC_TOKEN and POC_VIEW_KEY.
 //   app   — nest --watch and Vite on 127.0.0.1, and npm install when a sync changed a package file. It is handed no
 //           secret of the preview, and as a container of its own it cannot see the guard's processes or environment.
+// 2026-12-20-7534a: one more role, in its own image (poc-guard, devserver/Dockerfile):
+//   published — the guard in front of a published PoC: the sign-in, the identity headers, the proxy to the app's port.
+//           It alone is handed POC_GUARD_KEY.
 const { readSettings, childEnv, SECRETS } = require("./settings");
 
 const role = process.argv[2];
@@ -47,7 +50,17 @@ function app(settings) {
   for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => { children.stop(); control.close(); process.exit(0); });
 }
 
-const roles = { seed, guard, app };
+function published(settings) {
+  const { createPublishedGuard } = require("./published-guard");
+  const { createFront } = require("./front");
+  for (const name of SECRETS) delete process.env[name];
+  const guard = createPublishedGuard({ key: settings.guardKey, pocId: settings.pocId, dashboardUrl: settings.dashboardUrl, isPublic: settings.isPublic });
+  const front = createFront({ guard, appPort: settings.appPort });
+  front.listen(settings.port, "0.0.0.0", () => console.log(`codeably guard listening on ${settings.port}`));
+  for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => { front.close(); process.exit(0); });
+}
+
+const roles = { seed, guard, app, published };
 if (!roles[role]) {
   console.error(`Name a role: node main.js ${Object.keys(roles).join("|")} (got '${role ?? ""}').`);
   process.exit(2);

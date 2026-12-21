@@ -1,0 +1,84 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-20-7534a
+goal: "A poc-guard image signs PoC viewers in through codeably's one redirect URI and hands the app identity headers and a viewer token no request can forge."
+
+applies_to: "default (poc-guard, sign-in routes, SignInMode) + dashboard (/poc-sign-in)"
+
+requires: [2026-12-07-77d3e, 2026-12-07-77d3f, 2026-12-10-0e50b]
+
+upgrade_impact: "Ships with 2026-12-21-0b32 in one release. Column Pocs.SignInMode, existing rows tenant: a PoC open today needs sign-in from its next guarded render (pocs.admin sets public); non-public deploys need dialogue.dashboard_url and auth.authority. Table PocSignInCodes. Keys pocs.sign_in.session_hours (8), pocs.audience.email_claim (the name claim). Image poc-guard. sign_in_proxy retired."
+
+facts:
+  - claim: "Today a PoC learns its user only from headers a proxy sets (POC_SIGN_IN=proxy); the header names live in app source."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocTemplateApp/api/src/auth/current-user.ts:4-8,21-28; src/backend/AgentSmith.Application/Resources/PocTemplateApp/api/src/auth/sign-in-headers.json:1-5"
+  - claim: "Company sign-in is offered and shaped only on a target with sign_in_proxy; the prompt and the target form read the flag."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/PocTargetConfig.SignIn.cs:6-9; src/backend/AgentSmith.Server/Services/Pocs/Chat/PocShaper.cs:30,45,54-61; src/backend/AgentSmith.Application/Services/SpecDialog/PocBuildPromptFactory.cs:102-110; src/dashboard/src/components/config/pocTargetAreas.ts:25"
+  - claim: "The guard is a role of the dev image only; it checks a websocket upgrade but forwards its headers; only the codeably_view cookie is taken out of Cookie; its view token names nobody."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocTemplateApp/devserver/src/main.js:2-8; src/backend/AgentSmith.Application/Resources/PocTemplateApp/devserver/src/front.js:19-34; src/backend/AgentSmith.Application/Resources/PocTemplateApp/devserver/src/proxy.js:20-30; src/backend/AgentSmith.Application/Resources/PocTemplateApp/devserver/src/view-guard.js:37-53,57-62; src/backend/AgentSmith.Server/Services/Pocs/Preview/PocPreviewUrls.cs:19-31"
+  - claim: "CI builds poc-template-dev from Dockerfile.dev and records its digest per version in the embedded dev-images.json, which the preview pins."
+    evidence: ".github/workflows/docker-publish.yml:294-303,310-331; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewImage.cs:5-18"
+  - claim: "The dashboard signs in as a public PKCE client on one path, /signin-callback, returning to state.returnTo."
+    evidence: "src/dashboard/src/lib/auth/createAuthorityClient.ts:11-12,34-41; src/dashboard/src/lib/runtimeSettings/runtimeSettings.ts:48; src/dashboard/src/lib/auth/AuthSession.ts:70-71; src/dashboard/src/app/signin-callback/page.tsx:32"
+  - claim: "Every authenticated caller holds identity.read and is noted as an observed caller."
+    evidence: "src/backend/AgentSmith.Server/Security/CallerIdentityResolver.cs:70-89,98-104"
+  - claim: "One-time codes are stored hashed (chat link); keyed hashes derive from the master key; anonymous routes name a reason."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkCodes.cs:20-33; src/backend/AgentSmith.Infrastructure.Persistence/Services/Secrets/PersonalTokenHasher.cs:7-14; src/backend/AgentSmith.Server/Extensions/RoutePermissionExtensions.cs:30-36"
+  - claim: "poc-deploy and poc-publish ensure variables before SealPocVariables; codeably-set names are reserved; a PoC's secrets are scoped poc:<id>."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/EnsurePocDatabaseHandler.cs:11-15; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Poc.cs:10-22,29-40; src/backend/AgentSmith.Application/Services/Pocs/Variables/PocVariableRules.cs:37-46; src/backend/AgentSmith.Contracts/Models/SecretScope.cs:14-16,29-30"
+  - claim: "poc:<id> is the PoC's variable scope: listed, written by the variables route and sealed whole; only database and preview names are reserved."
+    evidence: "src/backend/AgentSmith.Contracts/Models/SecretScope.cs:5-8; src/backend/AgentSmith.Server/Services/Pocs/Variables/PocVariableReader.cs:14; src/backend/AgentSmith.Application/Services/Pocs/Variables/PocVariableWriter.cs:19; src/backend/AgentSmith.Infrastructure.Persistence/Services/Secrets/PocSecretValues.cs:34; src/backend/AgentSmith.Application/Services/Pocs/Variables/PocVariableRules.cs:41-45"
+  - claim: "Principal is the token's sub; dialogue.dashboard_url has no default; an empty auth.authority registers no validation."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOwnership.cs:31-32; src/backend/AgentSmith.Contracts/Models/Configuration/DialogueGlobalConfig.cs:21-29; src/backend/AgentSmith.Contracts/Models/Configuration/TokenAuthorityConfig.cs:30-31"
+
+assumptions:
+  - claim: "The app registration lets every member sign in; guards reach dashboard_url."
+    check: "Operator: the registration; curl from a dev guard."
+
+scope:
+  in: >
+    MODE Pocs.SignInMode tenant | named (makers; 7534e adds viewers) | public (pocs.admin); new PoCs named. Public
+    is a render value (0b32): a change to or from it queues poc-apply.
+    KEY POC_GUARD_KEY (32 bytes, scope 'poc-guard:<id>', reserved in PocVariableRules, removed by PocSecretRemoval):
+    codeably and the guard only. HKDF-SHA256 "exchange" → /exchange Basic password; "viewer" → signs
+    x-codeably-viewer (poc, principal, name, exp 60 s) and the session cookie. Both formats stay readable by older
+    guards.
+    GUARD (devserver/src shared; image poc-guard; digest in guard-images.json per codeably release, none recorded
+    refuses a guarded render naming it): on every request and upgrade drops each header whose name, lowercased, _ as
+    -, is on its identity list (the template's three, fixed in the image) or x-codeably-viewer; strips its cookies
+    from Cookie; unsafe methods from another Origin or Sec-Fetch-Site: 403. No session: cookie
+    __Host-codeably-state, 302 to {dashboard_url}/poc-sign-in?poc&state&return. /__codeably/callback: state equals
+    the cookie, POST /exchange {code, state}; cookie __Host-codeably-session (HttpOnly, Secure, Lax, signed,
+    session_hours); per request id/email/name headers and a fresh viewer token.
+    PAGE /poc-sign-in outside the shell (own layout, calling only the code route): prompt=none, interactive on
+    login_required; POST code; navigate.
+    CODE (identity.read, PAT refused, caller not noted): admission by mode; stores hashed code, PoC, Principal,
+    Name, Email (pocs.audience.email_claim), State, 60 s; answers the PoC's /__codeably/callback?code&state&return.
+    EXCHANGE (anonymous): exchange key in constant time; code once, its PoC, its State; answers {user, expires}.
+    ENSURE EnsurePocSignIn (poc-deploy, poc-publish): key minted once; non-public without auth.authority or
+    dialogue.dashboard_url fails naming it.
+    PREVIEW: codeably_view unchanged; the maker in a second signed parameter old guards ignore; the preview guard
+    signs x-codeably-viewer with a key from POC_VIEW_KEY.
+  out: "Chart, seal, refusal, live check (0b32); audience (7534e); data layer (7534c)."
+
+decisions:
+  - normalised_strip: "WSGI/CGI read X_Forwarded_User as X-Forwarded-User."
+  - host_prefix: "__Host- refuses a cookie a sibling PoC sets with Domain=<parent>."
+
+steps:
+  - {id: store, action: "migrations", new: [PocSignInCode]}
+  - {id: routes, action: "code, exchange, mode; not noted", new: [PocSignInEndpoints, IPocSignInAdmission], modify: [CallerIdentityResolver]}
+  - {id: guard, action: "published mode, image, CI", new: [published-guard.js, PocGuardImages], modify: [front.js, proxy.js, view-guard.js, docker-publish.yml]}
+  - {id: key, action: "scope, ensure, keys", new: [EnsurePocSignInHandler, PocGuardKeys], modify: [SecretScope, PocVariableRules, PocSecretRemoval, PipelinePresets.Poc, PocPreviewViewToken]}
+  - {id: retire, action: "sign_in_proxy, prompt, docs", modify: [PocShaper, PocBuildPromptFactory]}
+  - {id: page, action: "/poc-sign-in, mode select, i18n"}
+
+proven_live: "Dev, with 0b32: silent redirect, /api/me names the viewer, x_forwarded_user dropped."
+
+tests:
+  - "PocSignInCode_PersonalToken_Refused, _ReturnOtherHost_Refused, _Caller_NotNoted; PocSignInExchange_CodeUsedTwice_Refused, _StateDiffers_Refused"
+  - "PocSignInAdmission_NamedNonMaker_Refused, _Tenant_Admitted; PocVariableRules_GuardKey_Reserved"
+  - "PocSignInMode_ToPublic_QueuesApply; EnsurePocSignIn_Key_MintedOnce, _NoDashboardUrl_FailsNamingKey; PocGuardKeys_ExchangeAndViewer_Differ; PocGuardImages_NoDigest_Refused"
+  - "guard.test: underscore header, upgrade, cookies, cross-origin POST, bad state, expired code, old preview token"
+
+done:
+  - "Affected classes and guard tests green; spec gate green; upgrading.md lines"

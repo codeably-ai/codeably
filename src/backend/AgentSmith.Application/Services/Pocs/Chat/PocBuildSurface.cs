@@ -11,11 +11,12 @@ namespace AgentSmith.Application.Services.Pocs.Chat;
 /// shell (<see cref="PocBuildToolHost"/>), shape_poc, show_changes, and ask_human with its question batch. 2026-12-14-666cd:
 /// and request_variable (<see cref="RequestVariableToolHost"/>), on the conversation's own dialogue. 2026-12-14-666cc: and
 /// write_mock/read_mock (<see cref="RenderReferenceToolFactory.Sketches"/>), unmerged — the PoC's write_file addresses
-/// files under /work/poc alone.
+/// files under /work/poc alone. 2026-12-20-7534c: and data_read over the PoC's database connections (<see cref="DataReadToolHost"/>),
+/// none given, no tool.
 /// </summary>
 public sealed class PocBuildSurface(
     IPocShaper shaper, PocBuildSeed seed, PocBuildPublisher publisher, Variables.PocVariableRules rules,
-    RenderReferenceToolFactory sketches, IDialogueTransport? transport = null)
+    RenderReferenceToolFactory sketches, IDialogueTransport? transport = null, DataReadToolHostFactory? dataRead = null)
 {
     public IList<AITool> Tools(PipelineContext pipeline, IToolHost human, int? runCommandTimeoutSeconds)
     {
@@ -31,6 +32,7 @@ public sealed class PocBuildSurface(
             .. human.GetTools(null, null),
             .. new RequestVariableToolHost(turn, rules, transport, JobId(pipeline)).GetTools(null, null),
             .. sketches.Sketches(pipeline),
+            .. dataRead?.Create(pipeline, turn.Connections, turn.PocId)?.GetTools(null, null) ?? [], // 2026-12-20-7534c
         ];
     }
 

@@ -25,7 +25,8 @@ public sealed class PocSecretValues(
         using var scope = scopes.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         var scopeTexts = (await unitOfWork.Set<Poc>().AsNoTracking().Where(p => p.Project == project).Select(p => p.Id).ToListAsync(ct))
-            .SelectMany(id => new[] { SecretScope.Poc(id).Text, SecretScope.PocPreview(id).Text }).ToList(); // 77d3e: the preview's too
+            .SelectMany(id => new[] { SecretScope.Poc(id).Text, SecretScope.PocPreview(id).Text, SecretScope.PocGuard(id).Text })
+            .ToList(); // 77d3e: the preview's too; 2026-12-20-7534a: and the guard's
         if (scopeTexts.Count == 0) return [];
         var rows = await unitOfWork.Set<StoredSecret>().AsNoTracking().Where(s => scopeTexts.Contains(s.Scope)).ToListAsync(ct);
         return [.. rows.Select(row => Open(row, out _)).OfType<string>()];
@@ -34,6 +35,10 @@ public sealed class PocSecretValues(
     public Task<PocVariableValues> ReadAsync(long pocId, CancellationToken ct) => ReadAsync(SecretScope.Poc(pocId), ct);
 
     public Task<PocVariableValues> ReadPreviewAsync(long pocId, CancellationToken ct) => ReadAsync(SecretScope.PocPreview(pocId), ct);
+
+    public Task<PocVariableValues> ReadGuardAsync(long pocId, CancellationToken ct) => ReadAsync(SecretScope.PocGuard(pocId), ct);
+
+    public Task<PocVariableValues> ReadPreviewAsync(PreviewId previewId, CancellationToken ct) => ReadAsync(SecretScope.Preview(previewId.Value), ct);
 
     private async Task<PocVariableValues> ReadAsync(SecretScope secretScope, CancellationToken ct)
     {

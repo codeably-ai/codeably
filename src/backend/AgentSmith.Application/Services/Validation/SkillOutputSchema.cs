@@ -17,4 +17,8 @@ public enum SkillOutputSchema
     /// independently-deployable / callable components with evidence). Produced
     /// by the project-discovery skill in the BootstrapDiscover round.</summary>
     Discovery,
+
+    /// <summary>2026-12-20-7534h: an investigation master's one finding (cause, confidence, evidence, files), read by
+    /// CollectInvestigationFinding, which fails the run on an answer that holds none.</summary>
+    Finding,
 }

@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-20-7534j
+goal: "A project whose ticket branch carries TEMPLATE_VERSION gets a preview of that branch on a PoC target, woken from the ticket page, open to the project's readers and asleep when idle."
+
+applies_to: "default (Previews subject, secret scope, project block, ticket routes) + dashboard (ticket Preview, project field)"
+
+requires: [2026-12-21-20d2, 2026-12-20-7534a, 2026-12-17-3524b]
+
+upgrade_impact: "Previews columns Project, Ticket, Branch, Repo, Folder, Target, Key; filtered unique (Project, Ticket) (3 providers). Project key preview; pocs.preview.max_awake_per_project (2). Routes GET /api/tickets/{project}/{ticketId}/preview, …/url, POST …/touch, …/wake (runs.read). New seed key PreviewId."
+
+facts:
+  - claim: "A wake reads the folder at the branch head and refuses one without TEMPLATE_VERSION; the version picks the dev image."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewPlanner.cs:21-27,45-47; src/backend/AgentSmith.Application/Services/Pocs/TemplateApp/PocTemplateAppFiles.cs:14"
+  - claim: "A branch's repo is always the target's source repo."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Branch/PocBranchPlaces.cs:9-17"
+  - claim: "Every preview step resolves its subject from the PocId seed the gate writes."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewRun.cs:12-19; src/backend/AgentSmith.Server/Services/Pocs/Preview/PocPreviewGate.cs:37-45; src/backend/AgentSmith.Contracts/Commands/ContextKeys.Poc.cs:8; src/backend/AgentSmith.Contracts/Pocs/PocPreviewSubject.cs:7-10; src/backend/AgentSmith.Contracts/Pocs/IPocPreviewStore.cs:8-32"
+  - claim: "Gate, wake launcher, urls and sleeper take a Poc entity; the sleeper finds the Poc by the holder's PocId and skips a missing one."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Preview/PocPreviewGate.cs:19-28; src/backend/AgentSmith.Server/Services/Pocs/Preview/PocPreviewWakeLauncher.cs:27,57,68; src/backend/AgentSmith.Server/Services/Pocs/Preview/PocPreviewUrls.cs:19; src/backend/AgentSmith.Server/Services/Pocs/Preview/PocPreviewSleeper.cs:46,52-53"
+  - claim: "View key and sync token live in the PoC-keyed preview scope; urls sign with it and a render stamps the PoC's variables; the view token binds only its expiry."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewSecrets.cs:25,29-37,47-48; src/backend/AgentSmith.Contracts/Models/SecretScope.cs:38-39; src/backend/AgentSmith.Infrastructure.Persistence/Services/Secrets/PocSecretValues.cs:36; src/backend/AgentSmith.Server/Services/Pocs/Preview/PocPreviewUrls.cs:26; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocVariablesStamp.cs:16-19; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewViewToken.cs:19-25"
+  - claim: "The preview file, Argo app and chart come from the target, not from the PoC."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewTemplate.cs:37-61; src/backend/AgentSmith.Contracts/Models/Configuration/PocTargetConfig.cs:10-55"
+  - claim: "A preview host is <address>-preview; the place check looks at Pocs only; a new PoC address ending in -preview is refused, an equal branch key is not."
+    evidence: "src/backend/AgentSmith.Contracts/Pocs/PocPreviewNames.cs:19; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocPreviewRepository.cs:23-26; src/backend/AgentSmith.Server/Services/Pocs/Import/PocAddressCheck.cs:29-30"
+  - claim: "PoC preview routes sit on the PoCs group, 404 with pocs.enabled off, for makers only."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PocPreviewEndpoints.cs:9,19-21; src/backend/AgentSmith.Server/Extensions/PocEndpoints.cs:14,41"
+  - claim: "max_awake counts every preview on the installation and is empty, no bound, by default."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/PocPreviewConfig.cs:16,28-29"
+  - claim: "A ticket's work branch is codeably/<ticketId>; the detail composes it whether or not it exists, and is read on runs.read in the project."
+    evidence: "src/backend/AgentSmith.Application/Services/TicketBranchNamer.cs:32-33; src/backend/AgentSmith.Contracts/Providers/WorkBranches.cs:15; src/backend/AgentSmith.Server/Services/Tickets/TicketDetailReader.cs:67,103; src/backend/AgentSmith.Server/Extensions/TicketQueryEndpoints.cs:20; src/backend/AgentSmith.Server/Security/Permissions.cs:100-101"
+  - claim: "A project has no preview or PoC-target setting today."
+    evidence: "src/backend/AgentSmith.Contracts/Models/ConfigStudio/ProjectEntity.cs:13-53"
+  - claim: "The dashboard's preview hook takes a PoC id and polls the PoC detail while waking or failed; the ticket header shows the branch."
+    evidence: "src/dashboard/src/components/pocs/chat/PreviewFrame.tsx:61,120-130,175; src/dashboard/src/components/tickets/detail/TicketHeader.tsx:32"
+
+scope:
+  in: >
+    SUBJECT: PoC-keyed store members stay; the branch kind is addressed by a distinct PreviewId type; subject, gate,
+    wake launcher, urls and sleeper take a Previews row, not a Poc. Seed PreviewId names a branch row; a PocId seed
+    resolves its PoC's row, as today. Subject carries Repo; PocBranchRevision an optional repo. A branch row per (project,
+    ticket) is inserted on first wake (a lost insert is the row existing): Branch codeably/<ticketId>, Repo, Folder,
+    Target, Key = slug(project-ticket) hash-cut so poc-<key>-preview fits 63 (key ≤ 51).
+    HOSTS both ways: a key a PoC or preview holds is refused, named; PocAddressCheck refuses a branch key's address.
+    SECRETS in SecretScope.Preview(previewId); the PoC kind keeps SecretScope.PocPreview(pocId); the branch kind reads no PoC variables, secrets or stamp: DB_PROVIDER
+    none, no data layer or connections.
+    PROJECT KEY preview {target, repo (default first), folder (default root)}, validated; UI field.
+    WAKE: the ticket page's Preview wakes on open, touches while visible; Load latest re-wakes at the head; an absent
+    branch is refused, named.
+    GUARD: state, url, touch, wake on runs.read in the project, on the PoCs group. The view token (7534a) names the
+    reader. max_awake bounds every claim; max_awake_per_project counts branch previews only, a per-project
+    PocPreviewSlots counter row taken in the claim's transaction, recounted by the sleeper; refusals name value, reason, key.
+  out: "Database, connections, project variables or secrets in branch previews; series branches; branch preview removal (file, namespace, row, secrets) on ticket close: 2026-12-21-5fc2."
+
+decisions:
+  - audience: "Operator 2026-12-21: runs.read in the project. 7534e's makers-only holds for PoC previews only."
+  - scope_per_preview: "A PreviewId in a PoC-keyed scope would sign with another PoC's view key."
+  - project_bound: "max_awake is shared and unbounded by default: one project's readers could take every slot from makers."
+  - seed_key: "A reused PocId key reads a pre-upgrade seed as a PreviewId."
+  - no_database: "Operator 2026-12-21: no schema or data layer per branch yet."
+  - folder: "Operator 2026-12-21: TEMPLATE_VERSION's folder is a project setting."
+  - no_poc_row: "A Poc per ticket counts against per-person limits."
+
+steps:
+  - {id: subject, action: "row subject, seed, columns, index, migrations, hosts", modify: [PocPreviewRun, IPocPreviewStore, PocPreviewGate, PocPreviewWakeLauncher, PocPreviewUrls, PocPreviewSleeper, PocPreviewSync, PocPreviewPlace, PocBranchPlaces, PocAddressCheck]}
+  - {id: secrets, action: "Preview scope; branch kind", modify: [SecretScope, PocPreviewSecrets, PocVariablesStamp]}
+  - {id: config, action: "project block, bound", modify: [ProjectEntity, ResolvedProject, PocPreviewConfig]}
+  - {id: routes, action: "ticket preview routes; bound in the claim", new: [TicketPreviewEndpoints], modify: [PocPreviewGateRepository, PocPreviewSlotRepository]}
+  - {id: ui, action: "usePreview by route base, polls state; ticket Preview", modify: [PreviewFrame.tsx, TicketPage.tsx, PocPreviewFields.tsx]}
+
+proven_live: "On a real target a template ticket branch opens at <key>-preview from its ticket page and sleeps when idle."
+
+tests:
+  - "PocPreviewGateTests_BranchAndPocPreviews_ShareMaxAwake"
+  - "PocPreviewGateTests_ProjectAtBound_RefusedNamingKey"
+  - "PocPreviewGateTests_TwoWakesAtProjectBound_OneTaken"
+  - "PocPreviewGateTests_TwoFirstBranchWakes_OneRow"
+  - "PocPreviewEndpointTests_SleeperPass_IdleBranch_Slept"
+  - "PocPreviewRunTests_PocIdSeed_ResolvesPocRow"
+  - "PocPreviewSecretsTests_Branch_OwnScope_NoPocValues"
+  - "PocAddressCheckTests_BranchKeyAddress_Refused"
+  - "TicketPreviewEndpointsTests_NoRunsReadOrPocsOff_404"
+  - "TicketPreviewEndpointsTests_BranchMissing_Refused"
+  - "PocBranchPlacesTests_ProjectRepo_Read"
+  - "PreviewPlaceTests_LongKey_NamespaceFits63"
+
+done:
+  - "PoC preview tests green; spec gate green; upgrading.md lines"

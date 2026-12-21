@@ -7,6 +7,7 @@ using AgentSmith.Server.Services.Pocs.Chat;
 using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using PreviewRow = AgentSmith.Infrastructure.Persistence.Entities.Preview;
 using static AgentSmith.Tests.Pocs.PocsAuthorityFixture;
 
 namespace AgentSmith.Tests.Pocs.Chat;
@@ -138,9 +139,9 @@ public sealed class PocChatWorkspaceFieldsTests(PocImportFixture fixture) : ICla
         Poc? poc = null;
         await fixture.SeedAsync(async db =>
         {
-            var row = PocRows.Poc(name, "poc-ann");
-            row.PreviewState = previewState;
-            poc = await PocRows.AddAsync(db, row);
+            poc = await PocRows.AddAsync(db, PocRows.Poc(name, "poc-ann"));
+            if (previewState is not null) db.Add(new PreviewRow { PocId = poc.Id, State = previewState }); // 2026-12-21-20d2
+            await db.SaveChangesAsync();
             if (firstRevisionSource is null) return;
             db.Add(new PocRevision
             {

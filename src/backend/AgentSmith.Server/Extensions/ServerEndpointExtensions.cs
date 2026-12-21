@@ -82,6 +82,7 @@ internal static class ServerEndpointExtensions
         app.MapDiagnosticsEndpoints();
         app.MapIdentityEndpoints(); // p0503d: what this caller's token carried
         app.MapPersonalTokenEndpoints(); // 2026-11-29-6a82: own tokens on the identity page, every token under Access
+        app.MapDelegatedConnectionEndpoints(); // 2026-12-20-7534d: Your connections — delegated grants and consents
         app.MapChatLinkEndpoints(); // 2026-12-06-d153a: a chat account linked to the signed-in person
         app.MapSecretShapeEndpoints(); // 2026-12-14-666ce: the composer checks against the server's own list
         app.MapAccessEndpoints(); // 2026-08-26-7a51: who may do what — people, groups, roles, claims

@@ -9,6 +9,7 @@ using AgentSmith.Tests.TestSupport;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PreviewRow = AgentSmith.Infrastructure.Persistence.Entities.Preview;
 using static AgentSmith.Tests.Pocs.PocsAuthorityFixture;
 
 namespace AgentSmith.Tests.Pocs.Preview;
@@ -41,7 +42,7 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
         Json(await second.Content.ReadAsStringAsync()).GetProperty("runId").GetString().Should().Be(runId);
         (await WakeAsync(Bob, poc.Id)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         var row = await RowAsync(poc.Id);
-        (row.PreviewState, row.PreviewRunId).Should().Be((PocPreviewStates.Waking, runId));
+        (row.State, row.RunId).Should().Be((PocPreviewStates.Waking, runId));
     }
 
     // 2026-12-10-1df7: a chat's PoC never woken has no branch until its seed writes one, and the seed wakes it then; the
@@ -59,13 +60,13 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
         Json(await answer.Content.ReadAsStringAsync()).GetProperty("state").ValueKind.Should().Be(JsonValueKind.Null);
         Queued(poc.Id).Should().BeEmpty();
         var row = await RowAsync(poc.Id);
-        (row.PreviewState, row.PreviewOrigin).Should().Be(((string?)null, "https://dashboard.example.internal"));
+        (row.State, row.Origin).Should().Be(((string?)null, "https://dashboard.example.internal"));
     }
 
     [Fact]
     public void AwaitsFirstVersion_OnlyADraftingPocWithNoPreviewState()
     {
-        Poc Row(string state, string? preview) => new() { State = state, PreviewState = preview };
+        Poc Row(string state, string? preview) => new() { State = state, Preview = preview is null ? null : new PreviewRow { State = preview } };
 
         PocPreviewWakeLauncher.AwaitsFirstVersion(Row(PocStates.Drafting, null)).Should().BeTrue();
         PocPreviewWakeLauncher.AwaitsFirstVersion(Row(PocStates.Drafting, PocPreviewStates.Failed)).Should().BeFalse();
@@ -81,7 +82,7 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
 
         answer.StatusCode.Should().Be(HttpStatusCode.OK);
         Queued(poc.Id).Should().BeEmpty();
-        (await RowAsync(poc.Id)).PreviewActiveAtTicks.Should().BeGreaterThan(1);
+        (await RowAsync(poc.Id)).ActiveAtTicks.Should().BeGreaterThan(1);
     }
 
     [Fact]
@@ -97,7 +98,7 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
         (notUp.StatusCode, noKey.StatusCode, touch.StatusCode).Should().Be((HttpStatusCode.Conflict, HttpStatusCode.Conflict, HttpStatusCode.NoContent));
         (await notUp.Content.ReadAsStringAsync()).Should().Contain("wake it first");
         (await noKey.Content.ReadAsStringAsync()).Should().Contain("no stored view key");
-        (await RowAsync(awake.Id)).PreviewActiveAtTicks.Should().BeGreaterThan(1);
+        (await RowAsync(awake.Id)).ActiveAtTicks.Should().BeGreaterThan(1);
     }
 
     [Fact]
@@ -141,7 +142,7 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
         var touch = await _client.CallFromAsync(Ann, HttpMethod.Post, $"/api/pocs/{poc.Id}/preview/touch", "https://dashboard.example.internal");
 
         touch.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await RowAsync(poc.Id)).PreviewOrigin.Should().Be("https://dashboard.example.internal");
+        (await RowAsync(poc.Id)).Origin.Should().Be("https://dashboard.example.internal");
         Queued(poc.Id).Should().ContainSingle().Which.PipelineName.Should().Be(PipelinePresets.PocPreviewWakeName);
     }
 
@@ -186,8 +187,8 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
     {
         var poc = await SeedAsync("pv-wake-sync");
         var runId = Json(await (await WakeAsync(Ann, poc.Id)).Content.ReadAsStringAsync()).GetProperty("runId").GetString();
-        await _client.ReadAsync(db => db.Set<Poc>().Where(p => p.Id == poc.Id)
-            .ExecuteUpdateAsync(set => set.SetProperty(p => p.PreviewState, PocPreviewStates.Syncing)));
+        await _client.ReadAsync(db => db.Set<PreviewRow>().Where(p => p.PocId == poc.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, PocPreviewStates.Syncing)));
 
         var again = await WakeAsync(Ann, poc.Id);
 
@@ -241,6 +242,32 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
         Queued(same.Id).Should().BeEmpty();
     }
 
+    // 2026-12-21-20d2, characterised before the move through the store and the sleeper only: an idle, a failed and a
+    // stale waking preview are put to sleep; an active one rendered as a render gives it now is left alone.
+    [Fact]
+    public async Task Sleeper_ThroughTheStore_IdleFailedAndStaleWakingSleep_AnActiveRenderedOneIsLeft()
+    {
+        var (idle, failed, waking, active) = (await SeedAsync("pv-c-idle", rendered: false), await SeedAsync("pv-c-failed", rendered: false),
+            await SeedAsync("pv-c-waking", rendered: false), await SeedAsync("pv-c-active", rendered: false));
+        await using (var scope = fixture.Server.Services.CreateAsyncScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<IPocPreviewStore>();
+            await store.RecordAsync(idle.Id, PocPreviewStates.Awake, "1.0.0", default);
+            await store.RecordAsync(failed.Id, PocPreviewStates.Failed, null, default);
+            await store.RecordAsync(waking.Id, PocPreviewStates.Waking, null, default);
+            await store.RecordAsync(active.Id, PocPreviewStates.Awake, "1.0.0", default);
+            await store.TouchAsync(active.Id, default);
+            var now = await scope.ServiceProvider.GetRequiredService<PocPreviewWakeLauncher>().RenderNowAsync(active, default);
+            await store.RecordRenderedAsync(active.Id, now!, default);
+
+            await scope.ServiceProvider.GetRequiredService<PocPreviewSleeper>().RunAsync(fixture.Pocs.Preview, default);
+        }
+
+        foreach (var asleep in new[] { idle, failed, waking })
+            Queued(asleep.Id).Should().ContainSingle().Which.PipelineName.Should().Be(PipelinePresets.PocPreviewSleepName);
+        Queued(active.Id).Should().BeEmpty();
+    }
+
     [Fact]
     public async Task HostedPass_WithPocsOff_PutsNothingToSleep()
     {
@@ -257,6 +284,39 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
         PocPreviewHostedService.Subsystem.Should().Be("poc-preview");
     }
 
+    // 2026-12-20-7534j: a ticket branch preview idle past idle_seconds sleeps through its row; an active one is left.
+    [Fact]
+    public async Task SleeperPass_IdleBranch_Slept()
+    {
+        var idle = await BranchAsync("sleep-idle", DateTimeOffset.UtcNow.AddHours(-1).UtcTicks);
+        var active = await BranchAsync("sleep-active", DateTimeOffset.UtcNow.UtcTicks);
+
+        await using (var scope = fixture.Server.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<PocPreviewSleeper>().RunAsync(fixture.Pocs.Preview, default);
+
+        QueuedBranch(idle).Should().ContainSingle().Which.Should().Match<AgentSmith.Contracts.Models.PipelineRequest>(q =>
+            q.PipelineName == PipelinePresets.PocPreviewSleepName && q.ProjectName == "web");
+        QueuedBranch(active).Should().NotContain(q => q.PipelineName == PipelinePresets.PocPreviewSleepName, "it is active");
+    }
+
+    private Task<long> BranchAsync(string ticket, long activeAt) => _client.ReadAsync(async db =>
+    {
+        var row = new PreviewRow
+        {
+            Kind = AgentSmith.Infrastructure.Persistence.Models.PreviewKinds.Branch, Project = "web", Ticket = ticket, Branch = $"codeably/{ticket}",
+            Repo = "web-src", Folder = "", Target = "main", Key = $"web-{ticket}", State = PocPreviewStates.Awake, ActiveAtTicks = activeAt,
+        };
+        db.Add(row);
+        await db.SaveChangesAsync();
+        return row.Id;
+    });
+
+    private List<AgentSmith.Contracts.Models.PipelineRequest> QueuedBranch(long previewId)
+    {
+        lock (fixture.Queued)
+            return [.. fixture.Queued.Where(q => q.Context is { } c && c.TryGetValue(ContextKeys.PreviewId, out var id) && id.ToString() == previewId.ToString())];
+    }
+
     [Fact]
     public void Full_NamesTheValueTheReasonAndTheKey() =>
         PocPreviewWakeLauncher.Full(3).Should().Contain("3 previews are awake").And.Contain("room for that many dev pods")
@@ -271,7 +331,7 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
             return [.. fixture.Queued.Where(q => q.Context is { } c && c.TryGetValue(ContextKeys.PocId, out var id) && id.ToString() == pocId.ToString())];
     }
 
-    private Task<Poc> RowAsync(long pocId) => _client.ReadAsync(db => db.Set<Poc>().AsNoTracking().SingleAsync(p => p.Id == pocId));
+    private Task<PreviewRow> RowAsync(long pocId) => _client.ReadAsync(db => db.Set<PreviewRow>().AsNoTracking().SingleAsync(p => p.PocId == pocId));
 
     // A seeded preview was rendered as a render would give it now, unless the test says otherwise.
     private async Task<Poc> SeedAsync(string name, string? state = null, long? activeAt = null, bool rendered = true)
@@ -279,16 +339,20 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
         var poc = await _client.ReadAsync(async db =>
         {
             var row = PocRows.Poc(name, "poc-ann");
-            (row.Owner, row.PreviewState, row.PreviewActiveAtTicks) = ("ann-person", state, activeAt);
-            return await PocRows.AddAsync(db, row);
+            row.Owner = "ann-person";
+            var added = await PocRows.AddAsync(db, row);
+            if (state is null && activeAt is null && !rendered) return added;
+            db.Add(new PreviewRow { PocId = added.Id, State = state, ActiveAtTicks = activeAt });
+            await db.SaveChangesAsync();
+            return added;
         });
         if (!rendered) return poc;
         await using var scope = fixture.Server.Services.CreateAsyncScope();
         var now = await scope.ServiceProvider.GetRequiredService<PocPreviewWakeLauncher>().RenderNowAsync(poc, default);
         return await _client.ReadAsync(async db =>
         {
-            await db.Set<Poc>().Where(p => p.Id == poc.Id).ExecuteUpdateAsync(set => set.SetProperty(p => p.PreviewRendered, now));
-            return await db.Set<Poc>().AsNoTracking().SingleAsync(p => p.Id == poc.Id);
+            await db.Set<PreviewRow>().Where(p => p.PocId == poc.Id).ExecuteUpdateAsync(set => set.SetProperty(p => p.Rendered, now));
+            return await db.Set<Poc>().AsNoTracking().Include(p => p.Preview).SingleAsync(p => p.Id == poc.Id);
         });
     }
 

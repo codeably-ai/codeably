@@ -1,0 +1,30 @@
+spec: 2026-12-21-5fc2
+decisions:
+  - what: "The step is RemoveBranchPreviewsHandler after CleanupWorkBranches in the branch-cleanup preset; one removal per row goes through BranchPreviewRemoval, which reuses PocPreviewRemoval's file deletion (extracted as DeleteFileAsync) and PocSecretRemoval (DeletePreviewAsync on SecretScope.Preview)."
+    alternatives: ["A removal of its own beside PocPreviewRemoval", "A second trigger on ticket close"]
+    why: "Spec decision existing_run and the rule no second path: the draft removal's file deletion and the PoC secret removal are the ones a branch preview needs, keyed differently."
+    decider: agent
+  - what: "The handler and BranchPreviewRemoval are registered in AddAdminPipelines beside PocRemoveHandler, not in AddBranchCleanupHandlers."
+    alternatives: ["AddBranchCleanupHandlers with a DB-free ITicketClosedMarkStore default"]
+    why: "PocSecretRemoval and the close-mark store exist only in the server's composition; the CLI's composed container validates every handler it registers, and a null close-mark store would be a store that quietly refuses closes. PocPreviewSealHandler is server-only the same way."
+    decider: agent
+  - what: "A close mark is looked up with the key a close writes (TicketKey.For of the tracker type, lower case, and the ticket id), on the project's tracker connection name."
+    alternatives: ["Reading the marks by project"]
+    why: "ITicketClosedMarkStore reads by tracker and keys only; TicketLandingRecorder.KeyOf derives the key the same way."
+    decider: agent
+  - what: "A gone branch is one its repository's host no longer lists through IWorkBranchCleanup; a host that lists none, or fails to list (logged), leaves its rows to the close marks."
+    alternatives: ["Asking IBranchHeadReader per branch"]
+    why: "Spec scope: a host that lists no branches checks closed marks only; one listing per repository serves every row in it, and the sweep before it uses the same capability."
+    decider: agent
+  - what: "A preview whose target is no longer in pocs.targets fails its removal, named, and keeps its row."
+    alternatives: ["Delete the secrets and row without the file"]
+    why: "Without the target the file cannot be reached, so its namespace would stay with no row left to retry from (decision row_last)."
+    decider: agent
+  - what: "A row whose gate a preview run holds is skipped, named in the result, and does not count toward the step failing; the step fails only when every removal it tried, skips aside, failed."
+    alternatives: ["Count a skip as a failure"]
+    why: "Spec scope: a held gate skips the row for the next pass; a pass that only waited on runs did nothing wrong."
+    decider: agent
+  - what: "DeleteAsync on the store forgets the row first (giving back the installation's and the project's slot when it held one), then deletes it."
+    alternatives: ["Delete the row alone"]
+    why: "An awake preview's slots would otherwise stay taken until the sleeper's recount."
+    decider: agent

@@ -25,6 +25,9 @@ import { LifetimeBanner } from "./LifetimeBanner";
 import { LifetimePanel } from "./LifetimePanel";
 import { PocDetailVariables } from "./PocDetailVariables";
 import { PeoplePanel } from "./PeoplePanel";
+import { SignInModePanel } from "./SignInModePanel";
+import { AudiencePanel } from "./AudiencePanel";
+import { ConnectionsPanel } from "./ConnectionsPanel";
 import { PocHeader, isDeleting, mayUploadVersion } from "./PocHeader";
 import { ReadinessSetting } from "./ReadinessSetting";
 import { TransferCard } from "./TransferCard";
@@ -322,9 +325,18 @@ export function PocDetailView({ poc, revisions, reread, reads, issued, onRemoved
       <div className="poc-tab-panel" data-testid="poc-section-people">
         {/* 2026-12-01-9351b: who works on it. */}
         {poc.makers && <PeoplePanel key={JSON.stringify(poc.makers)} pocId={poc.id} makers={poc.makers} onChanged={reread} />}
+        {/* 2026-12-20-7534a: who may open it. */}
+        {poc.signInMode && (
+          <SignInModePanel key={poc.signInMode} pocId={poc.id} mode={poc.signInMode} mayChange={poc.mayAct}
+            maySetPublic={poc.maySetPublic ?? false} guardState={poc.guardState} onChanged={reread} />
+        )}
+        {/* 2026-12-20-7534e: who views it, for a named PoC; its makers' panel. */}
+        {poc.signInMode === "named" && poc.mayAct && <AudiencePanel pocId={poc.id} />}
         <p className="poc-meta" data-testid="poc-people-project">{t("pocs.people.project")} <span className="mono">{poc.project}</span></p>
         {/* 2026-12-01-bfd2b: an admin hands the PoC over to a project. */}
         <TransferCard poc={poc} onDone={reread} />
+        {/* 2026-12-20-7534b: the connections the PoC holds; nothing when the server hides them. */}
+        <ConnectionsPanel pocId={poc.id} />
       </div>
     ),
     // 2026-12-01-e317: the rarest and only irreversible acts, apart at the end.

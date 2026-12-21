@@ -75,9 +75,14 @@ internal sealed class PocHarnessRepo : IAsyncDisposable
         {
             Name = "main", Gateway = new() { Name = "poc-gateway", Namespace = "gateway-system" },
         };
+        var defaults = new Application.Services.Pocs.GitOps.PocAppTemplateDefaults(new Application.Services.Pocs.Pipeline.PocYamlFill());
         Directory.CreateDirectory(Path.Combine(seed, "poc-template", "app"));
-        foreach (var file in new Application.Services.Pocs.GitOps.PocAppTemplateDefaults(new Application.Services.Pocs.Pipeline.PocYamlFill()).Render(target, new Application.Services.Pocs.GitOps.PocStarterSource("https://git.example.internal/poc-gitops.git", "main")))
+        foreach (var file in defaults.Render(target, new Application.Services.Pocs.GitOps.PocStarterSource("https://git.example.internal/poc-gitops.git", "main")))
             File.WriteAllText(Path.Combine(seed, "poc-template", "app", file.Name), file.Text);
+        // 2026-12-21-0b32: the target has adopted codeably's guarded chart, so a PoC that signs in renders behind the guard.
+        Directory.CreateDirectory(Path.Combine(seed, "poc-template", "chart", "templates"));
+        foreach (var file in defaults.RenderChart(target))
+            File.WriteAllText(Path.Combine(seed, "poc-template", "chart", file.Name), file.Text);
     }
 
     /// <summary>2026-11-23-933dg: the Sealed Secrets controller key this harness's target seals to — the test may open
@@ -113,8 +118,14 @@ internal sealed class PocHarnessRepo : IAsyncDisposable
         // 2026-11-23-c81eb: the GitOps commit reads and writes the bare origin checkout-free, as the real local provider does.
         services.RemoveAll<Contracts.Providers.ISourceProviderFactory>().AddSingleton(Mock.Of<Contracts.Providers.ISourceProviderFactory>(f =>
             f.Create(It.IsAny<Contracts.Models.Configuration.RepoConnection>()) == new Infrastructure.Services.Providers.Source.LocalSourceProvider(Origin, "main", null)));
+        // 2026-12-21-0b32: the shipped guard-images.json carries no digest until the guard's first release.
+        services.RemoveAll<Application.Services.Pocs.SignIn.PocGuardImages>().AddSingleton(Application.Services.Pocs.SignIn.PocGuardImages.Given(
+            "ghcr.io/codeably-ai/poc-guard", new Dictionary<string, string> { ["1.0.0"] = GuardDigest }, "1.0.0"));
         services.RemoveAll<MasterKeyRing>().AddSingleton(new MasterKeyRing(name => name == MasterKeyRing.Variable ? MasterKey : null));
     }
+
+    /// <summary>2026-12-21-0b32: the guard image digest the harness's guarded renders pin.</summary>
+    internal const string GuardDigest = "sha256:" + "0b32000000000000000000000000000000000000000000000000000000000000";
 
     private static readonly string MasterKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 

@@ -31,6 +31,7 @@ public sealed class PipelinePresetsSystemTests
     [InlineData(PipelinePresets.RetargetName)]
     [InlineData(PipelinePresets.MergeGreenName)]
     [InlineData(PipelinePresets.PocUploadPurgeName)]
+    [InlineData(PipelinePresets.DataAccessPurgeName)] // 2026-12-20-7534f
     public void ServerStartedPreset_IsSystem(string preset)
     {
         PipelinePresets.IsSystem(preset).Should().BeTrue();
@@ -84,4 +85,12 @@ public sealed class PipelinePresetsSystemTests
 
         json.RootElement.GetProperty("system").GetBoolean().Should().Be(system);
     }
+
+    // 2026-12-20-7534h: a person asked for the investigation in a conversation.
+    [Fact]
+    public void Investigate_IsWork() => PipelinePresets.IsSystem(PipelinePresets.InvestigateName).Should().BeFalse();
+
+    // 2026-12-20-7534i: the deploy follow starts the watch.
+    [Fact]
+    public void DeployWatch_IsSystem() => PipelinePresets.IsSystem(PipelinePresets.DeployWatchName).Should().BeTrue();
 }

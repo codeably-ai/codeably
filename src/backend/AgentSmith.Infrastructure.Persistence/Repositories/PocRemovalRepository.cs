@@ -7,7 +7,7 @@ namespace AgentSmith.Infrastructure.Persistence.Repositories;
 /// <summary>
 /// 2026-12-02-765fb: deletes a PoC with its own data in one transaction — the upload files its revisions name (the session
 /// key is per owner, so only the set ids of this PoC's revisions are deleted; another PoC of the same owner keeps its own),
-/// its picture files, its audit entries (no foreign key holds them), revisions and makers, then the row.
+/// its picture files, its audit entries (no foreign key holds them), revisions, makers, viewers and access requests (2026-12-20-7534e), connections (7534b), then the row.
 /// </summary>
 public sealed class PocRemovalRepository(IUnitOfWork unitOfWork)
 {
@@ -20,6 +20,10 @@ public sealed class PocRemovalRepository(IUnitOfWork unitOfWork)
         await unitOfWork.Set<PocAuditEntry>().Where(e => e.PocId == pocId).ExecuteDeleteAsync(ct);
         await unitOfWork.Set<PocRevision>().Where(r => r.PocId == pocId).ExecuteDeleteAsync(ct);
         await unitOfWork.Set<PocMaker>().Where(m => m.PocId == pocId).ExecuteDeleteAsync(ct);
+        await unitOfWork.Set<PocViewer>().Where(v => v.PocId == pocId).ExecuteDeleteAsync(ct); // 2026-12-20-7534e
+        await unitOfWork.Set<PocAccessRequest>().Where(r => r.PocId == pocId).ExecuteDeleteAsync(ct);
+        await unitOfWork.Set<PocConnection>().Where(c => c.PocId == pocId).ExecuteDeleteAsync(ct); // 2026-12-20-7534b
+        await unitOfWork.Set<DelegatedConsent>().Where(c => c.PocId == pocId).ExecuteDeleteAsync(ct); // 2026-12-20-7534d
         await unitOfWork.Set<Poc>().Where(p => p.Id == pocId).ExecuteDeleteAsync(ct);
         await transaction.CommitAsync(ct);
     }

@@ -16,7 +16,7 @@ internal sealed class NewFormatSkillValidator
 
     private static readonly HashSet<string> AllowedOutputSchemas = new(StringComparer.Ordinal)
     {
-        "observation", "plan", "diff", "bootstrap", "discovery",
+        "observation", "plan", "diff", "bootstrap", "discovery", "finding", // 2026-12-20-7534h
     };
 
     private static readonly HashSet<string> AllowedInvestigatorModes = new(StringComparer.Ordinal)

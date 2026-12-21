@@ -40,3 +40,15 @@ describe("isPocOnly tightened", () => {
     expect(isPocOnly(identity(["pocs.read", "identity.read"], { alpha: [] }))).toBe(true);
   });
 });
+
+// 2026-12-20-7534b: the poc bundle carries connections.assign; a caller holding it is still PoC-only.
+describe("isPocOnly with connections", () => {
+  it("isPocOnly_PocBundleWithConnectionsAssign_IsPocOnly", () => {
+    expect(isPocOnly(identity(["pocs.read", "pocs.write", "identity.read", "connections.assign"], { "poc-ann": ["runs.read"] })))
+      .toBe(true);
+  });
+
+  it("isPocOnly_ConnectionsWrite_IsNot", () => {
+    expect(isPocOnly(identity(["pocs.read", "connections.assign", "connections.write"]))).toBe(false);
+  });
+});

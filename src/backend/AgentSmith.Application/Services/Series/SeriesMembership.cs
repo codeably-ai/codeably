@@ -14,7 +14,8 @@ namespace AgentSmith.Application.Services.Series;
 /// <para>2026-11-25-9992i: the series carries the project's review from its opening; only review: end integrates on a series
 /// branch — each and none work their tickets against the default branch.</para>
 /// </summary>
-public sealed class SeriesMembership(ISeriesRunStore store, TimeProvider clock)
+/// <para>2026-12-20-7534h: a filing of an investigation's fix marks its tickets; a series over a marked ticket reviews each.</para>
+public sealed class SeriesMembership(ISeriesRunStore store, TimeProvider clock, TicketReviewMark? marks = null)
 {
     /// <summary>The series a follow-up filed into an existing series is written against, so its ticket branch starts on
     /// the series branch; null for any other filing.</summary>
@@ -41,6 +42,9 @@ public sealed class SeriesMembership(ISeriesRunStore store, TimeProvider clock)
                 : await OpenOneAsync(project, tickets[0], string.Empty, request.Principal, ct, request.MayStartRuns); // is a series of one
             pipeline.Set(ContextKeys.SeriesRunOpened, id!);
         }
+        if (marks is not null) // 2026-12-20-7534h
+            if (request.HumanReview) foreach (var t in tickets) await marks.MarkAsync(project, t.TicketId, ct);
+            else await marks.RaiseIfMarkedAsync(project, id!, tickets, ct);
         if (!request.IsSeriesMasterAddition)
             await store.UpdateAsync(id!, r => SeriesStartWakes.Recorded(r, tickets.Select(t => t.TicketId), SeriesStartWakes.Filed,
                 clock.GetUtcNow()), ct);
@@ -64,8 +68,9 @@ public sealed class SeriesMembership(ISeriesRunStore store, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(project);
         id ??= SeriesRunIds.Mint();
+        var marked = marks is not null && await marks.IsMarkedAsync(project, ticket.TicketId, ct); // 2026-12-20-7534h
         await store.OpenAsync(new SeriesRunRecord(id, conversation, project.Name, principal, mayStartRuns, SeriesRunStates.Running,
-            [ticket], clock.GetUtcNow()) { Review = Review(project.Review, null) }, ct);
+            [ticket], clock.GetUtcNow()) { Review = TicketReviewMark.Raise(Review(project.Review, null), marked) }, ct);
         return id;
     }
 

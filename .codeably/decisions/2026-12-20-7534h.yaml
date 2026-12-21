@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-20-7534h
+
+decisions:
+  - category: Architecture
+    chose: "An investigation is a run of its own: preset investigate (LoadCatalog, CheckoutSource, LoadContext, AgenticMaster with investigation-master, CollectInvestigationFinding), queued by ConversationInvestigationLauncher through InitRunAdmission and QueuedRunDispatch with the question, conversation and poster as seeds"
+    over: "Giving the design turn connection tools of its own"
+    reason: "decider: operator (spec decision own_run). The run has its own id, cost, records and connections; the design turn's surface stays reads, web_fetch and recall. Routing marks it NotRoutable: a ticket routed to it has no question."
+  - category: Implementation
+    chose: "investigate is on the partner's and the steward's master surface on every turn and answers why it cannot act: no launcher or turn, an investigation already running (its run id), a poster without runs.control (MergedDialogTools.PosterMayNot), or no mounted connection (the skip reasons, or that none is assigned)"
+    over: "Adding the tool only when it can act"
+    reason: "decider: operator (spec decision offered_always). A design turn's tool set is fixed for the conversation, as start_next_attempt shows. InvestigateToolHost_PosterWithoutRunsControl_OfferedAndSaysWhy, _NoMountableConnection_, _RunningInvestigation_AnswersItsRunId."
+  - category: Security
+    chose: "The poster's id, name and MayStartRuns are seeded at asking time and kept on the conversation in a new column SpecDialogSessions.InvestigationPosterJson; the finding comes back as that poster's message with those rights"
+    over: "The spec's column list (HumanReview and InvestigationRunId only), or reading the poster from the queued request"
+    reason: "decider: claude. No principal exists at run end (spec decision seeded_rights), and the queued request is cleared once the run starts, so the return pass had nothing to read the poster from. One extra nullable column, cleared with the slot. Deviates from the spec's column list."
+  - category: Implementation
+    chose: "One investigation per conversation: InvestigationRunId is set by compare-and-set from null, and cleared by compare-and-set in the return pass, so of several replicas exactly one returns it; a refused admission releases the slot"
+    over: "A per-conversation limit in config"
+    reason: "decider: operator (spec decision one_per_conversation): an invariant, not a limit — one finding, one turn; two would race one proposal. InvestigationReturn_ClaimedTwice_ReturnsOnce."
+  - category: Implementation
+    chose: "InvestigationReturn runs in ChatRunFollower's pass, acts only on an ended run and a conversation no one holds (HolderId empty), posts a finding as the poster's message routed through SpecDialogRouter, and a failure as a notice with its reason and no turn"
+    over: "A second follower, or posting into a held conversation"
+    reason: "decider: claude (spec). The follower already watches ended runs per conversation; a held conversation waits for the next pass. InvestigationReturn_FailedRun_PostsReasonWithoutTurn, _ConversationHeld_WaitsForNextPass, _RunStillRunning_IsLeft."
+  - category: Architecture
+    chose: "output_schema finding is the Review surface: AgenticMasterHandler composes the read-only surface for observation or finding, mounts connections on finding masters (never on observation), and seeds the user prompt with the question under InvestigationPrompt.Closing; the finding validator is noOp and CollectInvestigationFinding reads the answer (cause, confidence, evidence, files), failing the run on none"
+    over: "Keying the Review surface on isScanMaster, or validating the finding inside the master loop"
+    reason: "decider: operator (cross-decision: the finding schema is the Review surface; scan masters never get connections). AgenticMasterHandler_FindingSchema_GetsReviewSurfaceAndSeededQuestion; 7534g's Compose_ObservationMaster_HasNoConnectionTools still holds."
+  - category: Security
+    chose: "A conversation a finding came back to is marked (SpecDialogSessions.HumanReview); its filing request carries the mark, SeriesMembership marks the filed tickets (TicketSeries.HumanReview) and raises a series under review none to each; end and each stay; the conversation mark clears once the marked proposal filed at least one ticket; a steward's series edit in a marked conversation marks the ticket"
+    over: "A review mode of its own, or raising end as well"
+    reason: "decider: operator 2026-12-21 (spec decision human_review): on the series' review field, none to each only. SeriesMembership_MarkedTicketUnderNone_OpensWithEach, _MarkedTicketUnderEnd_KeepsEnd, SeriesOfOne_MarkedTicket_OpensWithEach, TicketMark_ActiveSeriesUnderNone_RaisedToEach, SpecFiling_MarkedProposalFiled_ClearsConversationMark, SpecDialogOutcomeFlow_RevisedDraft_KeepsHumanReview."
+  - category: Security
+    chose: "Data boundary as the default: a connection's model approval is the owner's consent to agent reads; reads go through 7534g's connection_call and 7534c's data layer, so model-bound reads are masked and every read is in the access log; raw records stay in the run's artifacts (runs.read); 7534e frames govern PoCs only"
+    over: "A second consent for investigations"
+    reason: "decider: operator, may overrule (spec decision data_boundary)."
+  - category: Tooling
+    chose: "Skills: a ready patch for agent-smith-skills, not applied, released or pinned here (the repo is outside this worktree). New skills/_masters/investigation-master/SKILL.md 1.0.0 (output_schema finding, activates_when pipeline_name = investigate, inputs CodeMapSection, CodingPrinciples, ConnectionsSection, ProjectContextSection, the JSON answer shape); design-partner-master 3.8.2 -> 3.9.0 gains '## Investigations' before '## Work picture' (investigate on request; on a returned finding offer a bug or a spec citing the evidence, which waits for a person's review); ticket-steward-master 1.3.0 -> 1.4.0 gains '**Investigate.**' before '## When you cannot act' (on a returned finding offer a fix spec appended with edit_series). The full unified diff is the session artifact skills-7534h.patch beside this report"
+    over: "Editing the skills repository from this worktree"
+    reason: "decider: operator (builder brief: write the skill changes as a ready patch, push nowhere). Until the skills release is pinned, an investigate run has no investigation-master skill to load; the done criterion 'skills pinned' is open."
+  - category: Scope
+    chose: "proven_live (a Grafana connection, 'look at the log for the 500s' returns a cause with a Loki query and a bug card) and the harness step (a stubbed turn investigates, the next offers a bug) are not run here"
+    over: "Claiming them from unit tests"
+    reason: "decider: claude. Both need the skills release and a live connection; the builder brief forbids touching running installations. The tests named in the spec cover each step on its own."
+  - category: TradeOff
+    chose: "The first design turn's size ceiling in SpecDialogPromptSizeTests and AgentSurfaceTextTests goes from 42000 to 43000 characters, with the investigate tool's text cut to two sentences; the design-turn golden pins are regenerated with the tool"
+    over: "Leaving investigate off the agent surface, or cutting other tools' text to fit"
+    reason: "decider: claude. Offered always is the operator's decision, so every first turn carries the tool; the agent surface's first turn measured 42272 with it. The ceiling has been raised the same way with a measurement before (2026-11-20-4cfa)."
+  - category: Scope
+    chose: "Merge note 2026-12-21 (spec/2026-12-20-7534c into spec/2026-12-20-7534a): the skills patches of 7534c, 7534g, 7534h and 7534i were rebased onto codeably-skills main (coding-agent-master 3.9.0 -> 3.10.0, design-partner-master 3.10.0 -> 3.11.0, ticket-steward-master 1.4.0, poc-builder-master 1.2.0, investigation-master and deploy-watch-master 1.0.0), merged as codeably-skills #348, released as v5.55.0 and pinned here; the design-turn golden pins carry the new Investigations section"
+    over: "Shipping the series with the v5.54.1 pin and the masters missing"
+    reason: "decider: operator (confirmed default: a skills PR with release and pin). Without the pin an investigate or deploy-watch run has no master skill to load."

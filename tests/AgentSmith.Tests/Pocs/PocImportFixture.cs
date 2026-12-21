@@ -34,6 +34,7 @@ public class PocImportFixture : PocsAuthorityFixture
         services.AddSingleton(queue.Object);
         var store = new Mock<IConfigStore>();
         store.Setup(s => s.GetProjects()).Returns(() => { lock (Projects) return [.. Projects]; });
+        store.Setup(s => s.GetMcpServers()).Returns([]); // 2026-12-20-7534c: the data layer reads the catalog
         store.Setup(s => s.UpsertProject(It.IsAny<ProjectEntity>(), It.IsAny<ChangeAttribution>()))
             .Callback<ProjectEntity, ChangeAttribution>((project, _) =>
             {

@@ -22,7 +22,7 @@ export interface PocTargetArea {
  *  the target's top. */
 export const POC_AREA_FIELDS: Record<PocTargetAreaId, string[]> = {
   repos: ["name", "source_repo", "gitops_repo", "gitops_push_secret", "root", "deploy_root"],
-  address: ["domain_pattern", "gateway", "sign_in_proxy"],
+  address: ["domain_pattern", "gateway"],
   build: ["registry", "agent_pool"],
   template: ["template_path"],
   argo: ["argo"],

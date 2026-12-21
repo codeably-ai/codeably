@@ -1,0 +1,67 @@
+# codeably: the deployment of PoC shop; every GitOps commit rewrites this file
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: "poc-shop"
+  labels:
+    agent-smith.io/poc: "shop"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: "poc-shop"
+  namespace: "argocd"
+  labels:
+    agent-smith.io/poc: "shop"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+spec:
+  project: "pocs"
+  source:
+    repoURL: "https://git.example.internal/platform/poc-gitops.git"
+    path: "poc-template/chart"
+    targetRevision: "main"
+    helm:
+      releaseName: "poc-shop"
+      valuesObject:
+        app: "shop"
+        image: "pocregistry.azurecr.io/pocs/shop:abc@sha256:c81eb000000000000000000000000000000000000000000000000000000000ab"
+        replicas: 1
+        port: 8080
+        host: "shop.poc.example.internal"
+        variablesChecksum: "checksum-1"
+        readinessPath: ""
+        configMap: poc-config
+        secret:
+          name: poc-secrets
+          optional: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: "poc-shop"
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: poc-config
+  namespace: poc-shop
+data: {}
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: poc-secrets
+  namespace: poc-shop
+spec:
+  encryptedData:
+    "API_KEY": AgBy3i4OJSWK+PiTySYZZA==
+  template:
+    metadata:
+      name: poc-secrets
+      namespace: poc-shop
+    type: Opaque

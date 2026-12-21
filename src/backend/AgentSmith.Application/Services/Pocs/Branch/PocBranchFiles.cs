@@ -39,7 +39,7 @@ public sealed class PocBranchFiles(
         PocBranchRevision revision, string? commit, PocArchiveLimits limits, CancellationToken ct,
         Func<PocBranchPlace, ISandbox, string, string, Task<string?>> rule)
     {
-        var (place, problem) = places.Resolve(revision.Target, revision.Branch, revision.Folder);
+        var (place, problem) = places.Resolve(revision.Target, revision.Branch, revision.Folder, revision.Repo);
         return place is null
             ? Task.FromResult(PocBranchRead.Failed(problem!))
             : ReadAsync(place, commit, limits, ct, (sandbox, sha, defaultHead) => rule(place, sandbox, sha, defaultHead));

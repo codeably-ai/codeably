@@ -1,0 +1,111 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-20-7534h
+goal: "Asked in Work it out to look at the logs, codeably starts an investigation run over the project's connections; its cause and evidence come back to the conversation, which drafts the fix ticket."
+
+applies_to: "default (preset, finding schema, InvestigateToolHost, CollectInvestigationFinding, InvestigationReturn, series review) + agent-smith-skills"
+
+requires: [2026-12-20-7534g]
+
+upgrade_impact: "Preset investigate; schema finding; columns SpecDialogSessions.HumanReview and InvestigationRunId, TicketSeries.HumanReview (three providers); marked fixes wait for a person under none; skills pinned."
+
+facts:
+  - claim: "A design turn's surface carries content reads, web_fetch and recall only, so it reaches no connection."
+    evidence: "src/backend/AgentSmith.Application/Services/Tools/AgenticToolSurface.cs:70-84; src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:79-80"
+  - claim: "A design turn's tool set is fixed for the conversation; a merged tool is offered on every turn and answers why it cannot act, as start_next_attempt does for a poster without runs.control."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:55-58; src/backend/AgentSmith.Application/Services/Tools/MergedDialogTools.Ticket.cs:41-47; tests/AgentSmith.Tests/Handlers/StartNextAttemptSurfaceTests.cs:37-46"
+  - claim: "A master gets the read-only Review surface only when its skill declares output_schema observation; any other gets write tools and ask_human; the schema names are closed lists."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/AgenticMasterHandler.cs:105-110; src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:79-89; src/backend/AgentSmith.Application/Services/Validation/SkillOutputValidatorFactory.cs:57-66; src/backend/AgentSmith.Infrastructure.Core/Services/NewFormatSkillValidator.cs:17-20"
+  - claim: "Every preset states an Origin and a PipelineType; a test fails one that does not."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.System.cs:14-46; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.cs:44-59; tests/AgentSmith.Tests/Commands/PipelinePresetsSystemTests.cs:10"
+  - claim: "Each preset's master comes from one table; an unmapped preset gets the coding master."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Masters.cs:18-48"
+  - claim: "A preset that needs context only the server supplies is kept off label routing with a reason."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Routing.cs:24-31,44-50"
+  - claim: "A run's agent is the project pipeline entry's agent, else the project's; both come from config."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/ResolvedProjectBuilder.cs:30,34; src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/ProjectPipelineResolver.cs:30-43"
+  - claim: "MayStartRuns is computed from a live ClaimsPrincipal only."
+    evidence: "src/backend/AgentSmith.Server/Security/DialogMessageScope.cs:33-40"
+  - claim: "A proposal is stored under the run's id and replaces an awaiting one, then shown on the page and as a card in a linked thread."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogOutcomeFlow.cs:35-59; src/backend/AgentSmith.Server/Services/SpecDialog/SpecDialogProposalState.cs:16-22; src/backend/AgentSmith.Server/Services/ChatThreads/ChatThreadCards.cs:10-36"
+  - claim: "A conversation on a worked ticket is led by the steward, whose edit_series records an approval and starts nothing."
+    evidence: "docs/how-it-works/work-it-out.md:186-195"
+  - claim: "Run ends are followed by a database-read pass on every replica; which replica posts is decided by conditional writes."
+    evidence: "src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunBindingWatcher.cs:6-10; src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunFollower.cs:7-13"
+  - claim: "A series copies the project's review when it opens (a filing of many, a filing of one, the ticket's next series of one) or a filing joins an open series; under none the master merges on green, under end a person reviews the final PR."
+    evidence: "src/backend/AgentSmith.Application/Services/Series/SeriesMembership.cs:34-41,62-82; src/backend/AgentSmith.Application/Services/Series/SeriesOfOne.cs:17-27; src/backend/AgentSmith.Contracts/Series/SeriesRunRecord.cs:83-90; src/backend/AgentSmith.Application/Services/Series/SeriesBeatDue.cs:66-72"
+  - claim: "Secret values are masked before a model sees them; other personal data is not."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/SecretValueMaskingChatClient.cs:8-16"
+  - claim: "One flag, the observation schema, picks the scan prompt, scan limits and scan passes as well as the read-only surface."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/AgenticMasterHandler.cs:109-110,354-358,394-397,486-494"
+  - claim: "A conversation records its running run in a column, and a single holder with the time it took hold."
+    evidence: "src/backend/AgentSmith.Server/Services/SpecDialog/SessionTurnRunRecorder.cs:23-26; src/backend/AgentSmith.Infrastructure.Persistence/Entities/SpecDialogSession.cs:80-86"
+  - claim: "A design or steward surface holds at most 20 tools; the fullest holds 19, so investigate takes the last slot."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.Dialog.cs:22-52; tests/AgentSmith.Tests/Handlers/MasterToolSurfaceTests.cs:59-63"
+  - claim: "A chat message reaches the messages route as the linked person, whose runs.control sets MayStartRuns."
+    evidence: "docs/reference/host-it/chat-gateway.md:23; src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:38-60"
+
+
+assumptions: []
+
+scope:
+  in: >
+    TOOL: investigate(question) on design-partner and steward turns starts preset investigate seeded with
+    conversation, question, poster and this turn's MayStartRuns, sets SpecDialogSessions.InvestigationRunId from null
+    and answers the run id; already set, it answers that id. Without runs.control, or with no connection 7534g would
+    mount for the preset's agent (resolved like the run), it says which and starts nothing.
+    PRESET investigate (Work, Structured, not routable) = LoadCatalog, CheckoutSource (default or bound ticket's
+    branch), LoadContext, AgenticMaster(investigation-master, output_schema finding), CollectInvestigationFinding.
+    Schema finding: Review surface (MasterToolComposition), not the scan prompt, passes or limits; the user prompt is
+    the seeded question (and 7534i's window and changes) under a finding closing.
+    FINDING: {cause, confidence, evidence [{connection, query, what it showed}], files}.
+    RETURN: a chat-run follower sub-pass reads sessions whose InvestigationRunId run ended, claims each by a
+    compare-and-set clearing it, posts the finding and runs one turn as the seeded poster: the partner offers a bug
+    ticket, the steward appends a fix spec. A held conversation (HolderId) waits a pass. A failed run posts
+    its reason, no turn.
+    REVIEW: the return turn marks the conversation HumanReview; its proposals carry it; filing the marked one marks
+    the ticket and clears the mark; a steward edit marks the ticket. A series opened or joined over a
+    marked ticket (SeriesMembership, SeriesOfOne), or active when it is marked (store.UpdateAsync), raises none to
+    each; end and each unchanged.
+  out: "Ticket-label start; delegated connections; deploy watch (7534i)."
+
+decisions:
+  - own_run: "A run, not turn tools: own id, cost, records, connections."
+  - offered_always: "The turn's tool set is fixed; investigate says why it cannot act, like start_next_attempt."
+  - seeded_rights: "No principal exists at run end; the turn keeps MayStartRuns from asking time."
+  - one_per_conversation: "Invariant, not a limit: one finding, one turn; two would race one proposal."
+  - human_review: "Operator 2026-12-21: on the series' review field, none to each only; the mark clears once its proposal is filed."
+  - data_boundary: "Default, operator may overrule: a connection's model approval is the owner's consent to agent reads; quoted evidence masked; raw records in artifacts (runs.read); 7534e frames govern PoCs only."
+
+steps:
+  - id: preset
+    action: "Preset, Origin, PipelineType, master, NotRoutable, seed; schema finding."
+  - id: tool
+    action: "InvestigateToolHost on design-partner and steward surfaces."
+  - id: return
+    action: "CollectInvestigationFinding; InvestigationReturn sub-pass."
+  - id: review
+    action: "Columns, migrations; proposal, filing, ticket, series, active series."
+  - id: skills
+    action: "investigation-master; partner, steward paragraphs; release; pin."
+  - id: tests
+    action: "Tests below; harness: a stubbed turn investigates, the next offers a bug."
+
+proven_live: "With a Grafana connection, 'look at the log for the 500s' returns a cause with a Loki query and a bug card."
+
+tests:
+  - "InvestigateToolHost_PosterWithoutRunsControl_OfferedAndSaysWhy"
+  - "InvestigateToolHost_NoMountableConnection_OfferedAndSaysWhy"
+  - "InvestigateToolHost_RunningInvestigation_AnswersItsRunId"
+  - "AgenticMasterHandler_FindingSchema_GetsReviewSurfaceAndSeededQuestion"
+  - "InvestigationReturn_ClaimedTwice_ReturnsOnce"
+  - "InvestigationReturn_FailedRun_PostsReasonWithoutTurn"
+  - "InvestigationReturn_ConversationHeld_WaitsForNextPass"
+  - "SpecDialogOutcomeFlow_RevisedDraft_KeepsHumanReview"
+  - "SpecFiling_MarkedProposalFiled_ClearsConversationMark"
+  - "SeriesMembership_MarkedTicketUnderNone_OpensWithEach"
+  - "SeriesMembership_MarkedTicketUnderEnd_KeepsEnd"
+  - "SeriesOfOne_MarkedTicket_OpensWithEach"
+  - "TicketMark_ActiveSeriesUnderNone_RaisedToEach"
+
+done:
+  - "proven_live holds; tests and spec gate green; skills pinned; upgrading.md line."

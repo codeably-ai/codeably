@@ -19,26 +19,30 @@ namespace AgentSmith.Application.Services.Pocs.GitOps;
 /// into an empty app/, the chart into an empty chart/ whatever app/ holds — in one commit; the gateway is needed only for
 /// the chart, so the refusal names a missing gateway when chart/ is empty. 2026-12-07-77d3e: &lt;template_path&gt;/preview-chart
 /// is codeably's and rewritten in the same commit whenever a file is missing or differs; without a gateway it is skipped
-/// with a sentence.
+/// with a sentence. 2026-12-21-0b32: the chart is codeably's guarded chart (<see cref="PocGuardChartCheck"/>) — written into
+/// an empty chart/ adopted, kept current while adopted, and taken over by Install with <c>adopt</c>, which also overwrites
+/// app/poc.yaml in the same commit; an operator's chart is never touched without it.
 /// </summary>
-public sealed class PocAppTemplateWrite(IPocGitOpsCheckout checkout, PocAppTemplateDefaults defaults, PocPreviewChartFiles previewChart)
+public sealed class PocAppTemplateWrite(
+    IPocGitOpsCheckout checkout, PocAppTemplateDefaults defaults, PocPreviewChartFiles previewChart, PocGuardChartCheck guardChart)
 {
     public async Task<(bool Written, string Sentence)> WriteAsync(
-        RepoConnection repo, PocTargetConfig target, PocGitOpsConfig bounds, CancellationToken ct)
+        RepoConnection repo, PocTargetConfig target, PocGitOpsConfig bounds, bool adopt, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(repo);
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(bounds);
         var (folder, chart) = (PocTemplateRead.Folder(target), PocAppTemplateDefaults.Chart(target));
         await using var tree = await checkout.OpenAsync(repo, target, Patterns(target), ct);
-        var writeApp = await IsEmptyAsync(tree, folder, bounds.MaxFolderFiles, ct);
-        var writeChart = await IsEmptyAsync(tree, chart, bounds.MaxFolderFiles, ct);
+        var writeApp = adopt || await IsEmptyAsync(tree, folder, bounds.MaxFolderFiles, ct);
+        var chartChanges = await guardChart.ChangesAsync(tree, target, adopt, bounds.MaxFolderFiles, ct);
+        var writeChart = chartChanges.Count > 0;
         if (writeChart && !target.Gateway.IsSet) return (false, NoGateway(repo, target, chart));
         var preview = await previewChart.StaleAsync(tree, target, ct);
         var skipped = target.Gateway.IsSet ? "" : " " + PocPreviewChartFiles.NoGateway(target);
         if (!writeApp && !writeChart && preview.Count == 0)
             return (true, $"{repo.Name}:{folder}/ already holds the app template, {chart}/ its chart and {PocPreviewTemplate.Chart(target)}/ the preview chart; nothing was written.{skipped}");
-        var files = Files(repo, target, tree.Branch, writeApp, writeChart).Concat(preview).ToList();
+        var files = Files(repo, target, tree.Branch, writeApp).Concat(chartChanges).Concat(preview).ToList();
         var written = Written(target, writeApp, writeChart, preview.Count > 0);
         try
         {
@@ -54,7 +58,7 @@ public sealed class PocAppTemplateWrite(IPocGitOpsCheckout checkout, PocAppTempl
     /// <summary>Why Install may write nothing, asked before it writes anything; null when it may. 2026-12-01-d644b: the GitOps
     /// push credential cannot push (a dry-run push, naming which credential failed). 2026-12-01-ebf3c: the folder is empty
     /// and the target names no gateway.</summary>
-    public async Task<string?> RefusalAsync(RepoConnection repo, PocTargetConfig target, int maxFiles, CancellationToken ct)
+    public async Task<string?> RefusalAsync(RepoConnection repo, PocTargetConfig target, int maxFiles, bool adopt, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(repo);
         ArgumentNullException.ThrowIfNull(target);
@@ -62,17 +66,15 @@ public sealed class PocAppTemplateWrite(IPocGitOpsCheckout checkout, PocAppTempl
         await using var tree = await checkout.OpenAsync(repo, target, Patterns(target), ct);
         if (await PushRefusalAsync(tree, repo, target, ct) is { } refused) return refused;
         if (target.Gateway.IsSet) return null;
-        return await IsEmptyAsync(tree, chart, maxFiles, ct) ? NoGateway(repo, target, chart) : null;
+        return adopt || await IsEmptyAsync(tree, chart, maxFiles, ct) ? NoGateway(repo, target, chart) : null;
     }
 
-    private List<RepoFile> Files(RepoConnection repo, PocTargetConfig target, string branch, bool writeApp, bool writeChart)
+    private List<RepoFile> Files(RepoConnection repo, PocTargetConfig target, string branch, bool writeApp)
     {
-        var (folder, chart) = (PocTemplateRead.Folder(target), PocAppTemplateDefaults.Chart(target));
-        var files = new List<RepoFile>();
-        if (writeApp)
-            files.AddRange(defaults.Render(target, new PocStarterSource(repo.Url ?? string.Empty, branch)).Select(f => new RepoFile($"{folder}/{f.Name}", f.Text)));
-        if (writeChart) files.AddRange(defaults.RenderChart(target).Select(f => new RepoFile($"{chart}/{f.Name}", f.Text)));
-        return files;
+        var folder = PocTemplateRead.Folder(target);
+        return writeApp
+            ? [.. defaults.Render(target, new PocStarterSource(repo.Url ?? string.Empty, branch)).Select(f => new RepoFile($"{folder}/{f.Name}", f.Text))]
+            : [];
     }
 
     private static string[] Patterns(PocTargetConfig target) =>

@@ -43,6 +43,9 @@ internal static class PollingExtensions
         services.AddSingleton<AgentSmith.Server.Services.Sweep.PrRecordReReadHostedService>(); // 2026-10-14-dbceg
         services.AddSingleton<AgentSmith.Server.Services.Deployment.DeployFollow>().AddSingleton<AgentSmith.Server.Services.Deployment.DeployFollowPass>() // 2026-11-18-3863f
             .AddScoped<AgentSmith.Server.Services.Deployment.DeployPromotion>(); // 2026-11-18-3863h
+        services.AddScoped<AgentSmith.Server.Services.Deployment.DeployWatchStart>().AddScoped<AgentSmith.Server.Services.Deployment.DeployWatchProposal>() // 7534i
+            .AddScoped<AgentSmith.Server.Services.Deployment.IDeployWatchLauncher, AgentSmith.Server.Services.Deployment.DeployWatchLauncher>()
+            .AddScoped<AgentSmith.Server.Services.Deployment.IDeployWatchDrafts, AgentSmith.Server.Services.Deployment.ConversationDeployWatchDrafts>();
         services.TryAddScoped<AgentSmith.Server.Services.Deployment.DeployLauncher>(); // what a promotion launches through
         services.AddWorker<AgentSmith.Server.Services.Sweep.PrRecordReReadHostedService>();
         services.AddSingleton<ISubsystemHealth>(sp => sp.GetRequiredService<AgentSmith.Server.Services.Sweep.PrRecordReReadHostedService>().Health);
@@ -74,6 +77,10 @@ internal static class PollingExtensions
         services.AddWorker<AgentSmith.Server.Services.Pocs.Preview.PocPreviewHostedService>();
         services.AddSingleton<ISubsystemHealth>(sp => sp.GetRequiredService<AgentSmith.Server.Services.Pocs.Preview.PocPreviewHostedService>().Health);
         services.AddWorker<AgentSmith.Server.Services.Pocs.PocGitKeeperWarmup>(); // 2026-12-17-3524a
+        // 2026-12-20-7534f: the access log's daily purge run — leader-elected, re-run on every config epoch, never idle.
+        services.AddScoped<AgentSmith.Server.Services.Data.DataAccessPurgePass>().AddSingleton<AgentSmith.Server.Services.Data.DataAccessPurgeHostedService>();
+        services.AddWorker<AgentSmith.Server.Services.Data.DataAccessPurgeHostedService>();
+        services.AddSingleton<ISubsystemHealth>(sp => sp.GetRequiredService<AgentSmith.Server.Services.Data.DataAccessPurgeHostedService>().Health);
 
         // p0281a: keep the connection repo snapshot warm (warm-on-start + interval).
         services.AddWorker<RepoDiscoveryRefreshHostedService>();

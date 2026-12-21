@@ -1,0 +1,84 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-21-0b32
+goal: "An operator adopts codeably's guarded PoC chart; codeably renders a non-public PoC only behind the guard and fails a live check that finds none."
+
+applies_to: "default (adopt, chart, render, live check, Check template) + dashboard (Adopt, guard state)"
+
+requires: [2026-12-20-7534a]
+
+upgrade_impact: "Ships with 2026-12-20-7534a in one release. CHANGED BEHAVIOUR, fail closed: until the operator adopts the chart (target → Adopt chart), every render of a non-public PoC but stop is refused. Adopt re-syncs every running PoC on the new chart (guard off); each stays unguarded until re-rendered. Column Pocs.GuardState (none). Target key gateway.peer (default the gateway namespace)."
+
+facts:
+  - claim: "Install writes chart/ and app/ only into an empty folder; the files say 'yours to edit' and the docs invite an own chart."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocAppTemplateWrite.cs:9-13,34-35,72-74; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocAppTemplateDefaults.cs:11,66; docs/configure-it/settings.md:192"
+  - claim: "The preview chart is codeably's: Install rewrites stale files and Check template names them."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewChartFiles.cs:8-11,20-33,36-46; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocTemplateCheck.cs:47"
+  - claim: "Per-PoC Helm values come only from placeholders codeably fills in the operator's app/poc.yaml, which Argo CD self-heals."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocAppTemplate/poc.yaml:29-44,48-51; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocPlaceholders.cs:15,26-40"
+  - claim: "The published app container takes the whole PoC secret and the Service targets the app port; the preview app reads its secrets by name."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocAppChart/deployment.yaml:37-57; src/backend/AgentSmith.Application/Resources/PocAppChart/service.yaml:10-13; src/backend/AgentSmith.Application/Resources/PocAppChart/values.yaml:4-17; src/backend/AgentSmith.Application/Resources/PocPreviewChart/deployment.yaml:1-6"
+  - claim: "Publish's row rule holds no git and covers poc-publish only; ZIP deploys and the render acts never pass it."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Publish/PocPublishRule.cs:8-13; src/backend/AgentSmith.Server/Services/Pocs/Publish/PocPublishLauncher.cs:27-29; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Poc.cs:10-22,29-40,57-61"
+  - claim: "Every rendering preset reaches GitOpsCommit, which fails a render that lacks its seal or input."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/GitOpsCommitHandler.cs:44-51,76-77"
+  - claim: "The live check sees the root's status and Location but only notes, never fails."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Live/PocLiveResult.cs:7-14,18-21; src/backend/AgentSmith.Application/Services/Handlers/PocLiveCheckHandler.cs:12-17,38-45"
+  - claim: "gateway.namespace is the namespace of the Gateway resource, written into the HTTPRoute's parentRef."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocAppChart/httproute.yaml:8-10; src/backend/AgentSmith.Contracts/Models/Configuration/PocGatewayConfig.cs:17-18"
+  - claim: "Since 7534a the chat stores no POC_SIGN_IN and drops a stored one; only the chart sets it."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Chat/PocShaper.cs:35,45,52-54"
+
+assumptions:
+  - claim: "Argo CD renders the chart with valuesObject as today."
+    check: "Dev target: an adopted chart syncs."
+
+scope:
+  in: >
+    ADOPT: Install with adopt (pocs.admin, a dialog naming both folders) overwrites chart/ and app/poc.yaml in one
+    commit; Chart.yaml's marker makes it codeably's, kept current like the preview chart. An empty chart/ is written
+    adopted.
+    CHART: guard.enabled (default false): container guard (poc-guard by digest) holds the Service port and
+    alone mounts the key's Secret; app keeps its port, reads appSecrets by name, gets CODEABLY_DATA_URL and
+    POC_SIGN_IN=proxy, none when guard.public; NetworkPolicy policyTypes [Ingress] admitting the target's
+    gateway.peer (a namespace selector, default the gateway namespace) to the guard port only.
+    VALUES: PocPlaceholders gains {guard_enabled}, {guard_public}, {guard_image}, {app_secrets} (the sealed variable
+    names, placed like {variables}), {data_url}, {gateway_peer}; app/poc.yaml places them. codeably fills
+    guard_enabled true only for an adopted chart.
+    SEAL: SealPocVariables seals POC_GUARD_KEY (scope poc-guard:<id>) into that Secret.
+    REFUSE in GitOpsCommit: a non-public PoC with replicas > 0 is refused unless Check's item guard holds and the
+    key is sealed; the refusal names Adopt. PocRender gains EnsurePocSignIn before SealPocVariables; it passes a
+    render with replicas 0. Pocs.GuardState rendered at such a commit.
+    LIVE: a non-public PoC whose root does not answer 302 to {dashboard_url}/poc-sign-in fails the check (a block
+    finding), GuardState missing; a match sets verified. Otherwise it shows 'guard not deployed'.
+    CHECK template: item guard (adopted, current, placeholders placed), ⚠ when the app's sign-in-headers.json
+    differs; item network_policy: a TCP connect from codeably's pod to a guarded PoC's Service; answered: not
+    enforced (⚠); no DNS: unprovable.
+  out: "Guard, keys, routes (7534a); merging an operator's chart edits."
+
+decisions:
+  - adopt_not_overwrite: "An operator's chart is theirs; taken only when asked."
+  - fail_at_render: "Every rendering preset passes GitOpsCommit."
+  - stop_renders: "A stop serves nothing; refusing it keeps an open PoC running."
+  - off_until_rendered: "Guard on at self-heal starts it keyless and breaks every running PoC."
+  - live_fails: "A guard that never runs is an open PoC."
+
+steps:
+  - {id: characterise, action: "first: pin today's fill, Install write, render; no guard values = today's Deployment, Service, HTTPRoute", new: [PocRenderCharacterisationTests]}
+  - {id: chart, action: "guard, NetworkPolicy, values, marker", modify: [PocAppChart, PocAppTemplate/poc.yaml, PocAppTemplateDefaults, PocGatewayConfig]}
+  - {id: adopt, action: "adopt seed, rewrite when stale", modify: [PocAppTemplateWrite, PocTargetInstallHandler]}
+  - {id: render, action: "placeholders, seal, refusal, ensure, GuardState", modify: [PocPlaceholders, GitOpsCommitHandler, SealPocVariables, PipelinePresets.Poc]}
+  - {id: live, action: "guard verdict", modify: [PocLiveResult, PocLiveCheckHandler]}
+  - {id: check, action: "guard, network_policy", new: [PocGuardChartCheck, PocNetworkPolicyProbe], modify: [PocTemplateCheck]}
+  - {id: ui, action: "Adopt, guard state, gateway.peer, i18n; upgrading.md"}
+
+proven_live: "Dev: Adopt, Publish a named PoC; anonymous GET: 302 to /poc-sign-in; another pod cannot reach the guard."
+
+tests:
+  - "GitOpsCommit_NamedOnUnadoptedChart_RefusedNamingAdopt, _AdoptedChartGuardDropped_Refused; _PublicOnUnadopted_RendersAsToday"
+  - "PocPlaceholders_GuardKey_NotInAppSecrets, _UnadoptedChart_GuardOff; PocRender_StopWithoutDashboardUrl_Passes"
+  - "PocAppTemplateWrite_Adopt_ReplacesChart; _NoAdopt_KeepsOperatorChart; PocAppChart_GatewayPeer_InPolicy"
+  - "PocLiveResult_NamedNoRedirect_Fails"
+  - "PocGuardChartCheck_OperatorChart_Warns; PocNetworkPolicyProbe_Answered_Warns"
+
+done:
+  - "Characterisation green before and after; affected classes and spec gate green; upgrading.md line"

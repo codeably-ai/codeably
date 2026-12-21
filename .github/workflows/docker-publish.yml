@@ -227,6 +227,8 @@ jobs:
     env:
       TEMPLATE_DIR: src/backend/AgentSmith.Application/Resources/PocTemplateApp
       DEV_IMAGES: src/backend/AgentSmith.Application/Resources/PocTemplateDevImages/dev-images.json
+      # 2026-12-20-7534a: the guard a published PoC runs in front of its app, built from the template's devserver.
+      GUARD_IMAGES: src/backend/AgentSmith.Application/Resources/PocGuardImages/guard-images.json
       TREE_LABEL: dev.codeably.template-tree
     steps:
       - uses: actions/checkout@v4
@@ -307,32 +309,54 @@ jobs:
           cache-from: type=gha,scope=poc-template-dev
           cache-to: type=gha,mode=max,scope=poc-template-dev${{ env.CACHE_SUFFIX }}
 
+      # 2026-12-20-7534a: the poc-guard image, from the same devserver code as the dev image's guard role, under the
+      # template version. Pushed with the template; its digest is recorded beside the dev image's below.
+      - name: Build poc-guard
+        id: guard
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.TEMPLATE_DIR }}/devserver
+          file: ${{ env.TEMPLATE_DIR }}/devserver/Dockerfile
+          platforms: linux/amd64
+          provenance: false
+          push: ${{ github.event_name != 'pull_request' && steps.published.outputs.exists != 'true' }}
+          tags: ${{ env.REGISTRY }}/poc-guard:${{ steps.version.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ env.SOURCE_URL }}
+            ${{ env.TREE_LABEL }}=${{ steps.version.outputs.tree }}
+          cache-from: type=gha,scope=poc-guard
+          cache-to: type=gha,mode=max,scope=poc-guard${{ env.CACHE_SUFFIX }}
+
       # The dev image's digest per version, kept in the embedded dev-images.json. A version missing there, or recorded
       # with another digest, gets a pull request that records it; older versions stay as they are.
-      - name: Record the dev image's digest
+      - name: Record the dev and guard images' digests
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
           PUSHED: ${{ steps.dev.outputs.digest }}
+          GUARD_PUSHED: ${{ steps.guard.outputs.digest }}
         run: |
-          digest="$PUSHED"
-          if [ -z "$digest" ]; then
-            digest=$(docker buildx imagetools inspect "$REGISTRY/poc-template-dev:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
-          fi
-          if [ "$(jq -r --arg v "$VERSION" '.digests[$v] // ""' "$DEV_IMAGES")" = "$digest" ]; then
-            echo "dev-images.json already records $VERSION as $digest"
+          digest_of() { # pushed digest, else the published one
+            if [ -n "$2" ]; then echo "$2"; else docker buildx imagetools inspect "$REGISTRY/$1:$VERSION" --format '{{json .Manifest}}' | jq -r .digest; fi
+          }
+          digest=$(digest_of poc-template-dev "$PUSHED")
+          guard=$(digest_of poc-guard "$GUARD_PUSHED")
+          if [ "$(jq -r --arg v "$VERSION" '.digests[$v] // ""' "$DEV_IMAGES")" = "$digest" ] \
+            && [ "$(jq -r --arg v "$VERSION" '.digests[$v] // ""' "$GUARD_IMAGES")" = "$guard" ]; then
+            echo "dev-images.json and guard-images.json already record $VERSION"
             exit 0
           fi
           branch="poc-template-digest/$VERSION"
           git switch -c "$branch"
           jq --arg v "$VERSION" --arg d "$digest" '.digests[$v] = $d' "$DEV_IMAGES" > dev-images.tmp && mv dev-images.tmp "$DEV_IMAGES"
+          jq --arg v "$VERSION" --arg d "$guard" '.digests[$v] = $d' "$GUARD_IMAGES" > guard-images.tmp && mv guard-images.tmp "$GUARD_IMAGES"
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "chore(pocs): record the poc-template-dev $VERSION digest" -- "$DEV_IMAGES"
+            commit -m "chore(pocs): record the poc-template-dev and poc-guard $VERSION digests" -- "$DEV_IMAGES" "$GUARD_IMAGES"
           git push --force origin "$branch"
           gh pr view "$branch" > /dev/null 2>&1 || gh pr create --head "$branch" --base main \
-            --title "chore(pocs): record the poc-template-dev $VERSION digest" \
-            --body "The release pushed poc-template-dev:$VERSION as $digest. Recording it lets a preview pin the image without asking a registry."
+            --title "chore(pocs): record the poc-template-dev and poc-guard $VERSION digests" \
+            --body "The release pushed poc-template-dev:$VERSION as $digest and poc-guard:$VERSION as $guard. Recording them lets a preview and a published PoC pin their images without asking a registry."
 
   # 2026-10-01-283de: the browser sandbox image (Playwright Chromium + render.mjs), published
   # beside the carrier under the same tags. Each architecture builds on a NATIVE runner — no QEMU

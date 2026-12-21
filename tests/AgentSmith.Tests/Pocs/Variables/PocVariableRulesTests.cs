@@ -89,6 +89,15 @@ public sealed class PocVariableRulesTests
         Problems(new PocVariableEntry(name, PocVariableKinds.Delete)).Should().ContainSingle();
     }
 
+    // 2026-12-20-7534a: POC_GUARD_KEY is codeably's and the guard's alone; no PoC variable may carry it.
+    [Fact]
+    public void PocVariableRules_GuardKey_Reserved()
+    {
+        Problems(Plain("POC_GUARD_KEY", "x")).Should().ContainSingle().Which.Should().Contain("POC_GUARD_KEY is reserved");
+        Problems(new PocVariableEntry("POC_GUARD_KEY", PocVariableKinds.Secret, new SecretInput("long-enough-value"))).Should().ContainSingle();
+        _rules.NameProblem("POC_GUARD_KEY").Should().Contain("reserved");
+    }
+
     [Fact]
     public void Problems_ANameThatOnlyStartsLikeAReservedOne_IsAccepted() => Problems(Plain("DB_URL_READONLY", "x")).Should().BeEmpty();
 

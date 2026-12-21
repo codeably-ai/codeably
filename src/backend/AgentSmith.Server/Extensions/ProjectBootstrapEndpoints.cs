@@ -13,7 +13,9 @@ internal static class ProjectBootstrapEndpoints
     internal static WebApplication MapProjectBootstrapEndpoints(this WebApplication app)
     {
         app.MapGet("/api/projects/{name}/bootstrap", GetAsync).Needs(Permissions.RunsRead).InProject(ProjectFrom.Route("name"));
-        return app.MapProjectListEndpoints().MapProjectMemoryEndpoints().MapProjectSecretEndpoints(); // 2026-10-15-4a4dd, 2026-11-10-fcd7d, 9f35a
+        return app.MapProjectListEndpoints().MapProjectMemoryEndpoints().MapProjectSecretEndpoints() // 2026-10-15-4a4dd, 2026-11-10-fcd7d, 9f35a
+            .MapConnectionEndpoints() // 2026-12-20-7534b
+            .MapConnectionSchemaEndpoint(); // 2026-12-20-7534c
     }
 
     // Internal so the endpoint tests drive the real reader without a host.

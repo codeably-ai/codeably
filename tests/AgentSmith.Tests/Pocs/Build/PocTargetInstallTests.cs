@@ -153,6 +153,7 @@ public sealed class PocTargetInstallTests
         _writes.Should().HaveCount(2);
         _writes[1].Select(f => f.Path).Should().Equal((string[])["poc-template/app/poc.yaml", "poc-template/chart/Chart.yaml", "poc-template/chart/values.yaml",
             "poc-template/chart/templates/deployment.yaml", "poc-template/chart/templates/service.yaml", "poc-template/chart/templates/httproute.yaml",
+            "poc-template/chart/templates/networkpolicy.yaml", // 2026-12-21-0b32
             .. PocPreviewTemplate.ChartFiles.Select(f => "poc-template/preview-chart/" + f.Path)]); // 2026-12-07-77d3e
         var starter = _held["poc-template/app/poc.yaml"];
         foreach (var kind in new[] { "Namespace", "Application" }) starter.Should().Contain($"kind: {kind}\n");
@@ -264,14 +265,33 @@ public sealed class PocTargetInstallTests
                 null, It.IsAny<string>())).ReturnsAsync(CommandResult.Ok("The build pipeline of target 'main' is commit abc123."));
         var launcher = new PocTargetInstallLauncher(runs.Object, new TicketProjects(Loader(), new ServerContext("c.yml")), TimeProvider.System);
 
-        var answer = await launcher.InstallAsync("MAIN", default);
+        var answer = await launcher.InstallAsync("MAIN", false, default);
 
         answer!.Succeeded.Should().BeTrue();
         answer.Message.Should().Contain("abc123");
         answer.RunId.Should().NotBeNullOrEmpty();
         runs.Verify(r => r.RunAsync(InstallationScope.Name, PipelinePresets.PocTargetInstallName,
-            It.Is<IReadOnlyDictionary<string, object>>(s => (string)s[ContextKeys.PocTargetName] == "main"), null, answer.RunId));
-        (await launcher.InstallAsync("other", default)).Should().BeNull();
+            It.Is<IReadOnlyDictionary<string, object>>(s => (string)s[ContextKeys.PocTargetName] == "main" && !(bool)s[ContextKeys.PocTargetAdopt]), null, answer.RunId));
+        (await launcher.InstallAsync("other", false, default)).Should().BeNull();
+    }
+
+    // 2026-12-21-0b32: Adopt chart is the same run, seeded to adopt; the step's context reads it.
+    [Fact]
+    public async Task Install_Adopt_SeedsTheRunToAdopt_AndTheContextReadsIt()
+    {
+        var runs = new Mock<IActRun>();
+        IReadOnlyDictionary<string, object>? seeds = null;
+        runs.Setup(r => r.RunAsync(InstallationScope.Name, PipelinePresets.PocTargetInstallName, It.IsAny<IReadOnlyDictionary<string, object>>(),
+                null, It.IsAny<string>())).Callback<string, string, IReadOnlyDictionary<string, object>, TicketId?, string?>((_, _, s, _, _) => seeds = s)
+            .ReturnsAsync(CommandResult.Ok("adopted"));
+        var launcher = new PocTargetInstallLauncher(runs.Object, new TicketProjects(Loader(), new ServerContext("c.yml")), TimeProvider.System);
+
+        await launcher.InstallAsync("main", true, default);
+
+        var pipeline = new PipelineContext();
+        foreach (var (key, value) in seeds!) pipeline.Set(key, value);
+        var context = (PocTargetInstallContext)new AgentSmith.Application.Services.Builders.PocTargetInstallContextBuilder().Build(null!, null!, pipeline);
+        (context.Target, context.Adopt).Should().Be(("main", true));
     }
 
     private PocTargetInstallHandler Handler()
@@ -282,7 +302,8 @@ public sealed class PocTargetInstallTests
         var sources = factory.Object;
         return new PocTargetInstallHandler(new PocsConfigSource(Loader(), new ServerContext("c.yml")),
             new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>()), PocPipelineTemplateTests.Template(), new PocPipelineWrite(sources),
-            new PocAppTemplateWrite(Checkout(), new PocAppTemplateDefaults(new PocYamlFill()), new PocPreviewChartFiles(new PocPreviewTemplate(new PocYamlFill()))),
+            new PocAppTemplateWrite(Checkout(), new PocAppTemplateDefaults(new PocYamlFill()), new PocPreviewChartFiles(new PocPreviewTemplate(new PocYamlFill())),
+                new PocGuardChartCheck(new PocAppTemplateDefaults(new PocYamlFill()))),
             new PocPushCredential(Secrets()), new PocPipelineDefinition(Definitions(), sources,
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<PocPipelineDefinition>.Instance));
     }

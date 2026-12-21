@@ -69,13 +69,15 @@ public sealed class PocDeployCompositionTests
         repo.Build.Starts.Single().Ref.Should().Be($"poc/main/{pocKey}", "2026-12-01-ebf3a: the pipeline runs on the PoC's branch");
         revision.Digest.Should().Be(PocHarnessBuildHost.Digest, "933dd: the pushed digest the push job reported");
         repo.Build.Starts.Single().Inputs["sha"].Should().Be(revision.CommitSha);
-        // 2026-12-01-3515a: a PoC without secret variables seals nothing — codeably delivers no pull secret.
+        // 2026-12-01-3515a: a PoC without secret variables seals no app secret — codeably delivers no pull secret;
+        // 2026-12-21-0b32: it signs people in, so the guard's key is sealed alone into poc-guard.
         var seal = runner.LastContext!.Get<PocSealResult>(ContextKeys.PocSeal);
-        (seal.Files.Count, seal.SealFingerprint).Should().Be((0, null));
+        (seal.HasSecrets, seal.HasGuardKey, seal.SecretNames.Count).Should().Be((false, true, 0));
         // 2026-11-23-c81eb: and commits the rendered PoC onto main (2026-12-01-f674: one file); a second run commits nothing.
         var head = await repo.OriginAsync("rev-parse", "main");
         (await repo.OriginAsync("show", $"main:deploy/{pocKey}.yaml")).Should().Contain($"@{PocHarnessBuildHost.Digest}").And.Contain("replicas: 1")
-            .And.Contain("kind: Application").And.Contain("path: \"poc-template/chart\"").And.NotContain("kind: SealedSecret"); // 2026-12-07-77d3c: the starter's Application over its chart
+            .And.Contain("kind: Application").And.Contain("path: \"poc-template/chart\"") // 2026-12-07-77d3c: the starter's Application over its chart
+            .And.Contain("kind: SealedSecret\nmetadata:\n  name: poc-guard").And.NotContain("metadata:\n  name: poc-secrets").And.Contain($"@{PocHarnessRepo.GuardDigest}"); // 2026-12-21-0b32: behind the guard
         runner.LastContext!.Get<string>(ContextKeys.PocCommitSha).Should().Be(head);
         var poc = await sp.GetRequiredService<AgentSmithDbContext>().Set<Poc>().AsNoTracking().SingleAsync(p => p.Id == started!.PocId);
         (poc.Revision, poc.ImageDigest, poc.SealFingerprint).Should().Be((1, PocHarnessBuildHost.Digest, seal.SealFingerprint));

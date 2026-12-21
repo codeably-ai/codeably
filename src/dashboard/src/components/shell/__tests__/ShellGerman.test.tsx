@@ -41,7 +41,8 @@ describe("the shell in German", () => {
 
   // 2026-11-22-5485b: the config catalog and settings pages are named in German too.
   it("Palette_German_FindsConfigCatalogAndSettingsPages", () => {
-    expect(firstHit("Verbindungen", "settings")).toBe("/config/connections");
+    expect(firstHit("Verbindungen", "settings")).toBe("/config/mcp-servers");
+    expect(firstHit("Git-Hosts", "settings")).toBe("/config/connections");
     expect(firstHit("Warteschlange", "settings")).toBe("/config/settings/queue");
   });
 

@@ -41,4 +41,21 @@ public sealed record PocLiveResult(Uri Origin, PocAddressAnswer Root, int Tried,
             $"GET {answer.Url} answered {answer.Said} with {answer.ContentType ?? "no content type"}, unlike the root: a file of this name "
             + "may hold configuration, secrets or source.", null,
             "Remove the file from the image or stop serving the path.", []);
+
+    /// <summary>2026-12-21-0b32: whether the root sent an anonymous caller to <paramref name="signInPage"/> (codeably's
+    /// /poc-sign-in) with a 302 — the guard in front of a PoC that signs people in.</summary>
+    public bool RedirectsTo(string signInPage) =>
+        Root is { Status: 302, Location: { } to } && Uri.TryCreate(Root.Url, to, out var went)
+        && Uri.TryCreate(signInPage, UriKind.Absolute, out var page) && went.GetLeftPart(UriPartial.Path) == page.GetLeftPart(UriPartial.Path);
+
+    /// <summary>2026-12-21-0b32: the notes, and for a PoC that signs people in (<paramref name="signInPage"/> set) whose root
+    /// does not redirect there a block: its guard is not running, so the PoC is open.</summary>
+    public PocScanVerdict Verdict(string? signInPage) =>
+        signInPage is null || RedirectsTo(signInPage) ? Verdict() : new([GuardMissing(signInPage)], Verdict().Notes);
+
+    private PocScanFinding GuardMissing(string signInPage) =>
+        new("live:guard", PocScanFindingKinds.Note, "live-guard-missing", "/", null, "The sign-in guard is not in front of the PoC",
+            $"GET {Root.Url} answered {Root.Said}{(Root.Location is { } to ? $" to {to}" : string.Empty)}, not 302 to {signInPage}: "
+            + "the PoC signs people in, but its address does not send an anonymous caller to sign in.", null,
+            "Adopt codeably's chart on the PoC's target and render the PoC again, or stop it.", []);
 }

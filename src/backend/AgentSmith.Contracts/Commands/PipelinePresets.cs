@@ -30,7 +30,7 @@ public static partial class PipelinePresets
             ["api-security-scan"] = ApiSecurityScan,
             ["pr-review"] = PrReview,
             [SpecDialogName] = SpecDialog,
-            [SpecDeriveName] = SpecDerive,
+            [SpecDeriveName] = SpecDerive, [InvestigateName] = Investigate, [DeployWatchName] = DeployWatch, // 2026-12-20-7534h, 7534i
             [FileName] = File, [SeriesRunName] = SeriesRun, [SeriesVerifyName] = SeriesVerify, // 5701b, 0207a, 0207d
             [BranchCleanupName] = BranchCleanup, [RefreshBaseName] = RefreshBase, [DeployName] = Deploy, [PocDeployName] = PocDeploy, [PocPublishName] = PocPublish, [PocVariablesName] = PocVariables, [PocStopName] = PocRender, [PocStartName] = PocRender, [PocRollbackName] = PocRender, [PocApplyName] = PocRender, [PocDeleteName] = PocDelete, [PocRemoveName] = PocRemove, [PocExtendName] = PocExtend, [PocTransferName] = PocTransfer, [PocPreviewWakeName] = PocPreviewWake, [PocPreviewSleepName] = PocPreviewSleep, [PocBuildName] = PocBuild, [PocDraftRemoveName] = PocDraftRemove, [ProjectSecretsName] = ProjectSecrets, // 9f35a, 2026-11-17-713ec, 023fb, 2026-11-18-3863c, 933db, 933dg, c81ed, c81ee
         };
@@ -53,7 +53,7 @@ public static partial class PipelinePresets
         // structured observations rendered as PR comments, not code changes.
         ["pr-review"] = PipelineType.Structured,
         [SpecDialogName] = PipelineType.Discussion,
-        [SpecDeriveName] = PipelineType.Discussion,
+        [SpecDeriveName] = PipelineType.Discussion, [InvestigateName] = PipelineType.Structured, [DeployWatchName] = PipelineType.Structured, // 2026-12-20-7534h, 7534i
         [FileName] = PipelineType.Discussion, [SeriesRunName] = PipelineType.Discussion, [SeriesVerifyName] = PipelineType.Structured, // 0207a, 0207d
         [BranchCleanupName] = PipelineType.Structured, [RefreshBaseName] = PipelineType.Structured, [DeployName] = PipelineType.Structured, [PocDeployName] = PipelineType.Structured, [PocPublishName] = PipelineType.Structured, [PocVariablesName] = PipelineType.Structured, [PocStopName] = PipelineType.Structured, [PocStartName] = PipelineType.Structured, [PocRollbackName] = PipelineType.Structured, [PocApplyName] = PipelineType.Structured, [PocDeleteName] = PipelineType.Structured, [PocRemoveName] = PipelineType.Structured, [PocExtendName] = PipelineType.Structured, [PocTransferName] = PipelineType.Structured, [PocPreviewWakeName] = PipelineType.Structured, [PocPreviewSleepName] = PipelineType.Structured, [PocBuildName] = PipelineType.Discussion, [PocDraftRemoveName] = PipelineType.Structured, [ProjectSecretsName] = PipelineType.Structured, // 9f35a, 713ec, 023fb, 3863c, 933db, 933dg, c81ed, c81ee
     };

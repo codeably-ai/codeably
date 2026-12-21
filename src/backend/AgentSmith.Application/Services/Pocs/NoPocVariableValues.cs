@@ -8,4 +8,8 @@ public sealed class NoPocVariableValues : IPocVariableValues
     public Task<PocVariableValues> ReadAsync(long pocId, CancellationToken ct) => Task.FromResult(PocVariableValues.None);
 
     public Task<PocVariableValues> ReadPreviewAsync(long pocId, CancellationToken ct) => Task.FromResult(PocVariableValues.None);
+
+    public Task<PocVariableValues> ReadGuardAsync(long pocId, CancellationToken ct) => Task.FromResult(PocVariableValues.None);
+
+    public Task<PocVariableValues> ReadPreviewAsync(PreviewId previewId, CancellationToken ct) => Task.FromResult(PocVariableValues.None);
 }

@@ -4,28 +4,34 @@
 // learn the session that lets a browser into the preview. 2026-12-10-0bceb: a page the browser would show — a document
 // request the app answers with a 5xx, or cannot answer because it restarts — gets a neutral page that reloads itself,
 // never an error text: the person in the chat sees the app or "being updated", nothing else.
+// 2026-12-20-7534a: every identity header a request carries is taken out (identity.js), so none the browser sends reaches
+// the app, and the guard's own identity headers and viewer token are put in; both apply to upgrades as well.
 const http = require("node:http");
 const net = require("node:net");
-const { withoutGuardCookie } = require("./view-guard");
+const { isStripped, withoutGuardCookies, addedHeaders } = require("./identity");
 
-/** The request's headers as the app is handed them: the guard's cookie taken out of Cookie. */
-function appHeaders(headers) {
-  const copy = { ...headers };
-  const cookie = withoutGuardCookie(copy.cookie);
+/** The request's headers as the app is handed them: identity headers out, the guard's cookies out of Cookie, the
+ *  guard's identity in. */
+function appHeaders(headers, identity) {
+  const copy = {};
+  for (const [name, value] of Object.entries(headers)) if (!isStripped(name)) copy[name] = value;
+  const cookie = withoutGuardCookies(copy.cookie);
   if (cookie === null) delete copy.cookie;
   else copy.cookie = cookie;
-  return copy;
+  return { ...copy, ...addedHeaders(identity) };
 }
 
-/** The raw header lines of an upgrade as the app is handed them, Cookie without the guard's cookie. */
-function appRawHeaders(rawHeaders) {
+/** The raw header lines of an upgrade as the app is handed them, under the same rule. */
+function appRawHeaders(rawHeaders, identity) {
   const lines = [];
   for (let i = 0; i < rawHeaders.length; i += 2) {
     const [name, value] = [rawHeaders[i], rawHeaders[i + 1]];
+    if (isStripped(name)) continue;
     if (name.toLowerCase() !== "cookie") { lines.push(`${name}: ${value}`); continue; }
-    const kept = withoutGuardCookie(value);
+    const kept = withoutGuardCookies(value);
     if (kept !== null) lines.push(`${name}: ${kept}`);
   }
+  for (const [name, value] of Object.entries(addedHeaders(identity))) lines.push(`${name}: ${value}`);
   return lines;
 }
 
@@ -46,19 +52,17 @@ function updating(response, headers) {
   response.end(UPDATING);
 }
 
-function forward(request, response, port, headers) {
+function forward(request, response, port, headers, identity) {
   const document = isDocument(request);
-  const upstream = http.request(
-    { host: "127.0.0.1", port, method: request.method, path: request.url, headers: appHeaders(request.headers) },
-    (answer) => {
-      const status = answer.statusCode ?? 502;
-      if (document && status >= 500) {
-        answer.resume();
-        return updating(response, headers);
-      }
-      response.writeHead(status, { ...answer.headers, ...headers });
-      answer.pipe(response);
-    });
+  let upstream;
+  try {
+    upstream = sendToApp(request, port, identity, document, response, headers);
+  } catch (error) {
+    // A request Node will not send (a header it refuses) is this request's failure, never the whole guard's.
+    console.warn(`a request to the app could not be sent: ${error.message}`);
+    response.writeHead(502, { "content-type": "text/plain", ...headers });
+    return void response.end("The request could not be passed to the app.");
+  }
   upstream.on("error", () => {
     if (response.headersSent) return response.end();
     if (document) return updating(response, headers);
@@ -68,9 +72,23 @@ function forward(request, response, port, headers) {
   request.pipe(upstream);
 }
 
-function forwardUpgrade(request, socket, head, port) {
+function sendToApp(request, port, identity, document, response, headers) {
+  return http.request(
+    { host: "127.0.0.1", port, method: request.method, path: request.url, headers: appHeaders(request.headers, identity) },
+    (answer) => {
+      const status = answer.statusCode ?? 502;
+      if (document && status >= 500) {
+        answer.resume();
+        return updating(response, headers);
+      }
+      response.writeHead(status, { ...answer.headers, ...headers });
+      answer.pipe(response);
+    });
+}
+
+function forwardUpgrade(request, socket, head, port, identity) {
   const upstream = net.connect(port, "127.0.0.1", () => {
-    const lines = [`${request.method} ${request.url} HTTP/${request.httpVersion}`, ...appRawHeaders(request.rawHeaders)];
+    const lines = [`${request.method} ${request.url} HTTP/${request.httpVersion}`, ...appRawHeaders(request.rawHeaders, identity)];
     upstream.write(lines.join("\r\n") + "\r\n\r\n");
     if (head.length > 0) upstream.write(head);
     socket.pipe(upstream).pipe(socket);

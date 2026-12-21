@@ -17,6 +17,7 @@ import type {
   SettingKey,
   PreconditionsSetting,
   ApiScanSetting,
+  DataLayerSetting,
   BranchCleanupSetting,
   SettingValue,
   SkillsSetting,
@@ -29,6 +30,7 @@ import { CheckField, DrawerSection, NameSelect, NumberField, TextField, keep, pa
 import { SeriesForm, SpecReviewForm } from "./SeriesSettingsForms";
 import { BranchCleanupForm, HoldsForm, PreconditionsForm } from "./SweepSettingsForms";
 import { ApiScanForm } from "./ApiScanForm";
+import { DataLayerForm } from "./DataLayerForm";
 import { TicketsForm } from "./TicketsSettingsForm";
 import { SandboxImageTrustFields } from "./SandboxImageTrustFields";
 import { PocsSettingsForm } from "./PocsSettingsForm";
@@ -122,6 +124,8 @@ export function SettingsForm({
       return <HoldsForm value={value as HoldsSetting} onChange={onChange} />;
     case "api_scan":
       return <ApiScanForm value={value as ApiScanSetting} onChange={onChange} />;
+    case "data_layer":
+      return <DataLayerForm value={value as DataLayerSetting} onChange={onChange} />;
     case "pocs":
       return <PocsSettings value={value as PocsSetting} onChange={onChange} saveError={saveError} persisted={persisted as PocsSetting | null} />;
   }

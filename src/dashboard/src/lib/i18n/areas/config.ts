@@ -49,6 +49,16 @@ export const configMessages = {
 
   // --- project merge: the CI loop ---
   "config.merge.ciPoll.label": { en: "CI poll seconds", de: "CI-Abfrage (Sekunden)" },
+  "config.deployWatch.window.label": { en: "Deploy watch window (minutes)", de: "Deploy-Beobachtung: Fenster (Minuten)" },
+  "config.deployWatch.window.help": {
+    en: "after a green deploy, compare the errors of this many minutes before and after it; 0 turns the watch off. Each watch is a paid run",
+    de: "nach einem grünen Deploy die Fehler so vieler Minuten davor und danach vergleichen; 0 schaltet die Beobachtung ab. Jede Beobachtung ist ein bezahlter Lauf",
+  },
+  "config.deployWatch.lag.label": { en: "Rollout lag (minutes)", de: "Rollout-Verzögerung (Minuten)" },
+  "config.deployWatch.lag.help": {
+    en: "minutes from the merge to the rollout; with GitOps the deploy settles at the merge, before the new version runs",
+    de: "Minuten vom Merge bis zum Rollout; mit GitOps gilt das Deploy beim Merge als fertig, bevor die neue Version läuft",
+  },
   "config.merge.ciPoll.help": {
     en: "how often a pending CI of the open pull requests, and a running deploy, is read",
     de: "wie oft eine laufende CI der offenen Pull Requests und ein laufendes Deploy gelesen werden",
@@ -283,6 +293,20 @@ export const configMessages = {
     en: "when a ticket that requires another may start: once each prerequisite pushed a green branch, or once each merged",
     de: "wann ein Ticket, das ein anderes voraussetzt, starten darf: sobald jede Voraussetzung einen grünen Branch gepusht hat oder sobald jede gemergt ist",
   },
+  // 2026-12-20-7534j: the project's ticket branch previews
+  "config.project.preview.title": { en: "Ticket previews", de: "Ticket-Vorschauen" },
+  "config.project.preview.target": { en: "PoC target", de: "PoC-Ziel" },
+  "config.project.preview.target.help": {
+    en: "the PoC target a ticket's branch is previewed on, from the ticket page. Empty: the project's tickets have no preview",
+    de: "das PoC-Ziel, auf dem der Branch eines Tickets von der Ticketseite aus als Vorschau läuft. Leer: die Tickets des Projekts haben keine Vorschau",
+  },
+  "config.project.preview.repo": { en: "repository", de: "Repository" },
+  "config.project.preview.repo.first": { en: "— the first repository —", de: "— das erste Repository —" },
+  "config.project.preview.folder": { en: "folder", de: "Ordner" },
+  "config.project.preview.folder.help": {
+    en: "the folder holding TEMPLATE_VERSION, inside the repository. Empty: the repository's root",
+    de: "der Ordner mit TEMPLATE_VERSION, innerhalb des Repositorys. Leer: die Wurzel des Repositorys",
+  },
   // 2026-11-25-9992i: the one merge decision
   "config.merge.review.label": { en: "review", de: "Review" },
   "config.merge.review.help": {
@@ -378,18 +402,18 @@ export const configMessages = {
   // --- the entity kinds ---
   "config.kind.agents": { en: "Agents", de: "Agents" },
   "config.kind.trackers": { en: "Trackers", de: "Tracker" },
-  "config.kind.connections": { en: "Connections", de: "Verbindungen" },
+  "config.kind.connections": { en: "Git hosts", de: "Git-Hosts" }, // 2026-12-20-7534b
   "config.kind.repos": { en: "Repositories", de: "Repositories" },
   "config.kind.projects": { en: "Projects", de: "Projekte" },
-  "config.kind.mcpServers": { en: "MCP servers", de: "MCP-Server" },
+  "config.kind.mcpServers": { en: "Connections", de: "Verbindungen" }, // 2026-12-20-7534b
   "config.kind.designSources": { en: "Design sources", de: "Design-Quellen" },
   "config.kind.secrets": { en: "Secrets", de: "Secrets" },
   "config.kind.agent": { en: "Agent", de: "Agent" },
   "config.kind.tracker": { en: "Tracker", de: "Tracker" },
-  "config.kind.connection": { en: "Connection", de: "Verbindung" },
+  "config.kind.connection": { en: "Git host", de: "Git-Host" },
   "config.kind.repo": { en: "Repository", de: "Repository" },
   "config.kind.project": { en: "Project", de: "Projekt" },
-  "config.kind.mcpServer": { en: "MCP server", de: "MCP-Server" },
+  "config.kind.mcpServer": { en: "Connection", de: "Verbindung" },
   "config.kind.designSource": { en: "Design source", de: "Design-Quelle" },
   "config.kind.secret": { en: "Secret", de: "Secret" },
   "config.kind.settings": { en: "Settings", de: "Einstellungen" },
@@ -404,7 +428,10 @@ export const configMessages = {
     de: "einzelne Repositories, an denen die Pipelines arbeiten",
   },
   "config.kind.projects.sub": { en: "the wiring — agent → project ← tracker · repos", de: "die Verdrahtung — Agent → Projekt ← Tracker · Repos" },
-  "config.kind.mcpServers.sub": { en: "external MCP tool servers", de: "externe MCP-Tool-Server" },
+  "config.kind.mcpServers.sub": {
+    en: "MCP servers and databases runs and PoCs connect to — owner, mode, who may use them",
+    de: "MCP-Server und Datenbanken, mit denen sich Läufe und PoCs verbinden — Besitzer, Modus, wer sie nutzen darf",
+  },
   "config.kind.designSources.sub": {
     en: "design tools projects read designs from — token by secret name",
     de: "Design-Tools, aus denen Projekte Designs lesen — Token per Secret-Name",
@@ -415,10 +442,10 @@ export const configMessages = {
   },
   "config.badge.agent": { en: "agent", de: "Agent" },
   "config.badge.tracker": { en: "tracker", de: "Tracker" },
-  "config.badge.connection": { en: "connection", de: "Verbindung" },
+  "config.badge.connection": { en: "git host", de: "Git-Host" },
   "config.badge.repo": { en: "repo", de: "Repo" },
   "config.badge.project": { en: "project", de: "Projekt" },
-  "config.badge.mcp": { en: "mcp", de: "MCP" },
+  "config.badge.mcp": { en: "connection", de: "Verbindung" },
   "config.badge.design": { en: "design", de: "Design" },
   "config.badge.secret": { en: "secret", de: "Secret" },
 
@@ -438,6 +465,7 @@ export const configMessages = {
   "config.setting.tickets": { en: "Ticket limits", de: "Ticket-Limits" },
   "config.setting.holds": { en: "Holds", de: "Holds" },
   "config.setting.apiScan": { en: "API scan probes", de: "API-Scan-Anfragen" }, // 2026-12-10-0e50c
+  "config.setting.dataLayer": { en: "Data layer", de: "Datenschicht" }, // 2026-12-20-7534c
   "config.setting.pocs": { en: "PoCs", de: "PoCs" },
   "config.setting.skills": { en: "Skills", de: "Skills" },
   "config.setting.pipelineDataFlow": { en: "Pipeline data flow", de: "Datenfluss der Pipeline" },
@@ -504,6 +532,10 @@ export const configMessages = {
   "config.setting.preconditions.sub": {
     en: "how often a ticket stuck on a precondition is checked again, and how far back an interrupted run is restarted by itself",
     de: "wie oft ein Ticket, das an einer Vorbedingung hängt, erneut geprüft wird, und wie weit zurück ein unterbrochener Run von selbst neu startet",
+  },
+  "config.setting.dataLayer.sub": {
+    en: "how many rows an agent or a PoC app may read from a connection per call, and how long a query may run",
+    de: "wie viele Zeilen ein Agent oder eine PoC-App je Aufruf aus einer Verbindung lesen darf und wie lange eine Abfrage laufen darf",
   },
   "config.setting.apiScan.sub": {
     en: "the requests an API scan sends to the target itself, and how many it may send",
@@ -1092,6 +1124,69 @@ export const configMessages = {
   "config.form.transport": { en: "transport", de: "Transport" },
   "config.form.url": { en: "url", de: "URL" },
   "config.form.authSecret": { en: "auth secret", de: "Auth-Secret" },
+  // 2026-12-20-7534b: the connection drawer (the mcp-servers kind).
+  "config.connection.type": { en: "type", de: "Typ" },
+  "config.connection.type.mcp": { en: "MCP server", de: "MCP-Server" },
+  "config.connection.type.database": { en: "database", de: "Datenbank" },
+  "config.connection.type.mail": { en: "mailbox", de: "Postfach" }, // 2026-12-20-7534d
+  "config.connection.mode": { en: "mode", de: "Modus" },
+  "config.connection.mode.technical": { en: "technical — one account for everyone", de: "technisch — ein Konto für alle" },
+  "config.connection.mode.delegated": { en: "delegated — as the person using it", de: "delegiert — als die Person, die sie nutzt" },
+  "config.connection.mode.help": {
+    en: "a delegated connection reads with each person's own access, and only for a PoC that person allowed; mailboxes are always delegated",
+    de: "eine delegierte Verbindung liest mit dem Zugriff der jeweiligen Person, und nur für einen PoC, den diese Person erlaubt hat; Postfächer sind immer delegiert",
+  },
+  // 2026-12-20-7534d: a mail connection's fields.
+  "config.connection.mail.clientId": { en: "client id", de: "Client-ID" },
+  "config.connection.mail.clientId.help": {
+    en: "the Entra app registration codeably signs in with; it must be the audience of this installation's tokens (auth.audience), and the auth secret holds its client secret",
+    de: "die Entra-App-Registrierung, mit der codeably sich anmeldet; sie muss die Audience der Tokens dieser Installation sein (auth.audience), und das Auth-Secret enthält ihr Client-Secret",
+  },
+  "config.connection.mail.mailbox": { en: "mailbox", de: "Postfach" },
+  "config.connection.mail.mailbox.help": {
+    en: "the address of a shared mailbox; empty reads each person's own",
+    de: "die Adresse eines geteilten Postfachs; leer liest das eigene Postfach der jeweiligen Person",
+  },
+  "config.connection.mail.folders": { en: "folders", de: "Ordner" },
+  "config.connection.mail.folders.help": {
+    en: "the folders a PoC may read, separated by commas; empty means Inbox",
+    de: "die Ordner, die ein PoC lesen darf, durch Kommas getrennt; leer heißt Posteingang (Inbox)",
+  },
+  "config.connection.owner": { en: "owner", de: "Besitzer" },
+  "config.connection.owner.you": { en: "you, once saved", de: "du, sobald gespeichert" },
+  "config.connection.description": { en: "description", de: "Beschreibung" },
+  "config.connection.description.help": {
+    en: "what an agent reads to know what this connection is for",
+    de: "was ein Agent liest, um zu wissen, wofür diese Verbindung da ist",
+  },
+  "config.connection.environment": { en: "environment", de: "Umgebung" },
+  "config.connection.environment.help": { en: "a free label, e.g. test or prod", de: "eine freie Bezeichnung, z. B. test oder prod" },
+  "config.connection.approvedAgents": { en: "approved agents", de: "freigegebene Agents" },
+  "config.connection.approvedAgents.help": {
+    en: "agent ids or providers; none chosen means no agent",
+    de: "Agent-IDs oder Provider; keine Auswahl heißt kein Agent",
+  },
+  "config.connection.frame.maxPeople": { en: "at most this many people", de: "höchstens so viele Personen" },
+  "config.connection.frame.help": {
+    en: "the people this connection is meant for; empty is no limit",
+    de: "die Personen, für die diese Verbindung gedacht ist; leer heißt ohne Grenze",
+  },
+  "config.connection.frame.note": { en: "who it is meant for", de: "für wen sie gedacht ist" },
+  "config.connection.provider": { en: "database", de: "Datenbank" }, // 2026-12-20-7534c
+  "config.connection.agentRowLimit": { en: "agent rows per call", de: "Zeilen je Agent-Aufruf" },
+  "config.connection.agentRowLimit.help": {
+    en: "bounds one answer's size in the model context; empty uses the data layer setting",
+    de: "begrenzt die Größe einer Antwort im Modellkontext; leer nimmt die Einstellung der Datenschicht",
+  },
+  "config.connection.slice": { en: "what may be read", de: "was gelesen werden darf" },
+  "config.connection.slice.help": {
+    en: "only the ticked tables and columns can be read; a masked column is hidden from every model",
+    de: "nur angehakte Tabellen und Spalten können gelesen werden; eine maskierte Spalte sieht kein Modell",
+  },
+  "config.connection.slice.load": { en: "Load tables (saved connection)", de: "Tabellen laden (gespeicherte Verbindung)" },
+  "config.connection.slice.masked": { en: "masked", de: "maskiert" },
+  "config.connection.waitsForDelegated": { en: "waits for delegated runs", de: "wartet auf delegierte Läufe" },
+  "config.project.connections": { en: "connections", de: "Verbindungen" },
   "config.form.vendor": { en: "vendor", de: "Anbieter" },
   "config.form.displayName": { en: "display name", de: "Anzeigename" },
   "config.form.secret.redacted": { en: "value redacted", de: "Wert verborgen" },
@@ -1195,10 +1290,10 @@ export const configMessages = {
   // --- the catalog page ---
   "config.kind.agents.empty": { en: "No agents yet. Create your first one.", de: "Noch keine Agents. Leg den ersten an." },
   "config.kind.trackers.empty": { en: "No trackers yet. Create your first one.", de: "Noch keine Tracker. Leg den ersten an." },
-  "config.kind.connections.empty": { en: "No connections yet. Create your first one.", de: "Noch keine Verbindungen. Leg die erste an." },
+  "config.kind.connections.empty": { en: "No git hosts yet. Create your first one.", de: "Noch keine Git-Hosts. Leg den ersten an." },
   "config.kind.repos.empty": { en: "No repositories yet. Create your first one.", de: "Noch keine Repositories. Leg das erste an." },
   "config.kind.projects.empty": { en: "No projects yet. Create your first one.", de: "Noch keine Projekte. Leg das erste an." },
-  "config.kind.mcpServers.empty": { en: "No mcp servers yet. Create your first one.", de: "Noch keine MCP-Server. Leg den ersten an." },
+  "config.kind.mcpServers.empty": { en: "No connections yet. Create your first one.", de: "Noch keine Verbindungen. Leg die erste an." },
   "config.kind.designSources.empty": { en: "No design sources yet. Create your first one.", de: "Noch keine Design-Quellen. Leg die erste an." },
   "config.kind.secrets.empty": { en: "No secrets yet. Create your first one.", de: "Noch keine Secrets. Leg das erste an." },
   "config.changes.sub": {
@@ -1761,6 +1856,65 @@ export const configMessages = {
     de: "Sekunden, die eine Anfrage dauern darf, bevor sie als fehlgeschlagen gilt",
   },
 
+  // --- settings: data layer (2026-12-20-7534c) ---
+  "config.dataLayer.agentRows.label": { en: "Agent rows per call", de: "Zeilen je Agent-Aufruf" },
+  "config.dataLayer.agentRows.help": {
+    en: "bounds one answer's size in the model context; a connection may set its own",
+    de: "begrenzt die Größe einer Antwort im Modellkontext; eine Verbindung kann einen eigenen Wert setzen",
+  },
+  "config.dataLayer.appRows.label": { en: "App rows per call", de: "Zeilen je App-Aufruf" },
+  "config.dataLayer.appRows.help": {
+    en: "bounds the memory one PoC app response takes",
+    de: "begrenzt den Speicher, den eine Antwort an eine PoC-App braucht",
+  },
+  "config.dataLayer.timeout.label": { en: "Query timeout (seconds)", de: "Zeitlimit je Abfrage (Sekunden)" },
+  "config.dataLayer.timeout.help": {
+    en: "bounds the load one query puts on the source",
+    de: "begrenzt die Last, die eine Abfrage auf der Quelle erzeugt",
+  },
+  "config.dataLayer.retention.label": { en: "Access log kept (days)", de: "Zugriffsprotokoll aufbewahren (Tage)" },
+  "config.dataLayer.retention.help": {
+    en: "bounds the access log's growth; older entries are deleted once a day",
+    de: "begrenzt das Wachstum des Zugriffsprotokolls; ältere Einträge werden einmal am Tag gelöscht",
+  },
+
+  // --- an MCP connection's tools (2026-12-20-7534g) ---
+  "config.connection.tools": { en: "Tools a run may call", de: "Tools, die ein Run aufrufen darf" },
+  "config.connection.tools.help": {
+    en: "only ticked tools are offered to a run's agent; none ticked offers none. The server's read-only hint is a hint: check each one",
+    de: "nur angehakte Tools werden dem Agenten eines Runs angeboten; keins angehakt bietet keins an. Der Nur-lesen-Hinweis des Servers ist ein Hinweis: prüfe jedes",
+  },
+  "config.connection.tools.load": { en: "Load tools", de: "Tools laden" },
+  "config.connection.tools.readOnly": { en: "(server says: reads only)", de: "(Server sagt: liest nur)" },
+
+  // --- the access log (2026-12-20-7534f) ---
+  "accessLog.title": { en: "Access log", de: "Zugriffsprotokoll" },
+  "accessLog.sub": {
+    en: "Every read of a connection, by a run's agent or by a person in a PoC app, answered or refused. Newest first.",
+    de: "Jeder Lesezugriff auf eine Verbindung, durch den Agenten eines Runs oder eine Person in einer PoC-App, beantwortet oder abgelehnt. Neueste zuerst.",
+  },
+  "accessLog.surface": { en: "the access log", de: "das Zugriffsprotokoll" },
+  "accessLog.loading": { en: "Reading the access log.", de: "Das Zugriffsprotokoll wird gelesen." },
+  "accessLog.empty": { en: "No access matches these filters.", de: "Kein Zugriff passt zu diesen Filtern." },
+  "accessLog.older": { en: "Older", de: "Ältere" },
+  "accessLog.apply": { en: "Apply", de: "Anwenden" },
+  "accessLog.by": { en: "by", de: "von" },
+  "accessLog.agent": { en: "agent", de: "Agent" },
+  "accessLog.poc": { en: "PoC {id}", de: "PoC {id}" },
+  "accessLog.rows": { en: { one: "{count} row", other: "{count} rows" }, de: { one: "{count} Zeile", other: "{count} Zeilen" } },
+  "accessLog.answered": { en: "answered", de: "beantwortet" },
+  "accessLog.refused": { en: "refused", de: "abgelehnt" },
+  "accessLog.filter.connection": { en: "Connection", de: "Verbindung" },
+  "accessLog.filter.person": { en: "Person", de: "Person" },
+  "accessLog.filter.poc": { en: "PoC id", de: "PoC-ID" },
+  "accessLog.filter.project": { en: "Project", de: "Projekt" },
+  "accessLog.filter.run": { en: "Run", de: "Run" },
+  "accessLog.filter.outcome": { en: "Outcome", de: "Ergebnis" },
+  "accessLog.filter.any": { en: "any", de: "alle" },
+  "accessLog.filter.from": { en: "From", de: "Von" },
+  "accessLog.filter.to": { en: "Until", de: "Bis" },
+  "accessLog.link": { en: "Access log", de: "Zugriffsprotokoll" },
+
   // --- settings: branch cleanup ---
   "config.branchCleanup.enabled": { en: "Run branch cleanup", de: "Branch-Bereinigung ausführen" },
   "config.branchCleanup.interval.label": { en: "Interval (seconds)", de: "Intervall (Sekunden)" },
@@ -1807,7 +1961,7 @@ export const configMessages = {
     de: "als Zeile Schlüssel auf der Karte, die sie nutzt",
   },
   "config.overview.footer.unused": { en: "used by nothing: {names}", de: "von nichts genutzt: {names}" },
-  "config.overview.footer.mcp": { en: { one: "MCP servers {count}", other: "MCP servers {count}" }, de: { one: "MCP-Server {count}", other: "MCP-Server {count}" } },
+  "config.overview.footer.mcp": { en: { one: "Connections {count}", other: "Connections {count}" }, de: { one: "Verbindungen {count}", other: "Verbindungen {count}" } },
   "config.overview.footer.design": {
     en: { one: "Design sources {count}", other: "Design sources {count}" },
     de: { one: "Design-Quellen {count}", other: "Design-Quellen {count}" },
@@ -2051,6 +2205,13 @@ export const configMessages = {
   "config.pocs.bar.allReady": { en: "Every area is set up.", de: "Alle Bereiche sind eingerichtet." },
   "config.pocs.bar.install": { en: "Install pipeline and charts", de: "Pipeline und Charts installieren" },
   "config.pocs.bar.checkAll": { en: "Check everything", de: "Alles prüfen" },
+  // 2026-12-21-0b32: Adopt chart — codeably's guarded chart replaces the operator's.
+  "config.pocs.bar.adopt": { en: "Adopt chart", de: "Chart übernehmen" },
+  "config.pocs.bar.adoptQuestion": {
+    en: "Replace {chart}/ and {app} with codeably's guarded chart?\n\nEvery file in {chart}/ is overwritten, and files codeably does not ship are deleted. {app} is overwritten too. Your edits there are gone; other files in the app folder stay.\n\nRunning PoCs sync to the new chart with the guard off. Each stays open until it is rendered again (Apply). Until you adopt, a PoC that signs people in only renders as a stop.",
+    de: "{chart}/ und {app} durch das abgesicherte Chart von codeably ersetzen?\n\nJede Datei in {chart}/ wird überschrieben, und Dateien, die codeably nicht mitliefert, werden gelöscht. {app} wird ebenfalls überschrieben. Deine Änderungen dort gehen verloren; andere Dateien im App-Ordner bleiben.\n\nLaufende PoCs synchronisieren auf das neue Chart mit ausgeschaltetem Guard. Jeder bleibt offen, bis er neu gerendert wird (Apply). Bis du übernimmst, rendert ein PoC mit Anmeldung nur als Stopp.",
+  },
+  "config.pocs.bar.adoptConfirm": { en: "Replace and adopt", de: "Ersetzen und übernehmen" },
   "config.pocs.bar.checking": { en: "Checking…", de: "Wird geprüft…" },
   "config.pocs.bar.saveFirst": {
     en: "Save first: Install and the build check use the saved target.",

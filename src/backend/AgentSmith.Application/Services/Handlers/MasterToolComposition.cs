@@ -38,7 +38,7 @@ public sealed partial class MasterToolComposition(
     Contracts.Persistence.IRunArtifactStore artifacts, // 2026-11-28-db88b: record_plan
     ILogger<MasterToolComposition> logger,
     Pocs.Chat.PocBuildSurface? pocBuild = null, // 2026-12-07-77d3f: registered with the PoC steps
-    Scans.Probes.ApiProbe? apiProbe = null) // 2026-12-10-0e50c: api_request, on a scan of a live target
+    Scans.Probes.ApiProbe? apiProbe = null, Investigation.InvestigateToolFactory? investigate = null) // 0e50c: api_request; 7534h: investigate
 {
     // 2026-11-18-9c1cd: the surfaces are built in MasterToolComposition.Surfaces.cs, over these.
     private readonly AgenticToolSurface _surface = toolSurface;
@@ -85,7 +85,7 @@ public sealed partial class MasterToolComposition(
                     recall: records.Recall, remember: records.Remember);
 
         var master = isSpecDialog ? DialogMaster(fs, records, web, withdraw, context, Ticket)
-            : isScanMaster ? [.. ScanMaster(BaseSurface(), records), .. ApiRequest(context.Pipeline)]
+            : isScanMaster ? [.. ScanMaster(BaseSurface(), records, context.Pipeline), .. ApiRequest(context.Pipeline)]
             : CodingMaster(BaseSurface(), fs, records, web, progress, context);
         // A design turn gates on ITS OWN count, so it fans out with the run-wide number at 0.
         var fanOut = isSpecDialog ? loopLimits.MaxSubAgentsPerDialogTurn : loopLimits.MaxSubAgentsPerRun;

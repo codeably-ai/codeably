@@ -15,6 +15,10 @@
          tghamm/Anthropic.SDK#197 ships a fix. -->
     <PackageReference Include="Microsoft.Extensions.AI" Version="[10.3.0]" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="[10.3.0]" />
+    <!-- 2026-12-20-7534g: the MCP client a run reads its project's MCP connections with. Pinned EXACT to 1.1.0, the version
+         the server's MCP host (ModelContextProtocol.AspNetCore, AgentSmith.Server.csproj) holds: its Core depends on
+         Microsoft.Extensions.AI.Abstractions 10.3.0, the pin above. Bumped with that pin, never alone. -->
+    <PackageReference Include="ModelContextProtocol.Core" Version="[1.1.0]" />
     <!-- Anthropic adapter (tghamm). 5.10.0 depends on M.E.AI.Abstractions 10.3.0. -->
     <PackageReference Include="Anthropic.SDK" Version="5.10.0" />
     <!-- Gemini adapter via gunpal5 community package; AsIChatClient extension method. -->

@@ -130,7 +130,10 @@ public sealed class PreviewMigrationTests : IDisposable
 
     private static async Task ExpectCopiedAsync(AgentSmithDbContext db)
     {
-        var rows = await db.Set<Preview>().AsNoTracking().OrderBy(p => p.PocId).ToListAsync();
+        // 2026-12-20-7534j: the columns a later migration adds do not exist yet at this point, so the read names AddPreviews' own.
+        var rows = await db.Set<Preview>().AsNoTracking().OrderBy(p => p.PocId)
+            .Select(p => new { p.Kind, p.PocId, p.State, p.ActiveAtTicks, p.TemplateVersion, p.RunId, p.Origin, p.Rendered })
+            .ToListAsync();
         rows.Should().HaveCount(2, "one row per PoC that carries any preview value");
         rows[0].Should().BeEquivalentTo(new
         {

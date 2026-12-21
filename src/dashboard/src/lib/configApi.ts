@@ -838,6 +838,17 @@ export interface StudioProject {
   registries?: RegistryEntry[] | null;
   /** 2026-11-25-9992h: the machine identity; null when the project declares none. ABSENT leaves it alone. */
   machine?: ProjectMachine | null;
+  /** 2026-12-20-7534j: where the project's ticket branches are previewed. ABSENT or null leaves it alone; an empty target
+   *  clears it. */
+  preview?: ProjectPreview | null;
+}
+
+/** 2026-12-20-7534j: the project's preview: block — the PoC target, the repo (empty: the first) and the folder holding
+ *  TEMPLATE_VERSION (empty: the repository's root). */
+export interface ProjectPreview {
+  target: string;
+  repo?: string | null;
+  folder?: string | null;
 }
 
 /** 2026-11-25-9992h: the project's machine: block — the actor name, the commit email and per hoster its secret. */
@@ -1433,6 +1444,8 @@ export interface PocPreviewSetting {
   idleSeconds: number;
   wakeDeadlineSeconds: number;
   maxAwake: number | null;
+  /** 2026-12-20-7534j: ticket branch previews of one project awake at once (null: no bound). */
+  maxAwakePerProject?: number | null;
   syncMaxBytes: number;
   memoryLimit: string;
   storageLimit: string;

@@ -92,8 +92,6 @@ integrations:
 state:
   active: {}
   planned:
-    2026-12-20-7534j: "PROJECT BRANCH PREVIEW (previews). A template project gets a preview per ticket branch codeably/<ticketId> on a PoC target, woken by runs.read from the ticket page; no database. requires 20d2. -> .codeably/specs/planned/2026-12-20-7534j-preview-project-branch.yaml"
-    2026-12-21-5fc2: "PREVIEW BRANCH REMOVAL (previews, branch cleanup). The daily branch-cleanup run removes a branch preview's GitOps file, namespace, secrets and row once its ticket closes or its branch is gone. requires 7534j. -> .codeably/specs/planned/2026-12-21-5fc2-preview-branch-removal.yaml"
     2026-12-14-666cl: "POC DEPLOY TIMINGS (PoC deploy). The CI build stage split into queue, build, scan and push times from the CI host before optimising. -> .codeably/specs/planned/2026-12-14-666cl-poc-deploy-timings.yaml"
     2026-12-14-ae5a: "DELIVERY AGENT SECONDS FROM SEGMENTS (delivery). A run's agent seconds sum its launches instead of the last launch only. requires 666cf. -> .codeably/specs/planned/2026-12-14-ae5a-delivery-agent-seconds-segments.yaml"
     2026-11-29-8070: "MCP CLIENT TOOL PINS (7534g client, mcp-servers entity). An external server's tool is used only while its hash matches the admin-approved pin; drift withheld and shown. p0306's client half; pins extend 7534g's tools list. requires 7534g. -> .codeably/specs/planned/2026-11-29-8070-mcp-client-tool-pins.yaml"

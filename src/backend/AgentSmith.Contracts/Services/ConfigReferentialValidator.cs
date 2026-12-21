@@ -32,6 +32,7 @@ public static class ConfigReferentialValidator
             Check(errors, project.Id, "design source", source, catalog.DesignSources.Select(d => d.Id));
         foreach (var connection in project.McpServers ?? []) // 2026-12-20-7534b
             Check(errors, project.Id, "connection", connection, catalog.McpServers.Select(m => m.Id));
+        if (project.Preview is { Target.Length: > 0 } preview) errors.AddRange(preview.Problems(project.Id, project.Repos)); // 7534j
 
         ThrowIfAny(errors);
     }

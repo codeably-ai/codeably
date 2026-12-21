@@ -1735,7 +1735,14 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                     b.Property<int>("Awake")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Project")
+                        .HasMaxLength(191)
+                        .HasColumnType("character varying(191)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Project")
+                        .IsUnique();
 
                     b.ToTable("PocPreviewSlots", (string)null);
                 });
@@ -2260,6 +2267,18 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                     b.Property<long?>("ActiveAtTicks")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("Branch")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("Folder")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -2272,9 +2291,17 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                     b.Property<long?>("PocId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("Project")
+                        .HasMaxLength(191)
+                        .HasColumnType("character varying(191)");
+
                     b.Property<string>("Rendered")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
+
+                    b.Property<string>("Repo")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<string>("RunId")
                         .HasMaxLength(191)
@@ -2284,13 +2311,24 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<string>("Target")
+                        .HasMaxLength(63)
+                        .HasColumnType("character varying(63)");
+
                     b.Property<string>("TemplateVersion")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<string>("Ticket")
+                        .HasMaxLength(191)
+                        .HasColumnType("character varying(191)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PocId")
+                        .IsUnique();
+
+                    b.HasIndex("Project", "Ticket")
                         .IsUnique();
 
                     b.ToTable("Previews", (string)null);

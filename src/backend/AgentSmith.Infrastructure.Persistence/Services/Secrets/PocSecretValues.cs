@@ -38,6 +38,8 @@ public sealed class PocSecretValues(
 
     public Task<PocVariableValues> ReadGuardAsync(long pocId, CancellationToken ct) => ReadAsync(SecretScope.PocGuard(pocId), ct);
 
+    public Task<PocVariableValues> ReadPreviewAsync(PreviewId previewId, CancellationToken ct) => ReadAsync(SecretScope.Preview(previewId.Value), ct);
+
     private async Task<PocVariableValues> ReadAsync(SecretScope secretScope, CancellationToken ct)
     {
         var text = secretScope.Text;

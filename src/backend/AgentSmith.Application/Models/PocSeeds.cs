@@ -20,6 +20,9 @@ public sealed record PocSeeds(
     /// <summary>2026-11-23-c81ee: the person who asked for a poc-extend holds pocs.admin.</summary>
     public bool MayExceed { get; init; }
 
+    /// <summary>2026-12-20-7534j: the Previews row a ticket branch preview's run works on; null for every PoC run.</summary>
+    public long? PreviewId { get; init; }
+
     public static PocSeeds From(PipelineContext pipeline)
     {
         ArgumentNullException.ThrowIfNull(pipeline);
@@ -34,6 +37,7 @@ public sealed record PocSeeds(
             Readiness = Text(pipeline, ContextKeys.PocReadiness),
             LifetimeCase = Text(pipeline, ContextKeys.PocLifetimeCase),
             MayExceed = string.Equals(Text(pipeline, ContextKeys.PocMayExceed), "true", StringComparison.OrdinalIgnoreCase),
+            PreviewId = long.TryParse(Text(pipeline, ContextKeys.PreviewId), out var preview) ? preview : null,
         };
     }
 

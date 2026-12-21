@@ -106,4 +106,8 @@ public static partial class ContextKeys
 
     /// <summary>2026-12-07-77d3e: set by PocPreviewRender when a sleep finds nothing ever committed; the commit ends green on it.</summary>
     public const string PocPreviewSettled = "PocPreviewSettled";
+
+    /// <summary>2026-12-20-7534j: a preview run's seed naming a branch preview's Previews row; a PoC's preview runs keep
+    /// <see cref="PocId"/>. A key of its own, so a seed written before the upgrade is never read as a row id.</summary>
+    public const string PreviewId = "PreviewId";
 }

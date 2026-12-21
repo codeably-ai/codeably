@@ -304,3 +304,7 @@ PUT	/api/pocs/{pocId:long}/title	pocs.write	poc
 PUT	/api/pocs/{pocId:long}/variables	pocs.write	poc
 PUT	/api/projects/{name}/connections	connections.assign	route:name
 PUT	/api/projects/{name}/secrets	secrets.write	route:name
+GET	/api/tickets/{project}/{ticketId}/preview	runs.read	route:project
+GET	/api/tickets/{project}/{ticketId}/preview/url	runs.read	route:project
+POST	/api/tickets/{project}/{ticketId}/preview/touch	runs.read	route:project
+POST	/api/tickets/{project}/{ticketId}/preview/wake	runs.read	route:project

@@ -32,6 +32,8 @@ public static class RawProjectPatch
         if (entity.Sandbox is { } sandbox) ApplySandbox(sandbox, project);
         if (entity.DesignSources is { } designSources) project.DesignSources = [.. designSources]; // 2026-10-01-7f7aa
         if (entity.McpServers is { } connections) project.McpServers = [.. connections]; // 2026-12-20-7534b
+        if (entity.Preview is { } preview) // 2026-12-20-7534j: an empty target clears the block
+            project.Preview = string.IsNullOrWhiteSpace(preview.Target) ? null : preview with { Target = preview.Target.Trim() };
         if (entity.RequiresStart is { } requiresStart) // 2026-11-17-9a39a
             project.RequiresStart = string.IsNullOrWhiteSpace(requiresStart) ? null : requiresStart.Trim();
         if (entity.Merge is { } merge) project.Merge = ProjectMergeMapping.ToRaw(merge); // 2026-11-17-b34eb

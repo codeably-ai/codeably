@@ -60,6 +60,10 @@ public sealed record ResolvedProject
     /// <summary>2026-11-25-9992h: the identity agent-smith acts under; null when the project declares none.</summary>
     public MachineIdentityConfig? Machine { get; init; }
 
+    /// <summary>2026-12-20-7534j: where the project's ticket branches are previewed — its repo resolved to a name of
+    /// <see cref="Repos"/>; null when the project declares no preview block, or a block that was refused.</summary>
+    public ProjectPreviewConfig? Preview { get; init; }
+
     /// <summary>2026-11-25-9992h: the name the project's acts are booked under — its machine's once it acts on a hoster, else
     /// agent-smith: a name with no hoster entry acts under nobody's token of its own.</summary>
     public string ActorName =>

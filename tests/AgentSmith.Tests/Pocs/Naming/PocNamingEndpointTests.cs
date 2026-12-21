@@ -110,6 +110,26 @@ public sealed class PocNamingEndpointTests(PocVariablesFixture fixture) : IClass
         (await RowAsync(poc.Id)).LiveName.Should().Be("addr-back");
     }
 
+    // 2026-12-20-7534j: a ticket branch preview's key on the target is its host's name; a new PoC address equal to it is refused.
+    [Fact]
+    public async Task BranchKeyAddress_Refused()
+    {
+        await _client.ReadAsync(async db =>
+        {
+            db.Add(new AgentSmith.Infrastructure.Persistence.Entities.Preview
+            {
+                Kind = AgentSmith.Infrastructure.Persistence.Models.PreviewKinds.Branch, Project = "web", Ticket = "chk-9", Branch = "codeably/chk-9",
+                Repo = "web-src", Folder = "", Target = "main", Key = "web-chk-9",
+            });
+            return await db.SaveChangesAsync();
+        });
+
+        var answer = await CheckAsync("web-chk-9");
+
+        answer.GetProperty("available").GetBoolean().Should().BeFalse();
+        answer.GetProperty("reason").GetString().Should().Contain("web/chk-9");
+    }
+
     private async Task<JsonElement> CheckAsync(string address, long? pocId = null)
     {
         var response = await _client.CallAsync(Ann, HttpMethod.Get, $"/api/pocs/address-check?address={address}{(pocId is { } id ? $"&pocId={id}" : "")}");

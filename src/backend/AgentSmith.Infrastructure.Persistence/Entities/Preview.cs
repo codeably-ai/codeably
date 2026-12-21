@@ -35,4 +35,25 @@ public sealed class Preview
 
     /// <summary>What the last committed wake rendered, '&lt;host&gt; &lt;frame ancestors&gt; &lt;variables stamp&gt;'.</summary>
     public string? Rendered { get; set; }
+
+    /// <summary>2026-12-20-7534j: a branch preview's project; null for a PoC's. With <see cref="Ticket"/> unique.</summary>
+    public string? Project { get; set; }
+
+    /// <summary>2026-12-20-7534j: the ticket whose branch a branch preview shows.</summary>
+    public string? Ticket { get; set; }
+
+    /// <summary>2026-12-20-7534j: that ticket's work branch, codeably/&lt;ticket&gt;.</summary>
+    public string? Branch { get; set; }
+
+    /// <summary>2026-12-20-7534j: the project repository the branch is read from, by name.</summary>
+    public string? Repo { get; set; }
+
+    /// <summary>2026-12-20-7534j: the folder holding TEMPLATE_VERSION; empty for the repository's root.</summary>
+    public string? Folder { get; set; }
+
+    /// <summary>2026-12-20-7534j: the PoC target the branch preview runs on.</summary>
+    public string? Target { get; set; }
+
+    /// <summary>2026-12-20-7534j: the branch preview's key — its namespace poc-&lt;key&gt;-preview, its host &lt;key&gt;-preview.</summary>
+    public string? Key { get; set; }
 }

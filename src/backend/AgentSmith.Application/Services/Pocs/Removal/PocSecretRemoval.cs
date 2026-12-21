@@ -26,6 +26,10 @@ public sealed class PocSecretRemoval(ISecretVault vault, SecretWrite secrets)
         return (total, null);
     }
 
+    /// <summary>2026-12-21-5fc2: a ticket branch preview's values, in its own scope (SecretScope.Preview).</summary>
+    public Task<(int Deleted, string? Refusal)> DeletePreviewAsync(AgentSmith.Contracts.Pocs.PreviewId previewId, string runId, CancellationToken ct) =>
+        DeleteAsync(SecretScope.Preview(previewId.Value), runId, ct);
+
     private async Task<(int Deleted, string? Refusal)> DeleteAsync(SecretScope scope, string runId, CancellationToken ct)
     {
         var states = await vault.StatesAsync(scope, ct);

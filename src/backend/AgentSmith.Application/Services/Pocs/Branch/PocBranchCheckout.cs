@@ -17,7 +17,7 @@ public sealed class PocBranchCheckout(PocSparseCheckout clone, PocGit git)
         ISandbox sandbox, PocBranchPlace place, string? commit, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(place);
-        string[] patterns = place.PipelinePath is { } pipeline ? [$"/{place.Folder}/", $"/{pipeline}"] : [$"/{place.Folder}/"];
+        string[] patterns = place.PipelinePath is { } pipeline ? [place.SparsePattern, $"/{pipeline}"] : [place.SparsePattern];
         var defaultHead = await clone.CloneAsync(sandbox, place.Repo, patterns, ct);
         await git.RunAsync(sandbox, $"Fetching '{place.Branch}'", ["fetch", "-q", "origin", $"refs/heads/{place.Branch}"], ct, place.Repo);
         var head = await git.RunAsync(sandbox, $"Reading the head of '{place.Branch}'", ["rev-parse", "FETCH_HEAD"], ct);

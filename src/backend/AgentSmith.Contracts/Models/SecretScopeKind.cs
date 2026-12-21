@@ -23,4 +23,6 @@ public enum SecretScopeKind
 
     /// <summary>One person's delegated grant — its refresh token, keyed by its row (2026-12-20-7534d).</summary>
     Delegated,
+    /// <summary>One branch preview — its sync token and view key, keyed by its Previews row (2026-12-20-7534j).</summary>
+    Preview,
 }

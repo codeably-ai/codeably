@@ -31,7 +31,8 @@ internal static class ProjectEntityMapping
             ProjectMachineMapping.ToEntity(project.Machine), // 2026-11-25-9992h
             ReviewModeNames.Written(project.Review), // 2026-11-25-9992i
             [.. project.McpServers], // 2026-12-20-7534b
-            project.DeployWatch is { } watch ? new ProjectDeployWatch(watch.WindowMinutes, watch.RolloutLagMinutes) : null); // 7534i
+            project.DeployWatch is { } watch ? new ProjectDeployWatch(watch.WindowMinutes, watch.RolloutLagMinutes) : null, // 7534i
+            project.Preview is { } preview ? preview with { } : null); // 2026-12-20-7534j
     }
 
     /// <summary>

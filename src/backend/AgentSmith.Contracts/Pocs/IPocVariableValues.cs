@@ -13,4 +13,8 @@ public interface IPocVariableValues
     /// <summary>2026-12-20-7534a: the stored values of the PoC's guard (SecretScope.PocGuard) — its POC_GUARD_KEY, for the
     /// sign-in exchange and the guard's seal — never shown.</summary>
     Task<PocVariableValues> ReadGuardAsync(long pocId, CancellationToken ct);
+
+    /// <summary>2026-12-20-7534j: the stored values of a branch preview (SecretScope.Preview), for its seal, its sync and its
+    /// view token — never shown.</summary>
+    Task<PocVariableValues> ReadPreviewAsync(PreviewId previewId, CancellationToken ct);
 }

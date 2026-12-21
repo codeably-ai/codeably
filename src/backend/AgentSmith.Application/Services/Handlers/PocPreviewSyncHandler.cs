@@ -33,7 +33,7 @@ public sealed class PocPreviewSyncHandler(
         var limits = config.Current().Archive;
         var read = plan.Files.Count > 0
             ? new PocBranchRead(plan.Files, head, null, null)
-            : await branches.ReadAsync(new PocBranchRevision(target.Name, poc.Branch, poc.Folder, head, null), limits, cancellationToken);
+            : await branches.ReadAsync(new PocBranchRevision(target.Name, poc.Branch, poc.Folder, head, null, poc.SourceRepo), limits, cancellationToken);
         for (var round = 1; ; round++)
         {
             if ((read.Failure ?? read.Refusal?.Reason) is { } unread) return CommandResult.Fail($"The preview of '{poc.Name}' is not synced: {unread}.");
@@ -48,11 +48,11 @@ public sealed class PocPreviewSyncHandler(
     // The head now, read whole only when it moved; null when it did not (or is gone).
     private async Task<PocBranchRead?> MovedAsync(string target, PocPreviewSubject poc, string? pushedSha, PocArchiveLimits limits, CancellationToken ct)
     {
-        var (known, sha) = await heads.ReadAsync(target, poc.Branch, poc.Folder, ct);
+        var (known, sha) = await heads.ReadAsync(target, poc.Branch, poc.Folder, ct, poc.SourceRepo);
         if (known)
             return sha is null || sha == pushedSha ? null
-                : await branches.ReadAsync(new PocBranchRevision(target, poc.Branch, poc.Folder, sha, null), limits, ct);
-        var now = await branches.HeadAsync(new PocBranchRevision(target, poc.Branch, poc.Folder, null, null), limits, ct);
+                : await branches.ReadAsync(new PocBranchRevision(target, poc.Branch, poc.Folder, sha, null, poc.SourceRepo), limits, ct);
+        var now = await branches.HeadAsync(new PocBranchRevision(target, poc.Branch, poc.Folder, null, null, poc.SourceRepo), limits, ct);
         return now.CommitSha is null || now.CommitSha == pushedSha ? null : now;
     }
 
@@ -60,8 +60,8 @@ public sealed class PocPreviewSyncHandler(
     {
         var ready = pushed.Building ? await sync.WaitReadyAsync(poc, ct) : pushed;
         if (!ready.Pushed) return CommandResult.Fail(ready.Sentence);
-        await store.RecordAsync(poc.PocId, PocPreviewStates.Awake, null, ct);
-        await store.TouchAsync(poc.PocId, ct);
+        await store.RecordAsync(poc.Id, PocPreviewStates.Awake, null, ct);
+        await store.TouchAsync(poc.Id, ct);
         return CommandResult.Ok(pushed.Building ? $"{pushed.Sentence} {ready.Sentence}" : pushed.Sentence);
     }
 

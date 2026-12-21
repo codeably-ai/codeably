@@ -51,6 +51,7 @@ internal static class PocEndpoints
         pocs.MapPocConnectionEndpoints(); // 2026-12-20-7534b
         pocs.MapDataEndpoints(); // 2026-12-20-7534c
         pocs.MapPocConsentPromptEndpoint(); // 2026-12-20-7534d
+        pocs.MapTicketPreviewEndpoints(); // 2026-12-20-7534j: a ticket branch's preview, on runs.read in its project
         return app;
     }
 

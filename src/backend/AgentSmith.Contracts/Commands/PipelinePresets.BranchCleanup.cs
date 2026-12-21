@@ -11,5 +11,6 @@ public static partial class PipelinePresets
     [
         CommandNames.LoadCatalog, // p0205: every preset binds the skill catalog first
         CommandNames.CleanupWorkBranches,
+        CommandNames.RemoveBranchPreviews, // 2026-12-21-5fc2: after the sweep, so a branch it deleted counts as gone
     ];
 }

@@ -18,7 +18,7 @@ public sealed class PocPreviewPlanner(
         PocPreviewSubject poc, PocTargetConfig target, PocArchiveLimits limits, string? origin, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(poc);
-        var read = await branches.HeadAsync(new PocBranchRevision(target.Name, poc.Branch, poc.Folder, null, null), limits, ct);
+        var read = await branches.HeadAsync(new PocBranchRevision(target.Name, poc.Branch, poc.Folder, null, null, poc.SourceRepo), limits, ct);
         if (read.Failure is { } failed) return (null, failed);
         if (read.Refusal is { } refused) return (null, $"the PoC's folder cannot be read for a preview: {refused.Reason}");
         if (VersionOf(read) is not { } version)

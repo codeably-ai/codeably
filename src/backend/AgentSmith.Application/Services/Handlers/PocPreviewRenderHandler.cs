@@ -24,13 +24,13 @@ public sealed class PocPreviewRenderHandler(
         var wakes = PocPreviewRun.Wakes(context.Pipeline);
         var (poc, target, refused) = await run.ResolveAsync(context.Seeds, cancellationToken);
         if (poc is null) return CommandResult.Fail(refused!);
-        if (target is null) return await failure.FailAsync(poc.PocId, wakes, refused!, cancellationToken);
+        if (target is null) return await failure.FailAsync(poc.Id, wakes, refused!, cancellationToken);
         if (!wakes && poc.PreviewTemplateVersion is null) return await SettleAsync(context, poc, cancellationToken);
         var origin = context.Pipeline.TryGet<string>(ContextKeys.PocPreviewOrigin, out var asked) ? asked : poc.PreviewOrigin;
         var (plan, unplanned) = wakes
             ? await planner.WakeAsync(poc, target, config.Current().Archive, origin, cancellationToken)
             : await planner.SleepAsync(poc, target, poc.PreviewTemplateVersion!, cancellationToken);
-        if (plan is null) return await failure.FailAsync(poc.PocId, wakes, $"The preview of '{poc.Name}' cannot be rendered: {unplanned}.", cancellationToken);
+        if (plan is null) return await failure.FailAsync(poc.Id, wakes, $"The preview of '{poc.Name}' cannot be rendered: {unplanned}.", cancellationToken);
         context.Pipeline.Set(ContextKeys.PocPreviewPlan, plan);
         return CommandResult.Ok($"The preview of '{poc.Name}' renders {plan.Replicas} replica(s) of template {plan.TemplateVersion}'s dev image "
             + $"at {plan.Host} in {plan.Namespace}" + (plan.HeadSha is { } head ? $", from {head}." : "."));
@@ -38,7 +38,7 @@ public sealed class PocPreviewRenderHandler(
 
     private async Task<CommandResult> SettleAsync(PocPreviewRenderContext context, PocPreviewSubject poc, CancellationToken ct)
     {
-        await store.RecordAsync(poc.PocId, PocPreviewStates.Asleep, null, ct);
+        await store.RecordAsync(poc.Id, PocPreviewStates.Asleep, null, ct);
         var said = $"no preview of '{poc.Name}' was ever committed, so it is recorded asleep";
         context.Pipeline.Set(ContextKeys.PocPreviewSettled, said);
         return CommandResult.Ok($"Nothing to put to sleep: {said}.");

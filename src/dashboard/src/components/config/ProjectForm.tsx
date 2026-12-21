@@ -15,6 +15,7 @@ import { TemplateBindings } from "./TemplateBindings";
 import { TrackerRouting } from "./TrackerRouting";
 import { ProjectSandboxSection } from "./ProjectSandboxSection";
 import { ProjectMergeSection } from "./ProjectMergeSection";
+import { ProjectPreviewSection } from "./ProjectPreviewSection";
 import { RegistryFeedsField } from "./RegistryFeedsField";
 import { ProjectMachineSection } from "./ProjectMachineSection";
 import { ProjectSecretsSection } from "./ProjectSecretsSection";
@@ -195,6 +196,8 @@ export function ProjectForm({
               testId="form-connref"
               onChange={(v) => onChange({ ...project, repos: [...plainRefs, ...v] })}
             />
+            {/* 2026-12-20-7534j: the ticket branch previews read one of these repositories. */}
+            <ProjectPreviewSection project={project} onChange={onChange} />
           </>
         )}
 

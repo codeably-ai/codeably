@@ -11,9 +11,11 @@ namespace AgentSmith.Application.Services.Data;
 /// what its PoC or its run's project was given. Mode: a technical connection reads with its own credential; 2026-12-20-7534d:
 /// a delegated one is a mail connection, read by an app only for a person with a live grant who consented for this PoC, and
 /// an agent gets its form (describe) only. Approved: an agent only when the connection's approved_agents names its catalog
-/// id or its provider.
+/// id or its provider. 2026-12-21-09b1a: a technical mail connection reads only while its last scope Test found it scoped and
+/// still holds its fingerprint.
 /// </summary>
-public sealed class DataAccessRule(IAssignedConnections assigned, IConfigStore store, IDelegatedAccess delegated)
+public sealed class DataAccessRule(
+    IAssignedConnections assigned, IConfigStore store, IDelegatedAccess delegated, IConnectionScopeTests scopes, MailScopeFingerprint fingerprints)
 {
     public async Task<string?> RefusalAsync(McpServerEntity connection, DataCaller caller, string action, CancellationToken ct)
     {
@@ -31,12 +33,24 @@ public sealed class DataAccessRule(IAssignedConnections assigned, IConfigStore s
     {
         var id = connection.Id;
         if (connection.Mode == ConnectionModes.Technical)
-            return connection.Type == ConnectionTypes.Mail ? $"Connection '{id}' is a mail connection, which reads only with a person's own access (mcp_servers.{id}.mode delegated)." : null;
+            return connection.Type == ConnectionTypes.Mail ? await ScopeRefusalAsync(connection, ct) : null;
         if (connection.Mode != ConnectionModes.Delegated || connection.Type != ConnectionTypes.Mail)
             return $"Connection '{id}' is {connection.Mode} (mcp_servers.{id}.mode); the data layer reads technical connections, and delegated ones of type mail.";
         if (caller.IsAgent)
             return action == DataAccessWords.Describe ? null : $"Connection '{id}' is delegated: it reads with a person's own access, so an agent gets its form (describe) only.";
         return await delegated.RefusalAsync(caller.Principal ?? string.Empty, id, caller.PocId ?? 0, ct);
+    }
+
+    private async Task<string?> ScopeRefusalAsync(McpServerEntity connection, CancellationToken ct)
+    {
+        var id = connection.Id;
+        var test = await scopes.LatestAsync(id, ct);
+        if (test is null)
+            return $"Connection '{id}' reads a mailbox app-only and has not been tested: run its scope Test (Test in the connection's drawer) to show the app reaches that mailbox only.";
+        if (test.Fingerprint != fingerprints.Of(connection))
+            return $"Connection '{id}' changed since its scope Test (tenant, client_id, mailbox, probe_mailbox or auth): run its Test again.";
+        return test.State == ConnectionScopeStates.Scoped ? null
+            : $"Connection '{id}' is not scoped: its last scope Test found it {test.State}. Fix the Exchange scope and run its Test again.";
     }
 
     private async Task<bool> IsAssignedAsync(string name, DataCaller caller, CancellationToken ct)

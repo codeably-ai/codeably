@@ -33,4 +33,6 @@ public sealed class RawMcpServerEntry
     public List<string> Tools { get; set; } = [];
     /// <summary>2026-12-21-428a: the header an MCP connection's secret is sent in, raw; absent: Authorization: Bearer.</summary>
     public string? AuthHeader { get; set; }
+    /// <summary>2026-12-21-09b1a: a technical mail connection's mailbox outside its Exchange scope, which its Test expects refused.</summary>
+    public string? ProbeMailbox { get; set; }
 }

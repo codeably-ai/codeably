@@ -1142,7 +1142,38 @@ export const configMessages = {
     en: "the Entra app registration codeably signs in with; it must be the audience of this installation's tokens (auth.audience), and the auth secret holds its client secret",
     de: "die Entra-App-Registrierung, mit der codeably sich anmeldet; sie muss die Audience der Tokens dieser Installation sein (auth.audience), und das Auth-Secret enthält ihr Client-Secret",
   },
+  "config.connection.mail.clientId.technicalHelp": {
+    en: "an Entra app registration of its own, never the sign-in app (auth.audience); the auth secret holds its client secret, and its Mail.Read comes only from an Exchange management scope",
+    de: "eine eigene Entra-App-Registrierung, nie die Anmelde-App (auth.audience); das Auth-Secret enthält ihr Client-Secret, und ihr Mail.Read kommt nur aus einem Exchange-Verwaltungsbereich",
+  },
   "config.connection.mail.mailbox": { en: "mailbox", de: "Postfach" },
+  "config.connection.mail.mailbox.technicalHelp": {
+    en: "the address of the one mailbox the app reads; it must lie inside the app's Exchange scope",
+    de: "die Adresse des einen Postfachs, das die App liest; es muss im Exchange-Bereich der App liegen",
+  },
+  "config.connection.mail.probe": { en: "probe mailbox", de: "Prüfpostfach" },
+  "config.connection.mail.probe.help": {
+    en: "an existing mailbox outside the app's scope; the Test expects Graph to refuse it",
+    de: "ein vorhandenes Postfach außerhalb des Bereichs der App; der Test erwartet, dass Graph es verweigert",
+  },
+  "config.connection.mail.test": { en: "scope Test", de: "Bereichstest" },
+  "config.connection.mail.test.help": {
+    en: "reads the app token's permissions, then one message id of the mailbox and of the probe; the connection reads only once it is scoped. Save first.",
+    de: "liest die Berechtigungen des App-Tokens, dann eine Nachrichten-ID des Postfachs und des Prüfpostfachs; die Verbindung liest erst, wenn sie eingeschränkt ist. Erst speichern.",
+  },
+  "config.connection.mail.test.run": { en: "Test", de: "Testen" },
+  "config.connection.mail.test.state.scoped": { en: "Scoped: the app reads this mailbox only", de: "Eingeschränkt: die App liest nur dieses Postfach" },
+  "config.connection.mail.test.state.unrestricted": { en: "Unrestricted: the app reaches other mailboxes", de: "Uneingeschränkt: die App erreicht andere Postfächer" },
+  "config.connection.mail.test.state.no_access": { en: "No access: the app cannot read the mailbox", de: "Kein Zugriff: die App kann das Postfach nicht lesen" },
+  "config.connection.mail.test.state.failed": { en: "Failed", de: "Fehlgeschlagen" },
+  "config.connection.mail.test.outdated": {
+    en: "(the connection changed since; test again)",
+    de: "(die Verbindung hat sich seitdem geändert; erneut testen)",
+  },
+  "config.connection.mail.test.reads": {
+    en: "mailbox {mailbox}, probe {probe}, by {by}",
+    de: "Postfach {mailbox}, Prüfpostfach {probe}, von {by}",
+  },
   "config.connection.mail.mailbox.help": {
     en: "the address of a shared mailbox; empty reads each person's own",
     de: "die Adresse eines geteilten Postfachs; leer liest das eigene Postfach der jeweiligen Person",

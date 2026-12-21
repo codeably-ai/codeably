@@ -8,7 +8,7 @@ Agents and PoC apps read a database connection through codeably's data layer, wh
 
 | Field | What it says |
 |---|---|
-| type | `mcp` (an MCP server), `database`, or `mail` (a Microsoft 365 mailbox, delegated only) |
+| type | `mcp` (an MCP server), `database`, or `mail` (a Microsoft 365 mailbox: delegated, or technical once scoped in Exchange) |
 | mode | `technical`: reads with the connection's own credential. `delegated`: reads with the person's own grant; such a connection waits for delegated runs and shows that wherever it is picked |
 | transport, url | where it is reached. An MCP server's transport is `auto` (the default; `http` reads as auto), `sse` or `streamable_http` |
 | tools | for an MCP server: the tools a run may call. Empty offers none |
@@ -22,7 +22,8 @@ Agents and PoC apps read a database connection through codeably's data layer, wh
 | provider | for a database: `sqlserver` or `postgres`; its auth secret holds the connection string |
 | slice | for a database: the tables and, per table, the columns that may be read, and the columns masked from every model |
 | agent row limit | for a database: the most rows one agent call may ask for; empty uses `data_layer.agent_row_limit` |
-| client id, mailbox, folders | for mail: the Entra app the person's token is exchanged at, the mailbox read (empty: the person's own) and the folders that may be read (default `Inbox`) |
+| client id, mailbox, folders | for mail: the Entra app the person's token is exchanged at (technical: the app that reads), the mailbox read (empty: the person's own; technical: required) and the folders that may be read (default `Inbox`) |
+| probe mailbox | for technical mail (`probe_mailbox`): a mailbox outside the app's Exchange scope, which its Test expects refused |
 
 An entry written before connections had a type reads as an MCP server used technically. The YAML key stays `mcp_servers:`:
 
@@ -93,7 +94,7 @@ A PoC app reads at `CODEABLY_DATA_URL`, which the platform sets (it isn't a secr
 
 ## Reading a mailbox
 
-A `mail` connection is always `delegated`: it reads with the access of the person viewing the PoC, never with a credential of its own. It works only with Entra ID as the installation's sign-in authority.
+A `mail` connection is usually `delegated`: it reads with the access of the person viewing the PoC, never with a credential of its own. It can also be `technical`, reading one mailbox app-only (see [A mailbox read by the app](#a-mailbox-read-by-the-app)). Both work only with Entra ID as the installation's sign-in authority.
 
 **Set it up in Entra.** The API app whose client id is `auth.audience` (or `api://<client id>`) needs the Microsoft Graph delegated permissions `Mail.Read.Shared` and `offline_access`, admin consent, and a client secret. Put that secret in the Secrets catalog and name it as the connection's auth secret; put the app's client id in the connection's client id. The studio refuses the connection, naming the key, when the authority is not Entra, the client id is missing or is not the audience, or no secret is named.
 
@@ -113,6 +114,28 @@ mcp_servers:
 **What the PoC reads.** The form is `id`, `from`, `to`, `subject`, `received`, `preview` and `has_attachments`, one table per folder. A list filters on `from` (`=`) and `received` (`<`, `<=`, `>`, `>=`) and takes a search text; a read by `id =` adds the text `body` and is refused unless the message lies in that folder. Attachments are not read.
 
 **Your connections.** On Your identity, each person sees the connections they connected, whether the grant is live or expired, when it was last used and which PoCs they allowed. They can withdraw one PoC, connect again after a grant expired, or revoke the connection, which deletes the grant, every consent and the stored token.
+
+### A mailbox read by the app
+
+A technical mail connection reads one shared mailbox with an app-only token, so a PoC shows its mail to everyone it admits without each person's own access. It is held like any technical connection: owner, frame, the PoC's audience and privacy notice, approved agents, the access log, and its folders as the slice.
+
+**Set it up in Entra and Exchange.** Register one app, for example "mail reader", with a client secret. Do **not** give it `Mail.Read` in Entra with admin consent: that grant is tenant-wide and opens every mailbox. Grant `Application Mail.Read` only through Exchange Online's role-based access control for applications, on a management scope that holds the mailboxes it may read. One registration can serve several technical mail connections: widen its management scope per mailbox. Separate registrations work too. The app must not be the sign-in or API app (`auth.audience`, or `api://<it>`); the studio refuses that, naming `client_id`.
+
+```yaml
+mcp_servers:
+  support-mail:
+    type: mail
+    mode: technical
+    client_id: 8a2e…
+    auth: mail_reader_secret
+    mailbox: support@example.com
+    probe_mailbox: someone-else@example.com
+    folders: [Inbox]
+```
+
+**Test it.** A technical mail connection reads nothing until its **Test** (in its drawer, after saving; `POST /api/config/mcp-servers/{id}/test`, `connections.write`) finds it scoped. The Test reads the app token's `roles` first: `Mail.*` or `full_access_as_app` there is a tenant-wide grant, and the result is **unrestricted**. Then it reads one message id of the mailbox and one of the probe mailbox, a mailbox outside the scope. The mailbox answering and the probe refused (403 `ErrorAccessDenied`) is **scoped**; the mailbox refused is **no access**; the probe answering is **unrestricted**; anything else, a probe that does not exist included, is **failed**. Both reads go to the access log as action `test`, and only Graph's status and code are kept.
+
+The Test holds while the tenant, client id, mailbox, probe mailbox and secret name stay as tested; change any of them and the connection stops reading until you test again. Every token is read again for its roles, so a tenant-wide grant added later stops reads at once and marks the Test unrestricted. A management scope widened later in Exchange is **not** detected: test again after any change to the scope.
 
 ## Connections in runs
 

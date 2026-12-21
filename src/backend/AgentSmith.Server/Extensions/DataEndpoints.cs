@@ -1,6 +1,7 @@
 using AgentSmith.Application.Services.Pocs.SignIn;
 using AgentSmith.Contracts.Data;
 using AgentSmith.Server.Security;
+using AgentSmith.Server.Services.Connections.Mail;
 using AgentSmith.Server.Services.Data;
 
 namespace AgentSmith.Server.Extensions;
@@ -12,6 +13,8 @@ namespace AgentSmith.Server.Extensions;
 /// forwards. GET /api/config/mcp-servers/{id}/schema lists a connection's source for the slice form (connections.write).
 /// 2026-12-20-7534f: GET /api/data/access-log, outside the PoCs group (runs read connections without PoCs), pocs.read; the
 /// handler narrows a maker to their own PoCs (<see cref="DataAccessLogPage"/>).
+/// 2026-12-21-09b1a: POST and GET /api/config/mcp-servers/{id}/test run and read a technical mail connection's scope Test
+/// (connections.write).
 /// </summary>
 internal static class DataEndpoints
 {
@@ -32,6 +35,10 @@ internal static class DataEndpoints
             reader.ReadAsync(id, ct)).Needs(Permissions.ConnectionsWrite); // 2026-12-20-7534g
         app.MapGet("/api/data/access-log", (HttpContext http, [AsParameters] DataAccessLogQuery query, DataAccessLogPage page, CancellationToken ct) =>
             page.ReadAsync(http.User, query, ct)).Needs(Permissions.PocsRead); // 2026-12-20-7534f
+        app.MapPost("/api/config/mcp-servers/{id}/test", (string id, HttpContext http, MailScopeTestRoute route, CancellationToken ct) =>
+            route.RunAsync(id, http.User, ct)).Needs(Permissions.ConnectionsWrite); // 2026-12-21-09b1a
+        app.MapGet("/api/config/mcp-servers/{id}/test", (string id, MailScopeTestRoute route, CancellationToken ct) =>
+            route.LatestAsync(id, ct)).Needs(Permissions.ConnectionsWrite);
         return app;
     }
 

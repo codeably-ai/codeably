@@ -19,6 +19,8 @@ namespace AgentSmith.Contracts.Models.ConfigStudio;
 /// <see cref="Transport"/> of <see cref="ConnectionTransports"/>.
 /// 2026-12-21-428a: an MCP connection may name the <see cref="AuthHeader"/> its secret is sent in, raw (absent: Authorization:
 /// Bearer); <see cref="ConnectionAuthHeader"/> holds the rule.
+/// 2026-12-21-09b1a: a mail connection may be technical — app-only, its <see cref="Mailbox"/> required and the
+/// <see cref="ProbeMailbox"/> its scope Test expects to be refused.
 /// </summary>
 public sealed record McpServerEntity(
     string Id,
@@ -39,7 +41,8 @@ public sealed record McpServerEntity(
     string? Mailbox = null,
     IReadOnlyList<string>? Folders = null,
     IReadOnlyList<string>? Tools = null,
-    string? AuthHeader = null)
+    string? AuthHeader = null,
+    string? ProbeMailbox = null)
 {
     public McpServerEntity() : this(string.Empty, string.Empty, null, null) { }
 }

@@ -71,12 +71,12 @@ public sealed class DelegatedDataLayerTests : IDisposable
     }
 
     [Fact]
-    public async Task DataLayer_TechnicalMail_Refused()
+    public async Task DataLayer_TechnicalMail_UntestedRefused()
     {
         _d.Entity = DelegatedRig.MailConnection() with { Mode = ConnectionModes.Technical };
 
         var answer = await _d.Layer().DescribeAsync("mailbox", DataLayerDoubles.App(), default);
 
-        answer.Refusal.Should().Contain("mcp_servers.mailbox.mode delegated");
+        answer.Refusal.Should().Contain("has not been tested"); // 2026-12-21-09b1a: technical mail reads once a Test found it scoped
     }
 }

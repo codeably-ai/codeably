@@ -12,11 +12,12 @@ namespace AgentSmith.Application.Services.Data;
 /// data_layer.query_timeout_seconds; masked values for an agent (<see cref="DataRowMask"/>). 2026-12-20-7534f: every call,
 /// answered or refused, is recorded in the access log before its answer leaves (<see cref="DataAccessRecorder"/>).
 /// 2026-12-20-7534d: a delegated connection reads with the person's own access token (<see cref="IDelegatedTokens"/>), and
-/// its log entry names the mailbox, the folder and the message.
+/// its log entry names the mailbox, the folder and the message. 2026-12-21-09b1a: the token a read runs with comes from
+/// <see cref="DataSourceCalls"/>, a technical mail connection's app-only one included.
 /// </summary>
 public sealed class DataLayer(
     IConfigStore store, DataAccessRule access, DataQueryCheck check, DataRowMask mask, DataLayerConfigSource config,
-    IEnumerable<IDataConnector> connectors, DataAccessRecorder recorder, IDelegatedTokens tokens) : IDataLayer
+    IEnumerable<IDataConnector> connectors, DataAccessRecorder recorder, DataSourceCalls calls) : IDataLayer
 {
     public async Task<DataAnswer<IReadOnlyList<DataTable>>> DescribeAsync(string connection, DataCaller caller, CancellationToken ct)
     {
@@ -46,7 +47,7 @@ public sealed class DataLayer(
         var settings = config.Current();
         var (checkedQuery, invalid) = check.Check(entity!, query, caller, settings);
         if (checkedQuery is null) return DataAnswer<DataRows>.Refused(DataRefusalKind.Invalid, invalid!);
-        var (call, unsigned) = await CallAsync(entity!, caller, settings.QueryTimeoutSeconds, ct);
+        var (call, unsigned) = await calls.ForAsync(entity!, caller, settings.QueryTimeoutSeconds, ct);
         if (call is null) return DataAnswer<DataRows>.Refused(DataRefusalKind.Forbidden, unsigned!);
         try
         {
@@ -61,14 +62,6 @@ public sealed class DataLayer(
         {
             return DataAnswer<DataRows>.Refused(DataRefusalKind.Failed, ex.Message);
         }
-    }
-
-    // 2026-12-20-7534d: a delegated connection reads as the person — the rule admitted an app caller only.
-    private async Task<(DataSourceCall?, string?)> CallAsync(McpServerEntity entity, DataCaller caller, int timeoutSeconds, CancellationToken ct)
-    {
-        if (entity.Mode != ConnectionModes.Delegated) return (new DataSourceCall(timeoutSeconds), null);
-        var token = await tokens.AccessForAsync(caller.Principal ?? string.Empty, entity, ct);
-        return token.Token is { } held ? (new DataSourceCall(timeoutSeconds, held), null) : (null, token.Refusal);
     }
 
     private async Task<(McpServerEntity?, IDataConnector?, (DataRefusalKind Kind, string Reason)?)> OpenAsync(

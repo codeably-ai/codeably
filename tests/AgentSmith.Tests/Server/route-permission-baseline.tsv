@@ -63,6 +63,7 @@ GET	/api/config/inherited-sandbox	config.read	-
 GET	/api/config/installation	anonymous	-
 GET	/api/config/mcp-servers	config.read	-
 GET	/api/config/mcp-servers/{id}/schema	connections.write	-
+GET	/api/config/mcp-servers/{id}/test	connections.write	-
 GET	/api/config/mcp-servers/{id}/tools	connections.write	-
 GET	/api/config/model-prices	config.read	-
 GET	/api/config/overview	config.read	-
@@ -203,6 +204,7 @@ POST	/api/config/connections/{id}/discovery/refresh	diagnostics.probe	-
 POST	/api/config/design-sources	config.write	-
 POST	/api/config/import	config.import,secrets.write	-
 POST	/api/config/mcp-servers	connections.write	-
+POST	/api/config/mcp-servers/{id}/test	connections.write	-
 POST	/api/config/pocs/argo/check	config.write,diagnostics.probe	-
 POST	/api/config/pocs/build/check	config.write,diagnostics.probe	-
 POST	/api/config/pocs/database/check	config.write,diagnostics.probe	-

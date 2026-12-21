@@ -21,7 +21,7 @@ internal static class McpServerEntityMapping
             [.. raw.ApprovedAgents], raw.Description, raw.Environment,
             raw.Provider, raw.Type == ConnectionTypes.Mail ? MailConnectionFields.Slice(raw) : DatabaseConnectionFields.Slice(raw), raw.AgentRowLimit, // 2026-12-20-7534c
             raw.ClientId, raw.Mailbox, raw.Type == ConnectionTypes.Mail ? MailConnectionFields.Folders(raw) : null, // 2026-12-20-7534d
-            [.. raw.Tools], raw.AuthHeader); // 2026-12-20-7534g, 2026-12-21-428a
+            [.. raw.Tools], raw.AuthHeader, raw.ProbeMailbox); // 2026-12-20-7534g, 2026-12-21-428a, 2026-12-21-09b1a
 
     /// <summary>The studio's write: the auth must name a catalog secret (<see cref="ConfigReferentialValidator"/>).</summary>
     public static RawMcpServerEntry Apply(McpServerEntity entity, RawMcpServerEntry? existing, ConfigCatalog catalog)

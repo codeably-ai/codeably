@@ -73,6 +73,31 @@ public sealed class EntraPrincipalTokensTests
         act.Should().Throw<MachineCredentialException>();
     }
 
+    [Fact]
+    public void EntraPrincipalTokens_GraphScope_KeyedPerTenantClientScope()
+    {
+        _entra.Answer(HttpStatusCode.OK, """{"expires_in":3600,"access_token":"devops.a.b"}""");
+        _entra.Answer(HttpStatusCode.OK, """{"expires_in":3600,"access_token":"graph.a.b"}""");
+        var tokens = Tokens();
+
+        tokens.Token(Target, Principal, "s3cret").Should().Be("devops.a.b");
+        tokens.Token(Target, Principal, "s3cret", EntraPrincipalTokens.GraphScope).Should().Be("graph.a.b");
+        tokens.Token(Target, Principal, "s3cret", EntraPrincipalTokens.GraphScope).Should().Be("graph.a.b");
+
+        _entra.Requests.Should().HaveCount(2);
+        _entra.Requests[1].Form.Should().Contain("scope=" + Uri.EscapeDataString("https://graph.microsoft.com/.default"));
+    }
+
+    [Fact]
+    public void Roles_ReadsTheRolesClaim_AndAnythingButAJwtThrows()
+    {
+        var payload = Convert.ToBase64String(Encoding.UTF8.GetBytes("""{"roles":["Mail.Read","User.Read.All"]}""")).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+        Tokens().Roles($"h.{payload}.s").Should().Equal("Mail.Read", "User.Read.All");
+        Tokens().Roles("h.e30.s").Should().BeEmpty();
+        FluentActions.Invoking(() => Tokens().Roles("opaque")).Should().Throw<FormatException>();
+    }
+
     private sealed class Handler : HttpMessageHandler
     {
         private readonly Queue<(HttpStatusCode Status, string Body)> _answers = new();

@@ -931,6 +931,34 @@ export interface StudioMcpServer {
   tools?: string[] | null;
   /** 2026-12-21-428a: the header an MCP connection's secret is sent in, raw; empty sends Authorization: Bearer. */
   authHeader?: string | null;
+  /** 2026-12-21-09b1a: a technical mail connection's mailbox outside its Exchange scope, which its Test expects refused. */
+  probeMailbox?: string | null;
+}
+
+/** 2026-12-21-09b1a: what a technical mail connection's scope Test found; only scoped reads. */
+export type ConnectionScopeState = "scoped" | "unrestricted" | "no_access" | "failed";
+
+export interface ConnectionScopeTest {
+  state: ConnectionScopeState;
+  mailboxStatus: number | null;
+  mailboxCode: string | null;
+  probeStatus: number | null;
+  probeCode: string | null;
+  by: string;
+  at: string;
+  /** false once the tenant, client, mailbox, probe or secret changed since the Test. */
+  current: boolean;
+  reason: string | null;
+}
+
+/** 2026-12-21-09b1a: runs a SAVED technical mail connection's scope Test (connections.write). */
+export async function runConnectionScopeTest(id: string, signal?: AbortSignal): Promise<ConnectionScopeTest> {
+  return sendJson<ConnectionScopeTest>("POST", `/api/config/mcp-servers/${encodeURIComponent(id)}/test`, {}, signal);
+}
+
+/** 2026-12-21-09b1a: the last scope Test of a technical mail connection, or null. */
+export async function fetchConnectionScopeTest(id: string, signal?: AbortSignal): Promise<ConnectionScopeTest | null> {
+  return (await getJson<{ test: ConnectionScopeTest | null }>(`/api/config/mcp-servers/${encodeURIComponent(id)}/test`, signal)).test;
 }
 
 /** 2026-12-20-7534g: a tool an MCP connection's server offers, as GET /api/config/mcp-servers/{id}/tools lists it. */

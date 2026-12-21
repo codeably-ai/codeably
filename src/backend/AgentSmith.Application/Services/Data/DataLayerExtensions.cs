@@ -1,4 +1,5 @@
 using AgentSmith.Contracts.Data;
+using AgentSmith.Contracts.Models.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -11,6 +12,7 @@ public static class DataLayerExtensions
     public static IServiceCollection AddDataLayer(this IServiceCollection services) =>
         services.AddSingleton<DataLayerConfigSource>().AddSingleton<DataAccessRule>().AddSingleton<DataQueryCheck>()
             .AddSingleton<DataRowMask>().AddSingleton<IDataLayer, DataLayer>()
+            .AddSingleton<MailScopeFingerprint>().AddSingleton<DataSourceCalls>() // 2026-12-21-09b1a
             .AddSingleton<DataAccessRecorder>() // 2026-12-20-7534f; the database log replaces the refusing default
             .AddDataAccessLogDefault()
             .AddDelegatedDefault() // 2026-12-20-7534d
@@ -24,6 +26,10 @@ public static class DataLayerExtensions
         services.TryAddSingleton<NoDelegatedGrants>();
         services.TryAddSingleton<IDelegatedAccess>(sp => sp.GetRequiredService<NoDelegatedGrants>());
         services.TryAddSingleton<IDelegatedTokens>(sp => sp.GetRequiredService<NoDelegatedGrants>());
+        services.TryAddSingleton<NoTechnicalMail>(); // 2026-12-21-09b1a; the server's check and stores replace these
+        services.TryAddSingleton(sp => new DelegatedConnectionCheck(sp.GetService<TokenAuthorityConfig>() ?? new TokenAuthorityConfig()));
+        services.TryAddSingleton<IConnectionScopeTests>(sp => sp.GetRequiredService<NoTechnicalMail>());
+        services.TryAddSingleton<IMailAppTokens>(sp => sp.GetRequiredService<NoTechnicalMail>());
         return services;
     }
 

@@ -22,7 +22,7 @@ facts:
   - claim: "The preview file, Argo app and chart come from the target, not from the PoC."
     evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewTemplate.cs:37-61; src/backend/AgentSmith.Contracts/Models/Configuration/PocTargetConfig.cs:10-55"
   - claim: "A preview host is <address>-preview; the place check looks at Pocs only; a new PoC address ending in -preview is refused, an equal branch key is not."
-    evidence: "src/backend/AgentSmith.Contracts/Pocs/PocPreviewNames.cs:19; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocPreviewRepository.cs:20-23; src/backend/AgentSmith.Server/Services/Pocs/Import/PocAddressCheck.cs:29-30"
+    evidence: "src/backend/AgentSmith.Contracts/Pocs/PocPreviewNames.cs:19; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocPreviewRepository.cs:23-26; src/backend/AgentSmith.Server/Services/Pocs/Import/PocAddressCheck.cs:29-30"
   - claim: "PoC preview routes sit on the PoCs group, 404 with pocs.enabled off, for makers only."
     evidence: "src/backend/AgentSmith.Server/Extensions/PocPreviewEndpoints.cs:9,19-21; src/backend/AgentSmith.Server/Extensions/PocEndpoints.cs:14,41"
   - claim: "max_awake counts every preview on the installation and is empty, no bound, by default."

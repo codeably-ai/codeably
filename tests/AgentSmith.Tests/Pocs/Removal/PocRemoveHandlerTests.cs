@@ -21,6 +21,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using PreviewRow = AgentSmith.Infrastructure.Persistence.Entities.Preview;
 
 namespace AgentSmith.Tests.Pocs.Removal;
 
@@ -101,6 +102,23 @@ public sealed class PocRemoveHandlerTests : IDisposable
         result.Message.Should().Contain("already gone");
         await using var db = _rig.Db();
         (await db.Set<Poc>().AsNoTracking().CountAsync()).Should().Be(0);
+    }
+
+    // 2026-12-21-20d2: the PoC's preview row goes with the row, by the foreign key's cascade; another PoC keeps its own.
+    [Fact]
+    public async Task Execute_PocRemoved_PreviewRowGone()
+    {
+        var (gone, kept) = (await SeedAsync("preview-app", "up-preview"), await SeedAsync("kept-preview-app", "up-kept-preview"));
+        await using (var seed = _rig.Db())
+        {
+            seed.AddRange(new PreviewRow { PocId = gone.Id, State = PocPreviewStates.Asleep }, new PreviewRow { PocId = kept.Id, State = PocPreviewStates.Asleep });
+            await seed.SaveChangesAsync();
+        }
+
+        (await RunAsync(gone)).IsSuccess.Should().BeTrue();
+
+        await using var db = _rig.Db();
+        (await db.Set<PreviewRow>().AsNoTracking().Select(p => p.PocId).ToListAsync()).Should().Equal(kept.Id);
     }
 
     // 2026-12-07-77d3b: a PoC that kept data in the target's database loses its and its preview's schema first.

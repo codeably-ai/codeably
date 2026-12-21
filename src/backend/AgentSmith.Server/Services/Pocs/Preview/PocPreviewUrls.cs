@@ -19,8 +19,8 @@ internal sealed class PocPreviewUrls(
     public async Task<(PocPreviewUrlAnswer? Answer, PocRefusal? Refusal)> ForAsync(Poc poc, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(poc);
-        if (!PocPreviewStates.IsUp(poc.PreviewState))
-            return (null, PocRefusal.Conflict($"The preview of '{poc.Name}' is {poc.PreviewState ?? "not woken"}; wake it first."));
+        if (!PocPreviewStates.IsUp(poc.Preview?.State))
+            return (null, PocRefusal.Conflict($"The preview of '{poc.Name}' is {poc.Preview?.State ?? "not woken"}; wake it first."));
         var host = projects.Config().Pocs.Targets.FirstOrDefault(t => string.Equals(t.Name, poc.Target, StringComparison.OrdinalIgnoreCase))
             ?.HostOf(PocPreviewNames.Address(poc.Address));
         var key = (await values.ReadPreviewAsync(poc.Id, ct)).Values.GetValueOrDefault(PocPreviewSecretNames.ViewKey)?.Reveal();

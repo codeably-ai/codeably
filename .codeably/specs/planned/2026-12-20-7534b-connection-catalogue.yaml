@@ -26,7 +26,7 @@ facts:
   - claim: "PocActAccess.MayRead also admits global runs.read (every operator); MayAct needs a maker holding pocs.write, or pocs.admin."
     evidence: "src/backend/AgentSmith.Server/Security/PocActAccess.cs:24-35"
   - claim: "A PoC belongs to its owner's poc- project; its co-makers are a child table of the PoC."
-    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/Poc.cs:28-29,113; src/backend/AgentSmith.Infrastructure.Persistence/Entities/PocMaker.cs:7-22"
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/Poc.cs:28-29,95; src/backend/AgentSmith.Infrastructure.Persistence/Entities/PocMaker.cs:7-22"
   - claim: "The studio catalog loads every kind in one Promise.all, so one 403 fails the whole load."
     evidence: "src/dashboard/src/components/config/useConfigCatalog.ts:94-109"
 

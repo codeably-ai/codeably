@@ -9,7 +9,7 @@ namespace AgentSmith.Server.Services.Pocs.Preview;
 
 /// <summary>
 /// 2026-12-07-77d3e: the one serialisation of a PoC's preview runs, apart from its own runs (<see cref="PocRunGate"/>): the
-/// run id is minted, the repository takes a slot (a wake), claims Poc.PreviewRunId and writes the queued row in one
+/// run id is minted, the repository takes a slot (a wake), claims the preview row's RunId (2026-12-21-20d2) and writes the queued row in one
 /// transaction, and only then is the run dispatched in the PoC's project with string seeds.
 /// </summary>
 internal sealed class PocPreviewGate(
@@ -17,7 +17,7 @@ internal sealed class PocPreviewGate(
 {
     /// <summary>The preview run of <paramref name="poc"/> still under way, or null.</summary>
     public async Task<string?> LiveRunAsync(Poc poc, CancellationToken ct) =>
-        poc.PreviewRunId is { } runId && await runs.IsLiveAsync(runId, RunLivenessReaper.StaleAfter, ct) ? runId : null;
+        poc.Preview?.RunId is { } runId && await runs.IsLiveAsync(runId, RunLivenessReaper.StaleAfter, ct) ? runId : null;
 
     public async Task<(string? RunId, PocPreviewClaim Claim)> QueueAsync(
         Poc poc, string pipeline, Dictionary<string, object> seeds, int? maxAwake, CancellationToken ct)

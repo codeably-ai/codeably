@@ -1,0 +1,34 @@
+spec: 2026-12-21-20d2
+decisions:
+  - what: "Every write to a PoC's preview creates its Previews row first when missing: the claim, TakeOver and RememberOrigin as the spec names, and also Record, RecordRendered and Touch."
+    alternatives: ["Only the claim, TakeOver and RememberOrigin insert (spec text); Record, RecordRendered and Touch update an existing row or nothing"]
+    why: "Pure refactor: on the Poc row those writes landed on a never-woken PoC too. The chat publisher touches a PoC whose preview never woke, and PocChatSessionRepository.PreviewActiveAsync spares its build sandbox on that timestamp; DbStore_ReadsRecordsTouchesAndForgets records on an unclaimed PoC. Updating nothing there would change behaviour."
+    decider: agent
+  - what: "The insert lives in its own PocPreviewRowRepository (EnsureAsync), called before any BeginTransaction; a lost insert re-reads and counts as the row existing; a PoC that does not exist gets no row, so a write to it changes nothing as before."
+    alternatives: ["A private helper inside PocPreviewRepository, called from the gate repository too", "Inserting inside the claim's transaction"]
+    why: "Both repositories need it (one responsibility, one class). A failed insert aborts a PostgreSQL transaction and the slot with it (decision insert_outside). The catch logs at debug, as the principles ask, unlike the slot counter's older copy of the pattern."
+    decider: agent
+  - what: "Preview is a plain entity (no EntityBase audit stamps), like PocPreviewSlot; PreviewKinds holds 'poc' and 'branch' in Persistence/Models."
+    alternatives: ["Preview : EntityBase with CreatedAt/UpdatedAt", "Kinds in AgentSmith.Contracts"]
+    why: "Every write is an ExecuteUpdate, which never stamps UpdatedAt; the columns would only say when the row was first created. The kind is a storage discriminator no contract reads yet; 7534j can move it when it needs it."
+    decider: agent
+  - what: "The migration copies with one INSERT … SELECT per provider (Migrations/Support/PreviewTableCopySql, quoting per set, MySQL on the shared SQLite set) for every PoC with any of the six values; Down puts each row's values back on its PoC before dropping the table."
+    alternatives: ["Copy only PoCs with a PreviewState", "Down drops the table only"]
+    why: "An origin remembered for a never-woken PoC is state too (the frame ancestors). The columns stay through Up, so Down can restore values a new replica wrote meanwhile; the ProposalTableMoveSql precedent spells it the same way."
+    decider: agent
+  - what: "The generated DropColumn of the six Preview* columns is cut from Up (and their AddColumn from Down); the model snapshot no longer has them."
+    alternatives: ["Keep the properties mapped and mark them obsolete"]
+    why: "Operator decision copy_now_drop_later. Consequence for the drop spec: on SQLite any later migration that rebuilds Pocs (EF's table rebuild follows the snapshot) would drop the unmapped columns silently; the drop spec copies any row old replicas wrote first (decision upgrade_window) and drops them by hand."
+    decider: agent
+  - what: "The launcher, after remembering an origin, sets it on the PoC it holds (creating an in-memory Preview when the PoC had none), as it set Poc.PreviewOrigin before."
+    alternatives: ["Re-read the PoC after RememberOrigin"]
+    why: "Same behaviour, no extra query: the rest of the request renders with the origin just remembered."
+    decider: agent
+  - what: "The lost-claim characterisation runs a rival TakeOver through an EF command interceptor on the claim's own connection and transaction, just before the compare-and-swap (the first UPDATE that is not the slot counter's)."
+    alternatives: ["Two concurrent claims and hope one loses the swap"]
+    why: "SQLite admits one writer, so a rival on another connection would wait out the busy timeout; on the same transaction the race is deterministic and the test reads only the gate and the store, so it held before and after the move."
+    decider: agent
+  - what: "PocPreviewHolder keeps its property name PreviewRunId; it is now read from the Previews row."
+    alternatives: ["Rename to RunId"]
+    why: "Renaming Poc* preview types is out of scope; the record is internal to the sleeper."
+    decider: agent

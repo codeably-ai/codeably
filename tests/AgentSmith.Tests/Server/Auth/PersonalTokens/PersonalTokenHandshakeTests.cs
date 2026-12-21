@@ -106,7 +106,9 @@ public sealed class PersonalTokenHandshakeTests(PersonalTokenAuthorityFixture fi
     public async Task PersonalToken_WrongSecretOrUnknownId_AreRefusedWithTheirReasons()
     {
         var (token, _) = await fixture.CreateAsync(fixture.Bearer("operator", "wrong-owner"), PersonalTokenScopes.Read);
-        var forged = token[..^1] + (token[^1] == 'A' ? 'B' : 'A');
+        // A character inside the secret, not the last: the last one carries unused bits, so changing it could yield a
+        // non-canonical encoding refused as malformed (seen about one run in three) instead of a wrong secret.
+        var forged = token[..^3] + (token[^3] == 'A' ? 'B' : 'A') + token[^2..];
 
         var wrong = await fixture.SendAsync(HttpMethod.Get, "/api/auth/requirements", forged);
         var unknown = await fixture.SendAsync(HttpMethod.Get, "/api/auth/requirements", PersonalTokenText.Mint().Reveal());

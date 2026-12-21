@@ -33,6 +33,16 @@ internal static class ProjectMergeMapping
         };
     }
 
+    /// <summary>2026-12-20-7534i: the stored deploy_watch block for a sent one; a negative key is refused by name, so a save never
+    /// stores what the loader would refuse.</summary>
+    public static DeployWatchConfig WatchToRaw(string projectId, ProjectDeployWatch watch)
+    {
+        ArgumentNullException.ThrowIfNull(watch);
+        var raw = new DeployWatchConfig { WindowMinutes = watch.WindowMinutes ?? 0, RolloutLagMinutes = watch.RolloutLagMinutes ?? 0 };
+        if (raw.Problems().FirstOrDefault() is { } problem) throw new ConfigurationException($"Project '{projectId}': {problem}");
+        return raw;
+    }
+
     /// <summary>2026-11-25-9992i: the stored review for a sent one — blank clears it to the default (end); an unknown value is
     /// refused by name with the allowed names, so a save never stores what the loader would refuse.</summary>
     public static string? ReviewToRaw(string projectId, string review)

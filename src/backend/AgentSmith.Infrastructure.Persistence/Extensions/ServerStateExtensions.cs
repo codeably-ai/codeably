@@ -28,7 +28,7 @@ public static class ServerStateExtensions
         services.AddScoped<PullRequestMergeSaidReader>(); // 2026-11-23-0219
         services.AddScoped<AgentSmith.Contracts.Reviews.IPrReviewRecordReader>(sp => sp.GetRequiredService<PrReviewRecordRepository>());
         services.AddScoped<RunRetryRequestRepository>(); // 2026-10-13-9a59n
-        services.AddScoped<DeployRecordRepository>(); // 2026-11-18-3863f
+        services.AddScoped<DeployRecordRepository>().AddScoped<DeployWatchRepository>(); // 2026-11-18-3863f, 2026-12-20-7534i
         // 2026-12-06-d153a: chat accounts linked to a sign-in, their link codes and the channel lines sent.
         services.AddScoped<ChatIdentityLinkRepository>().AddScoped<ChatLinkCodeRepository>().AddScoped<ChatLinkNoticeRepository>();
         services.AddScoped<ChatThreadLinkRepository>(); // 2026-12-06-d153b: chat threads as windows onto conversations

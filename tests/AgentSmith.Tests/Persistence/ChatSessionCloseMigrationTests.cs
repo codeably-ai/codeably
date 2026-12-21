@@ -32,13 +32,38 @@ public sealed class ChatSessionCloseMigrationTests : IDisposable
         await using var db = new AgentSmithDbContext(new DbContextOptionsBuilder<AgentSmithDbContext>().UseSqlite(_connection).Options);
         var migrator = db.GetService<IMigrator>();
         await migrator.MigrateAsync(MigrationBefore);
-        db.Set<SpecDialogSession>().AddRange(Session("slack"), Session("Teams"), Session("dashboard"));
-        await db.SaveChangesAsync();
+        foreach (var platform in new[] { "slack", "Teams", "dashboard" }) await InsertAsync(Session(platform));
 
         await migrator.MigrateAsync();
 
         var open = await db.Set<SpecDialogSession>().AsNoTracking().ToDictionaryAsync(s => s.Platform, s => s.IsOpen);
         open.Should().Equal(new Dictionary<string, bool> { ["slack"] = false, ["Teams"] = false, ["dashboard"] = true });
+    }
+
+    // 2026-12-20-7534h: written with the columns the table HAS at that migration, so a column added later (HumanReview,
+    // InvestigationRunId) does not break the write into the older schema.
+    private async Task InsertAsync(SpecDialogSession session)
+    {
+        var columns = new List<string>();
+        await using (var pragma = _connection.CreateCommand())
+        {
+            pragma.CommandText = "PRAGMA table_info(SpecDialogSessions)";
+            await using var reader = await pragma.ExecuteReaderAsync();
+            while (await reader.ReadAsync()) columns.Add(reader.GetString(1));
+        }
+        var values = columns.Where(c => c != "Id" && typeof(SpecDialogSession).GetProperty(c) is not null)
+            .Select(c => (Column: c, Value: typeof(SpecDialogSession).GetProperty(c)!.GetValue(session))).ToList();
+        await using var insert = _connection.CreateCommand();
+        insert.CommandText = $"INSERT INTO SpecDialogSessions ({string.Join(", ", values.Select(v => v.Column))}) "
+            + $"VALUES ({string.Join(", ", values.Select((_, i) => $"$p{i}"))})";
+        for (var i = 0; i < values.Count; i++)
+            insert.Parameters.AddWithValue($"$p{i}", values[i].Value switch
+            {
+                null => DBNull.Value,
+                DateTimeOffset at => at.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFFzzz", System.Globalization.CultureInfo.InvariantCulture),
+                var v => v,
+            });
+        await insert.ExecuteNonQueryAsync();
     }
 
     private static SpecDialogSession Session(string platform) => new()

@@ -28,6 +28,8 @@ internal static class DataEndpoints
     {
         app.MapGet("/api/config/mcp-servers/{id}/schema", (string id, ConnectionSchemaReader reader, CancellationToken ct) =>
             reader.ReadAsync(id, ct)).Needs(Permissions.ConnectionsWrite);
+        app.MapGet("/api/config/mcp-servers/{id}/tools", (string id, ConnectionToolsReader reader, CancellationToken ct) =>
+            reader.ReadAsync(id, ct)).Needs(Permissions.ConnectionsWrite); // 2026-12-20-7534g
         app.MapGet("/api/data/access-log", (HttpContext http, [AsParameters] DataAccessLogQuery query, DataAccessLogPage page, CancellationToken ct) =>
             page.ReadAsync(http.User, query, ct)).Needs(Permissions.PocsRead); // 2026-12-20-7534f
         return app;

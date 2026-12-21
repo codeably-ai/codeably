@@ -53,4 +53,8 @@ public sealed class TicketSeries : EntityBase
     /// <summary>2026-11-28-db88a: the ticket's spec set as last published, as <c>SpecSetJson</c>; null on a row written
     /// before sets were stored (a ticket in flight at that deploy), whose set is imported once from its branch.</summary>
     public string? SetJson { get; set; }
+
+    /// <summary>2026-12-20-7534h: the ticket's fix came out of an investigation and waits for a person — a series over it
+    /// under review none reviews each pull request. False on every row older than the column.</summary>
+    public bool HumanReview { get; set; }
 }

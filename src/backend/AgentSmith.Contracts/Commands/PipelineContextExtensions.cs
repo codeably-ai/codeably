@@ -52,4 +52,14 @@ public static class PipelineContextExtensions
         return pipeline.TryGet<JsonElement>(key, out var element)
             && element.ValueKind == JsonValueKind.True;
     }
+
+    /// <summary>2026-12-20-7534h: a text that rode in on the launch request — a string in-process, a JSON string after the
+    /// job queue (see <see cref="Flag"/>); null when absent or blank.</summary>
+    public static string? Text(this PipelineContext pipeline, string key)
+    {
+        ArgumentNullException.ThrowIfNull(pipeline);
+        var text = pipeline.TryGet<string>(key, out var value) ? value
+            : pipeline.TryGet<JsonElement>(key, out var element) && element.ValueKind == JsonValueKind.String ? element.GetString() : null;
+        return string.IsNullOrWhiteSpace(text) ? null : text;
+    }
 }

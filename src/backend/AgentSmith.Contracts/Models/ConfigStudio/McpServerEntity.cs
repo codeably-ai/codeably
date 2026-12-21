@@ -15,6 +15,8 @@ namespace AgentSmith.Contracts.Models.ConfigStudio;
 /// 2026-12-20-7534d: a mail connection (delegated only) names the <see cref="ClientId"/> the on-behalf-of exchange runs as
 /// (its <see cref="AuthSecret"/> names that client's secret), the <see cref="Mailbox"/> it reads (empty: the person's own)
 /// and the <see cref="Folders"/> that are its slice (default Inbox); its <see cref="Slice"/> is derived from them.
+/// 2026-12-20-7534g: an MCP connection names the <see cref="Tools"/> a run may call (empty: none) and a
+/// <see cref="Transport"/> of <see cref="ConnectionTransports"/>.
 /// </summary>
 public sealed record McpServerEntity(
     string Id,
@@ -33,7 +35,8 @@ public sealed record McpServerEntity(
     int? AgentRowLimit = null,
     string? ClientId = null,
     string? Mailbox = null,
-    IReadOnlyList<string>? Folders = null)
+    IReadOnlyList<string>? Folders = null,
+    IReadOnlyList<string>? Tools = null)
 {
     public McpServerEntity() : this(string.Empty, string.Empty, null, null) { }
 }

@@ -53,7 +53,9 @@ public sealed record ProjectEntity(
     string? Review = null,
     // 2026-12-20-7534b: names from the mcp_servers (connections) catalog — the run allow-list 2026-12-20-7534g mounts
     // from. Nullable for the same reason Templates is — absent leaves the stored list alone; an empty list clears it.
-    IReadOnlyList<string>? McpServers = null)
+    IReadOnlyList<string>? McpServers = null,
+    // 2026-12-20-7534i: the deploy_watch block. Nullable for the same reason Templates is — absent leaves the stored block alone.
+    ProjectDeployWatch? DeployWatch = null)
 {
     public ProjectEntity() : this(string.Empty, string.Empty, string.Empty, [], null, []) { }
 }
@@ -79,3 +81,6 @@ public sealed record ProjectMachineHoster(string Auth, string? AppId = null, str
 public sealed record ProjectMerge(
     int? CiPollSeconds = null, int? CiSettleSeconds = null, int? CiPendingSeconds = null, int? CiFixAttempts = null,
     int? CiExcerptChars = null, int? CiFailedChecksRead = null);
+
+/// <summary>2026-12-20-7534i: the project's <c>deploy_watch:</c> block as the studio edits it; a null key is its default (0).</summary>
+public sealed record ProjectDeployWatch(int? WindowMinutes = null, int? RolloutLagMinutes = null);

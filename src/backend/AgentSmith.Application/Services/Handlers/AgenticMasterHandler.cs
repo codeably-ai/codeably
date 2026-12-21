@@ -62,7 +62,8 @@ public sealed class AgenticMasterHandler(
     TurnActivityTools reportingTools, MidTurnMessageTools midTurn, // 042ee: steps reported; a1fa: messages handed on
     ILogger<AgenticMasterHandler> logger,
     RegistryFeedRestage? feeds = null, // 2026-11-26-49d3b: a package command stages the feeds again first
-    Contracts.Models.Configuration.DialogueGlobalConfig? dialogue = null) // 2026-12-07-77d3d: ask_human's batch bound
+    Contracts.Models.Configuration.DialogueGlobalConfig? dialogue = null, // 2026-12-07-77d3d: ask_human's batch bound
+    Connections.ConnectionToolHostFactory? connectionHosts = null) // 2026-12-20-7534g: a coding master's connections
     : ICommandHandler<AgenticMasterContext>
 {
     public async Task<CommandResult> ExecuteAsync(
@@ -106,8 +107,9 @@ public sealed class AgenticMasterHandler(
         // findings + spec inline and a READ-ONLY surface. Keyed on the master's
         // declared schema, NOT pipeline name; computed HERE (p0356) because the
         // ledger seed + toolchain probe below are coding-master-only concerns.
-        var isScanMaster = string.Equals(
-            schemaResolver.Resolve(context.MasterSkillName), "observation", StringComparison.OrdinalIgnoreCase);
+        var schema = schemaResolver.Resolve(context.MasterSkillName);
+        var isScanMaster = string.Equals(schema, "observation", StringComparison.OrdinalIgnoreCase);
+        var isFinding = string.Equals(schema, "finding", StringComparison.OrdinalIgnoreCase); // 7534h: Review surface, own prompt
 
         // p0341, p0394a: seed the durable progress ledger 1:1 from the spec's
         // steps (stable spec-assigned ids + per-step target) so the master opens on
@@ -173,6 +175,7 @@ public sealed class AgenticMasterHandler(
         IReadOnlyList<string> allAddresses = templates.Names.Count == 0
             ? addressNames
             : [.. addressNames, .. templates.Names];
+        await using var connections = connectionHosts is null ? null : await connectionHosts.OpenAsync(context.Pipeline, !isScanMaster && !isSpecDialog, cancellationToken); // 7534g
         var tokens = new Dictionary<string, string>
         {
             ["ProjectContextSection"] = MasterPromptSections.BuildProjectContextSection(context.ProjectContext),
@@ -206,7 +209,7 @@ public sealed class AgenticMasterHandler(
             // p0312c: the pull request under review. Empty on every pipeline that
             // has no PR, so binding it here is unconditional; pr-review-master is
             // the only master that carries the placeholder.
-            ["PrDiffSection"] = Prompts.PrDiffPromptSection.Build(context.Pipeline),
+            ["PrDiffSection"] = Prompts.PrDiffPromptSection.Build(context.Pipeline), [Connections.ConnectionsPromptSection.Token] = Connections.ConnectionsPromptSection.Build(context.Pipeline), // 7534g
         };
         // 2026-12-06-9801b: the design partner's surface paragraphs, from the surface its turn was started on.
         foreach (var (token, value) in AgentSmith.Application.Prompts.SurfacePromptTokens.For(isSpecDialog
@@ -353,6 +356,7 @@ public sealed class AgenticMasterHandler(
                         "Spec-execution run has no ticket — FetchTicket must run before the master."),
                     context.Repository, addressNames,
                     extras.Conversation, extras.Attachments)
+                : isFinding ? Investigation.InvestigationPrompt.Build(context.Pipeline)
                 : isScanMaster
                     ? scanPromptFactory.Build(context.Pipeline, context.Repository, addressNames, context.MasterSkillName)
                     : MasterUserPrompt.Build(ticket, context.Repository, addressNames,
@@ -379,7 +383,7 @@ public sealed class AgenticMasterHandler(
         // is CONSUMED — it has two exits now, and a turn that spawns nothing must still report.
         var team = SubAgentTeam.GetOrCreate(context.Pipeline, logger); // c8e2a: none outlives its loop; c8e2d: kept for the run
         var composed = composition.Compose(
-            isScanMaster, isSpecDialog, fs, records, human, writeContextYaml, web,
+            isScanMaster || isFinding, isSpecDialog, fs, records, human, writeContextYaml, web,
             progress, withdraw, readTicket, ticketWork, ticketRuns, context, team);
         var masterTools = midTurn.Delivering(isSpecDialog ? reportingTools.Reporting(composed) : composed, context, team.Notices); // 4860b, c8e2a
 

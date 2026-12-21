@@ -25,5 +25,6 @@ public sealed class DeployRecordConfiguration : IEntityTypeConfiguration<DeployR
         builder.Property(r => r.PullRequestState).HasMaxLength(32);
         builder.Property(r => r.CiState).HasMaxLength(32);
         builder.HasIndex(r => r.SettledAtTicks);
+        builder.Property(r => r.WatchRunId).HasMaxLength(64); // 2026-12-20-7534i
     }
 }

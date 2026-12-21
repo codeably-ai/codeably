@@ -950,6 +950,16 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                         .HasMaxLength(191)
                         .HasColumnType("nvarchar(191)");
 
+                    b.Property<string>("WatchFindingJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long?>("WatchProposedAtTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("WatchRunId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.HasKey("RunId");
 
                     b.HasIndex("SettledAtTicks");
@@ -4236,6 +4246,16 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                         .HasMaxLength(191)
                         .HasColumnType("nvarchar(191)");
 
+                    b.Property<bool>("HumanReview")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("InvestigationPosterJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("InvestigationRunId")
+                        .HasMaxLength(191)
+                        .HasColumnType("nvarchar(191)");
+
                     b.Property<bool>("IsOpen")
                         .HasColumnType("bit");
 
@@ -4719,6 +4739,9 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
 
                     b.Property<string>("HandbackHeads")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("HumanReview")
+                        .HasColumnType("bit");
 
                     b.Property<int>("LastHandbackCase")
                         .HasColumnType("int");

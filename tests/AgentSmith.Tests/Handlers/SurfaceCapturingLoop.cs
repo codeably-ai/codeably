@@ -17,10 +17,14 @@ internal sealed class SurfaceCapturingLoop(bool spawn = false) : IAgenticLoopRun
     /// <summary>2026-11-18-9c1cd: the master's tools themselves, whose schemas show what a merged tool takes.</summary>
     public IReadOnlyList<AITool> Tools { get; private set; } = [];
 
+    /// <summary>2026-12-20-7534h: the master's user prompt.</summary>
+    public string UserPrompt { get; private set; } = string.Empty;
+
     public async Task<AgenticLoopResult> RunAsync(AgenticLoopRequest request, CancellationToken cancellationToken)
     {
         if (MasterTools.Count == 0)
         {
+            UserPrompt = request.UserPrompt;
             MasterTools = [.. request.Tools!.OfType<AIFunction>().Select(t => t.Name)];
             Tools = [.. request.Tools!];
             if (spawn)

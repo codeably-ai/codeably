@@ -30,6 +30,10 @@ public sealed record FilingRequest(
     /// check's follow-up, so it is neither marked a follow-up nor recorded as a verdict's.</summary>
     public bool IsSeriesMasterAddition { get; init; }
 
+    /// <summary>2026-12-20-7534h: the proposal came out of an investigation (its conversation is marked HumanReview), so its
+    /// tickets are marked and wait for a person.</summary>
+    public bool HumanReview { get; init; }
+
     /// <summary>The approval a record of this filing carries.</summary>
     public ApprovalSource Approval => new(Conversation, Principal, ScopeRepos, OwnerWords);
 }

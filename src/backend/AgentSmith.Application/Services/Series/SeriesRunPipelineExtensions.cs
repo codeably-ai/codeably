@@ -18,6 +18,7 @@ public static class SeriesRunPipelineExtensions
         services.AddTransient<SeriesTicketNudges>(); // 2026-11-25-433fa
         services.AddTransient<SeriesRunOrder>(); // 2026-11-23-31dcb: depth and merge order of the series page
         services.AddScoped<SeriesMembership>(); // 2026-11-24-f9c5b: the filing's series, written before its tickets start
+        services.AddScoped<TicketReviewMark>(); // 2026-12-20-7534h: over the persistence layer's ITicketReviewMarks
         services.AddTransient<ICommandHandler<VerifySeriesContext>, VerifySeriesHandler>(); // 0207d
         services.AddTransient<ICommandHandler<OpenSeriesRunContext>, OpenSeriesRunHandler>();
         services.AddTransient<ICommandHandler<ReadSeriesContext>, ReadSeriesHandler>();

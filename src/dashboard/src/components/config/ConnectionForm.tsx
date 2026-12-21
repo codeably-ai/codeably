@@ -7,6 +7,10 @@ import { MultiPickField, NumberField, RefSelect, SelectField, TextField } from "
 import type { ConfigCatalog } from "./useConfigCatalog";
 import { DatabaseSliceFields } from "./DatabaseSliceFields";
 import { MailConnectionFields } from "./MailConnectionFields";
+import { McpToolsField } from "./McpToolsField";
+
+/** 2026-12-20-7534g: how an MCP connection is reached; "http" and empty read as auto. */
+const MCP_TRANSPORTS = ["auto", "sse", "streamable_http"] as const;
 
 // 2026-12-20-7534b: the drawer of one connection (the mcp-servers kind) — an MCP server or a
 // database. The owner is shown, never edited: the server fills the creator on create and keeps
@@ -71,10 +75,11 @@ export function ConnectionForm({
           {draft.owner?.name || draft.owner?.principal || t("config.connection.owner.you")}
         </span>
       </div>
-      <TextField
+      <SelectField
         label={t("config.form.transport")}
-        value={draft.transport}
+        value={!draft.transport || draft.transport === "http" ? "auto" : draft.transport}
         testId="form-field-transport"
+        options={MCP_TRANSPORTS.map((v) => ({ value: v, label: v }))}
         onChange={(v) => onChange({ ...draft, transport: v })}
       />
       <TextField
@@ -111,6 +116,7 @@ export function ConnectionForm({
       />
       {draft.type === "database" && <DatabaseSliceFields draft={draft} onChange={onChange} />}
       {draft.type === "mail" && <MailConnectionFields draft={draft} onChange={onChange} />}
+      {(draft.type ?? "mcp") === "mcp" && <McpToolsField draft={draft} onChange={onChange} />}
       <MultiPickField
         label={t("config.connection.approvedAgents")}
         values={agents}

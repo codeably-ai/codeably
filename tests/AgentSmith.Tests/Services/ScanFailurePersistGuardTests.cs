@@ -103,6 +103,8 @@ public sealed class ScanFailurePersistGuardTests
     [InlineData(PipelinePresets.PocDraftRemoveName, false)] // 2026-12-07-77d3f: it removes an expired draft, no code
     [InlineData(PipelinePresets.PocUploadPurgeName, false)] // 2026-11-23-c81ee: the purge deletes stored uploads, no code
     [InlineData(PipelinePresets.DataAccessPurgeName, false)] // 2026-12-20-7534f: the purge deletes old access log entries, no code
+    [InlineData(PipelinePresets.InvestigateName, false)] // 2026-12-20-7534h: an investigation reads, its finding goes to a conversation
+    [InlineData(PipelinePresets.DeployWatchName, false)] // 2026-12-20-7534i: a watch reads, its finding goes to the deploy record
     [InlineData(PipelinePresets.ThemeReadName, false)] // 2026-12-03-2ab4d: the theme read drafts a DESIGN.md as an event, no code
     public void PersistPolicy_PerPreset_MatchesTruthTable(string preset, bool persists) =>
         WorkBranchPersistPolicy.IntendedToChangeCode(PipelinePresets.TryResolve(preset)!).Should().Be(persists);
@@ -110,7 +112,7 @@ public sealed class ScanFailurePersistGuardTests
     [Fact]
     public void PersistPolicy_TruthTable_CoversEveryPreset() =>
         PipelinePresets.Names.Should().BeEquivalentTo([PipelinePresets.CodeName, "mad-discussion", "pr-review", "security-scan",
-            "api-security-scan", "legal-analysis", PipelinePresets.SpecDialogName, "init-project", PipelinePresets.SpecDeriveName,
+            "api-security-scan", "legal-analysis", PipelinePresets.SpecDialogName, "init-project", PipelinePresets.SpecDeriveName, PipelinePresets.InvestigateName, PipelinePresets.DeployWatchName,
             PipelinePresets.FileName, PipelinePresets.BranchCleanupName, PipelinePresets.RefreshBaseName, PipelinePresets.CloseName, PipelinePresets.ReopenName,
             PipelinePresets.StartName, PipelinePresets.AmendName, PipelinePresets.CommentName,
             PipelinePresets.RetargetName, PipelinePresets.MergeGreenName, PipelinePresets.DeployName, PipelinePresets.SeriesRunName, PipelinePresets.SeriesVerifyName, PipelinePresets.PocDeployName, PipelinePresets.PocPublishName, PipelinePresets.PocVariablesName, PipelinePresets.ProjectSecretsName, .. PocActPresets, .. InstallationPresets]);

@@ -1164,6 +1164,15 @@
         "gitlab_trigger": { "$ref": "#/$defs/webhookTrigger", "deprecated": true, "description": "2026-10-29-6bd3a: superseded by resolution plus the tracker's fields. Still read: at load it is folded into whatever the project and its tracker leave unset." },
         "azuredevops_trigger": { "$ref": "#/$defs/webhookTrigger", "deprecated": true, "description": "2026-10-29-6bd3a: superseded by resolution plus the tracker's fields. Still read: at load it is folded into whatever the project and its tracker leave unset." },
         "jira_trigger": { "$ref": "#/$defs/jiraTrigger", "deprecated": true, "description": "2026-10-29-6bd3a: superseded by resolution plus the tracker's fields. Still read: at load it is folded into whatever the project and its tracker leave unset." },
+        "deploy_watch": {
+          "type": "object",
+          "description": "2026-12-20-7534i: after a deploy settles green, compare the errors of the window before and after T0 (settle + rollout lag) over the environment's connections; absent or a window of 0 is off.",
+          "additionalProperties": false,
+          "properties": {
+            "window_minutes": { "type": "integer", "minimum": 0, "default": 0, "description": "Minutes before and after T0 compared; 0 turns the watch off. Each watch is a paid run." },
+            "rollout_lag_minutes": { "type": "integer", "minimum": 0, "default": 0, "description": "Minutes from settle to T0; under GitOps settle is the merge, before the rollout." }
+          }
+        },
         "merge": {
           "type": "object",
           "description": "2026-11-17-023fa: how the host's CI is read. 2026-11-25-9992i: when a pull request merges is the project's review; absent means every key at its default.",
@@ -1471,7 +1480,7 @@
       "description": "A read-only connection. Without type it reads as an MCP server used technically.",
       "additionalProperties": false,
       "properties": {
-        "transport": { "type": "string" },
+        "transport": { "type": "string", "description": "How an MCP connection is reached over HTTP: auto (streamable HTTP, else SSE), sse or streamable_http. 'http' and empty read as auto." },
         "url": { "type": "string" },
         "auth": { "type": "string", "description": "A secret NAME, never a value." },
         "type": { "type": "string", "enum": ["mcp", "database", "mail"], "description": "What the connection reaches (absent: mcp); mail is delegated only." },
@@ -1509,7 +1518,8 @@
         "agent_row_limit": { "type": "integer", "minimum": 1, "description": "The most rows one agent call may ask for; bounds one answer's size in the model context. Absent: data_layer.agent_row_limit." },
         "client_id": { "type": "string", "description": "A mail connection's Entra client id the on-behalf-of exchange runs as; it must be the audience of the installation's tokens (auth.audience, or api://<client_id>). Its auth secret holds that client's secret." },
         "mailbox": { "type": "string", "description": "The mailbox a mail connection reads, as Graph names it (an address); absent: the person's own." },
-        "folders": { "type": "array", "description": "A mail connection's slice: the folders a PoC may read. Absent: Inbox.", "items": { "type": "string" } }
+        "folders": { "type": "array", "description": "A mail connection's slice: the folders a PoC may read. Absent: Inbox.", "items": { "type": "string" } },
+        "tools": { "type": "array", "items": { "type": "string" }, "description": "An MCP connection's tools a run may call through connection_call; empty offers none." }
       }
     },
     "resourceLimits": {

@@ -950,6 +950,16 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                         .HasMaxLength(191)
                         .HasColumnType("character varying(191)");
 
+                    b.Property<string>("WatchFindingJson")
+                        .HasColumnType("text");
+
+                    b.Property<long?>("WatchProposedAtTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("WatchRunId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.HasKey("RunId");
 
                     b.HasIndex("SettledAtTicks");
@@ -4220,6 +4230,16 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                         .HasMaxLength(191)
                         .HasColumnType("character varying(191)");
 
+                    b.Property<bool>("HumanReview")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("InvestigationPosterJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("InvestigationRunId")
+                        .HasMaxLength(191)
+                        .HasColumnType("character varying(191)");
+
                     b.Property<bool>("IsOpen")
                         .HasColumnType("boolean");
 
@@ -4702,6 +4722,9 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
 
                     b.Property<string>("HandbackHeads")
                         .HasColumnType("text");
+
+                    b.Property<bool>("HumanReview")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("LastHandbackCase")
                         .HasColumnType("integer");

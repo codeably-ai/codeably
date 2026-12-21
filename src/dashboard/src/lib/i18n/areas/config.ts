@@ -49,6 +49,16 @@ export const configMessages = {
 
   // --- project merge: the CI loop ---
   "config.merge.ciPoll.label": { en: "CI poll seconds", de: "CI-Abfrage (Sekunden)" },
+  "config.deployWatch.window.label": { en: "Deploy watch window (minutes)", de: "Deploy-Beobachtung: Fenster (Minuten)" },
+  "config.deployWatch.window.help": {
+    en: "after a green deploy, compare the errors of this many minutes before and after it; 0 turns the watch off. Each watch is a paid run",
+    de: "nach einem grünen Deploy die Fehler so vieler Minuten davor und danach vergleichen; 0 schaltet die Beobachtung ab. Jede Beobachtung ist ein bezahlter Lauf",
+  },
+  "config.deployWatch.lag.label": { en: "Rollout lag (minutes)", de: "Rollout-Verzögerung (Minuten)" },
+  "config.deployWatch.lag.help": {
+    en: "minutes from the merge to the rollout; with GitOps the deploy settles at the merge, before the new version runs",
+    de: "Minuten vom Merge bis zum Rollout; mit GitOps gilt das Deploy beim Merge als fertig, bevor die neue Version läuft",
+  },
   "config.merge.ciPoll.help": {
     en: "how often a pending CI of the open pull requests, and a running deploy, is read",
     de: "wie oft eine laufende CI der offenen Pull Requests und ein laufendes Deploy gelesen werden",
@@ -1853,6 +1863,15 @@ export const configMessages = {
     en: "bounds the access log's growth; older entries are deleted once a day",
     de: "begrenzt das Wachstum des Zugriffsprotokolls; ältere Einträge werden einmal am Tag gelöscht",
   },
+
+  // --- an MCP connection's tools (2026-12-20-7534g) ---
+  "config.connection.tools": { en: "Tools a run may call", de: "Tools, die ein Run aufrufen darf" },
+  "config.connection.tools.help": {
+    en: "only ticked tools are offered to a run's agent; none ticked offers none. The server's read-only hint is a hint: check each one",
+    de: "nur angehakte Tools werden dem Agenten eines Runs angeboten; keins angehakt bietet keins an. Der Nur-lesen-Hinweis des Servers ist ein Hinweis: prüfe jedes",
+  },
+  "config.connection.tools.load": { en: "Load tools", de: "Tools laden" },
+  "config.connection.tools.readOnly": { en: "(server says: reads only)", de: "(Server sagt: liest nur)" },
 
   // --- the access log (2026-12-20-7534f) ---
   "accessLog.title": { en: "Access log", de: "Zugriffsprotokoll" },

@@ -887,6 +887,21 @@ Keeps what the person said that holds beyond this turn — how they want work do
     "name"
   ]
 }
+=== tool investigate ===
+Starts an investigation run when the person asks to look into a failure ('look at the logs for the 500s'). It reads the project's connections and code; its finding comes back here as a message. Answers the run id or why not.
+--- schema ---
+{
+  "type": "object",
+  "properties": {
+    "question": {
+      "description": "What to find out, in the person\u0027s words.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "question"
+  ]
+}
 === tool state_work_picture ===
 Records this conversation's work picture — the kind of undertaking, where its truth lives, its size and the effort its review may spend — and/or the open questions that ride the draft. Call it again to correct; the last call replaces each. It is not a source read.
 --- schema ---

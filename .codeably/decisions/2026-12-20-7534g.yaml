@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-20-7534g
+
+decisions:
+  - category: TradeOff
+    chose: "ONE tool, connection_call(connection, tool?, arguments?): without a tool it lists what the connection offers (an MCP server's listed tools with schemas, a database's describe); with one it calls it. A database connection goes through the same tool into 7534c's data layer"
+    over: "The spec's two tools connection_tools + connection_call beside data_read (spec decision two_tools)"
+    reason: "decider: claude. With connection_tools, connection_call and data_read the coding master's fullest configuration held 22 tools, over the 20-tool cap CodingMaster_FullestConfiguration_AtMostTwentyUniqueTools holds; the spec's own reason for two tools (not one per server tool, Grafana alone exceeds the cap) holds even more for one. Listing and calling stay distinct calls, so nothing the spec asks of the agent is lost. Deviates from the spec text; the goal's 'two tools' is now one."
+  - category: Security
+    chose: "A tool is callable only when the entry's tools list names it; an empty list offers none; the server's readOnlyHint only pre-ticks the studio's multi-select"
+    over: "Offering every tool the server lists, or every one marked read-only"
+    reason: "decider: operator (spec decision explicit_tools). readOnlyHint is the server's claim; ConnectionCall_ToolNotListed_IsRefusedNamingTheKey, ConnectionToolHost_EmptyToolsList_OffersNone."
+  - category: Security
+    chose: "Every MCP call writes a 7534f access entry through DataAccessRecorder (action call, the tool and its arguments as QueryJson) and fails closed: an entry that cannot be written turns the call into a refusal"
+    over: "Logging MCP calls best-effort"
+    reason: "decider: claude. The spec asks every connection_call to write an entry; 7534f made the data layer fail closed, and a second policy for MCP reads would be a second path. ConnectionCall_AnyCall_WritesAccessEntry, ConnectionCall_LogFails_ReturnsNoResult."
+  - category: Architecture
+    chose: "Mounted by AgenticMasterHandler through ConnectionToolHostFactory with a mounts flag (not a scan master, not a design turn), held on the pipeline key RunConnections and appended by MasterToolComposition.CodingMaster only; children never get it"
+    over: "Mounting on every master and filtering in composition"
+    reason: "decider: operator (spec decisions master_only and scope: never observation masters). An observation master never opens a session (Compose_ObservationMaster_HasNoConnectionTools). The Review master with output_schema finding is 7534h's branch, built there."
+  - category: Implementation
+    chose: "Fail open: a server that does not answer is left out, named on the trail 'Connection 'x' did not answer (Kind). It is left out of this run.', and the run goes on; delegated and unapproved connections are named likewise"
+    over: "Failing the run"
+    reason: "decider: operator (spec decision fail_open, from p0342). McpConnectionClient_UnreachableServer_FailsOpen; the message names the error's kind, never the address or the secret."
+  - category: Implementation
+    chose: "Transport is a closed set auto | sse | streamable_http, validated on write; http and empty read as auto; the studio's new-entry default is auto"
+    over: "Keeping the free 'http' value"
+    reason: "decider: operator (spec scope TRANSPORT). McpServerEntity_TransportHttp_ReadsAsAuto."
+  - category: Tooling
+    chose: "Skills: a ready patch for agent-smith-skills, not applied, released or pinned here. skills/_masters/coding-agent-master/SKILL.md: version 3.6.1 -> 3.7.0; metadata.inputs gains ConnectionsSection (alphabetical, after CodingPrinciples); the line {ConnectionsSection} after {MemoryIndexSection}; and after the paragraph ending '`run_command` runs inside the repository you name, with repository-relative paths.' a new paragraph: 'When a Connections section is shown above, `connection_call` reads those systems for you: logs, metrics, deployments, a database's tables. Call it with the connection's name alone to see what it offers, then with a tool and its arguments. Each call is recorded in the access log, and what comes back is evidence for your work, quoted where you use it.'"
+    over: "Editing and releasing the skills repo from this build"
+    reason: "decider: operator (builder brief: the skills repo is outside this worktree; write the patch, push nothing). The spec's skills step and its done line 'skills pinned' stay open until that release is cut and pinned; until then the tool is mounted and the section renders nowhere. The upgrading line says so."
+  - category: Scope
+    chose: "proven_live (a code run with a Grafana MCP connection quoting a Loki result) is not run here; the chain is proven against an in-process MCP server on loopback: McpConnectionClientTests lists, calls with a bearer over auto and streamable_http, and runs selection -> real client -> connection_call -> access entry"
+    over: "Claiming the live proof"
+    reason: "decider: operator (builder brief: no clusters or running containers touched). Open: the live run on a project with a Grafana connection."

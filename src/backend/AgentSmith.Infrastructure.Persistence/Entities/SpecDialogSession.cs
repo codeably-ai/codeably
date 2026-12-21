@@ -85,6 +85,16 @@ public sealed class SpecDialogSession : EntityBase
     /// <inheritdoc cref="HolderId"/>
     public long? HeldAtTicks { get; set; }
 
+    /// <summary>2026-12-20-7534h: the investigate run this conversation has not had back yet (one at a time, set from null,
+    /// cleared by the replica that returns it) and who asked, as JSON (InvestigationPoster), to return it as them.</summary>
+    public string? InvestigationRunId { get; set; }
+
+    /// <inheritdoc cref="InvestigationRunId"/>
+    public string? InvestigationPosterJson { get; set; }
+
+    /// <summary>2026-12-20-7534h: a finding came back here; the proposal filed next waits for a person. Cleared when filed.</summary>
+    public bool HumanReview { get; set; }
+
     /// <summary>False once the session is closed or forked away from.</summary>
     public bool IsOpen { get; set; } = true;
 

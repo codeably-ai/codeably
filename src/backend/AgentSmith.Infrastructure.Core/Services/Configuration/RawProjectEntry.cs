@@ -68,6 +68,9 @@ public sealed class RawProjectEntry
     /// <summary>2026-11-17-023fa: the merge block — 2026-11-25-9992i: the CI reading keys; null is every default.</summary>
     public MergePolicyConfig? Merge { get; set; }
 
+    /// <summary>2026-12-20-7534i: the deploy watch's window and rollout lag; null is off.</summary>
+    public DeployWatchConfig? DeployWatch { get; set; }
+
     /// <summary>2026-11-25-9992i: <c>end</c> (absent), <c>each</c> or <c>none</c>.</summary>
     public string? Review { get; set; }
 

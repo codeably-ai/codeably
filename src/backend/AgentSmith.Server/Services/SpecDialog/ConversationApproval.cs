@@ -21,6 +21,9 @@ public static class ConversationApproval
         ConversationState state, OutcomeProposal proposal, bool mayStartRuns, string? proposalId = null)
     {
         var source = Of(state, proposalId);
-        return new FilingRequest(source.Conversation, source.Principal, source.Repositories, source.OwnerWords, proposal, mayStartRuns);
+        return new FilingRequest(source.Conversation, source.Principal, source.Repositories, source.OwnerWords, proposal, mayStartRuns)
+        {
+            HumanReview = state.HumanReview, // 2026-12-20-7534h: an investigation's fix waits for a person
+        };
     }
 }

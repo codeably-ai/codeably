@@ -24,6 +24,8 @@ internal static class ChatRunBindingExtensions
         services.AddTransient<ChatRunOutcomeNotifier>();
         services.AddTransient<ChatRunQuestionPost>().AddTransient<ChatRunQuestionRelay>();
         services.AddScoped<ChatRunFollowedTickets>().AddTransient<ChatRunBinder>(); // 2026-12-06-d153e
+        services.AddTransient<Services.Investigations.InvestigationReturn>() // 2026-12-20-7534h
+            .AddScoped<Services.Investigations.IInvestigationReplies, Services.Investigations.ConversationInvestigationReplies>();
         services.AddTransient<ChatRunFollower>();
         services.AddWorker<ChatRunBindingWatcher>();
         return services;

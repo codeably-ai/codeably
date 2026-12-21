@@ -14,7 +14,9 @@ public static class DataLayerExtensions
             .AddSingleton<DataAccessRecorder>() // 2026-12-20-7534f; the database log replaces the refusing default
             .AddDataAccessLogDefault()
             .AddDelegatedDefault() // 2026-12-20-7534d
-            .AddTransient<Tools.DataReadToolHostFactory>();
+            .AddTransient<Tools.DataReadToolHostFactory>()
+            .AddSingleton<Connections.ConnectionSelection>().AddTransient<Connections.ConnectionTrail>() // 2026-12-20-7534g
+            .AddTransient<Connections.ConnectionToolHostFactory>();
 
     // 2026-12-20-7534d: the server's database-backed grants replace these; elsewhere a delegated connection serves no one.
     private static IServiceCollection AddDelegatedDefault(this IServiceCollection services)
@@ -28,6 +30,7 @@ public static class DataLayerExtensions
     private static IServiceCollection AddDataAccessLogDefault(this IServiceCollection services)
     {
         services.TryAddSingleton<IDataAccessLog, NoDataAccessLog>();
+        services.TryAddSingleton<IMcpConnections, Connections.NoMcpConnections>(); // 2026-12-20-7534g
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }

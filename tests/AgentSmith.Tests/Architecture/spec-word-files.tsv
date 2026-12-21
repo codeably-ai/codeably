@@ -55,6 +55,7 @@ src/backend/AgentSmith.Application/Services/Specs/SeriesJoined.cs	Phases	1
 src/backend/AgentSmith.Application/Services/Tickets/TicketKindResolver.cs	phase	2
 src/backend/AgentSmith.Application/Services/Tools/AgenticToolSurface.cs	phase	20
 src/backend/AgentSmith.Application/Services/Tools/CompareReferenceToolHost.cs	phase	1
+src/backend/AgentSmith.Application/Services/Tools/DataReadToolHost.cs	phase	1
 src/backend/AgentSmith.Application/Services/Tools/DesignReadToolHost.cs	phase	1
 src/backend/AgentSmith.Application/Services/Tools/EnsureRepoSandboxToolHost.cs	phase	2
 src/backend/AgentSmith.Application/Services/Tools/FilesystemToolHost.cs	Per-phase	1

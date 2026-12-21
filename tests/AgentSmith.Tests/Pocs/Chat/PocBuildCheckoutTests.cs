@@ -137,6 +137,6 @@ public sealed class PocBuildCheckoutTests
             new PocBuildUploads(_sets.Object, new ReferenceSetMaterialiser(_sets.Object, readers, new SandboxBinaryFileWriter()), readers,
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<PocBuildUploads>.Instance),
             new PocChangeCheck(new PocsConfigSource()), Mock.Of<IPocVariableStates>(v => v.ReadAsync(It.IsAny<long>(), It.IsAny<CancellationToken>())
-                == Task.FromResult(Held)));
+                == Task.FromResult(Held)), new AgentSmith.Application.Services.Data.NoAssignedConnections());
     }
 }

@@ -12,6 +12,9 @@ public sealed record ResolvedProject
 {
     public string Name { get; init; } = string.Empty;
     public AgentConfig Agent { get; init; } = new();
+
+    /// <summary>2026-12-20-7534c: the agents: catalog id <see cref="Agent"/> was resolved from; empty when built by hand.</summary>
+    public string AgentName { get; init; } = string.Empty;
     public TrackerConnection Tracker { get; init; } = new();
     public IReadOnlyList<RepoConnection> Repos { get; init; } = [];
 

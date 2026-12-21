@@ -53,6 +53,7 @@ internal static class ConfigDocumentTaxonomy
         ConfigDocDescriptor.Singleton(ConfigDocTypes.Pocs, r => r.Pocs, (r, v) => r.Pocs = v), // 2026-11-23-933da
         ConfigDocDescriptor.Singleton(ConfigDocTypes.Theme, r => r.Theme, (r, v) => r.Theme = v), // 2026-12-03-2ab4b
         ConfigDocDescriptor.Singleton(ConfigDocTypes.ApiScan, r => r.ApiScan, (r, v) => r.ApiScan = v), // 2026-12-10-0e50c
+        ConfigDocDescriptor.Singleton(ConfigDocTypes.DataLayer, r => r.DataLayer, (r, v) => r.DataLayer = v), // 2026-12-20-7534c
         // 2026-08-25-1806: the role mapping is a singleton doc like any other, which is
         // what gives it the studio form, the attributed change row and the live epoch
         // without a second mechanism being written for it.

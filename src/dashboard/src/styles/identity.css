@@ -53,6 +53,10 @@
 .mock-identity .idn-state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--idle); }
 .mock-identity .idn-state[data-state="active"]::before { background: var(--ok); }
 .mock-identity .idn-state[data-state="revoked"]::before { background: var(--bad); }
+/* 2026-12-20-7534d: Your connections — a grant's state as the token's, its PoCs as removable chips. */
+.mock-identity .idn-state[data-state="live"]::before { background: var(--ok); }
+.mock-identity .idn-state[data-state="expired"]::before { background: var(--bad); }
+.mock-identity .idn-connections { margin-top: 16px; }
 
 /* 2026-12-08-f845: the chat link page — one card per step, narrow and centred; the account in a code chip; the code
    large in a mono box beside its copy button. */

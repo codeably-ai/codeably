@@ -881,7 +881,7 @@ export interface ConnectionFrame {
   note: string | null;
 }
 
-export type ConnectionType = "mcp" | "database";
+export type ConnectionType = "mcp" | "database" | "mail";
 export type ConnectionMode = "technical" | "delegated";
 
 /** p0345 + 2026-12-20-7534b: a connection — an MCP server or a database. The UI calls the kind
@@ -899,6 +899,35 @@ export interface StudioMcpServer {
   approvedAgents?: string[] | null;
   description?: string | null;
   environment?: string | null;
+  /** 2026-12-20-7534c: a database's provider, the slice the data layer serves of it, and its per-call agent row limit. */
+  provider?: DatabaseProvider | null;
+  slice?: ConnectionSliceTable[] | null;
+  agentRowLimit?: number | null;
+  /** 2026-12-20-7534d: a mail connection (delegated only): the client id the on-behalf-of exchange runs as, the mailbox it
+   *  reads (empty: the person's own) and the folders that are its slice (empty: Inbox). */
+  clientId?: string | null;
+  mailbox?: string | null;
+  folders?: string[] | null;
+}
+
+export type DatabaseProvider = "sqlserver" | "postgres";
+
+/** 2026-12-20-7534c: one table of a database connection's slice; masked columns are hidden from every model. */
+export interface ConnectionSliceTable {
+  name: string;
+  columns: string[];
+  masked?: string[] | null;
+}
+
+/** 2026-12-20-7534c: a table of a connection's source, as GET /api/config/mcp-servers/{id}/schema lists it. */
+export interface ConnectionSourceTable {
+  name: string;
+  columns: { name: string }[];
+}
+
+/** 2026-12-20-7534c: the tables and columns a SAVED connection's source holds (connections.write). */
+export async function fetchConnectionSchema(id: string, signal?: AbortSignal): Promise<ConnectionSourceTable[]> {
+  return (await getJson<{ tables: ConnectionSourceTable[] }>(`/api/config/mcp-servers/${encodeURIComponent(id)}/schema`, signal)).tables;
 }
 
 /** 2026-10-01-7f7aa: a design tool a project reads designs from. `authSecret` is the NAME
@@ -1066,7 +1095,8 @@ export type SettingKey =
   | "holds"
   | "pocs"
   | "theme"
-  | "api_scan";
+  | "api_scan"
+  | "data_layer";
 
 export interface OrchestratorSetting {
   maxRunWallTimeSeconds: number;
@@ -1505,6 +1535,15 @@ export interface BranchCleanupSetting {
   intervalSeconds: number;
 }
 
+/** 2026-12-20-7534c: the bounds the data layer puts on one read (codeably.yml data_layer:). */
+export interface DataLayerSetting {
+  agentRowLimit: number;
+  appMaxRows: number;
+  queryTimeoutSeconds: number;
+  /** 2026-12-20-7534f: days an access log entry is kept. */
+  accessLogRetentionDays: number;
+}
+
 /** 2026-12-10-0e50c: the bounds on the requests an api-security-scan sends of its own (codeably.yml api_scan:). */
 export interface ApiScanSetting {
   maxProbeRequests: number;
@@ -1563,6 +1602,7 @@ export interface SettingShapes {
   pocs: PocsSetting;
   theme: ThemeSetting;
   api_scan: ApiScanSetting;
+  data_layer: DataLayerSetting;
 }
 
 export type SettingValue = SettingShapes[SettingKey];

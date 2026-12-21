@@ -300,6 +300,17 @@
         "probe_timeout_seconds": { "type": "integer", "minimum": 1, "description": "Seconds one probe request may take before it is recorded as failed. Default 30." }
       }
     },
+    "data_layer": {
+      "type": "object",
+      "description": "The bounds the data layer puts on one read of a connection by an agent or a PoC app. Global; read live.",
+      "additionalProperties": false,
+      "properties": {
+        "agent_row_limit": { "type": "integer", "minimum": 1, "description": "The most rows one agent call may ask for where its connection sets none; bounds one answer's size in the model context. Default 200." },
+        "app_max_rows": { "type": "integer", "minimum": 1, "description": "The most rows one PoC app call may ask for; bounds the memory one response takes. Default 1000." },
+        "query_timeout_seconds": { "type": "integer", "minimum": 1, "description": "Seconds one query may run on the source; bounds the load it puts there. Default 30." },
+        "access_log_retention_days": { "type": "integer", "minimum": 1, "description": "Days an access log entry is kept before the daily data-access-purge run deletes it; bounds the log's growth. Default 365." }
+      }
+    },
     "tickets": {
       "type": "object",
       "description": "How the server keeps filed tickets' requirements and landings current: the bound on showing requires links on a tracker, the dependents-wake recovery and the pull-request re-read. Global; read live.",
@@ -1463,7 +1474,7 @@
         "transport": { "type": "string" },
         "url": { "type": "string" },
         "auth": { "type": "string", "description": "A secret NAME, never a value." },
-        "type": { "type": "string", "enum": ["mcp", "database"], "description": "What the connection reaches (absent: mcp)." },
+        "type": { "type": "string", "enum": ["mcp", "database", "mail"], "description": "What the connection reaches (absent: mcp); mail is delegated only." },
         "mode": { "type": "string", "enum": ["technical", "delegated"], "description": "technical: its own credential; delegated: the person's own grant (absent: technical)." },
         "owner": {
           "type": "object",
@@ -1479,7 +1490,26 @@
         },
         "approved_agents": { "type": "array", "description": "Agent ids or providers allowed to read it; empty allows none.", "items": { "type": "string" } },
         "description": { "type": "string", "description": "What it holds, for the agents that read it." },
-        "environment": { "type": "string", "description": "A free label such as prod or staging." }
+        "environment": { "type": "string", "description": "A free label such as prod or staging." },
+        "provider": { "type": "string", "enum": ["sqlserver", "postgres"], "description": "A database's provider; its auth secret holds the connection string." },
+        "slice": {
+          "type": "array",
+          "description": "A database's tables and columns the data layer serves; masked columns are hidden from every model.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "columns"],
+            "properties": {
+              "name": { "type": "string", "description": "The table, schema-qualified as the source names it." },
+              "columns": { "type": "array", "items": { "type": "string" } },
+              "masked": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "agent_row_limit": { "type": "integer", "minimum": 1, "description": "The most rows one agent call may ask for; bounds one answer's size in the model context. Absent: data_layer.agent_row_limit." },
+        "client_id": { "type": "string", "description": "A mail connection's Entra client id the on-behalf-of exchange runs as; it must be the audience of the installation's tokens (auth.audience, or api://<client_id>). Its auth secret holds that client's secret." },
+        "mailbox": { "type": "string", "description": "The mailbox a mail connection reads, as Graph names it (an address); absent: the person's own." },
+        "folders": { "type": "array", "description": "A mail connection's slice: the folders a PoC may read. Absent: Inbox.", "items": { "type": "string" } }
       }
     },
     "resourceLimits": {

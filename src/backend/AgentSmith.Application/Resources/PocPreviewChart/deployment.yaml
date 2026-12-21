@@ -110,6 +110,10 @@ spec:
             - configMapRef:
                 name: {{ .Values.configMap | quote }}
           env:
+            # 2026-12-20-7534c: where the app reads its connections server-side — codeably's data layer, not a secret; the
+            # app forwards the x-codeably-viewer token the guard put on the request and holds no data credential.
+            - name: CODEABLY_DATA_URL
+              value: @@DATA_URL@@
             - name: DB_URL
               valueFrom:
                 secretKeyRef:

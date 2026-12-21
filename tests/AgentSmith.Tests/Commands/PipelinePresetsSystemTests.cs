@@ -31,6 +31,7 @@ public sealed class PipelinePresetsSystemTests
     [InlineData(PipelinePresets.RetargetName)]
     [InlineData(PipelinePresets.MergeGreenName)]
     [InlineData(PipelinePresets.PocUploadPurgeName)]
+    [InlineData(PipelinePresets.DataAccessPurgeName)] // 2026-12-20-7534f
     public void ServerStartedPreset_IsSystem(string preset)
     {
         PipelinePresets.IsSystem(preset).Should().BeTrue();

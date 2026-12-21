@@ -32,6 +32,7 @@ internal static class ProjectScopeExtensions
             .AddScoped<Services.Connections.ConnectionChoices>().AddScoped<Services.Connections.ProjectConnectionAssignment>()
             .AddScoped<Services.Connections.PocConnectionAssignment>().AddScoped<Services.Connections.ConnectionChangeChecks>();
         services.Replace(ServiceDescriptor.Singleton<AgentSmith.Contracts.Pocs.IPocConnectionFrames, Services.Connections.PocConnectionFrames>()); // 7534e on 7534b
+        services.AddSingleton<Services.Data.ConnectionSchemaReader>(); // 2026-12-20-7534c; DataAppCaller joins the sign-in set, beside the admission it asks
         return services;
     }
 }

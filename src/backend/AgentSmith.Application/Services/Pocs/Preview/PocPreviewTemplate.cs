@@ -11,9 +11,9 @@ namespace AgentSmith.Application.Services.Pocs.Preview;
 /// Resources/PocPreviewChart — never the operator's app/ or chart/. <see cref="Render"/> is the preview's file template
 /// (the Namespace and the Application poc-{app}-preview over &lt;template_path&gt;/preview-chart, its Argo CD names and the
 /// dev container's limits filled, the render's placeholders left); <see cref="RenderChart"/> is the chart Install rewrites
-/// on every run, its gateway filled.
+/// on every run, its gateway filled. 2026-12-20-7534c: and the app's CODEABLY_DATA_URL, from dialogue.dashboard_url.
 /// </summary>
-public sealed class PocPreviewTemplate(PocYamlFill fill)
+public sealed class PocPreviewTemplate(PocYamlFill fill, PocsConfigSource? config = null)
 {
     public const string ChartFolder = "preview-chart";
     public const string FileName = "preview.yaml";
@@ -70,6 +70,8 @@ public sealed class PocPreviewTemplate(PocYamlFill fill)
             ["MARKER"] = $"codeably: the preview chart of target {target.Name}, rewritten by every poc-target-install; edits do not last",
             ["GATEWAY_NAME"] = Json(target.Gateway.Name?.Trim() ?? string.Empty),
             ["GATEWAY_NAMESPACE"] = Json(target.Gateway.Namespace?.Trim() ?? string.Empty),
+            // 2026-12-20-7534c: the data layer's base — dialogue.dashboard_url, which serves /api; empty when none is set.
+            ["DATA_URL"] = Json(config?.All().Dialogue.DashboardUrl?.Trim().TrimEnd('/') ?? string.Empty),
         };
         return ChartFiles.Select(f => new PocTemplateFile(f.Path, fill.Fill(Text("PocPreviewChart." + f.Resource), scalars, Empty))).ToList();
     }

@@ -9,6 +9,8 @@ const boot = vi.hoisted(() => ({ session: null as null | { attempted: Promise<vo
 const token = vi.hoisted(() => ({ value: null as string | null }));
 const code = vi.hoisted(() => vi.fn());
 const access = vi.hoisted(() => vi.fn());
+const prompts = vi.hoisted(() => vi.fn());
+const allow = vi.hoisted(() => vi.fn());
 const assign = vi.fn();
 
 vi.mock("@/lib/auth/session", () => ({ startAuthSession: async () => boot.session }));
@@ -19,7 +21,15 @@ vi.mock("@/lib/pocSignIn/pocSignIn", async (original) => ({
   requestPocAccess: (...args: unknown[]) => access(...args),
 }));
 
+vi.mock("@/lib/delegatedConnectionsApi", () => ({
+  fetchConsentPrompts: (...args: unknown[]) => prompts(...args),
+  allowPoc: (...args: unknown[]) => allow(...args),
+}));
+
 beforeEach(() => {
+  prompts.mockReset();
+  prompts.mockResolvedValue([]);
+  allow.mockReset();
   code.mockReset();
   access.mockReset();
   assign.mockReset();
@@ -81,5 +91,52 @@ describe("PocSignInPage", () => {
 
     expect(await screen.findByText(/HTTP 500/)).toBeInTheDocument();
     expect(screen.queryByTestId("poc-sign-in-request")).not.toBeInTheDocument();
+  });
+
+  // 2026-12-20-7534d: a PoC that reads a delegated connection asks first — its name and makers above the approved text.
+  const prompt = { poc: 7, title: "Mail digest", makers: ["Ada", "Grace"], connection: "mailbox", mailbox: "shared@example.test" };
+
+  it("PocSignIn_ConsentNeeded_ShowsThePocItsMakersAndTheText_AllowThenSignsIn", async () => {
+    token.value = "t";
+    prompts.mockResolvedValue([prompt]);
+    allow.mockResolvedValue(undefined);
+    code.mockResolvedValue("https://app.poc.example/cb");
+
+    render(<PocSignInPage />);
+
+    expect(await screen.findByTestId("poc-consent-poc")).toHaveTextContent("Mail digest");
+    expect(screen.getByTestId("poc-consent-makers")).toHaveTextContent("Ada, Grace");
+    expect(screen.getByTestId("poc-consent-text")).toHaveTextContent(
+      "When you use Mail digest, e-mails can be read from the mailbox shared@example.test through the connection mailbox with your access. Do you consent to the access to this data and to its storage?");
+    expect(code).not.toHaveBeenCalled();
+    (await screen.findByTestId("poc-consent-allow")).click();
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://app.poc.example/cb"));
+    expect(allow).toHaveBeenCalledWith("mailbox", 7);
+    expect(prompts).toHaveBeenCalledWith(7);
+  });
+
+  it("PocSignIn_ConsentDeclined_RecordsNothingAndStillSignsIn", async () => {
+    token.value = "t";
+    prompts.mockResolvedValue([prompt]);
+    code.mockResolvedValue("https://app.poc.example/cb");
+
+    render(<PocSignInPage />);
+    (await screen.findByTestId("poc-consent-decline")).click();
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://app.poc.example/cb"));
+    expect(allow).not.toHaveBeenCalled();
+  });
+
+  it("PocSignIn_AllowRefused_ShowsWhyAndStaysOnTheQuestion", async () => {
+    token.value = "t";
+    prompts.mockResolvedValue([prompt]);
+    allow.mockRejectedValue(new Error("Entra refused the exchange."));
+
+    render(<PocSignInPage />);
+    (await screen.findByTestId("poc-consent-allow")).click();
+
+    expect(await screen.findByTestId("poc-consent-error")).toHaveTextContent("Entra refused the exchange.");
+    expect(code).not.toHaveBeenCalled();
   });
 });

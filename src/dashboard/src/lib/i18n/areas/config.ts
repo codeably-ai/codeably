@@ -441,6 +441,7 @@ export const configMessages = {
   "config.setting.tickets": { en: "Ticket limits", de: "Ticket-Limits" },
   "config.setting.holds": { en: "Holds", de: "Holds" },
   "config.setting.apiScan": { en: "API scan probes", de: "API-Scan-Anfragen" }, // 2026-12-10-0e50c
+  "config.setting.dataLayer": { en: "Data layer", de: "Datenschicht" }, // 2026-12-20-7534c
   "config.setting.pocs": { en: "PoCs", de: "PoCs" },
   "config.setting.skills": { en: "Skills", de: "Skills" },
   "config.setting.pipelineDataFlow": { en: "Pipeline data flow", de: "Datenfluss der Pipeline" },
@@ -507,6 +508,10 @@ export const configMessages = {
   "config.setting.preconditions.sub": {
     en: "how often a ticket stuck on a precondition is checked again, and how far back an interrupted run is restarted by itself",
     de: "wie oft ein Ticket, das an einer Vorbedingung hängt, erneut geprüft wird, und wie weit zurück ein unterbrochener Run von selbst neu startet",
+  },
+  "config.setting.dataLayer.sub": {
+    en: "how many rows an agent or a PoC app may read from a connection per call, and how long a query may run",
+    de: "wie viele Zeilen ein Agent oder eine PoC-App je Aufruf aus einer Verbindung lesen darf und wie lange eine Abfrage laufen darf",
   },
   "config.setting.apiScan.sub": {
     en: "the requests an API scan sends to the target itself, and how many it may send",
@@ -1099,12 +1104,29 @@ export const configMessages = {
   "config.connection.type": { en: "type", de: "Typ" },
   "config.connection.type.mcp": { en: "MCP server", de: "MCP-Server" },
   "config.connection.type.database": { en: "database", de: "Datenbank" },
+  "config.connection.type.mail": { en: "mailbox", de: "Postfach" }, // 2026-12-20-7534d
   "config.connection.mode": { en: "mode", de: "Modus" },
   "config.connection.mode.technical": { en: "technical — one account for everyone", de: "technisch — ein Konto für alle" },
   "config.connection.mode.delegated": { en: "delegated — as the person using it", de: "delegiert — als die Person, die sie nutzt" },
   "config.connection.mode.help": {
-    en: "a delegated connection waits for delegated runs",
-    de: "eine delegierte Verbindung wartet auf delegierte Läufe",
+    en: "a delegated connection reads with each person's own access, and only for a PoC that person allowed; mailboxes are always delegated",
+    de: "eine delegierte Verbindung liest mit dem Zugriff der jeweiligen Person, und nur für einen PoC, den diese Person erlaubt hat; Postfächer sind immer delegiert",
+  },
+  // 2026-12-20-7534d: a mail connection's fields.
+  "config.connection.mail.clientId": { en: "client id", de: "Client-ID" },
+  "config.connection.mail.clientId.help": {
+    en: "the Entra app registration codeably signs in with; it must be the audience of this installation's tokens (auth.audience), and the auth secret holds its client secret",
+    de: "die Entra-App-Registrierung, mit der codeably sich anmeldet; sie muss die Audience der Tokens dieser Installation sein (auth.audience), und das Auth-Secret enthält ihr Client-Secret",
+  },
+  "config.connection.mail.mailbox": { en: "mailbox", de: "Postfach" },
+  "config.connection.mail.mailbox.help": {
+    en: "the address of a shared mailbox; empty reads each person's own",
+    de: "die Adresse eines geteilten Postfachs; leer liest das eigene Postfach der jeweiligen Person",
+  },
+  "config.connection.mail.folders": { en: "folders", de: "Ordner" },
+  "config.connection.mail.folders.help": {
+    en: "the folders a PoC may read, separated by commas; empty means Inbox",
+    de: "die Ordner, die ein PoC lesen darf, durch Kommas getrennt; leer heißt Posteingang (Inbox)",
   },
   "config.connection.owner": { en: "owner", de: "Besitzer" },
   "config.connection.owner.you": { en: "you, once saved", de: "du, sobald gespeichert" },
@@ -1126,6 +1148,19 @@ export const configMessages = {
     de: "die Personen, für die diese Verbindung gedacht ist; leer heißt ohne Grenze",
   },
   "config.connection.frame.note": { en: "who it is meant for", de: "für wen sie gedacht ist" },
+  "config.connection.provider": { en: "database", de: "Datenbank" }, // 2026-12-20-7534c
+  "config.connection.agentRowLimit": { en: "agent rows per call", de: "Zeilen je Agent-Aufruf" },
+  "config.connection.agentRowLimit.help": {
+    en: "bounds one answer's size in the model context; empty uses the data layer setting",
+    de: "begrenzt die Größe einer Antwort im Modellkontext; leer nimmt die Einstellung der Datenschicht",
+  },
+  "config.connection.slice": { en: "what may be read", de: "was gelesen werden darf" },
+  "config.connection.slice.help": {
+    en: "only the ticked tables and columns can be read; a masked column is hidden from every model",
+    de: "nur angehakte Tabellen und Spalten können gelesen werden; eine maskierte Spalte sieht kein Modell",
+  },
+  "config.connection.slice.load": { en: "Load tables (saved connection)", de: "Tabellen laden (gespeicherte Verbindung)" },
+  "config.connection.slice.masked": { en: "masked", de: "maskiert" },
   "config.connection.waitsForDelegated": { en: "waits for delegated runs", de: "wartet auf delegierte Läufe" },
   "config.project.connections": { en: "connections", de: "Verbindungen" },
   "config.form.vendor": { en: "vendor", de: "Anbieter" },
@@ -1796,6 +1831,56 @@ export const configMessages = {
     en: "seconds one probe request may take before it is recorded as failed",
     de: "Sekunden, die eine Anfrage dauern darf, bevor sie als fehlgeschlagen gilt",
   },
+
+  // --- settings: data layer (2026-12-20-7534c) ---
+  "config.dataLayer.agentRows.label": { en: "Agent rows per call", de: "Zeilen je Agent-Aufruf" },
+  "config.dataLayer.agentRows.help": {
+    en: "bounds one answer's size in the model context; a connection may set its own",
+    de: "begrenzt die Größe einer Antwort im Modellkontext; eine Verbindung kann einen eigenen Wert setzen",
+  },
+  "config.dataLayer.appRows.label": { en: "App rows per call", de: "Zeilen je App-Aufruf" },
+  "config.dataLayer.appRows.help": {
+    en: "bounds the memory one PoC app response takes",
+    de: "begrenzt den Speicher, den eine Antwort an eine PoC-App braucht",
+  },
+  "config.dataLayer.timeout.label": { en: "Query timeout (seconds)", de: "Zeitlimit je Abfrage (Sekunden)" },
+  "config.dataLayer.timeout.help": {
+    en: "bounds the load one query puts on the source",
+    de: "begrenzt die Last, die eine Abfrage auf der Quelle erzeugt",
+  },
+  "config.dataLayer.retention.label": { en: "Access log kept (days)", de: "Zugriffsprotokoll aufbewahren (Tage)" },
+  "config.dataLayer.retention.help": {
+    en: "bounds the access log's growth; older entries are deleted once a day",
+    de: "begrenzt das Wachstum des Zugriffsprotokolls; ältere Einträge werden einmal am Tag gelöscht",
+  },
+
+  // --- the access log (2026-12-20-7534f) ---
+  "accessLog.title": { en: "Access log", de: "Zugriffsprotokoll" },
+  "accessLog.sub": {
+    en: "Every read of a connection, by a run's agent or by a person in a PoC app, answered or refused. Newest first.",
+    de: "Jeder Lesezugriff auf eine Verbindung, durch den Agenten eines Runs oder eine Person in einer PoC-App, beantwortet oder abgelehnt. Neueste zuerst.",
+  },
+  "accessLog.surface": { en: "the access log", de: "das Zugriffsprotokoll" },
+  "accessLog.loading": { en: "Reading the access log.", de: "Das Zugriffsprotokoll wird gelesen." },
+  "accessLog.empty": { en: "No access matches these filters.", de: "Kein Zugriff passt zu diesen Filtern." },
+  "accessLog.older": { en: "Older", de: "Ältere" },
+  "accessLog.apply": { en: "Apply", de: "Anwenden" },
+  "accessLog.by": { en: "by", de: "von" },
+  "accessLog.agent": { en: "agent", de: "Agent" },
+  "accessLog.poc": { en: "PoC {id}", de: "PoC {id}" },
+  "accessLog.rows": { en: { one: "{count} row", other: "{count} rows" }, de: { one: "{count} Zeile", other: "{count} Zeilen" } },
+  "accessLog.answered": { en: "answered", de: "beantwortet" },
+  "accessLog.refused": { en: "refused", de: "abgelehnt" },
+  "accessLog.filter.connection": { en: "Connection", de: "Verbindung" },
+  "accessLog.filter.person": { en: "Person", de: "Person" },
+  "accessLog.filter.poc": { en: "PoC id", de: "PoC-ID" },
+  "accessLog.filter.project": { en: "Project", de: "Projekt" },
+  "accessLog.filter.run": { en: "Run", de: "Run" },
+  "accessLog.filter.outcome": { en: "Outcome", de: "Ergebnis" },
+  "accessLog.filter.any": { en: "any", de: "alle" },
+  "accessLog.filter.from": { en: "From", de: "Von" },
+  "accessLog.filter.to": { en: "Until", de: "Bis" },
+  "accessLog.link": { en: "Access log", de: "Zugriffsprotokoll" },
 
   // --- settings: branch cleanup ---
   "config.branchCleanup.enabled": { en: "Run branch cleanup", de: "Branch-Bereinigung ausführen" },

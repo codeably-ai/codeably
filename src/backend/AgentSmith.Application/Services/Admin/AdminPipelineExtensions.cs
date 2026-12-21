@@ -42,7 +42,7 @@ public static class AdminPipelineExtensions
         services.AddScoped<Pocs.Database.PocDatabaseVariableWriter>()
             .AddTransient<ICommandHandler<EnsurePocDatabaseContext>, EnsurePocDatabaseHandler>();
         // 2026-12-20-7534a: EnsurePocSignIn mints POC_GUARD_KEY through the same SecretWrite, in the guard's scope.
-        services.AddSingleton<Pocs.SignIn.PocGuardKeys>().AddSingleton<Pocs.SignIn.PocViewerTokens>()
+        services.AddSingleton<Pocs.SignIn.PocGuardKeys>().AddSingleton<Pocs.SignIn.PocViewerTokens>().AddSingleton<Pocs.SignIn.PocViewerTokenCheck>() // 7534c
             .AddTransient<Pocs.SignIn.PocGuardKeyStore>()
             .AddTransient<ICommandHandler<EnsurePocSignInContext>, EnsurePocSignInHandler>();
         // 2026-12-07-77d3e: the preview's seal step mints its tokens and DB_URL through the same SecretWrite, in its own scope.
@@ -50,6 +50,7 @@ public static class AdminPipelineExtensions
             .AddTransient<ICommandHandler<PocPreviewSealContext>, PocPreviewSealHandler>();
         // 2026-11-23-c81ee: the poc-upload-purge run deletes old uploads.
         services.AddTransient<ICommandHandler<PurgePocUploadsContext>, PurgePocUploadsHandler>();
+        services.AddTransient<ICommandHandler<PurgeDataAccessContext>, PurgeDataAccessHandler>(); // 2026-12-20-7534f
         // 2026-12-02-765fb: the poc-remove run deletes the PoC's secrets through the same SecretWrite, then its rows.
         services.TryAddSingleton<Contracts.Pocs.IPocRemovalStore, Pocs.Removal.NoPocRemovalStore>();
         services.AddTransient<Pocs.Removal.PocSecretRemoval>().AddTransient<ICommandHandler<PocRemoveContext>, PocRemoveHandler>();

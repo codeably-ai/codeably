@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-20-7534d
+
+decisions:
+  - category: Scope
+    chose: "The consent prompt is the operator-approved text of cross-decision 23, verbatim in en and de, with the PoC name and its makers shown above it; the spec's draft wording was replaced by it"
+    over: "The draft prompt in the spec's scope"
+    reason: "decider: operator (cross-decision 23). The done item 'Consent text approved' is met by this approval. Pinned by PocSignIn_ConsentNeeded_ShowsThePocItsMakersAndTheText_AllowThenSignsIn."
+  - category: Architecture
+    chose: "OBO on the dashboard's app registration: the caller's OIDC token is exchanged at Entra with the connection's client_id and auth secret"
+    over: "A separate mail app registration"
+    reason: "decider: operator, 2026-12-21 (spec decision obo): one redirect URI."
+  - category: Security
+    chose: "Consent per (principal, connection, PoC) in DelegatedConsents, unique on that triple; a grant without a consent for the calling PoC answers 'no consent'"
+    over: "One grant opening the mailbox to every PoC"
+    reason: "decider: operator (spec decision consent_per_poc). DataLayer_ConsentForOtherPoc_Refused."
+  - category: Architecture
+    chose: "Refresh tokens in StoredSecrets under a new SecretScope.Delegated(grantId) ('delegated:<id>'), written in one transaction with the grant row"
+    over: "A second token store"
+    reason: "decider: operator (spec decision store_extends_secrets). The re-wrap covers it."
+  - category: Architecture
+    chose: "Mail folders are the slice: MailForm.SliceOf derives one slice table per folder with the listed form columns; the text body is answered only on a read by an 'id =' filter"
+    over: "A separate list_messages/read_message tool pair outside the data layer"
+    reason: "decider: claude. The data layer stays the single enforcement point (7534c), and the access log, row limits and agent rules apply unchanged. list_messages = a query on a folder table; read_message = the same query filtered by id."
+  - category: Security
+    chose: "read_message refuses unless the message's parentFolderId equals the id of the folder table queried"
+    over: "Admitting any folder that is in the slice"
+    reason: "decider: claude. Stricter than the spec's 'in the slice' and it implies it: the folder table queried is always in the slice. GraphMailConnector_ReadMessageOtherFolder_Refused."
+  - category: Implementation
+    chose: "Search travels as DataQuery.Search (and CheckedDataQuery.Search), admitted for mail connections only"
+    over: "Encoding search as a filter operator"
+    reason: "decider: claude. Graph's $search is not a column predicate; a database connection refuses a query that carries one."
+  - category: Architecture
+    chose: "IDataConnector.QueryAsync takes a DataSourceCall (timeout plus the person's access token as a redacting SecretInput) instead of an int timeout; connector rule refusals throw DataRefusedException carrying their kind"
+    over: "A second connector seam for delegated sources"
+    reason: "decider: claude. One seam, no second path; the token never reaches a log because SecretInput prints '[secret]'."
+  - category: Implementation
+    chose: "The connection entry gains client_id, mailbox and folders (mail only; written by MailConnectionFields, cleared for other types)"
+    over: "A generic settings bag on the connection"
+    reason: "decider: claude. The spec's assumption that 7534b's connection carries free 'settings' was false: it carries typed fields only, so typed fields were added the same way."
+  - category: Security
+    chose: "VALID: delegated connections must be mail, the authority host login.microsoftonline.com or sts.windows.net with a tenant segment, client_id set and equal to auth.audience or auth.audience = api://<client_id>, and an auth secret named; checked on write (403 naming the key), at Connect and before each token exchange"
+    over: "Checking only on write"
+    reason: "decider: claude. The auth settings can change after the connection is saved. Public Entra cloud only; national clouds are out until asked for."
+  - category: Security
+    chose: "A personal access token (or a chat-issued credential) can neither connect nor consent: 403"
+    over: "Admitting a PAT for consent once a grant exists"
+    reason: "decider: claude. Consent is the person's own act in the browser; a PAT is codeably's token and cannot be exchanged (spec fact). DelegatedGrantWriter_PersonalToken_Refused."
+  - category: Implementation
+    chose: "Allowing a PoC connects first when the person holds no live grant; consent needs the connection assigned to that PoC (else 404)"
+    over: "A separate connect step on the sign-in page"
+    reason: "decider: claude. One button on the consent prompt; a consent for a connection the PoC does not hold would be dead weight."
+  - category: Implementation
+    chose: "Consent prompts are listed only to a viewer the PoC admits; the mailbox shown for 'own mailbox' is the viewer's email or name"
+    over: "Listing prompts before admission"
+    reason: "decider: claude. A refused viewer gets the refusal and the access request, not a question about a PoC they cannot open."
+  - category: Implementation
+    chose: "A PoC's removal deletes its DelegatedConsents; revoking a grant deletes the grant, its consents and its stored secret"
+    over: "Leaving orphaned consents"
+    reason: "decider: claude. A consent names a PoC; a re-created PoC id must not inherit one."
+  - category: Implementation
+    chose: "Agents get a mail connection's form through data_read describe only; a query by an agent on a delegated connection is refused"
+    over: "Agents reading mail with a person's grant"
+    reason: "decider: claude, per spec ('agents get the form only'); delegated in runs is out of scope."
+  - category: Implementation
+    chose: "An access token is kept for half its life per grant; refresh stores the rotated refresh token; invalid_grant marks the grant expired and answers 'connect it again on Your connections'"
+    over: "Refreshing on every call"
+    reason: "decider: claude, following EntraPrincipalTokens (spec fact). DelegatedTokens_Refresh_RotatedTokenStored, _InvalidGrant_MarksExpired."
+  - category: Scope
+    chose: "proven_live (dev tenant: a viewer consents and the PoC lists the shared mailbox; withdrawn, nothing) is not run by this build; every property is proven against a stubbed Entra and Graph HTTP boundary"
+    over: "Running it against a tenant"
+    reason: "decider: claude. The builder has no dev tenant or cluster and must not touch running installations; the live proof stays open for the operator."

@@ -23,6 +23,7 @@ public sealed class PocRemovalRepository(IUnitOfWork unitOfWork)
         await unitOfWork.Set<PocViewer>().Where(v => v.PocId == pocId).ExecuteDeleteAsync(ct); // 2026-12-20-7534e
         await unitOfWork.Set<PocAccessRequest>().Where(r => r.PocId == pocId).ExecuteDeleteAsync(ct);
         await unitOfWork.Set<PocConnection>().Where(c => c.PocId == pocId).ExecuteDeleteAsync(ct); // 2026-12-20-7534b
+        await unitOfWork.Set<DelegatedConsent>().Where(c => c.PocId == pocId).ExecuteDeleteAsync(ct); // 2026-12-20-7534d
         await unitOfWork.Set<Poc>().Where(p => p.Id == pocId).ExecuteDeleteAsync(ct);
         await transaction.CommitAsync(ct);
     }

@@ -19,4 +19,14 @@ public sealed class RawMcpServerEntry
     public List<string> ApprovedAgents { get; set; } = [];
     public string? Description { get; set; }
     public string? Environment { get; set; }
+
+    /// <summary>2026-12-20-7534c: a database connection's provider, slice and per-call agent row limit.</summary>
+    public string? Provider { get; set; }
+    public List<RawConnectionSliceTable> Slice { get; set; } = [];
+    public int? AgentRowLimit { get; set; }
+
+    /// <summary>2026-12-20-7534d: a mail connection's client id (on-behalf-of), mailbox (empty: own) and folders (the slice).</summary>
+    public string? ClientId { get; set; }
+    public string? Mailbox { get; set; }
+    public List<string> Folders { get; set; } = [];
 }

@@ -282,6 +282,8 @@ public sealed class RoutePermissionGuardTests
             "/.well-known/agent-card.json", "/api/a2a/agent-card.json",
             // 2026-12-20-7534a: a PoC's guard trades a sign-in code, proving itself with its own key.
             "/api/poc-sign-in/exchange",
+            // 2026-12-20-7534c: a PoC app reads its connections as the person its guard-signed viewer token names.
+            "/api/data/{connection}/tables", "/api/data/{connection}/query",
         ]);
         anonymous.Should().OnlyContain(fact => fact.AnonymousReason!.Length > 0);
         anonymous.Should().OnlyContain(fact => fact.Permissions.Count == 0);

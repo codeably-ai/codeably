@@ -7,6 +7,7 @@ import { DataArchiveView } from "@/components/system/DataArchiveView";
 import { ConfigStudio, type StudioSection } from "@/components/config/ConfigStudio";
 import { SettingsStudio } from "@/components/config/SettingsStudio";
 import { AppearancePage } from "@/components/config/AppearancePage";
+import { AccessLogPage } from "@/components/accessLog/AccessLogPage";
 import { ConfigOverview } from "@/components/config/overview/ConfigOverview";
 import { isConfigEntityKind } from "@/components/config/entities";
 import { SettingsGroupStudio } from "@/components/config/SettingsGroupStudio";
@@ -72,6 +73,9 @@ export default function ConfigPage({ params, searchParams }: PageProps) {
   }
   // 2026-12-03-2ab4c: /config/appearance → the installation's theme (config.read to see, config.write to save).
   if (slug?.[0] === "appearance") return <AppearancePage />;
+  // 2026-12-20-7534f: /config/access-log → every read of a connection, beside the connection list (pocs.read; a maker sees
+  // their own PoCs' entries). It reads its filters from the address under this Suspense boundary.
+  if (slug?.[0] === "access-log") return <Suspense fallback={null}><AccessLogPage /></Suspense>;
   if (slug?.[0] === "settings") return <SettingsPage segment={slug[1]} open={query.open} />;
   const section = sectionFromSlug(slug);
   // 2026-12-06-322b: the overview reads ?view= and ?focus= under this Suspense boundary.

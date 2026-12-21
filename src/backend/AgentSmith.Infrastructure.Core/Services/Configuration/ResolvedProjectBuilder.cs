@@ -95,6 +95,7 @@ public sealed class ResolvedProjectBuilder(
         {
             Name = name,
             Agent = agent,
+            AgentName = raw.Agent, // 2026-12-20-7534c
             Tracker = tracker,
             Repos = repos,
             Pipeline = raw.Pipeline,

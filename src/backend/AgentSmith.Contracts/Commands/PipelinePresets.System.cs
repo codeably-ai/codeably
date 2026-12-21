@@ -40,7 +40,7 @@ public static partial class PipelinePresets
         [SeriesRunName] = PipelineOrigin.System, [SeriesVerifyName] = PipelineOrigin.System,
         [RefreshBaseName] = PipelineOrigin.System, [BranchCleanupName] = PipelineOrigin.System,
         [StartName] = PipelineOrigin.System, [RetargetName] = PipelineOrigin.System, [MergeGreenName] = PipelineOrigin.System,
-        [PocUploadPurgeName] = PipelineOrigin.System,
+        [PocUploadPurgeName] = PipelineOrigin.System, [DataAccessPurgeName] = PipelineOrigin.System, // 7534f
         [PocPreviewSleepName] = PipelineOrigin.System, // 2026-12-07-77d3e: the sleeper starts it on idle
     };
 

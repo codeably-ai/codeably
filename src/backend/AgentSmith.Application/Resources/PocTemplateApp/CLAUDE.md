@@ -34,6 +34,11 @@ npm run build && npm start   # the production shape on http://localhost:8080
 4. **Sign-in comes from the platform.** With `POC_SIGN_IN=proxy` a sign-in proxy in front of the app names the user in
    request headers (names in `api/src/auth/sign-in-headers.json`); `GET /api/me` answers who it is. With `none`
    nobody signs in. Never build a login form or store passwords.
-5. **`/healthz` stays cheap and open.** The platform asks it to know the app is up.
-6. **Small and plain.** Add packages only when they earn their place; run `npm install` at the root so the one
+5. **Connections come through codeably.** Data from a connection codeably gave this PoC (a company database, for
+   example) is read through `api/src/data/codeably-data.ts`: the api calls `CODEABLY_DATA_URL` server-side and forwards
+   the `x-codeably-viewer` header of the request; the web asks `/api/data/:connection/tables` and
+   `/api/data/:connection/query` (a structured query, never SQL). codeably decides which tables, columns and how many
+   rows each person may read. Never put a connection string into the app; never read a connection another way.
+6. **`/healthz` stays cheap and open.** The platform asks it to know the app is up.
+7. **Small and plain.** Add packages only when they earn their place; run `npm install` at the root so the one
    `package-lock.json` stays the truth.

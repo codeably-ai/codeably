@@ -59,6 +59,50 @@ public sealed class MailScopeTestTests : IDisposable
         _rig.Http.Requests.Should().NotContain(r => r.Url.Contains("graph.microsoft.com"), "a tenant-wide grant needs no read to be seen");
     }
 
+    // Review fix 2026-12-21: Graph's MailboxItem.* and MailboxFolder.* application permissions open every mailbox too.
+    [Theory]
+    [InlineData("MailboxItem.Read.All")]
+    [InlineData("MailboxFolder.Read.All")]
+    public async Task MailScopeTest_RolesHoldMailboxItemOrFolder_Unrestricted(string role)
+    {
+        _rig.Roles = [role];
+
+        var outcome = await _rig.Test().RunAsync(_rig.Connection, Admin, default);
+
+        outcome.Test.State.Should().Be(ConnectionScopeStates.Unrestricted);
+        outcome.Reason.Should().Contain(role);
+    }
+
+    // Review fix 2026-12-21: full_access_as_app and EWS.AccessAsApp live on Office 365 Exchange Online's resource, never in a
+    // Graph token's roles; the Test asks Entra for a token there, and any role it carries is tenant-wide.
+    [Theory]
+    [InlineData("full_access_as_app")]
+    [InlineData("EWS.AccessAsApp")]
+    public async Task MailScopeTest_ExchangeResourceRole_Unrestricted(string role)
+    {
+        _rig.ExchangeRoles = [role];
+
+        var outcome = await _rig.Test().RunAsync(_rig.Connection, Admin, default);
+
+        outcome.Test.State.Should().Be(ConnectionScopeStates.Unrestricted);
+        outcome.Reason.Should().Contain($"Office 365 Exchange Online {role}");
+        _rig.Http.Requests.Should().Contain(r => r.Body.Contains("scope=https://outlook.office365.com/.default"));
+        _rig.Http.Requests.Should().NotContain(r => r.Url.Contains("graph.microsoft.com"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MailScopeTest_ExchangeTokenRefusedOrRoleless_IsTheCleanCase(bool issued)
+    {
+        _rig.ExchangeRoles = issued ? [] : null;
+
+        var outcome = await _rig.Test().RunAsync(_rig.Connection, Admin, default);
+
+        outcome.Test.State.Should().Be(ConnectionScopeStates.Scoped, outcome.Reason);
+        _rig.Http.Requests.Should().Contain(r => r.Body.Contains("scope=https://outlook.office365.com/.default"));
+    }
+
     [Fact]
     public async Task MailScopeTest_MailboxRefused_NoAccess()
     {
@@ -101,6 +145,22 @@ public sealed class MailScopeTestTests : IDisposable
 
         outcome.Test.State.Should().Be(ConnectionScopeStates.Failed);
         outcome.Reason.Should().Contain("access log");
+    }
+
+    // Review fix 2026-12-21: a Test that lost the race for the connection's first row answers 409, not 500.
+    [Fact]
+    public async Task MailScopeTestRoute_ConcurrentTestStoredFirst_Conflict()
+    {
+        var scopes = new Mock<IConnectionScopeTests>();
+        scopes.Setup(s => s.SaveAsync(It.IsAny<ConnectionScopeTestRecord>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var store = new Mock<IConfigStore>();
+        store.Setup(s => s.GetMcpServers()).Returns([_rig.Connection]);
+        var route = new MailScopeTestRoute(store.Object, _rig.Test(scopes.Object), _rig.Stored(), _rig.Fingerprints, new ConnectionRequestSteps());
+
+        var result = await route.RunAsync(_rig.Connection.Id, new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "admin-sub")])), default);
+
+        ((IStatusCodeHttpResult)result).StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        ((Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult)result).ResponseContent.Should().Contain("already running");
     }
 
     // 2026-12-21-09b1b: the Test's reader is the admin who would run the steps, so a no_access result carries them.

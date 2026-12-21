@@ -7,9 +7,10 @@ namespace AgentSmith.Infrastructure.Persistence.Repositories;
 
 /// <summary>
 /// 2026-12-21-09b1b: mailbox access requests over a scoped unit of work — one open per connection (lower-cased) and
-/// requester, checked before the insert as PocAccessRequests are; a state that leaves open once.
+/// requester, checked before the insert as PocAccessRequests are; a state that leaves open once. Review fix 2026-12-21: a
+/// concurrent filing that passed the same check meets the unique open index and is answered as already open.
 /// </summary>
-public sealed class ConnectionAccessRequestRepository(IUnitOfWork unitOfWork)
+public sealed class ConnectionAccessRequestRepository(IUnitOfWork unitOfWork, IUniqueViolationTranslator violations)
 {
     /// <summary>Stores an open request; false when this person already has one open for the connection.</summary>
     public async Task<bool> AddOpenAsync(ConnectionAccessRequest row, CancellationToken ct)
@@ -19,9 +20,17 @@ public sealed class ConnectionAccessRequestRepository(IUnitOfWork unitOfWork)
         if (await Rows().AnyAsync(r => r.Connection == row.Connection && r.Principal == row.Principal && r.State == ConnectionAccessRequestStates.Open, ct))
             return false;
         row.State = ConnectionAccessRequestStates.Open;
-        unitOfWork.Add(row);
-        await unitOfWork.SaveChangesAsync(ct);
-        return true;
+        var added = unitOfWork.Add(row);
+        try
+        {
+            await unitOfWork.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException ex) when (violations.IsUniqueViolation(ex))
+        {
+            added.State = EntityState.Detached;
+            return false;
+        }
     }
 
     /// <summary>Every request, open ones first, newest first within each.</summary>

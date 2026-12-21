@@ -84,7 +84,7 @@ internal sealed class DelegatedRig : IDisposable
         new(Store(), Clients(), EntraClient(), Tokens(), Catalog.Object, Clock, NullLogger<DelegatedGrantWriter>.Instance);
 
     public DelegatedConsentWriter Consents(IAssignedConnections assigned, IDataLayer? layer = null) =>
-        new(Store(), Writer(), assigned, Catalog.Object, layer ?? AnsweringLayer(), Clock);
+        new(Store(), Writer(), assigned, Catalog.Object, layer ?? AnsweringLayer(), Clock, NullLogger<DelegatedConsentWriter>.Instance);
 
     /// <summary>2026-12-21-09b1b: a data layer whose every read answers, so Allow's first read finds the mailbox readable.</summary>
     private static IDataLayer AnsweringLayer()

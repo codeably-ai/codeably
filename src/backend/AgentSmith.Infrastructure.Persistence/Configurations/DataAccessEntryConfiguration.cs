@@ -28,6 +28,7 @@ public sealed class DataAccessEntryConfiguration : IEntityTypeConfiguration<Data
         builder.Property(e => e.Action).HasMaxLength(16);
         builder.Property(e => e.Outcome).HasMaxLength(16);
         builder.Property(e => e.Refusal).HasMaxLength(RefusalLength);
+        builder.Property(e => e.RefusalCode).HasMaxLength(64);
         builder.HasIndex(e => new { e.Connection, e.AtTicks });
         builder.HasIndex(e => new { e.PocId, e.AtTicks });
         builder.HasIndex(e => e.RunId);

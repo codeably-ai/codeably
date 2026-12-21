@@ -33,3 +33,7 @@ decisions:
   - category: Scope
     chose: "proven_live (a dev tenant's scope answering 403) not run"
     reason: "decider: claude. Builder brief: nothing reaches a real Entra or Graph tenant. Token, roles check, reads, states, storage and refusals are proven against Entra and Graph stubbed at the HTTP boundary (MailScopeTestTests, TechnicalMailReadTests, EntraPrincipalTokensTests). The spec's assumption about Exchange RBAC for Applications stays to be confirmed on a dev tenant before the Test is trusted."
+  - category: Implementation
+    chose: "Review fix 2026-12-21: Graph roles MailboxItem.* and MailboxFolder.* count as tenant-wide beside Mail.* and full_access_as_app; the Test also asks EntraPrincipalTokens (its scope parameter, no second token path) for https://outlook.office365.com/.default, and any role on that token is tenant-wide (unrestricted); Entra refusing it, or a token without roles, is the clean case"
+    over: "Reading roles off the Graph token alone; also checking the Exchange resource on every read's token mint"
+    reason: "decider: claude, on review. full_access_as_app and EWS.AccessAsApp are Office 365 Exchange Online permissions and never appear in a Graph token. The Exchange check runs on the Test only: a refused token is not cached, so per read it would cost one more Entra round trip on every clean read; docs say an Exchange grant added later is found by the next Test."

@@ -14,7 +14,8 @@ namespace AgentSmith.Server.Services.Connections.Requests;
 /// <summary>
 /// 2026-12-21-09b1b: Request access to a delegated connection's mailbox. Filed only when the connection is delegated mail with
 /// a named mailbox, given to a PoC that admits the person, and codeably's own refusal of their read stands; then the admin's
-/// steps are written for their address and the slice's folders, one open request per connection and person. Every other
+/// steps are written for their address and the slice's folders, one open request per connection and person. An address or
+/// folder the steps refuse still files the request, its steps the one comment line naming why there are none. Every other
 /// case files nothing and gets the same answer, so the route tells nobody what a connection or a PoC holds.
 /// </summary>
 internal sealed class ConnectionRequestFiling(
@@ -32,11 +33,10 @@ internal sealed class ConnectionRequestFiling(
         if (await admission.RefusalAsync(viewer, ct) is not null) return false;
         if (!await refusals.StandsAsync(viewer.Principal, entity.Id, ct)) return false;
         var written = steps.Mailbox(mailbox, entity.Folders ?? [MailForm.DefaultFolder], viewer.Email ?? string.Empty, poc.Id, poc.Title);
-        if (written.Text is null) return false;
         return await requests.AddOpenAsync(new ConnectionAccessRequest
         {
             Connection = entity.Id, Mailbox = mailbox, Principal = viewer.Principal, Name = PocAudienceText.Fitted(viewer.Name),
-            PocId = poc.Id, Steps = written.Text, AtTicks = clock.GetUtcNow().UtcTicks,
+            PocId = poc.Id, Steps = written.Text ?? $"# {written.Refusal}", AtTicks = clock.GetUtcNow().UtcTicks,
         }, ct);
     }
 }

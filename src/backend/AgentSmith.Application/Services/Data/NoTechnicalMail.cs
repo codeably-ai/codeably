@@ -12,7 +12,7 @@ public sealed class NoTechnicalMail : IConnectionScopeTests, IMailAppTokens
     public Task<ConnectionScopeTestRecord?> LatestAsync(string connection, CancellationToken ct) =>
         Task.FromResult<ConnectionScopeTestRecord?>(null);
 
-    public Task SaveAsync(ConnectionScopeTestRecord test, CancellationToken ct) => throw new InvalidOperationException(Why);
+    public Task<bool> SaveAsync(ConnectionScopeTestRecord test, CancellationToken ct) => throw new InvalidOperationException(Why);
 
     public Task MarkUnrestrictedAsync(string connection, string fingerprint, CancellationToken ct) => Task.CompletedTask;
 

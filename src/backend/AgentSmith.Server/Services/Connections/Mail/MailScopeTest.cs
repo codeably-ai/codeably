@@ -8,7 +8,7 @@ namespace AgentSmith.Server.Services.Connections.Mail;
 
 /// <summary>
 /// 2026-12-21-09b1a: the scope Test of a technical mail connection. The app token's roles first — a tenant-wide grant is
-/// unrestricted at once; then one message id of the mailbox, then one of the probe mailbox. Scoped only when the mailbox
+/// unrestricted at once, as is any role on Exchange Online's own resource (review fix 2026-12-21); then one message id of the mailbox, then one of the probe mailbox. Scoped only when the mailbox
 /// answered and the probe was refused 403 ErrorAccessDenied (Exchange RBAC for Applications outside the management scope);
 /// the mailbox refused is no_access, the probe answered unrestricted, anything else failed. Stored under the connection's
 /// fingerprint, so a changed tenant, client, mailbox, probe or secret voids it.
@@ -26,8 +26,8 @@ internal sealed class MailScopeTest(
         var outcome = await TestAsync(connection, by, ct);
         try
         {
-            await scopes.SaveAsync(outcome.Test, ct);
-            return outcome;
+            return await scopes.SaveAsync(outcome.Test, ct) ? outcome
+                : outcome with { Reason = $"A Test of connection '{connection.Id}' is already running; this one was not stored. Open the connection again for its result.", Clashed = true };
         }
         catch (InvalidOperationException ex) when (ex.Message == NoTechnicalMail.Why)
         {
@@ -43,7 +43,9 @@ internal sealed class MailScopeTest(
         var minted = await tokens.MintAsync(connection, ct);
         if (minted.Token is null) return new(test, minted.Refusal);
         if (MailAppTokens.IsTenantWide(minted.Roles))
-            return new(test with { State = ConnectionScopeStates.Unrestricted }, MailAppTokens.TenantWide(connection.Id, minted.Roles));
+            return new(test with { State = ConnectionScopeStates.Unrestricted }, MailAppTokens.TenantWide(connection.Id, MailAppTokens.Grants(minted.Roles)));
+        if (await tokens.ExchangeRolesAsync(connection, ct) is { Count: > 0 } exchange)
+            return new(test with { State = ConnectionScopeStates.Unrestricted }, MailAppTokens.TenantWide(connection.Id, exchange.Select(r => $"{MailAppTokens.ExchangeResource} {r}")));
         var caller = new DataCaller(DataCallerKind.App, null, null, null, by.Principal, null, null, by.Name);
         var (mailbox, failed) = await reads.ReadAsync(connection, connection.Mailbox!, minted.Token, caller, ct);
         if (mailbox is null) return new(test, failed);

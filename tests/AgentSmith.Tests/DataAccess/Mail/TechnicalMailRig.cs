@@ -31,6 +31,10 @@ internal sealed class TechnicalMailRig : IDisposable
 
     public string[] Roles { get; set; } = [];
 
+    /// <summary>Review fix 2026-12-21: the roles of a token on Exchange Online's own resource; null (the default) is Entra
+    /// refusing that token, as it does for an app with no permission there.</summary>
+    public string[]? ExchangeRoles { get; set; }
+
     public HttpStatusCode Mailbox { get; set; } = HttpStatusCode.OK;
 
     public HttpStatusCode Probe { get; set; } = HttpStatusCode.Forbidden;
@@ -50,10 +54,10 @@ internal sealed class TechnicalMailRig : IDisposable
     public MailAppTokens Tokens() => new(new DelegatedConnectionCheck(_rig.Auth), _rig.SecretValues.Object,
         new EntraPrincipalTokens(new HttpClient(_rig.Entra), _rig.Clock), Stored(), Fingerprints, NullLogger<MailAppTokens>.Instance);
 
-    public MailScopeTest Test() => new(Tokens(),
+    public MailScopeTest Test(AgentSmith.Contracts.Data.IConnectionScopeTests? scopes = null) => new(Tokens(),
         new MailScopeRead(new GraphMailClient(new HttpClient(_rig.Entra), NullLogger<GraphMailClient>.Instance), Data.Recorder(),
             new DataLayerConfigSource(), NullLogger<MailScopeRead>.Instance),
-        Stored(), Fingerprints, _rig.Clock, NullLogger<MailScopeTest>.Instance);
+        scopes ?? Stored(), Fingerprints, _rig.Clock, NullLogger<MailScopeTest>.Instance);
 
     public static string Jwt(params string[] roles)
     {
@@ -65,9 +69,13 @@ internal sealed class TechnicalMailRig : IDisposable
     {
         var url = Uri.UnescapeDataString(request.RequestUri!.AbsoluteUri);
         if (url.StartsWith("https://login.microsoftonline.com/", StringComparison.Ordinal))
-            return StubHttp.Json($"{{\"access_token\":\"{Jwt(Roles)}\",\"expires_in\":3600}}");
+            return Token(_rig.Entra.Requests[^1].Body.Contains("outlook.office365.com", StringComparison.Ordinal) ? ExchangeRoles : Roles);
         return url.Contains("/users/support@example.test/", StringComparison.Ordinal) ? Graph(Mailbox, MailScopeTest.AccessDenied) : Graph(Probe, ProbeCode);
     }
+
+    private static HttpResponseMessage Token(string[]? roles) => roles is null
+        ? StubHttp.Json("{\"error\":\"invalid_scope\",\"error_description\":\"AADSTS1002012: The provided value for scope is not valid.\"}", HttpStatusCode.BadRequest)
+        : StubHttp.Json($"{{\"access_token\":\"{Jwt(roles)}\",\"expires_in\":3600}}");
 
     private static HttpResponseMessage Graph(HttpStatusCode status, string code) => status == HttpStatusCode.OK
         ? StubHttp.Json($"{{\"value\":[{{\"id\":\"{MessageId}\"}}]}}")

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using AgentSmith.Contracts.Data;
+using AgentSmith.Infrastructure.Services.Delegated;
 using FluentAssertions;
 using Moq;
 
@@ -26,7 +27,7 @@ public sealed class DelegatedConsentWriterTests : IDisposable
     public async Task DelegatedConsentWriter_MailboxRefused_OffersRequest()
     {
         await _rig.GrantAsync("ann-person");
-        Answer(DataAnswer<DataRows>.Refused(DataRefusalKind.Failed, "Connection 'mailbox': Graph answered 403 (ErrorAccessDenied)."));
+        Answer(DataAnswer<DataRows>.Refused(DataRefusalKind.Failed, "Connection 'mailbox': Graph answered 403 (ErrorAccessDenied).", GraphMailRefusals.MailboxAccessDenied));
 
         var outcome = await _rig.Consents(_assigned.Object, _layer.Object).AllowAsync(Ann(), null, "mailbox", 7, default);
 
@@ -53,6 +54,31 @@ public sealed class DelegatedConsentWriterTests : IDisposable
         Answer(DataAnswer<DataRows>.Refused(DataRefusalKind.Failed, "Connection 'mailbox' did not answer: Graph could not be reached."));
 
         (await _rig.Consents(_assigned.Object, _layer.Object).AllowAsync(Ann(), null, "mailbox", 7, default)).MailboxRefused.Should().BeFalse();
+    }
+
+    // Review fix 2026-12-21: the words alone, without the structured code, are no refusal of the mailbox — a caller's text
+    // can hold them.
+    [Fact]
+    public async Task DelegatedConsentWriter_RefusalWordsWithoutCode_OffersNothing()
+    {
+        await _rig.GrantAsync("ann-person");
+        Answer(DataAnswer<DataRows>.Refused(DataRefusalKind.Invalid, "Folder 'Graph answered 403 (ErrorAccessDenied)' is not in the slice."));
+
+        (await _rig.Consents(_assigned.Object, _layer.Object).AllowAsync(Ann(), null, "mailbox", 7, default)).MailboxRefused.Should().BeFalse();
+    }
+
+    // Review fix 2026-12-21: the consent is stored before the first read, so a read that throws is no 500.
+    [Fact]
+    public async Task DelegatedConsentWriter_FirstReadThrows_ConsentStandsNotRefused()
+    {
+        await _rig.GrantAsync("ann-person");
+        _layer.Setup(l => l.QueryAsync("mailbox", It.IsAny<DataQuery>(), It.IsAny<DataCaller>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("database gone"));
+
+        var outcome = await _rig.Consents(_assigned.Object, _layer.Object).AllowAsync(Ann(), null, "mailbox", 7, default);
+
+        (outcome.Refusal, outcome.MailboxRefused).Should().Be((null, false));
+        (await _rig.Store().HasConsentAsync("ann-person", "mailbox", 7, default)).Should().BeTrue();
     }
 
     private void Answer(DataAnswer<DataRows> answer) =>

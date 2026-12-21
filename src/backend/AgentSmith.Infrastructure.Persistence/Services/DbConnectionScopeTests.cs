@@ -8,7 +8,8 @@ namespace AgentSmith.Infrastructure.Persistence.Services;
 
 /// <summary>
 /// 2026-12-21-09b1a: <see cref="IConnectionScopeTests"/> over the ConnectionScopeTests rows, a scope per question — one row
-/// per connection, its lower-cased name the key; a new Test overwrites the last one.
+/// per connection, its lower-cased name the key; a new Test overwrites the last one. Review fix 2026-12-21: two first
+/// Tests of one connection racing for its row meet the unique index, and the second is answered as not stored.
 /// </summary>
 public sealed class DbConnectionScopeTests(IServiceScopeFactory scopes) : IConnectionScopeTests
 {
@@ -21,7 +22,7 @@ public sealed class DbConnectionScopeTests(IServiceScopeFactory scopes) : IConne
             row.MailboxCode, row.ProbeStatus, row.ProbeCode, row.By, new DateTimeOffset(row.AtTicks, TimeSpan.Zero));
     }
 
-    public async Task SaveAsync(ConnectionScopeTestRecord test, CancellationToken ct)
+    public async Task<bool> SaveAsync(ConnectionScopeTestRecord test, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(test);
         await using var scope = scopes.CreateAsyncScope();
@@ -31,7 +32,15 @@ public sealed class DbConnectionScopeTests(IServiceScopeFactory scopes) : IConne
             ?? units.Set<ConnectionScopeTest>().Add(new ConnectionScopeTest { Connection = key }).Entity;
         (row.Fingerprint, row.State, row.By, row.AtTicks) = (test.Fingerprint, test.State, test.By, test.At.UtcTicks);
         (row.MailboxStatus, row.MailboxCode, row.ProbeStatus, row.ProbeCode) = (test.MailboxStatus, test.MailboxCode, test.ProbeStatus, test.ProbeCode);
-        await units.SaveChangesAsync(ct);
+        try
+        {
+            await units.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException ex) when (scope.ServiceProvider.GetRequiredService<IUniqueViolationTranslator>().IsUniqueViolation(ex))
+        {
+            return false;
+        }
     }
 
     public async Task MarkUnrestrictedAsync(string connection, string fingerprint, CancellationToken ct)

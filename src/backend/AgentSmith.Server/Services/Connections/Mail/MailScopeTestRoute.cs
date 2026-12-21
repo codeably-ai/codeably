@@ -12,7 +12,8 @@ namespace AgentSmith.Server.Services.Connections.Mail;
 /// 2026-12-21-09b1a: POST /api/config/mcp-servers/{id}/test runs a technical mail connection's scope Test as the caller and
 /// answers its outcome; GET answers the last one (null when none) and whether it still holds the connection's fingerprint.
 /// connections.write. 2026-12-21-09b1b: a no_access or unrestricted Test carries the admin's steps (<see cref="ConnectionRequestSteps"/>);
-/// its reader is the admin who would run them, so no request is filed.
+/// its reader is the admin who would run them, so no request is filed. Review fix 2026-12-21: a Test that lost the race
+/// for the connection's first row to a concurrent one answers 409.
 /// </summary>
 internal sealed class MailScopeTestRoute(
     IConfigStore store, MailScopeTest tests, IConnectionScopeTests stored, MailScopeFingerprint fingerprints, ConnectionRequestSteps steps)
@@ -22,6 +23,7 @@ internal sealed class MailScopeTestRoute(
         if (Find(id) is not { } connection) return Results.NotFound();
         if (NotTestable(connection) is { } refusal) return refusal;
         var outcome = await tests.RunAsync(connection, ConnectionGrants.OwnerOf(user), ct);
+        if (outcome.Clashed) return Results.Text(outcome.Reason, "text/plain", statusCode: StatusCodes.Status409Conflict);
         return Results.Ok(View(connection, outcome.Test, true, outcome.Reason));
     }
 

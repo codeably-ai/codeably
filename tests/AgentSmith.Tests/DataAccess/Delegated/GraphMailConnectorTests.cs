@@ -135,6 +135,15 @@ public sealed class GraphMailConnectorTests
 
         answer.Kind.Should().Be(DataRefusalKind.Failed);
         answer.Refusal.Should().Contain("403").And.Contain("ErrorAccessDenied").And.NotContain("person-access-token");
+        answer.Code.Should().Be(GraphMailRefusals.MailboxAccessDenied, "the refusal is recognised by its code, never by its words");
+    }
+
+    [Fact]
+    public async Task GraphMailConnector_GraphRefusesOtherwise_NoRefusalCode()
+    {
+        _graph.Answer = _ => StubHttp.Json("{\"error\":{\"code\":\"ErrorItemNotFound\",\"message\":\"x\"}}", HttpStatusCode.NotFound);
+
+        (await Layer().QueryAsync("mailbox", new DataQuery("Inbox"), DataLayerDoubles.App(), default)).Code.Should().BeNull();
     }
 
     private AgentSmith.Application.Services.Data.DataLayer Layer() => _d.Layer(new GraphMailConnector(

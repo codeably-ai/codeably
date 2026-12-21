@@ -36,3 +36,15 @@ decisions:
   - category: Scope
     chose: "proven_live not run"
     reason: "No dev tenant was used: Exchange's 403 ErrorAccessDenied for a person without rights on a shared mailbox (the spec's assumption) and the steps working are proven only against stubbed HTTP."
+  - category: Implementation
+    chose: "Review fix 2026-12-21: the PowerShell steps quote only values matching an allow pattern (address local@domain over [A-Za-z0-9._%+-] and [A-Za-z0-9-] labels; client id [A-Za-z0-9._-]; folder letters, digits, space and . _ - \\ ( )); anything else gets no steps, and a mailbox request is still filed with one comment line naming why"
+    over: "The deny list of ' \" ` $ ; and line breaks"
+    reason: "decider: claude, on review. PowerShell also reads ‘ ’ ‚ ‛ as single and “ ” „ as double quotes, so a deny list cannot be complete; the upn comes from the email claim or, without one, the name claim, which can be a display name such as O’Brien. Filing with the reason keeps the request visible to the admin instead of dropping it silently."
+  - category: Implementation
+    chose: "Review fix 2026-12-21: GraphMailClient sets a structured refusal code (GraphMailRefusals.MailboxAccessDenied) on its DataSourceException; the data layer carries it on DataAnswer.Code and the access log keeps it in the new column DataAccessEntries.RefusalCode (migration AddRefusalCodeAndOneOpenRequest, three providers); MailboxRefusals and the Allow first read match the code, never the refusal text"
+    over: "Matching 'Graph answered 403 (ErrorAccessDenied)' as a substring of the logged refusal"
+    reason: "decider: claude, on review. A refusal's text can quote caller-controlled input (a folder name), so a substring match lets a caller forge 'the refusal stands'. Entries logged before the column exist carry no code, so an older refusal offers Request access only once it is refused again (upgrading.md)."
+  - category: Implementation
+    chose: "Review fix 2026-12-21: a unique index IX_ConnectionAccessRequests_OneOpen on (Connection, Principal) filtered to State = 'open' (none on MySQL, as IX_SpecDialogProposal_OneAwaiting); AddOpenAsync answers a unique violation as already open. DbConnectionScopeTests.SaveAsync answers a unique violation as not stored (IConnectionScopeTests.SaveAsync returns bool) and the Test route answers 409 'already running'. Allow's first read is wrapped: an unexpected exception is logged and answered as not refused, since the consent is already stored"
+    over: "Leaving check-then-insert races to surface as 500s"
+    reason: "decider: claude, on review. The index is the only guard two replicas cannot both pass; the existing IUniqueViolationTranslator recognises the violation per provider."

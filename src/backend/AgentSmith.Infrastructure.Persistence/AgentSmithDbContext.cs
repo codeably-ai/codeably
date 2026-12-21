@@ -71,7 +71,7 @@ public sealed class AgentSmithDbContext(DbContextOptions<AgentSmithDbContext> op
         modelBuilder.ApplyConfiguration(new ConfigEntityVersionConfiguration()); // p0349
         modelBuilder.ApplyConfiguration(new ConfigRefConfiguration()); // p0349
         modelBuilder.ApplyConfiguration(new RunSpecConfiguration()); // p0466
-        new ServerStateConfigurations().Apply(modelBuilder); // 2026-08-26-7a51 + 2026-10-02-5ab2a
+        new ServerStateConfigurations(Database.ProviderName).Apply(modelBuilder); // 2026-08-26-7a51 + 2026-10-02-5ab2a
         modelBuilder.ApplyConfiguration(new ChatRunBindingConfiguration());
         new RunChildConfiguration().Apply(modelBuilder);
         new PromptRecordConfigurations().Apply(modelBuilder); // 2026-11-09-0620a

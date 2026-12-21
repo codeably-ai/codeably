@@ -7,6 +7,7 @@ using AgentSmith.Contracts.Services;
 using AgentSmith.Infrastructure.Persistence;
 using AgentSmith.Infrastructure.Persistence.Contracts;
 using AgentSmith.Infrastructure.Persistence.Repositories;
+using AgentSmith.Infrastructure.Persistence.Services.Translators;
 using AgentSmith.Server.Services.Connections.Requests;
 using AgentSmith.Server.Services.Pocs.SignIn;
 using AgentSmith.Server.Services.Tickets;
@@ -33,6 +34,7 @@ internal sealed class ConnectionRequestRig : IDisposable
         _services = new ServiceCollection()
             .AddScoped(_ => MigratedStoreTemplate.Context(_connection))
             .AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AgentSmithDbContext>())
+            .AddSingleton<IUniqueViolationTranslator, SqliteUniqueViolationTranslator>()
             .AddScoped<PocRepository>().AddScoped<ConnectionAccessRequestRepository>()
             .AddScoped<DataAccessLogReader>().AddScoped<DataAccessEntryRepository>()
             .BuildServiceProvider();
@@ -68,12 +70,12 @@ internal sealed class ConnectionRequestRig : IDisposable
     public IServiceScope Scope() => _services.CreateScope();
 
     /// <summary>The person's latest read of the connection, as the data layer logs it.</summary>
-    public async Task ReadAsync(string principal, string? refusal)
+    public async Task ReadAsync(string principal, string? refusal, string? code = AgentSmith.Infrastructure.Services.Delegated.GraphMailRefusals.MailboxAccessDenied)
     {
         using var scope = Scope();
         await scope.ServiceProvider.GetRequiredService<DataAccessEntryRepository>().AddAsync(new DataAccessRecord(
             DateTimeOffset.UtcNow, Mail.Id, null, DataCaller.App(PocId, principal, "Ann"), DataAccessWords.Query, null, refusal is null ? 1 : null,
-            refusal is null ? DataAccessWords.Answered : DataAccessWords.Refused, refusal, 5), default);
+            refusal is null ? DataAccessWords.Answered : DataAccessWords.Refused, refusal, 5, refusal is null ? null : code), default);
     }
 
     public const string Denied = "Connection 'mailbox': Graph answered 403 (ErrorAccessDenied).";

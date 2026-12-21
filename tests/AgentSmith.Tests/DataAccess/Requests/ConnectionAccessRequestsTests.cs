@@ -27,12 +27,36 @@ public sealed class ConnectionAccessRequestsTests : IDisposable
         own[0].State.Should().Be(ConnectionAccessRequestStates.Open);
     }
 
+    // Review fix 2026-12-21: the email claim can be a display name (PocSignInPerson falls back to the name claim); the request
+    // is filed and its steps say why no PowerShell was written, so the admin still sees it.
+    [Fact]
+    public async Task ConnectionAccessRequests_RequesterNotAPlainAddress_FiledWithTheReasonOnly()
+    {
+        await _rig.ReadAsync("ann-sub", ConnectionRequestRig.Denied);
+
+        (await FileAsync(person: ConnectionRequestRig.Person("ann-sub", "Ann O\u2019Brien"))).Should().BeTrue();
+
+        using var scope = _rig.Scope();
+        var steps = (await _rig.Inbox(scope).OwnAsync(ConnectionRequestRig.Person(), default)).Single().Steps;
+        steps.Should().StartWith("# The user").And.Contain("is not a plain address").And.NotContain("Add-MailboxFolderPermission");
+        steps.Split('\n').Should().ContainSingle();
+    }
+
     [Fact]
     public async Task ConnectionAccessRequests_SecondOpen_Refused()
     {
         await _rig.ReadAsync("ann-sub", ConnectionRequestRig.Denied);
 
         (await FileAsync()).Should().BeTrue();
+        (await FileAsync()).Should().BeFalse();
+    }
+
+    // Review fix 2026-12-21: the refusal stands by its structured code; a refusal whose words merely quote Graph's does not.
+    [Fact]
+    public async Task ConnectionAccessRequests_RefusalWordsWithoutCode_NothingFiled()
+    {
+        await _rig.ReadAsync("ann-sub", "Folder 'Graph answered 403 (ErrorAccessDenied)' is not in the slice.", code: null);
+
         (await FileAsync()).Should().BeFalse();
     }
 

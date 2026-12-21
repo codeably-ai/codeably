@@ -3,8 +3,8 @@ using FluentAssertions;
 
 namespace AgentSmith.Tests.DataAccess.Requests;
 
-/// <summary>2026-12-21-09b1b: the admin's PowerShell — every value single-quoted, and a value that is not a plain address or
-/// name refused rather than quoted around.</summary>
+/// <summary>2026-12-21-09b1b: the admin's PowerShell — every value single-quoted, and a value outside the allow patterns
+/// (typographic quotes included, which PowerShell reads as quotes too) refused rather than quoted around.</summary>
 public sealed class ConnectionRequestStepsTests
 {
     private readonly ConnectionRequestSteps _steps = new();
@@ -26,7 +26,8 @@ public sealed class ConnectionRequestStepsTests
     {
         var text = _steps.Unrestricted("mail-reader").Text;
 
-        text.Should().Contain("appId eq 'mail-reader'").And.Contain("Remove-MgServicePrincipalAppRoleAssignment").And.Contain("full_access_as_app");
+        text.Should().Contain("appId eq 'mail-reader'").And.Contain("Remove-MgServicePrincipalAppRoleAssignment").And.Contain("full_access_as_app")
+            .And.Contain("00000002-0000-0ff1-ce00-000000000000").And.Contain("MailboxItem");
     }
 
     [Fact]
@@ -48,11 +49,36 @@ public sealed class ConnectionRequestStepsTests
     [InlineData("$support@example.test")]
     [InlineData("support@example.test; Remove-Mailbox x")]
     [InlineData("support@example.test\nRemove-Mailbox x")]
+    [InlineData("support@example.test\n")]
+    [InlineData("support\u2019@example.test")]
+    [InlineData("support\u201C@example.test")]
+    [InlineData("support\u201E@example.test")]
+    [InlineData("support\u201B@example.test")]
+    [InlineData("O\u2019Brien@example.test")]
+    [InlineData("Ann O'Brien")]
     public void ConnectionRequestSteps_QuoteInMailbox_Refused(string mailbox)
     {
         _steps.Scope("mail-reader", mailbox).Text.Should().BeNull();
-        _steps.Mailbox(mailbox, ["Inbox"], "ann@example.test", 7, "desk").Refusal.Should().Contain("not a plain address or name");
-        _steps.Mailbox("support@example.test", [mailbox], "ann@example.test", 7, "desk").Text.Should().BeNull();
-        _steps.Mailbox("support@example.test", ["Inbox"], mailbox, 7, "desk").Text.Should().BeNull();
+        _steps.Mailbox(mailbox, ["Inbox"], "ann@example.test", 7, "desk").Refusal.Should().Contain("is not a plain address");
+        _steps.Mailbox("support@example.test", [mailbox], "ann@example.test", 7, "desk").Refusal.Should().Contain("is not a plain folder name");
+        _steps.Mailbox("support@example.test", ["Inbox"], mailbox, 7, "desk").Refusal.Should().Contain("The user");
+    }
+
+    [Theory]
+    [InlineData("mail\u2018reader")]
+    [InlineData("mail\u201Areader")]
+    [InlineData("mail reader")]
+    public void ConnectionRequestSteps_ClientIdOutsideTheAllowSet_Refused(string clientId)
+    {
+        _steps.Scope(clientId, "support@example.test").Refusal.Should().Contain("is not a plain client id");
+        _steps.Unrestricted(clientId).Text.Should().BeNull();
+    }
+
+    [Fact]
+    public void ConnectionRequestSteps_PlainValues_Allowed()
+    {
+        _steps.Mailbox("first.last+orders@mail.example.test", ["Gel\u00F6schte Elemente", "Inbox\\Orders (2026)"], "o_brien-1%x@example.test", 7, "desk")
+            .Text.Should().Contain("'first.last+orders@mail.example.test:\\Gel\u00F6schte Elemente'").And.Contain("-User 'o_brien-1%x@example.test'");
+        _steps.Scope("4b1c2d3e-0000-4000-8000-000000000001", "support@example.test").Text.Should().NotBeNull();
     }
 }

@@ -683,6 +683,10 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Connection", "Principal");
 
+                    b.HasIndex(new[] { "Connection", "Principal" }, "IX_ConnectionAccessRequests_OneOpen")
+                        .IsUnique()
+                        .HasFilter("\"State\" = 'open'");
+
                     b.ToTable("ConnectionAccessRequests", (string)null);
                 });
 
@@ -835,6 +839,10 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Refusal")
                         .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RefusalCode")
+                        .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("RowCount")

@@ -22,6 +22,9 @@ public sealed class EntraPrincipalTokens(HttpClient http, TimeProvider clock)
     internal const string Authority = "https://login.microsoftonline.com";
     internal const string AzureDevOpsScope = "499b84ac-1321-427f-aa17-267ca6975798/.default";
     public const string GraphScope = "https://graph.microsoft.com/.default";
+    /// <summary>Review fix 2026-12-21 (09b1a): Office 365 Exchange Online's own resource, where full_access_as_app and
+    /// EWS.AccessAsApp are granted; a technical mail connection's Test asks for it to see such a grant.</summary>
+    public const string ExchangeScope = "https://outlook.office365.com/.default";
     private readonly ConcurrentDictionary<string, (string Token, DateTimeOffset Until)> _tokens = new();
     private readonly ConcurrentDictionary<string, object> _gates = new();
 

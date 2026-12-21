@@ -60,7 +60,7 @@ public sealed class DataLayer(
         }
         catch (DataSourceException ex)
         {
-            return DataAnswer<DataRows>.Refused(DataRefusalKind.Failed, ex.Message);
+            return DataAnswer<DataRows>.Refused(DataRefusalKind.Failed, ex.Message, ex.Code);
         }
     }
 

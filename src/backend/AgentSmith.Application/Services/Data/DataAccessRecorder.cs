@@ -25,17 +25,18 @@ public sealed class DataAccessRecorder(IDataAccessLog log, IConfigStore store, T
         where T : class
     {
         ArgumentNullException.ThrowIfNull(answer);
-        var refusal = await RecordAsync(attempt, answer.Refusal, answer.Refusal is null ? rowCount : null, ct);
+        var refusal = await RecordAsync(attempt, answer.Refusal, answer.Refusal is null ? rowCount : null, ct, answer.Code);
         return refusal is null ? answer : DataAnswer<T>.Refused(DataRefusalKind.Failed, refusal);
     }
 
-    /// <summary>Writes the entry; null when written, else the refusal the access ends with.</summary>
-    public async Task<string?> RecordAsync(DataAccessAttempt attempt, string? refusal, int? rowCount, CancellationToken ct)
+    /// <summary>Writes the entry, with the refusal's structured code when there is one; null when written, else the refusal
+    /// the access ends with.</summary>
+    public async Task<string?> RecordAsync(DataAccessAttempt attempt, string? refusal, int? rowCount, CancellationToken ct, string? refusalCode = null)
     {
         ArgumentNullException.ThrowIfNull(attempt);
         try
         {
-            await log.RecordAsync(RecordOf(attempt, refusal, rowCount), ct);
+            await log.RecordAsync(RecordOf(attempt, refusal, rowCount) with { RefusalCode = refusal is null ? null : refusalCode }, ct);
             return null;
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)

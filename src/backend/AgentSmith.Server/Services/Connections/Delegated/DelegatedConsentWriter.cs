@@ -17,10 +17,12 @@ namespace AgentSmith.Server.Services.Connections.Delegated;
 /// when they hold no live grant. A personal token gives no consent.
 /// 2026-12-21-09b1b: once the consent is recorded, Allow makes the first read — one message id of the slice's first folder,
 /// through the data layer and so into the access log — and says when Graph refused the person the mailbox (403
-/// ErrorAccessDenied), which offers Request access.
+/// ErrorAccessDenied), which offers Request access. Review fix 2026-12-21: recognised by the answer's structured refusal
+/// code; a first read that throws is logged and answered as not refused, since the consent is already stored.
 /// </summary>
 internal sealed class DelegatedConsentWriter(
-    DelegatedGrantStore grants, DelegatedGrantWriter connect, IAssignedConnections assigned, IConfigStore store, IDataLayer layer, TimeProvider clock)
+    DelegatedGrantStore grants, DelegatedGrantWriter connect, IAssignedConnections assigned, IConfigStore store, IDataLayer layer, TimeProvider clock,
+    ILogger<DelegatedConsentWriter> logger)
 {
     public async Task<DelegatedConsentOutcome> AllowAsync(ClaimsPrincipal user, PresentedCredential? credential, string connection, long pocId, CancellationToken ct)
     {
@@ -40,7 +42,15 @@ internal sealed class DelegatedConsentWriter(
     {
         var caller = DataCaller.App(pocId, SpecDialogOwnership.PrincipalOf(user), ConnectionGrants.OwnerOf(user).Name);
         var first = new DataQuery((entity.Folders ?? [MailForm.DefaultFolder])[0], [MailForm.Id], Limit: 1);
-        return GraphMailRefusals.IsAccessDenied((await layer.QueryAsync(entity.Id, first, caller, ct)).Refusal);
+        try
+        {
+            return GraphMailRefusals.IsAccessDenied((await layer.QueryAsync(entity.Id, first, caller, ct)).Code);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "First read of connection {Connection} after the consent failed; answered as not refused", entity.Id);
+            return false;
+        }
     }
 
     /// <summary>Withdraws the caller's consent; false when they gave none.</summary>

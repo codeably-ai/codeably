@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-21-09b1b
+
+decisions:
+  - category: Architecture
+    chose: "Mailbox and scope requests are shown to admins in codeably's dashboard (Settings → Connections → Requests, connections.write), beside PocAccessRequests rather than widening it"
+    over: "Filing a ticket to a project's tracker (a setting naming the project)"
+    reason: "decider: operator, 2026-12-21: changes to app registrations and mailbox rights are not a project's decision, so the admins see the request. No second path: approved by the operator as a parallel store, since a PoC request goes to makers and asks for admission inside codeably, while this goes to admins and asks for a directory change outside it."

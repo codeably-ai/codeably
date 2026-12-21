@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-21-4b12
+goal: "When dialogue.dashboard_url is empty, codeably uses the one dashboard origin CODEABLY_DASHBOARD_ORIGIN names, read through one resolver, so an installation states its address once."
+
+applies_to: "default (dialogue, PoCs, chat links) + dashboard (settings help)"
+
+requires: [2026-12-20-7534a]
+
+upgrade_impact: "Nothing to change. A set dialogue.dashboard_url still wins; an empty one now takes CODEABLY_DASHBOARD_ORIGIN when it names exactly one non-loopback origin."
+
+facts:
+  - claim: "CODEABLY_DASHBOARD_ORIGIN is read for CORS only, as a comma-separated list, default http://localhost:3000."
+    evidence: "src/backend/AgentSmith.Server/Extensions/DashboardCorsExtensions.cs:15-28"
+  - claim: "Environment variables are read through ProductVariables in Contracts."
+    evidence: "src/backend/AgentSmith.Contracts/Naming/ProductVariables.cs:6-9"
+  - claim: "dialogue.dashboard_url is DialogueGlobalConfig.DashboardUrl."
+    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/DialogueGlobalConfig.cs:29"
+  - claim: "Each reader takes DashboardUrl itself: sign-in precondition, live check, guard render, preview template and frame, run answer links, chat links, MCP resource metadata."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/EnsurePocSignInHandler.cs:23; src/backend/AgentSmith.Application/Services/Handlers/EnsurePocSignInHandler.cs:45-49; src/backend/AgentSmith.Application/Services/Handlers/PocLiveCheckHandler.cs:47; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocGuardRender.cs:42-44; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewTemplate.cs:74; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewFrame.cs:12; src/backend/AgentSmith.Application/Services/Dialogue/RunAnswerLink.cs:28; src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunLink.cs:18; src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkAvailability.cs:20; src/backend/AgentSmith.Server/Mcp/McpResourceMetadata.cs:26"
+  - claim: "The settings field's label and help text."
+    evidence: "src/dashboard/src/lib/i18n/areas/config.ts:1656-1657"
+
+assumptions: []
+
+scope:
+  in: >
+    DashboardAddress (Application) resolves the address: dialogue.dashboard_url when set; else the
+    CODEABLY_DASHBOARD_ORIGIN entries that are absolute http(s) and not loopback or localhost: exactly one is the
+    address; none or several give none, and the reason says which (several: name the one to set as
+    dialogue.dashboard_url). Every reader above goes through it, trimmed of a trailing slash. A missing address
+    is named as "dialogue.dashboard_url (or CODEABLY_DASHBOARD_ORIGIN)" in the sign-in precondition and the guard
+    refusal. The settings help says the field may stay empty when the env names the one origin.
+  out: "Deriving the address from a request's Host header: a request can claim any host."
+
+decisions:
+  - fallback: "decider: operator, 2026-12-21 ('okay'): the address is stated once; the env already names it for CORS."
+  - one_origin_only: "Several origins leave no address rather than picking the first: a sign-in redirect to the wrong origin breaks every PoC sign-in."
+  - no_second_path: "Replaces each reader's own read of DashboardUrl with the one resolver."
+
+steps:
+  - {id: resolver, action: "DashboardAddress with its reason", new: [DashboardAddress]}
+  - {id: readers, action: "every DashboardUrl reader uses it; missing-key texts name both", modify: [EnsurePocSignInHandler, PocLiveCheckHandler, PocGuardRender, PocPreviewTemplate, PocPreviewFrame, RunAnswerLink, ChatRunLink, ChatLinkAvailability, McpResourceMetadata]}
+  - {id: ui, action: "settings help en/de, docs", modify: [config.ts, pocs-platform.md, upgrading.md]}
+
+proven_live: "Tests prove the resolution and that each reader uses it. Only a live install shows a PoC sign-in redirecting with the env alone."
+
+tests:
+  - "DashboardAddress_SettingSet_Wins; _EmptyOneOrigin_UsesIt; _EmptySeveralOrigins_NoneWithReason; _OnlyLocalhost_None"
+  - "EnsurePocSignInHandler_NoSettingOneOrigin_Passes; _NeitherSet_NamesBothKeys"
+  - "PocGuardRender_FromEnvOrigin_RendersDashboard"
+
+done:
+  - "With dialogue.dashboard_url empty and one origin in the env, PoC sign-in, live check, guard and links use it"
+  - "Affected classes green; spec gate green; upgrading.md line under Unreleased"

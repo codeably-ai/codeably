@@ -5,24 +5,25 @@ using AgentSmith.Contracts.Providers;
 namespace AgentSmith.Application.Services.Pocs.GitOps;
 
 /// <summary>
-/// 2026-12-21-0b32: &lt;template_path&gt;/chart as codeably's guarded chart. It is ADOPTED when its Chart.yaml begins with
-/// codeably's marker (<see cref="PocAppTemplateDefaults.ChartMarkerPrefix"/>) — written so by Install into an empty folder
-/// or by Install with adopt; any other chart is the operator's and is never touched without adopt. It is CURRENT when every
-/// file equals this codeably's render and no other file is there. The guard HOLDS when it is adopted and current and the app
+/// 2026-12-21-0b32: &lt;template_path&gt;/chart as codeably's guarded chart. It is CODEABLY'S when its Chart.yaml begins with
+/// codeably's marker (<see cref="PocAppTemplateDefaults.ChartMarkerPrefix"/>). 2026-12-21-7ca1: Install writes it on every
+/// target with a gateway, over an operator's chart too; on a target without one only into an empty folder, so an operator's
+/// chart there stays and no guard is rendered on it. It is CURRENT when every file equals this codeably's render and no
+/// other file is there. The guard HOLDS when the target has a gateway, the chart is codeably's and current, and the app
 /// template places every guard placeholder and no {sealed_variables} (whose map would not reach the guard's Secret).
 /// </summary>
 public sealed class PocGuardChartCheck(PocAppTemplateDefaults defaults)
 {
     public const string CheckKey = "guard";
 
-    /// <summary>The chart changes Install commits: everything when adopting or when the folder is empty, the stale and
-    /// foreign files of an adopted chart, nothing for an operator's chart.</summary>
-    public async Task<IReadOnlyList<RepoFile>> ChangesAsync(IPocGitOpsTree tree, PocTargetConfig target, bool adopt, int maxFiles, CancellationToken ct)
+    /// <summary>The chart changes Install commits: on a target with a gateway, or into an empty folder, every file that is
+    /// stale or foreign; nothing for an operator's chart on a target without a gateway.</summary>
+    public async Task<IReadOnlyList<RepoFile>> ChangesAsync(IPocGitOpsTree tree, PocTargetConfig target, int maxFiles, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(tree);
         ArgumentNullException.ThrowIfNull(target);
         var listed = (await tree.ListFilesUnderAsync(PocAppTemplateDefaults.Chart(target), maxFiles, ct)).Files;
-        if (!adopt && listed.Count > 0 && !await IsAdoptedAsync(tree, target, ct)) return [];
+        if (!target.Gateway.IsSet && listed.Count > 0 && !await IsOursAsync(tree, target, ct)) return [];
         return await StaleAsync(tree, target, listed, ct);
     }
 
@@ -33,7 +34,9 @@ public sealed class PocGuardChartCheck(PocAppTemplateDefaults defaults)
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(template);
         var chart = PocAppTemplateDefaults.Chart(target);
-        if (!await IsAdoptedAsync(tree, target, ct)) return $"{chart}/ is not codeably's guarded chart (its Chart.yaml lacks codeably's marker)";
+        if (!target.Gateway.IsSet)
+            return $"target '{target.Name}' does not set {PocGatewayConfig.Key}.name and namespace, so Install does not write codeably's guarded chart";
+        if (!await IsOursAsync(tree, target, ct)) return $"{chart}/ is not codeably's guarded chart (its Chart.yaml lacks codeably's marker)";
         var stale = await StaleAsync(tree, target, (await tree.ListFilesUnderAsync(chart, maxFiles, ct)).Files, ct);
         if (stale.Count > 0) return $"{chart}/ is codeably's but outdated or edited ({string.Join(", ", stale.Select(f => f.Path))})";
         var text = string.Concat(template.Files.Select(f => f.Text));
@@ -50,10 +53,10 @@ public sealed class PocGuardChartCheck(PocAppTemplateDefaults defaults)
         var refused = await RefusalAsync(tree, target, template, maxFiles, ct);
         return refused is null
             ? new(CheckKey, true, $"{PocAppTemplateDefaults.Chart(target)}/ is this codeably's guarded chart: a PoC that signs people in is rendered behind its guard")
-            : new(CheckKey, false, $"{refused}; a PoC that signs people in is not rendered until a pocs.admin adopts the chart (PoC targets → Adopt chart)");
+            : new(CheckKey, false, $"{refused}; a PoC that signs people in is not rendered until a pocs.admin runs Install on target '{target.Name}' with its gateway set (PoC targets → Install pipeline and charts)");
     }
 
-    private async Task<bool> IsAdoptedAsync(IPocGitOpsTree tree, PocTargetConfig target, CancellationToken ct) =>
+    private async Task<bool> IsOursAsync(IPocGitOpsTree tree, PocTargetConfig target, CancellationToken ct) =>
         await tree.TryReadFileAsync($"{PocAppTemplateDefaults.Chart(target)}/Chart.yaml", ct) is { } text
         && text.StartsWith(PocAppTemplateDefaults.ChartMarkerPrefix, StringComparison.Ordinal);
 

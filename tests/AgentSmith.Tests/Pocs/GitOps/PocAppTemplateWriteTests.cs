@@ -8,7 +8,8 @@ namespace AgentSmith.Tests.Pocs.GitOps;
 
 /// <summary>
 /// 2026-12-07-77d3c: Install's starter — every PoC its own Argo CD Application over a chart Install writes beside it. app/
-/// and chart/ are written independently, each only when empty; the gateway is needed only for the chart.
+/// and chart/ are written independently, each only when empty; the gateway is needed only for the chart. 2026-12-21-7ca1: on
+/// a target with a gateway every Install takes codeably's chart and app/poc.yaml, each file only where it differs.
 /// </summary>
 public sealed class PocAppTemplateWriteTests
 {
@@ -18,7 +19,7 @@ public sealed class PocAppTemplateWriteTests
     [Fact]
     public async Task WriteAsync_AnEmptyFolder_GetsTheApplicationStarterAndItsChart_TheRepoUrlFilledIn()
     {
-        var (written, said) = await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), false, default);
+        var (written, said) = await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), default);
 
         written.Should().BeTrue(said);
         _branch.Files.Keys.Should().BeEquivalentTo(["poc-template/app/poc.yaml", "poc-template/chart/Chart.yaml", "poc-template/chart/values.yaml",
@@ -36,48 +37,65 @@ public sealed class PocAppTemplateWriteTests
         var target = Target();
         target.Argo!.RepoUrl = "ssh://git@git.example.internal/platform/poc-gitops.git";
 
-        await Sut().WriteAsync(Repo(), target, new PocGitOpsConfig(), false, default);
+        await Sut().WriteAsync(Repo(), target, new PocGitOpsConfig(), default);
 
         _branch.Files["poc-template/app/poc.yaml"].Should().Contain("repoURL: \"ssh://git@git.example.internal/platform/poc-gitops.git\"");
     }
 
     [Fact]
-    public async Task WriteAsync_ANonEmptyAppFolder_IsUntouched_WhileAnEmptyChartFolderIsStillWritten()
+    public async Task WriteAsync_ANonEmptyAppFolderWithoutAGateway_IsUntouched_WhileTheChartIsThere()
     {
         _branch.Files["poc-template/app/mine.yaml"] = "kind: Application\n";
+        _branch.Files["poc-template/chart/Chart.yaml"] = "# mine\n";
+        var target = Target();
+        target.Gateway = new PocGatewayConfig();
 
-        var (written, said) = await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), false, default);
+        var (written, said) = await Sut().WriteAsync(Repo(), target, new PocGitOpsConfig(), default);
 
         written.Should().BeTrue(said);
         _branch.Files.Keys.Where(k => k.StartsWith("poc-template/app/", StringComparison.Ordinal)).Should().Equal("poc-template/app/mine.yaml");
+        _branch.Files["poc-template/chart/Chart.yaml"].Should().Be("# mine\n");
+    }
+
+    // 2026-12-21-7ca1: on a target with a gateway poc.yaml joins an operator's other file, which stays and deploys beside it.
+    [Fact]
+    public async Task WriteAsync_ANonEmptyAppFolder_GetsPocYamlBesideTheOperatorsFile()
+    {
+        _branch.Files["poc-template/app/mine.yaml"] = "kind: Application\n";
+
+        var (written, said) = await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), default);
+
+        written.Should().BeTrue(said);
+        _branch.Files.Keys.Where(k => k.StartsWith("poc-template/app/", StringComparison.Ordinal))
+            .Should().BeEquivalentTo("poc-template/app/mine.yaml", "poc-template/app/poc.yaml");
         _branch.Files.Should().ContainKey("poc-template/chart/templates/deployment.yaml");
     }
 
     [Fact]
-    public async Task WriteAsync_BothFoldersHeld_WritesNothing_AndSaysSo()
+    public async Task Install_Twice_SecondWritesNothing()
     {
         (_branch.Files["poc-template/app/poc.yaml"], _branch.Files["poc-template/chart/Chart.yaml"]) = ("# mine\n", "# mine\n");
-        HoldTheCurrentPreviewChart();
+        await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), default);
 
-        var (written, said) = await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), false, default);
+        var (written, said) = await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), default);
 
         (written, said.Contains("nothing was written", StringComparison.Ordinal)).Should().Be((true, true));
-        _branch.Writes.Should().BeEmpty();
+        _branch.Writes.Should().ContainSingle();
     }
 
     // 2026-12-07-77d3e: the preview chart is codeably's — an edited or missing file is rewritten while app/ and chart/ stay.
     [Fact]
     public async Task WriteAsync_AnOutdatedPreviewChart_IsRewritten_WhileAppAndChartStay()
     {
-        (_branch.Files["poc-template/app/poc.yaml"], _branch.Files["poc-template/chart/Chart.yaml"]) = ("# mine\n", "# mine\n");
-        HoldTheCurrentPreviewChart();
+        await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), default);
+        var app = _branch.Files["poc-template/app/poc.yaml"];
         _branch.Files["poc-template/preview-chart/templates/deployment.yaml"] = "# edited\n";
 
-        var (written, said) = await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), false, default);
+        var (written, said) = await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), default);
 
         written.Should().BeTrue(said);
-        _branch.Writes.Should().ContainSingle().Which.Select(f => f.Path).Should().Equal("poc-template/preview-chart/templates/deployment.yaml");
-        _branch.Files["poc-template/app/poc.yaml"].Should().Be("# mine\n");
+        _branch.Writes[1].Select(f => f.Path).Should().Equal("poc-template/preview-chart/templates/deployment.yaml");
+        _branch.Files["poc-template/app/poc.yaml"].Should().Be(app);
         _branch.Files["poc-template/preview-chart/templates/deployment.yaml"].Should().Contain("readOnlyRootFilesystem: true");
     }
 
@@ -88,21 +106,21 @@ public sealed class PocAppTemplateWriteTests
         var target = Target();
         target.Gateway = new PocGatewayConfig();
 
-        var (written, said) = await Sut().WriteAsync(Repo(), target, new PocGitOpsConfig(), false, default);
+        var (written, said) = await Sut().WriteAsync(Repo(), target, new PocGitOpsConfig(), default);
 
         written.Should().BeTrue(said);
         said.Should().Contain("poc-template/preview-chart/ was not written").And.Contain(PocGatewayConfig.Key);
         _branch.Writes.Should().BeEmpty();
     }
 
-    // 2026-12-21-0b32: adopt takes the chart — every file of codeably's, an operator's extra file deleted — and app/poc.yaml.
+    // 2026-12-21-7ca1: Install takes the chart — every file of codeably's, an operator's extra file deleted — and app/poc.yaml.
     [Fact]
-    public async Task PocAppTemplateWrite_Adopt_ReplacesChart()
+    public async Task PocAppTemplateWrite_OperatorChart_InstallReplacesIt()
     {
         (_branch.Files["poc-template/app/poc.yaml"], _branch.Files["poc-template/app/mine.yaml"]) = ("# mine\n", "kind: Job\n");
         (_branch.Files["poc-template/chart/Chart.yaml"], _branch.Files["poc-template/chart/templates/ingress.yaml"]) = ("# mine\n", "kind: Ingress\n");
 
-        var (written, said) = await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), true, default);
+        var (written, said) = await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), default);
 
         written.Should().BeTrue(said);
         _branch.Writes.Should().ContainSingle();
@@ -114,54 +132,39 @@ public sealed class PocAppTemplateWriteTests
     }
 
     [Fact]
-    public async Task PocAppTemplateWrite_NoAdopt_KeepsOperatorChart()
+    public async Task PocAppTemplateWrite_OperatorChartWithoutAGateway_IsKept()
     {
         (_branch.Files["poc-template/app/poc.yaml"], _branch.Files["poc-template/chart/Chart.yaml"]) = ("# mine\n", "# mine\n");
-        HoldTheCurrentPreviewChart();
+        var target = Target();
+        target.Gateway = new PocGatewayConfig();
 
-        var (written, said) = await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), false, default);
+        var (written, said) = await Sut().WriteAsync(Repo(), target, new PocGitOpsConfig(), default);
 
         written.Should().BeTrue(said);
         _branch.Writes.Should().BeEmpty();
         _branch.Files["poc-template/chart/Chart.yaml"].Should().Be("# mine\n");
     }
 
-    // 2026-12-21-0b32: an adopted chart is kept current like the preview chart — an edited file is rewritten without adopt.
+    // 2026-12-21-0b32: codeably's chart is kept current like the preview chart — an edited file is rewritten.
     [Fact]
-    public async Task WriteAsync_AnAdoptedChartEdited_IsRewritten_WithoutAdopt()
+    public async Task WriteAsync_CodeablysChartEdited_IsRewritten()
     {
-        await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), false, default);
+        await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), default);
         _branch.Files["poc-template/chart/templates/service.yaml"] = _branch.Files["poc-template/chart/templates/service.yaml"] + "# edited\n";
 
-        await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), false, default);
+        await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), default);
 
         _branch.Writes.Should().HaveCount(2);
         _branch.Writes[1].Select(f => f.Path).Should().Equal("poc-template/chart/templates/service.yaml");
     }
 
-    [Fact]
-    public async Task RefusalAsync_AdoptWithoutAGateway_NamesTheGateway()
-    {
-        _branch.Files["poc-template/chart/Chart.yaml"] = "# mine\n";
-        var target = Target();
-        target.Gateway = new PocGatewayConfig();
-
-        (await Sut().RefusalAsync(Repo(), target, 500, true, default)).Should().Contain("pocs.targets[].gateway.name and namespace");
-    }
-
     private static readonly string[] PreviewChartPaths = [.. PocPreviewTemplate.ChartFiles.Select(f => "poc-template/preview-chart/" + f.Path)];
-
-    private void HoldTheCurrentPreviewChart()
-    {
-        foreach (var file in new PocPreviewTemplate(new PocYamlFill()).RenderChart(Target()))
-            _branch.Files["poc-template/preview-chart/" + file.Name] = file.Text;
-    }
 
     // The chart probes the readiness path over HTTP when the Application sets one, and the port over TCP when it is empty.
     [Fact]
     public async Task WriteAsync_TheChart_ProbesTcpWhenTheReadinessPathIsEmpty()
     {
-        await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), false, default);
+        await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), default);
 
         var deployment = _branch.Files["poc-template/chart/templates/deployment.yaml"];
         deployment.Should().Contain("{{- if .Values.readinessPath }}").And.Contain("httpGet:").And.Contain("{{- else }}").And.Contain("tcpSocket:");
@@ -176,19 +179,33 @@ public sealed class PocAppTemplateWriteTests
         var target = Target();
         target.Gateway = new PocGatewayConfig();
 
-        var refusal = await Sut().RefusalAsync(Repo(), target, 500, false, default);
+        var refusal = await Sut().RefusalAsync(Repo(), target, 500, default);
 
         refusal.Should().Contain("poc-template/chart/ is empty").And.Contain("pocs.targets[].gateway.name and namespace");
     }
 
     [Fact]
-    public async Task RefusalAsync_AChartAlreadyThere_NeedsNoGateway()
+    public async Task WriteAsync_CodeablyChartGatewayRemoved_SaysItCannotRenew()
+    {
+        await Sut().WriteAsync(Repo(), Target(), new PocGitOpsConfig(), default);
+        _branch.Files["poc-template/chart/values.yaml"] += "# out of date\n";
+        var target = Target();
+        target.Gateway = new PocGatewayConfig();
+
+        var (written, said) = await Sut().WriteAsync(Repo(), target, new PocGitOpsConfig(), default);
+
+        written.Should().BeFalse();
+        said.Should().Contain("holds codeably's guarded chart").And.Contain("no longer both set").And.NotContain("is empty");
+    }
+
+    [Fact]
+    public async Task RefusalAsync_OperatorChartNoGateway_Passes()
     {
         _branch.Files["poc-template/chart/Chart.yaml"] = "# mine\n";
         var target = Target();
         target.Gateway = new PocGatewayConfig();
 
-        (await Sut().RefusalAsync(Repo(), target, 500, false, default)).Should().BeNull();
+        (await Sut().RefusalAsync(Repo(), target, 500, default)).Should().BeNull();
     }
 
     private PocAppTemplateWrite Sut() => new(_branch, Defaults, new PocPreviewChartFiles(new PocPreviewTemplate(new PocYamlFill())),

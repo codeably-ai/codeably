@@ -1,3 +1,4 @@
+using AgentSmith.Tests.TestSupport;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Claim;
 using AgentSmith.Application.Services.Dialogue;
@@ -316,7 +317,7 @@ public sealed class ParkRecordsARefusedMoveTests
             AzureDevOpsOpenQuestionsCommentTemplate>("azuredevops");
         templates = services.BuildServiceProvider();
         return new PlanOpenQuestionsPoster(
-            templates, Factory(provider), new RunAnswerLink(AgentSmithConfig.Empty()),
+            templates, Factory(provider), new RunAnswerLink(AgentSmithConfig.Empty(), DashboardAddressRig.None),
             logger ?? NullLogger<PlanOpenQuestionsPoster>.Instance);
     }
 

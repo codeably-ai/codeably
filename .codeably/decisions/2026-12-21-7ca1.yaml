@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-21-7ca1
+
+decisions:
+  - category: Implementation
+    chose: "Install takes codeably's guarded chart and app/poc.yaml on every Install, with no dialog, no message and no adopt flag"
+    over: "0b32's separate Adopt chart button with its confirmation"
+    reason: "decider: operator, 2026-12-21: 'keine Meldung, einfach Install. In zwei Wochen interessiert der Unterschied keinen mehr und es erinnert sich auch niemand dran.' Replaces 0b32's Adopt path (No second path)."
+  - category: Implementation
+    chose: "A target without gateway name and namespace keeps today's Install: an operator's chart there is kept, an empty chart folder is refused naming the gateway; a guarded render on such a target is refused naming the gateway keys"
+    over: "Refusing every Install on a target without a gateway, as always-adopt would"
+    reason: "decider: claude. codeably's chart routes through a Gateway API HTTPRoute and cannot run without one; refusing Install would also block the pipeline and preview chart on targets that run their own chart. The refusal names the keys to set, so the fail-closed rule holds."
+  - category: Implementation
+    chose: "Each file of app/ and chart/ is written only where it differs from codeably's render; a commit the branch already holds (null sha after a rebase) says nothing was written"
+    over: "Rewriting app/poc.yaml on every Install, as 0b32's adopt did"
+    reason: "decider: claude. A second Install must write nothing and say so; a null sha would otherwise print 'is commit  in'."
+  - category: Implementation
+    chose: "The route ignores a sent ?adopt rather than refusing it"
+    over: "Answering 400 to ?adopt"
+    reason: "decider: claude. Install now does what adopt did, so an old client asking for it gets what it asked for."
+  - category: Scope
+    chose: "A render planned against the operator's template can still commit after Install through its rebase retry; not closed here"
+    over: "Locking renders while Install runs"
+    reason: "decider: claude. The same window existed under 0b32's Adopt; the next render of the PoC goes through codeably's chart."
+  - category: Scope
+    chose: "upgrading.md gets a new line under ## Unreleased; 0b32's line and the other v0.277.0 lines are not moved under a version heading"
+    over: "Moving the released lines under ## 0.277.0"
+    reason: "decider: claude. The file holds lines of many released versions under Unreleased (its last version heading is 0.236.1), so moving only some would not follow a convention the file keeps; left for the release process."
+  - category: Verification
+    chose: "proven_live not run: a live Install on a dev target with Argo CD syncing PoCs onto the replaced chart"
+    reason: "decider: claude. The build brief forbids touching clusters; tests prove the replacement, the idempotence and the refusals."

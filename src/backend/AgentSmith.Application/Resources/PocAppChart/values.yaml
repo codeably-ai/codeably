@@ -2,7 +2,7 @@
 # Each PoC's Application sets app, image, replicas, port, host, variablesChecksum, readinessPath, configMap, secret,
 # appSecrets, dataUrl, guard and gateway.peer; an empty readinessPath probes the port over TCP. The gateway is the target's
 # pocs.targets[].gateway at Install.
-# guard.enabled (codeably sets it only on an adopted chart whose PoC has its key sealed) puts codeably's sign-in guard in
+# guard.enabled (codeably sets it only on its own chart, for a PoC whose key is sealed) puts codeably's sign-in guard in
 # front of the app: the guard holds the Service's port and alone reads the Secret guard.secret; the app keeps its port,
 # reads the PoC's own secrets by name (appSecrets), and only the gateway's namespace (gateway.peer) reaches the guard.
 app: ""

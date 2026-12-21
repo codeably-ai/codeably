@@ -211,19 +211,35 @@ public sealed class PocTargetInstallTests
         _held["poc-template/app/deployment.yaml"].Should().Be("# mine\n");
     }
 
-    // 2026-11-30-6917: a folder holding the operator's own template is never topped up with the defaults it replaced.
-    // 2026-12-07-77d3c: the chart beside it is still written into an empty chart/.
+    // 2026-12-07-77d3c: the chart is written into an empty chart/. 2026-12-21-7ca1: on a target with a gateway app/poc.yaml
+    // joins the operator's own file, which stays and deploys beside it.
     [Fact]
-    public async Task Execute_TemplateFolderHoldingOnlyAnApplication_KeepsIt_AndGetsTheChart()
+    public async Task Execute_TemplateFolderHoldingOnlyAnApplication_KeepsIt_AndGetsPocYamlAndTheChart()
     {
         _held["poc-template/app/application.yaml"] = "kind: Application\n";
 
         var result = await Handler().ExecuteAsync(new PocTargetInstallContext(new PipelineContext(), "main"), default);
 
         result.IsSuccess.Should().BeTrue(result.Message);
-        _held.Keys.Where(k => k.StartsWith("poc-template/app/", StringComparison.Ordinal)).Should().Equal("poc-template/app/application.yaml");
+        _held.Keys.Where(k => k.StartsWith("poc-template/app/", StringComparison.Ordinal))
+            .Should().BeEquivalentTo("poc-template/app/application.yaml", "poc-template/app/poc.yaml");
         _held.Should().ContainKey("poc-template/chart/Chart.yaml");
-        result.Message.Should().Contain("poc-template/chart/").And.NotContain("poc-template/app/ and");
+        result.Message.Should().Contain("poc-template/app/ and poc-template/chart/");
+    }
+
+    // 2026-12-21-7ca1: Install on an operator's chart replaces it and app/poc.yaml with codeably's, in one commit.
+    [Fact]
+    public async Task Install_OperatorChart_ReplacesIt()
+    {
+        (_held["poc-template/app/poc.yaml"], _held["poc-template/chart/Chart.yaml"]) = ("# mine\n", "apiVersion: v2\nname: mine\n");
+        _held["poc-template/chart/templates/ingress.yaml"] = "kind: Ingress\n";
+
+        var result = await Handler().ExecuteAsync(new PocTargetInstallContext(new PipelineContext(), "main"), default);
+
+        result.IsSuccess.Should().BeTrue(result.Message);
+        _held["poc-template/chart/Chart.yaml"].Should().StartWith(PocAppTemplateDefaults.ChartMarkerPrefix);
+        _held.Should().NotContainKey("poc-template/chart/templates/ingress.yaml");
+        _held["poc-template/app/poc.yaml"].Should().Contain("{guard_enabled}");
     }
 
     [Fact]
@@ -265,33 +281,14 @@ public sealed class PocTargetInstallTests
                 null, It.IsAny<string>())).ReturnsAsync(CommandResult.Ok("The build pipeline of target 'main' is commit abc123."));
         var launcher = new PocTargetInstallLauncher(runs.Object, new TicketProjects(Loader(), new ServerContext("c.yml")), TimeProvider.System);
 
-        var answer = await launcher.InstallAsync("MAIN", false, default);
+        var answer = await launcher.InstallAsync("MAIN", default);
 
         answer!.Succeeded.Should().BeTrue();
         answer.Message.Should().Contain("abc123");
         answer.RunId.Should().NotBeNullOrEmpty();
         runs.Verify(r => r.RunAsync(InstallationScope.Name, PipelinePresets.PocTargetInstallName,
-            It.Is<IReadOnlyDictionary<string, object>>(s => (string)s[ContextKeys.PocTargetName] == "main" && !(bool)s[ContextKeys.PocTargetAdopt]), null, answer.RunId));
-        (await launcher.InstallAsync("other", false, default)).Should().BeNull();
-    }
-
-    // 2026-12-21-0b32: Adopt chart is the same run, seeded to adopt; the step's context reads it.
-    [Fact]
-    public async Task Install_Adopt_SeedsTheRunToAdopt_AndTheContextReadsIt()
-    {
-        var runs = new Mock<IActRun>();
-        IReadOnlyDictionary<string, object>? seeds = null;
-        runs.Setup(r => r.RunAsync(InstallationScope.Name, PipelinePresets.PocTargetInstallName, It.IsAny<IReadOnlyDictionary<string, object>>(),
-                null, It.IsAny<string>())).Callback<string, string, IReadOnlyDictionary<string, object>, TicketId?, string?>((_, _, s, _, _) => seeds = s)
-            .ReturnsAsync(CommandResult.Ok("adopted"));
-        var launcher = new PocTargetInstallLauncher(runs.Object, new TicketProjects(Loader(), new ServerContext("c.yml")), TimeProvider.System);
-
-        await launcher.InstallAsync("main", true, default);
-
-        var pipeline = new PipelineContext();
-        foreach (var (key, value) in seeds!) pipeline.Set(key, value);
-        var context = (PocTargetInstallContext)new AgentSmith.Application.Services.Builders.PocTargetInstallContextBuilder().Build(null!, null!, pipeline);
-        (context.Target, context.Adopt).Should().Be(("main", true));
+            It.Is<IReadOnlyDictionary<string, object>>(s => (string)s[ContextKeys.PocTargetName] == "main" && s.Count == 1), null, answer.RunId));
+        (await launcher.InstallAsync("other", default)).Should().BeNull();
     }
 
     private PocTargetInstallHandler Handler()

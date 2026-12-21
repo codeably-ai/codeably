@@ -1240,6 +1240,18 @@ export async function fetchImageTrust(signal?: AbortSignal): Promise<ImageTrustB
   return getJson<ImageTrustBoundary>(`/api/config/sandbox/image-trust`, signal);
 }
 
+/** 2026-12-21-4b12: the dashboard address codeably uses — dialogue.dashboard_url, or the one origin
+ *  CODEABLY_DASHBOARD_ORIGIN names when the field is empty; null with the reason when there is none. */
+export interface DashboardAddressInEffect {
+  address: string | null;
+  source: "setting" | "environment" | "none";
+  missing: string | null;
+}
+
+export async function fetchDashboardAddress(signal?: AbortSignal): Promise<DashboardAddressInEffect> {
+  return getJson<DashboardAddressInEffect>(`/api/config/dialogue/dashboard-address`, signal);
+}
+
 export interface QueueSetting {
   maxParallelJobs: number;
   shutdownGraceSeconds: number;

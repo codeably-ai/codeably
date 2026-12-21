@@ -1,3 +1,4 @@
+using AgentSmith.Tests.TestSupport;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Admin;
 using AgentSmith.Application.Services.Handlers;
@@ -27,6 +28,7 @@ public sealed class EnsurePocSignInHandlerTests : IDisposable
     private const string Authority = "https://login.example.test/tenant/v2.0";
     private const string Dashboard = "https://codeably.example.test";
     private readonly SecretStoreRig _rig = new();
+    private string? _origins; // 2026-12-21-4b12: CODEABLY_DASHBOARD_ORIGIN as the run's process holds it
 
     [Fact]
     public async Task EnsurePocSignIn_Key_MintedOnce()
@@ -53,6 +55,28 @@ public sealed class EnsurePocSignInHandlerTests : IDisposable
 
         result.IsSuccess.Should().BeFalse();
         result.Message.Should().Contain(EnsurePocSignInHandler.DashboardUrlKey);
+    }
+
+    // 2026-12-21-4b12: the one origin CODEABLY_DASHBOARD_ORIGIN names stands in for an empty dialogue.dashboard_url.
+    [Fact]
+    public async Task EnsurePocSignInHandler_NoSettingOneOrigin_Passes()
+    {
+        var poc = await _rig.PocAsync("env-dash-app", "poc-ann");
+        _origins = "http://localhost:3000, https://codeably.example.test";
+
+        var result = await RunAsync(poc, Authority, dashboard: null);
+
+        result.IsSuccess.Should().BeTrue(result.Message);
+    }
+
+    [Fact]
+    public async Task EnsurePocSignInHandler_NeitherSet_NamesBothKeys()
+    {
+        var poc = await _rig.PocAsync("no-dash-env-app", "poc-ann");
+
+        var result = await RunAsync(poc, Authority, dashboard: null);
+
+        result.Message.Should().Contain("dialogue.dashboard_url (or CODEABLY_DASHBOARD_ORIGIN)");
     }
 
     [Fact]
@@ -135,7 +159,7 @@ public sealed class EnsurePocSignInHandlerTests : IDisposable
         var scopes = new ServiceCollection().AddScoped(_ => new SecretWrite(vault, Mock.Of<IConfigStore>())).BuildServiceProvider()
             .GetRequiredService<IServiceScopeFactory>();
         var keys = new PocGuardKeyStore(_rig.PocValues(), scopes, new PocGuardKeys());
-        return new EnsurePocSignInHandler(_rig.Variables(), keys, source, bootstrap)
+        return new EnsurePocSignInHandler(_rig.Variables(), keys, source, DashboardAddressRig.With(_origins), bootstrap)
             .ExecuteAsync(new EnsurePocSignInContext(pipeline, new ResolvedProject { Name = poc.Project }, PocSeeds.From(pipeline)), default);
     }
 

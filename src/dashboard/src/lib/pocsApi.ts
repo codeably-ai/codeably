@@ -400,9 +400,9 @@ export interface PocTargetInstalled {
   runId: string;
 }
 
-// 2026-12-21-0b32: adopt is Adopt chart — the same run, taking codeably's guarded chart over the operator's.
-export async function installPocTarget(name: string, signal?: AbortSignal, adopt = false): Promise<PocTargetInstalled> {
-  const path = `${POCS_PATH}/targets/${encodeURIComponent(name)}/install${adopt ? "?adopt=true" : ""}`;
+// 2026-12-21-7ca1: Install always takes codeably's guarded chart on a target with a gateway; there is no adopt.
+export async function installPocTarget(name: string, signal?: AbortSignal): Promise<PocTargetInstalled> {
+  const path = `${POCS_PATH}/targets/${encodeURIComponent(name)}/install`;
   const res = await apiFetch(path, { method: "POST", signal });
   if (!res.ok) throw await refusedAsSaid(res, path);
   return readJson<PocTargetInstalled>(res, path);

@@ -12,8 +12,9 @@ namespace AgentSmith.Server.Services.ChatRuns;
 public sealed class ChatRunLink(
     IConfigurationLoader configLoader,
     ServerContext serverContext,
-    RunAnswerLink answerLink)
+    RunAnswerLink answerLink,
+    DashboardAddress address)
 {
     public string? For(string runId) =>
-        answerLink.For(runId, configLoader.LoadConfig(serverContext.ConfigPath).Dialogue.DashboardUrl);
+        answerLink.For(runId, address.AddressOf(configLoader.LoadConfig(serverContext.ConfigPath).Dialogue)); // 2026-12-21-4b12
 }

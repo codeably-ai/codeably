@@ -1,3 +1,4 @@
+using AgentSmith.Tests.TestSupport;
 using AgentSmith.Application.Services.Dialogue;
 using AgentSmith.Application.Services.Triage;
 using AgentSmith.Contracts.Commands;
@@ -87,7 +88,7 @@ public sealed class AWaitingTicketPointsAtTheRunTests
     }
 
     private static PlanOpenQuestionsPoster Poster(string? baseUrl, Mock<ITicketProvider> provider) =>
-        new(Templates(), Factory(provider), new RunAnswerLink(Config(baseUrl)),
+        new(Templates(), Factory(provider), new RunAnswerLink(Config(baseUrl), DashboardAddressRig.None),
             NullLogger<PlanOpenQuestionsPoster>.Instance);
 
     private static AgentSmithConfig Config(string? baseUrl) =>

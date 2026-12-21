@@ -115,7 +115,7 @@ So keep them apart:
 
 ## The app template
 
-Each PoC is deployed from one app template in the GitOps repo, at `<template_path>/app/`. While its folders are empty, Install writes a starter there: the Namespace and one Argo CD Application `poc-{app}` (sync wave 1, the resources finalizer, in `argo.namespace`, default `argocd`) over a Helm chart it writes to `<template_path>/chart/` (a Deployment, a Service and a Gateway API HTTPRoute; a readiness probe on the PoC's readiness path, else a TCP probe). The Application reads the chart from `argo.repo_url`, default the GitOps repo's clone URL, at the GitOps branch. From then on the template is yours; a cluster with a shared platform chart points the Application at that chart instead.
+Each PoC is deployed from one app template in the GitOps repo, at `<template_path>/app/`. While its folders are empty, Install writes a starter there: the Namespace and one Argo CD Application `poc-{app}` (sync wave 1, the resources finalizer, in `argo.namespace`, default `argocd`) over a Helm chart it writes to `<template_path>/chart/` (a Deployment, a Service and a Gateway API HTTPRoute; a readiness probe on the PoC's readiness path, else a TCP probe). The Application reads the chart from `argo.repo_url`, default the GitOps repo's clone URL, at the GitOps branch. On a target with `gateway.name` and `namespace` the chart and `app/poc.yaml` are codeably's: every Install rewrites any file of them that differs, your edits included, and deletes files in `chart/` codeably does not ship; other files in `app/` stay and deploy beside `poc.yaml`. A target without a gateway keeps a chart of its own, but no PoC that signs people in is rendered on it.
 
 ### Placeholders
 
@@ -239,7 +239,7 @@ Each PoC has a mode, set on its People tab:
 - **Only the people named here** (`named`, the default for a new PoC): its makers and the viewers listed under **Who views it**.
 - **Anyone with the link** (`public`): no sign-in, and the app learns no name. Only `pocs.admin` sets it or takes it back; the change queues an apply run.
 
-The guard's key, `POC_GUARD_KEY`, is minted once per PoC by its deploy or publish run and held only by codeably and the guard. A PoC that signs people in needs `auth.authority` and `dialogue.dashboard_url`; without them its run fails naming the missing key. A viewer's email is read from `pocs.audience.email_claim`, or the name claim when that is empty.
+The guard's key, `POC_GUARD_KEY`, is minted once per PoC by its deploy or publish run and held only by codeably and the guard. A PoC that signs people in needs `auth.authority` and `dialogue.dashboard_url` (or exactly one public origin in `CODEABLY_DASHBOARD_ORIGIN`); without them its run fails naming the missing key. A viewer's email is read from `pocs.audience.email_claim`, or the name claim when that is empty.
 
 **Who views a named PoC.** Its makers list viewers on the People tab: a person picked from those the installation has seen sign in, or anyone by email. A typed email matches the first sign-in whose email claim is the same, case ignored, and from then on only that person's `sub` matches. Someone the PoC refuses can press **Request access** on the sign-in page; the makers let them in or decline under **Who views it**, and the request answers the same whatever became of it. A viewer never shows up among the people a maker or an admin picks from. Someone removed keeps the app's own pages until their guard session ends (`pocs.sign_in.session_hours`); the data a PoC reads through codeably stops for them at once.
 
@@ -288,7 +288,7 @@ Chat a PoC always builds from codeably's template, because it relies on that tem
 
 1. **Fill the target** in Settings > **PoCs**: source repo, GitOps repo and push token, registry, host pattern, Sealed Secrets certificate, Argo CD URL, token and project, and the agent pool if you need one. Switch PoCs on.
 2. **Install.** In the target's section, Install writes the pipeline file into the source repo's default branch, creates the pipeline on Azure DevOps (`poc-build-<target>`) with its push variables, and writes the starter template into an empty template folder. **Check build setup** then shows what it found: the pipeline file, the pipeline and its variables.
-3. **Adapt the starter** to your own chart if you have one, and commit it to the GitOps repo.
+3. **Leave the chart to codeably.** Install writes codeably's guarded chart and `app/poc.yaml` and keeps them current; Check template warns when they were edited.
 4. **Check template.** It fills the template for an example PoC and shows the one file a deploy would write, and the same file for a PoC without variables, with a checklist: the image and host reach the output, the variables reach the container, the scope fits `{sealed_variables}`, an Application `poc-1-example` is there when Argo CD is set, and no Service, release or chart name starts with a digit (the example key `1-example` is shaped like a real one). It writes nothing.
 5. **Grant makers** the `poc` role.
 6. **Upload the sample.** Zip the contents of `samples/poc-weather` so the `Dockerfile` is at the top level, import it with a title and an address, and add `DEFAULT_CITY` as a plain variable. Follow the stages on the PoC's page. Once it is live, set `/healthz` as its readiness path.

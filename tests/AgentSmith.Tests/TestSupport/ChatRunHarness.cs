@@ -138,7 +138,8 @@ internal sealed class ChatRunHarness : IDisposable
         services.AddSingleton(loader.Object);
         services.AddSingleton(new ServerContext("agentsmith.yml"));
         // The startup configuration names no dashboard: a link can only come from the live one.
-        services.AddSingleton(new RunAnswerLink(new AgentSmithConfig()));
+        services.AddSingleton(new RunAnswerLink(new AgentSmithConfig(), DashboardAddressRig.None));
+        services.AddSingleton(DashboardAddressRig.None); // 2026-12-21-4b12
         // 2026-12-06-d153e: what the follower binds by — the thread links, their conversations and the series.
         services.AddScoped<ChatThreadLinkRepository>().AddScoped<SpecDialogSessionRepository>()
             .AddScoped<SpecDialogTicketTextRepository>().AddScoped<SpecDialogLatestOutcomeStore>().AddScoped<BoundSessionNudge>()

@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-21-7ca1
+goal: "Install always writes codeably's guarded PoC chart and app/poc.yaml on a target with a gateway; the Adopt chart button and the adopt flag go, and the fail-closed refusal names Install."
+
+applies_to: "default (PoC targets, install run) + dashboard (PoC target status bar)"
+
+requires: [2026-12-21-0b32]
+
+upgrade_impact: >
+  CHANGED BEHAVIOUR: the first Install on a target with a gateway replaces <template>/chart/ and <template>/app/poc.yaml
+  with codeably's, the operator's edits included. Running PoCs re-sync onto codeably's chart with the guard off until
+  rendered again; a PoC relying on an Ingress in the operator's chart loses it; other files in app/ survive and deploy
+  beside poc.yaml. A target without gateway name and namespace keeps its chart, and a guarded render there is refused
+  naming those keys. The route's ?adopt is ignored. Own line in upgrading.md; no migration, key or permission.
+
+facts:
+  - claim: "The status bar has a separate Adopt chart button that asks before running Install with adopt."
+    evidence: "src/dashboard/src/components/config/PocTargetStatusBar.tsx:30-58; src/dashboard/src/lib/pocsApi.ts:403-405"
+  - claim: "The install route takes ?adopt and the launcher passes it to the run as ContextKeys.PocTargetAdopt."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PocTargetEndpoints.cs:8-18; src/backend/AgentSmith.Server/Services/Pocs/Targets/PocTargetInstallLauncher.cs:16-23; src/backend/AgentSmith.Contracts/Commands/ContextKeys.Poc.cs:35"
+  - claim: "The run reads the flag into its context; the handler takes the guarded chart only with it."
+    evidence: "src/backend/AgentSmith.Application/Services/Builders/PocTargetInstallContextBuilder.cs:17; src/backend/AgentSmith.Application/Services/Handlers/PocTargetInstallHandler.cs:23"
+  - claim: "Without adopt, Install leaves an operator's non-empty chart alone."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocGuardChartCheck.cs:18-25"
+  - claim: "With adopt, the refusal demands a gateway; its text offers 'put your own chart there'."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocAppTemplateWrite.cs:69; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocAppTemplateWrite.cs:108-110"
+  - claim: "With adopt, app/poc.yaml is written on every Install, so the nothing-written branch is never reached; a commit that changes nothing gives a null sha."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocAppTemplateWrite.cs:37; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocAppTemplateWrite.cs:43-44; src/backend/AgentSmith.Application/Services/Pocs/GitOps/IPocGitOpsTree.cs:24-26"
+  - claim: "Check template and the render refusal name 'PoC targets → Adopt chart'."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocGuardChartCheck.cs:53; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocGuardRender.cs:52-55"
+  - claim: "Further Adopt texts and remarks."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/PocLiveCheckHandler.cs:60; src/backend/AgentSmith.Application/Services/Pocs/Live/PocLiveResult.cs:60; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocAppTemplateDefaults.cs:77; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocAppTemplateWrite.cs:22-24; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocGuardChartCheck.cs:8-10; src/backend/AgentSmith.Server/Extensions/PocTargetEndpoints.cs:7-8; src/dashboard/src/components/config/PocTargetStatusBar.tsx:14-15; src/backend/AgentSmith.Application/Resources/PocAppChart/values.yaml:5; src/backend/AgentSmith.Application/Resources/PocAppTemplate/poc.yaml:45"
+  - claim: "The docs speak of adapting the starter to one's own chart; the adopt texts live in the config i18n area."
+    evidence: "docs/host-it/pocs-platform.md:291; src/dashboard/src/lib/i18n/areas/config.ts:2209-2214"
+  - claim: "0b32 shipped in v0.277.0, yet its upgrading lines sit under ## Unreleased, as do lines of older releases."
+    evidence: "CHANGELOG.md:3; docs/host-it/upgrading.md:12; docs/host-it/upgrading.md:23"
+
+assumptions: []
+
+scope:
+  in: >
+    On a target with gateway name and namespace, Install's app-template step always takes codeably's guarded chart and
+    app/poc.yaml, each written only where it differs, so a second Install writes nothing; no dialog, no message. A target
+    without them keeps today's Install and the guard refusal names the gateway keys. Removed: the Adopt chart button,
+    its question and i18n keys, installPocTarget's adopt, the route's adopt query, ContextKeys.PocTargetAdopt and the
+    context's flag. Every text and remark that named Adopt names Install. Docs: the chart is codeably's. A render planned
+    against the operator's template can still commit after Install (rebase retry), the same window as before.
+  out: "Keeping an operator's own chart beside the guard on a target with a gateway: not offered."
+
+decisions:
+  - install_is_adopt: "decider: operator, 2026-12-21: 'keine Meldung, einfach Install.' Install replaces the chart every time."
+  - no_gateway_keeps_chart: "decider: claude. Without a gateway codeably's chart cannot route; refusing every Install there would break targets that run their own chart."
+  - no_second_path: "Replaces 0b32's Adopt chart path; Install becomes the one way the chart is written."
+
+steps:
+  - {id: run, action: "app-template step adopts when the gateway is set, poc.yaml only when it differs; drop the flag", modify: [PocAppTemplateWrite, PocGuardChartCheck, PocTargetInstallHandler, PocTargetInstallContextBuilder, PocTargetInstallContext, PocTargetInstallLauncher, ContextKeys.Poc]}
+  - {id: route, action: "install route without adopt", modify: [PocTargetEndpoints]}
+  - {id: texts, action: "refusals, live check, marker, chart remarks name Install or the gateway keys", modify: [PocGuardRender, PocGuardChartCheck, PocAppTemplateDefaults, PocLiveCheckHandler, PocLiveResult, values.yaml, poc.yaml]}
+  - {id: ui, action: "drop the button, question and adopt keys; installPocTarget without adopt; docs", modify: [PocTargetStatusBar.tsx, pocsApi.ts, config.ts, pocs-platform.md, upgrading.md]}
+
+proven_live: "Tests prove Install rewrites a foreign chart once and no adopt path is left. Only a live Install shows Argo CD syncing PoCs onto the chart."
+
+tests:
+  - "Install_OperatorChart_ReplacesIt (handler); Install_Twice_SecondWritesNothing"
+  - "RefusalAsync_OperatorChartNoGateway_Passes; guard refusal without gateway names the keys"
+  - "PocGuardRender_ChartNotGuarded_RefusalNamesInstall"
+  - "Changed: PocTargetInstallTests, PocAppTemplateWriteTests, PocGuardChartCheckTests, GitOpsCommitGuardTests, pocsApi.test, PocTargetStatusBar.test"
+
+done:
+  - "No adopt button, flag, query or text remains; Install alone writes the guarded chart"
+  - "Affected classes green; spec gate green; new upgrading.md line under Unreleased"

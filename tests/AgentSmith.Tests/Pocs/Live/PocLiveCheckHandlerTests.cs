@@ -1,3 +1,4 @@
+using AgentSmith.Tests.TestSupport;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Handlers;
 using AgentSmith.Application.Services.Pocs;
@@ -167,6 +168,6 @@ public sealed class PocLiveCheckHandlerTests
         config.Dialogue.DashboardUrl = "https://codeably.example.internal/";
         var source = new PocsConfigSource(Mock.Of<IConfigurationLoader>(l => l.LoadConfig(It.IsAny<string>()) == config), new ServerContext("c.yml"));
         return new PocLiveCheckHandler(_pocs, _scans, source, new PocLiveCheck(_probe, new PocExposurePaths()), TimeProvider.System,
-            NullLogger<PocLiveCheckHandler>.Instance);
+            NullLogger<PocLiveCheckHandler>.Instance, DashboardAddressRig.None);
     }
 }

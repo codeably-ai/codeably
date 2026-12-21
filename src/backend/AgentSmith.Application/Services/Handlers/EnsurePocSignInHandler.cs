@@ -11,16 +11,17 @@ namespace AgentSmith.Application.Services.Handlers;
 /// <summary>
 /// 2026-12-20-7534a: in poc-deploy and poc-publish before SealPocVariables — the PoC's POC_GUARD_KEY minted once, and a
 /// PoC that signs people in refused on an installation that cannot sign anyone in: without auth.authority no token is
-/// validated, and without dialogue.dashboard_url the guard has no sign-in page to send a viewer to.
+/// validated, and without a dashboard address (<see cref="Dialogue.DashboardAddress"/>) the guard has no sign-in page to send a viewer to.
 /// 2026-12-21-0b32: also in poc-apply, poc-start, poc-stop and poc-rollback (PocRender), after PocAct: an act that settled
 /// renders nothing, and one that renders no replica (a stop) serves nobody, so neither is refused for the installation.
 /// </summary>
 public sealed class EnsurePocSignInHandler(
-    IPocVariableStore store, PocGuardKeyStore keys, PocsConfigSource config, BootstrapConfig? bootstrap = null)
+    IPocVariableStore store, PocGuardKeyStore keys, PocsConfigSource config, Dialogue.DashboardAddress address, BootstrapConfig? bootstrap = null)
     : ICommandHandler<EnsurePocSignInContext>
 {
     public const string AuthorityKey = "auth.authority";
-    public const string DashboardUrlKey = "dialogue.dashboard_url";
+    /// <summary>2026-12-21-4b12: the setting or its fallback, CODEABLY_DASHBOARD_ORIGIN.</summary>
+    public const string DashboardUrlKey = Dialogue.DashboardAddress.Keys;
 
     public async Task<CommandResult> ExecuteAsync(EnsurePocSignInContext context, CancellationToken cancellationToken)
     {
@@ -45,6 +46,6 @@ public sealed class EnsurePocSignInHandler(
     private string? Missing()
     {
         if (string.IsNullOrWhiteSpace(bootstrap?.Auth?.Authority)) return AuthorityKey;
-        return string.IsNullOrWhiteSpace(config.All().Dialogue.DashboardUrl) ? DashboardUrlKey : null;
+        return address.AddressOf(config.All().Dialogue) is null ? DashboardUrlKey : null;
     }
 }

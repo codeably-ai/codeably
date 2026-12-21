@@ -36,7 +36,7 @@ const DEFAULTS: Record<string, unknown> = {
   pipeline_data_flow: { enforce: false },
   trace: { enabled: false },
   api_scan: { maxProbeRequests: 200, probeBodyChars: 4000, probeTimeoutSeconds: 30 },
-  data_layer: { agentRowLimit: 200, appMaxRows: 1000, queryTimeoutSeconds: 30 },
+  data_layer: { agentRowLimit: 200, appMaxRows: 1000, queryTimeoutSeconds: 30, accessLogRetentionDays: 365 },
 };
 
 // What is saved: two values of limits and the deployment pin differ; everything else is its default.

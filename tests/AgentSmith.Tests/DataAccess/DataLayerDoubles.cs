@@ -2,6 +2,7 @@ using AgentSmith.Application.Services.Data;
 using AgentSmith.Contracts.Data;
 using AgentSmith.Contracts.Models.ConfigStudio;
 using AgentSmith.Contracts.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace AgentSmith.Tests.DataAccess;
@@ -35,8 +36,26 @@ internal sealed class DataLayerDoubles
 
     public CheckedDataQuery? Sent { get; private set; }
 
+    /// <summary>2026-12-20-7534f: the access log; it keeps what it is given unless <see cref="LogFails"/>.</summary>
+    public List<DataAccessRecord> Logged { get; } = [];
+
+    public bool LogFails { get; set; }
+
     public DataLayer Layer() => new(Store.Object, new DataAccessRule(Assigned.Object, Store.Object), new DataQueryCheck(),
-        new DataRowMask(), new DataLayerConfigSource(), [Connector.Object]);
+        new DataRowMask(), new DataLayerConfigSource(), [Connector.Object], Recorder());
+
+    public DataAccessRecorder Recorder()
+    {
+        var log = new Mock<IDataAccessLog>();
+        log.Setup(l => l.RecordAsync(It.IsAny<DataAccessRecord>(), It.IsAny<CancellationToken>()))
+            .Returns<DataAccessRecord, CancellationToken>((r, _) =>
+            {
+                if (LogFails) throw new InvalidOperationException("database down");
+                Logged.Add(r);
+                return Task.CompletedTask;
+            });
+        return new DataAccessRecorder(log.Object, Store.Object, TimeProvider.System, NullLogger<DataAccessRecorder>.Instance);
+    }
 
     public static McpServerEntity Shop() => new(Connection, string.Empty, null, "SHOP_DB",
         ConnectionTypes.Database, ConnectionModes.Technical, null, null, ["builder"], "orders", "prod",

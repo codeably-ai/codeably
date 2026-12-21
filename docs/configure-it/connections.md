@@ -87,3 +87,11 @@ An agent building a PoC gets the tool `data_read` when its PoC was given a datab
 ### PoC apps
 
 A PoC app reads at `CODEABLY_DATA_URL`, which the platform sets (it isn't a secret), from its own server code: `GET /api/data/{connection}/tables` and `POST /api/data/{connection}/query`, forwarding the `x-codeably-viewer` header its guard put on the request. codeably takes the PoC and the person from that signed token alone and asks again on every call whether the PoC lets that person in, so a viewer the makers remove loses the data at once (the app's own page stays until its session ends). A public PoC reads no connection. The app holds no credential; the template's `api/src/data/codeably-data.ts` is the client. A preview reads the same way, as the maker who opened it, once it runs the template's dev image 1.3.0.
+
+## The access log
+
+Every read through the data layer is written to the access log before its answer leaves codeably, refusals included: who asked (a run's agent with its run and agent id, or a PoC app's person by name), which connection and environment, the query as it was sent, how many rows came back, and whether it was answered or refused and why. If the entry can't be written, the read is refused and says so; an installation without a database refuses every read for that reason.
+
+Open it with **Access log** above the connection list, or from a run's page or a PoC's Connections panel, where it opens filtered to that run or PoC. Filter by connection, person, PoC, project, run, outcome and dates; newest first, **Older** reads further back. The route is `GET /api/data/access-log` (`pocs.read`): a holder of `connections.write` reads every entry, anyone else only the entries of the PoCs they act on as a maker.
+
+Entries are kept for `data_layer.access_log_retention_days` (365), under Settings → Runs & limits → Data layer, so the log doesn't grow without bound. A `data-access-purge` run on the installation deletes older ones once a day, whether PoCs are switched on or not. Deleting a run or a PoC leaves its entries in the log.

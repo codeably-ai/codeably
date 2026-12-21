@@ -307,7 +307,8 @@
       "properties": {
         "agent_row_limit": { "type": "integer", "minimum": 1, "description": "The most rows one agent call may ask for where its connection sets none; bounds one answer's size in the model context. Default 200." },
         "app_max_rows": { "type": "integer", "minimum": 1, "description": "The most rows one PoC app call may ask for; bounds the memory one response takes. Default 1000." },
-        "query_timeout_seconds": { "type": "integer", "minimum": 1, "description": "Seconds one query may run on the source; bounds the load it puts there. Default 30." }
+        "query_timeout_seconds": { "type": "integer", "minimum": 1, "description": "Seconds one query may run on the source; bounds the load it puts there. Default 30." },
+        "access_log_retention_days": { "type": "integer", "minimum": 1, "description": "Days an access log entry is kept before the daily data-access-purge run deletes it; bounds the log's growth. Default 365." }
       }
     },
     "tickets": {

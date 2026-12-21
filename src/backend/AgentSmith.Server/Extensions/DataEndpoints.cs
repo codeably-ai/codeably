@@ -10,6 +10,8 @@ namespace AgentSmith.Server.Extensions;
 /// and POST /api/data/{connection}/query on the PoCs group (pocs.enabled off answers 404). Anonymous to the sign-in: the
 /// caller is the person the guard-signed x-codeably-viewer names (<see cref="DataAppCaller"/>), which the app only
 /// forwards. GET /api/config/mcp-servers/{id}/schema lists a connection's source for the slice form (connections.write).
+/// 2026-12-20-7534f: GET /api/data/access-log, outside the PoCs group (runs read connections without PoCs), pocs.read; the
+/// handler narrows a maker to their own PoCs (<see cref="DataAccessLogPage"/>).
 /// </summary>
 internal static class DataEndpoints
 {
@@ -26,6 +28,8 @@ internal static class DataEndpoints
     {
         app.MapGet("/api/config/mcp-servers/{id}/schema", (string id, ConnectionSchemaReader reader, CancellationToken ct) =>
             reader.ReadAsync(id, ct)).Needs(Permissions.ConnectionsWrite);
+        app.MapGet("/api/data/access-log", (HttpContext http, [AsParameters] DataAccessLogQuery query, DataAccessLogPage page, CancellationToken ct) =>
+            page.ReadAsync(http.User, query, ct)).Needs(Permissions.PocsRead); // 2026-12-20-7534f
         return app;
     }
 

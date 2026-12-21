@@ -9,20 +9,34 @@ namespace AgentSmith.Application.Services.Data;
 /// 2026-12-20-7534c: the one enforcement point for every data read — the connection from the catalog as it stands, then
 /// in order: assigned, technical, approved (<see cref="DataAccessRule"/>); a connector for its type; the query against the
 /// slice and the caller's row limit (<see cref="DataQueryCheck"/>); the read through the connector, read-only, under
-/// data_layer.query_timeout_seconds; masked values for an agent (<see cref="DataRowMask"/>).
+/// data_layer.query_timeout_seconds; masked values for an agent (<see cref="DataRowMask"/>). 2026-12-20-7534f: every call,
+/// answered or refused, is recorded in the access log before its answer leaves (<see cref="DataAccessRecorder"/>).
 /// </summary>
 public sealed class DataLayer(
     IConfigStore store, DataAccessRule access, DataQueryCheck check, DataRowMask mask, DataLayerConfigSource config,
-    IEnumerable<IDataConnector> connectors) : IDataLayer
+    IEnumerable<IDataConnector> connectors, DataAccessRecorder recorder) : IDataLayer
 {
     public async Task<DataAnswer<IReadOnlyList<DataTable>>> DescribeAsync(string connection, DataCaller caller, CancellationToken ct)
+    {
+        var attempt = recorder.Begin(connection, caller, DataAccessWords.Describe, null);
+        return await recorder.SealAsync(attempt, await DescribeOpenAsync(connection, caller, ct), null, ct);
+    }
+
+    public async Task<DataAnswer<DataRows>> QueryAsync(string connection, DataQuery query, DataCaller caller, CancellationToken ct)
+    {
+        var attempt = recorder.Begin(connection, caller, DataAccessWords.Query, query);
+        var answer = await QueryOpenAsync(connection, query, caller, ct);
+        return await recorder.SealAsync(attempt, answer, answer.Value?.Rows.Count, ct);
+    }
+
+    private async Task<DataAnswer<IReadOnlyList<DataTable>>> DescribeOpenAsync(string connection, DataCaller caller, CancellationToken ct)
     {
         var (entity, _, refusal) = await OpenAsync(connection, caller, ct);
         return refusal is not null ? DataAnswer<IReadOnlyList<DataTable>>.Refused(refusal.Value.Kind, refusal.Value.Reason)
             : new DataAnswer<IReadOnlyList<DataTable>>(mask.Describe(entity!));
     }
 
-    public async Task<DataAnswer<DataRows>> QueryAsync(string connection, DataQuery query, DataCaller caller, CancellationToken ct)
+    private async Task<DataAnswer<DataRows>> QueryOpenAsync(string connection, DataQuery query, DataCaller caller, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(query);
         var (entity, connector, refusal) = await OpenAsync(connection, caller, ct);

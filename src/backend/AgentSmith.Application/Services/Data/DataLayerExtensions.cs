@@ -1,5 +1,6 @@
 using AgentSmith.Contracts.Data;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AgentSmith.Application.Services.Data;
 
@@ -10,5 +11,14 @@ public static class DataLayerExtensions
     public static IServiceCollection AddDataLayer(this IServiceCollection services) =>
         services.AddSingleton<DataLayerConfigSource>().AddSingleton<DataAccessRule>().AddSingleton<DataQueryCheck>()
             .AddSingleton<DataRowMask>().AddSingleton<IDataLayer, DataLayer>()
+            .AddSingleton<DataAccessRecorder>() // 2026-12-20-7534f; the database log replaces the refusing default
+            .AddDataAccessLogDefault()
             .AddTransient<Tools.DataReadToolHostFactory>();
+
+    private static IServiceCollection AddDataAccessLogDefault(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IDataAccessLog, NoDataAccessLog>();
+        services.TryAddSingleton(TimeProvider.System);
+        return services;
+    }
 }

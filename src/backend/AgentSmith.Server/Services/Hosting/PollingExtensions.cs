@@ -74,6 +74,10 @@ internal static class PollingExtensions
         services.AddWorker<AgentSmith.Server.Services.Pocs.Preview.PocPreviewHostedService>();
         services.AddSingleton<ISubsystemHealth>(sp => sp.GetRequiredService<AgentSmith.Server.Services.Pocs.Preview.PocPreviewHostedService>().Health);
         services.AddWorker<AgentSmith.Server.Services.Pocs.PocGitKeeperWarmup>(); // 2026-12-17-3524a
+        // 2026-12-20-7534f: the access log's daily purge run — leader-elected, re-run on every config epoch, never idle.
+        services.AddScoped<AgentSmith.Server.Services.Data.DataAccessPurgePass>().AddSingleton<AgentSmith.Server.Services.Data.DataAccessPurgeHostedService>();
+        services.AddWorker<AgentSmith.Server.Services.Data.DataAccessPurgeHostedService>();
+        services.AddSingleton<ISubsystemHealth>(sp => sp.GetRequiredService<AgentSmith.Server.Services.Data.DataAccessPurgeHostedService>().Health);
 
         // p0281a: keep the connection repo snapshot warm (warm-on-start + interval).
         services.AddWorker<RepoDiscoveryRefreshHostedService>();

@@ -50,6 +50,7 @@ public static class AdminPipelineExtensions
             .AddTransient<ICommandHandler<PocPreviewSealContext>, PocPreviewSealHandler>();
         // 2026-11-23-c81ee: the poc-upload-purge run deletes old uploads.
         services.AddTransient<ICommandHandler<PurgePocUploadsContext>, PurgePocUploadsHandler>();
+        services.AddTransient<ICommandHandler<PurgeDataAccessContext>, PurgeDataAccessHandler>(); // 2026-12-20-7534f
         // 2026-12-02-765fb: the poc-remove run deletes the PoC's secrets through the same SecretWrite, then its rows.
         services.TryAddSingleton<Contracts.Pocs.IPocRemovalStore, Pocs.Removal.NoPocRemovalStore>();
         services.AddTransient<Pocs.Removal.PocSecretRemoval>().AddTransient<ICommandHandler<PocRemoveContext>, PocRemoveHandler>();

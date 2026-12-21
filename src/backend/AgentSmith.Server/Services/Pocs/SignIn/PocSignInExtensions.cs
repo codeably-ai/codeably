@@ -11,5 +11,6 @@ internal static class PocSignInExtensions
             .AddScoped<PocSignInRequestCheck>().AddSingleton<PocGuardCredentials>()
             .AddScoped<PocSignInCodes>().AddScoped<PocSignInExchange>().AddScoped<PocSignInModeChange>()
             .AddSingleton<Data.DataAppCaller>() // 2026-12-20-7534c
+            .AddScoped<Data.DataAccessLogPage>() // 2026-12-20-7534f
             .AddPocAudience();
 }

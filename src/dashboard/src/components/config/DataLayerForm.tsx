@@ -20,6 +20,9 @@ export function DataLayerForm({ value, onChange }: { value: DataLayerSetting; on
       <NumberField label={t("config.dataLayer.timeout.label")} value={value.queryTimeoutSeconds}
         onChange={(v) => set({ queryTimeoutSeconds: keep(v, value.queryTimeoutSeconds) })}
         testId="setting-data-layer-timeout" help={t("config.dataLayer.timeout.help")} />
+      <NumberField label={t("config.dataLayer.retention.label")} value={value.accessLogRetentionDays}
+        onChange={(v) => set({ accessLogRetentionDays: keep(v, value.accessLogRetentionDays) })}
+        testId="setting-data-layer-retention" help={t("config.dataLayer.retention.help")} />
     </>
   );
 }

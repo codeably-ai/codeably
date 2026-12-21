@@ -75,6 +75,7 @@ GET	/api/config/settings/{type}	config.read	-
 GET	/api/config/settings/{type}/default	config.read	-
 GET	/api/config/trackers	config.read	-
 GET	/api/connections	connections.assign	-
+GET	/api/data/access-log	pocs.read	-
 GET	/api/data/{connection}/tables	anonymous	-
 GET	/api/delivery	runs.read	across
 GET	/api/deployments	runs.read	across

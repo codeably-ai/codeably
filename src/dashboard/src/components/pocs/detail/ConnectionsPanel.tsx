@@ -6,6 +6,7 @@ import { useT } from "@/hooks/useT";
 import { useCallerIdentity } from "@/hooks/useCallerIdentity";
 import { getPocConnections, putPocConnections, type ConnectionChoice } from "@/lib/connectionsApi";
 import { actRefusal } from "./actRefusal";
+import { accessLogHref } from "@/lib/accessLogApi";
 
 // 2026-12-20-7534b: the connections a PoC holds. Every choice the caller may see is a checkbox; one
 // the caller may not add (owner rule) is shown checked while held and can be unchecked, not re-added.
@@ -105,6 +106,9 @@ export function ConnectionsPanel({ pocId }: { pocId: number }) {
           {t("pocs.connections.save")}
         </button>
         {saved && <span className="poc-meta" data-testid="poc-connections-saved">{t("pocs.connections.saved")}</span>}
+        <Link href={accessLogHref({ poc: String(pocId) })} className="poc-meta" data-testid="poc-connections-access-log">
+          {t("accessLog.link")}
+        </Link>
         {mayReadConfig && (
           <Link href={CONNECTIONS_LIST_HREF} className="poc-meta" data-testid="poc-connections-list-link">
             {t("pocs.connections.list")}

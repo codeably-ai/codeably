@@ -1535,6 +1535,8 @@ export interface DataLayerSetting {
   agentRowLimit: number;
   appMaxRows: number;
   queryTimeoutSeconds: number;
+  /** 2026-12-20-7534f: days an access log entry is kept. */
+  accessLogRetentionDays: number;
 }
 
 /** 2026-12-10-0e50c: the bounds on the requests an api-security-scan sends of its own (codeably.yml api_scan:). */

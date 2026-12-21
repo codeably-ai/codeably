@@ -46,6 +46,13 @@ public static partial class PipelinePresets
 
     public static readonly IReadOnlyList<string> PocUploadPurge = [CommandNames.PurgePocUploads];
 
+    /// <summary>2026-12-20-7534f: the run on the installation that deletes the access log entries older than
+    /// data_layer.access_log_retention_days, started at most daily by its own leader-leased pass. Declared above the
+    /// dictionary for the same reason.</summary>
+    public const string DataAccessPurgeName = "data-access-purge";
+
+    public static readonly IReadOnlyList<string> DataAccessPurge = [CommandNames.PurgeDataAccess];
+
     /// <summary>2026-12-03-2ab4d: the run on the installation that drafts a theme DESIGN.md from screenshots on the admin
     /// agent, started by the Appearance page and followed through its events. It saves nothing. Declared above the
     /// dictionary for the same reason.</summary>
@@ -69,6 +76,7 @@ public static partial class PipelinePresets
         [PocTargetInstallName] = PocTargetInstall, [PocUploadPurgeName] = PocUploadPurge, // 2026-11-23-933dd, c81ee
         [ThemeReadName] = ThemeRead, // 2026-12-03-2ab4d
         [FrontDeskTurnName] = FrontDeskTurn, // 2026-12-06-d153d
+        [DataAccessPurgeName] = DataAccessPurge, // 2026-12-20-7534f
     };
 
     private const string InstallationReason = "it runs on the installation itself with a conversation or a request "

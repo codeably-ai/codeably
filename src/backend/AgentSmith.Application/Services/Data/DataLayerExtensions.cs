@@ -13,11 +13,14 @@ public static class DataLayerExtensions
             .AddSingleton<DataRowMask>().AddSingleton<IDataLayer, DataLayer>()
             .AddSingleton<DataAccessRecorder>() // 2026-12-20-7534f; the database log replaces the refusing default
             .AddDataAccessLogDefault()
-            .AddTransient<Tools.DataReadToolHostFactory>();
+            .AddTransient<Tools.DataReadToolHostFactory>()
+            .AddSingleton<Connections.ConnectionSelection>().AddTransient<Connections.ConnectionTrail>() // 2026-12-20-7534g
+            .AddTransient<Connections.ConnectionToolHostFactory>();
 
     private static IServiceCollection AddDataAccessLogDefault(this IServiceCollection services)
     {
         services.TryAddSingleton<IDataAccessLog, NoDataAccessLog>();
+        services.TryAddSingleton<IMcpConnections, Connections.NoMcpConnections>(); // 2026-12-20-7534g
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }

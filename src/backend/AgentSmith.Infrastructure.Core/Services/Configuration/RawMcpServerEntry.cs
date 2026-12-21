@@ -24,4 +24,7 @@ public sealed class RawMcpServerEntry
     public string? Provider { get; set; }
     public List<RawConnectionSliceTable> Slice { get; set; } = [];
     public int? AgentRowLimit { get; set; }
+
+    /// <summary>2026-12-20-7534g: an MCP connection's tools a run may call; empty offers none.</summary>
+    public List<string> Tools { get; set; } = [];
 }

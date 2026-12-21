@@ -11,7 +11,9 @@ namespace AgentSmith.Contracts.Models.ConfigStudio;
 /// are nullable for the reason ProjectEntity.Templates is: absent leaves the stored value alone.
 /// 2026-12-20-7534c: a database connection names its <see cref="Provider"/> (<c>sqlserver</c> | <c>postgres</c>), the
 /// <see cref="Slice"/> the data layer serves of it and the <see cref="AgentRowLimit"/> one agent call may ask for (absent:
-/// data_layer.agent_row_limit); its <see cref="AuthSecret"/> names the connection-string secret.
+/// data_layer.agent_row_limit); its <see cref="AuthSecret"/> names the connection-string secret. 2026-12-20-7534g: an MCP
+/// connection names the <see cref="Tools"/> a run may call (empty: none) and a <see cref="Transport"/> of
+/// <see cref="ConnectionTransports"/>.
 /// </summary>
 public sealed record McpServerEntity(
     string Id,
@@ -27,7 +29,8 @@ public sealed record McpServerEntity(
     string? Environment = null,
     string? Provider = null,
     IReadOnlyList<ConnectionSliceTable>? Slice = null,
-    int? AgentRowLimit = null)
+    int? AgentRowLimit = null,
+    IReadOnlyList<string>? Tools = null)
 {
     public McpServerEntity() : this(string.Empty, string.Empty, null, null) { }
 }

@@ -1837,6 +1837,15 @@ export const configMessages = {
     de: "begrenzt das Wachstum des Zugriffsprotokolls; ältere Einträge werden einmal am Tag gelöscht",
   },
 
+  // --- an MCP connection's tools (2026-12-20-7534g) ---
+  "config.connection.tools": { en: "Tools a run may call", de: "Tools, die ein Run aufrufen darf" },
+  "config.connection.tools.help": {
+    en: "only ticked tools are offered to a run's agent; none ticked offers none. The server's read-only hint is a hint: check each one",
+    de: "nur angehakte Tools werden dem Agenten eines Runs angeboten; keins angehakt bietet keins an. Der Nur-lesen-Hinweis des Servers ist ein Hinweis: prüfe jedes",
+  },
+  "config.connection.tools.load": { en: "Load tools", de: "Tools laden" },
+  "config.connection.tools.readOnly": { en: "(server says: reads only)", de: "(Server sagt: liest nur)" },
+
   // --- the access log (2026-12-20-7534f) ---
   "accessLog.title": { en: "Access log", de: "Zugriffsprotokoll" },
   "accessLog.sub": {

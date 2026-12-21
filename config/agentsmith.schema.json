@@ -1471,7 +1471,7 @@
       "description": "A read-only connection. Without type it reads as an MCP server used technically.",
       "additionalProperties": false,
       "properties": {
-        "transport": { "type": "string" },
+        "transport": { "type": "string", "description": "How an MCP connection is reached over HTTP: auto (streamable HTTP, else SSE), sse or streamable_http. 'http' and empty read as auto." },
         "url": { "type": "string" },
         "auth": { "type": "string", "description": "A secret NAME, never a value." },
         "type": { "type": "string", "enum": ["mcp", "database"], "description": "What the connection reaches (absent: mcp)." },
@@ -1506,7 +1506,8 @@
             }
           }
         },
-        "agent_row_limit": { "type": "integer", "minimum": 1, "description": "The most rows one agent call may ask for; bounds one answer's size in the model context. Absent: data_layer.agent_row_limit." }
+        "agent_row_limit": { "type": "integer", "minimum": 1, "description": "The most rows one agent call may ask for; bounds one answer's size in the model context. Absent: data_layer.agent_row_limit." },
+        "tools": { "type": "array", "items": { "type": "string" }, "description": "An MCP connection's tools a run may call through connection_call; empty offers none." }
       }
     },
     "resourceLimits": {

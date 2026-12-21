@@ -903,6 +903,20 @@ export interface StudioMcpServer {
   provider?: DatabaseProvider | null;
   slice?: ConnectionSliceTable[] | null;
   agentRowLimit?: number | null;
+  /** 2026-12-20-7534g: an MCP connection's tools a run may call; empty offers none. */
+  tools?: string[] | null;
+}
+
+/** 2026-12-20-7534g: a tool an MCP connection's server offers, as GET /api/config/mcp-servers/{id}/tools lists it. */
+export interface ConnectionServerTool {
+  name: string;
+  description?: string | null;
+  readOnlyHint?: boolean | null;
+}
+
+/** 2026-12-20-7534g: the tools a SAVED MCP connection's server offers (connections.write). */
+export async function fetchConnectionTools(id: string, signal?: AbortSignal): Promise<ConnectionServerTool[]> {
+  return (await getJson<{ tools: ConnectionServerTool[] }>(`/api/config/mcp-servers/${encodeURIComponent(id)}/tools`, signal)).tools;
 }
 
 export type DatabaseProvider = "sqlserver" | "postgres";

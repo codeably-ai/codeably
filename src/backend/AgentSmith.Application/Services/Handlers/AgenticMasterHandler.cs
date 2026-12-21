@@ -62,7 +62,8 @@ public sealed class AgenticMasterHandler(
     TurnActivityTools reportingTools, MidTurnMessageTools midTurn, // 042ee: steps reported; a1fa: messages handed on
     ILogger<AgenticMasterHandler> logger,
     RegistryFeedRestage? feeds = null, // 2026-11-26-49d3b: a package command stages the feeds again first
-    Contracts.Models.Configuration.DialogueGlobalConfig? dialogue = null) // 2026-12-07-77d3d: ask_human's batch bound
+    Contracts.Models.Configuration.DialogueGlobalConfig? dialogue = null, // 2026-12-07-77d3d: ask_human's batch bound
+    Connections.ConnectionToolHostFactory? connectionHosts = null) // 2026-12-20-7534g: a coding master's connections
     : ICommandHandler<AgenticMasterContext>
 {
     public async Task<CommandResult> ExecuteAsync(
@@ -173,6 +174,7 @@ public sealed class AgenticMasterHandler(
         IReadOnlyList<string> allAddresses = templates.Names.Count == 0
             ? addressNames
             : [.. addressNames, .. templates.Names];
+        await using var connections = connectionHosts is null ? null : await connectionHosts.OpenAsync(context.Pipeline, !isScanMaster && !isSpecDialog, cancellationToken); // 7534g
         var tokens = new Dictionary<string, string>
         {
             ["ProjectContextSection"] = MasterPromptSections.BuildProjectContextSection(context.ProjectContext),
@@ -206,7 +208,7 @@ public sealed class AgenticMasterHandler(
             // p0312c: the pull request under review. Empty on every pipeline that
             // has no PR, so binding it here is unconditional; pr-review-master is
             // the only master that carries the placeholder.
-            ["PrDiffSection"] = Prompts.PrDiffPromptSection.Build(context.Pipeline),
+            ["PrDiffSection"] = Prompts.PrDiffPromptSection.Build(context.Pipeline), [Connections.ConnectionsPromptSection.Token] = Connections.ConnectionsPromptSection.Build(context.Pipeline), // 7534g
         };
         // 2026-12-06-9801b: the design partner's surface paragraphs, from the surface its turn was started on.
         foreach (var (token, value) in AgentSmith.Application.Prompts.SurfacePromptTokens.For(isSpecDialog

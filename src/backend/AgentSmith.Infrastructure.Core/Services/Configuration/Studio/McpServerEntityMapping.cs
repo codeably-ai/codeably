@@ -13,20 +13,21 @@ namespace AgentSmith.Infrastructure.Core.Services.Configuration.Studio;
 internal static class McpServerEntityMapping
 {
     public static McpServerEntity ToEntity(string id, RawMcpServerEntry raw) =>
-        new(id, raw.Transport, raw.Url, raw.Auth,
+        new(id, ConnectionTransports.Read(raw.Transport), raw.Url, raw.Auth, // 2026-12-20-7534g: 'http' reads as auto
             string.IsNullOrWhiteSpace(raw.Type) ? ConnectionTypes.Mcp : raw.Type,
             string.IsNullOrWhiteSpace(raw.Mode) ? ConnectionModes.Technical : raw.Mode,
             raw.Owner is { } owner ? new ConnectionOwner(owner.Principal, owner.Name) : null,
             raw.Frame is { } frame ? new ConnectionFrame(frame.MaxPeople, frame.Note) : null,
             [.. raw.ApprovedAgents], raw.Description, raw.Environment,
-            raw.Provider, DatabaseConnectionFields.Slice(raw), raw.AgentRowLimit); // 2026-12-20-7534c
+            raw.Provider, DatabaseConnectionFields.Slice(raw), raw.AgentRowLimit, // 2026-12-20-7534c
+            [.. raw.Tools]); // 2026-12-20-7534g
 
     /// <summary>The studio's write: the auth must name a catalog secret (<see cref="ConfigReferentialValidator"/>).</summary>
     public static RawMcpServerEntry Apply(McpServerEntity entity, RawMcpServerEntry? existing, ConfigCatalog catalog)
     {
         ConfigReferentialValidator.ValidateMcpServer(entity, catalog);
         var mcp = existing ?? new RawMcpServerEntry();
-        mcp.Transport = entity.Transport;
+        mcp.Transport = Word(ConnectionTransports.Read(entity.Transport), ConnectionTransports.Auto, ConnectionTransports.All, "transport"); // 7534g
         mcp.Url = entity.Url;
         mcp.Auth = string.IsNullOrWhiteSpace(entity.AuthSecret) ? null : entity.AuthSecret;
         mcp.Type = Word(entity.Type, ConnectionTypes.Mcp, ConnectionTypes.All, "type");
@@ -37,6 +38,7 @@ internal static class McpServerEntityMapping
         mcp.Description = Blank(entity.Description);
         mcp.Environment = Blank(entity.Environment);
         DatabaseConnectionFields.Apply(entity, mcp); // 2026-12-20-7534c
+        if (entity.Tools is { } tools) mcp.Tools = mcp.Type == ConnectionTypes.Mcp ? [.. tools.Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim()).Distinct(StringComparer.Ordinal)] : []; // 7534g
         return mcp;
     }
 

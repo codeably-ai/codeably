@@ -10,7 +10,8 @@ Agents and PoC apps read a database connection through codeably's data layer, wh
 |---|---|
 | type | `mcp` (an MCP server) or `database` |
 | mode | `technical`: reads with the connection's own credential. `delegated`: reads with the person's own grant; such a connection waits for delegated runs and shows that wherever it is picked |
-| transport, url | where it is reached |
+| transport, url | where it is reached. An MCP server's transport is `auto` (the default; `http` reads as auto), `sse` or `streamable_http` |
+| tools | for an MCP server: the tools a run may call. Empty offers none |
 | auth secret | the name of a [secret](secrets.md) holding the credential, never the value. The studio refuses a name the Secrets catalog doesn't hold, and a secret a connection names can't be deleted |
 | owner | the person it belongs to. Whoever creates a connection owns it unless the entry names someone else |
 | frame | who may be shown its data, in persons only: a maximum number of people and a note |
@@ -87,6 +88,14 @@ An agent building a PoC gets the tool `data_read` when its PoC was given a datab
 ### PoC apps
 
 A PoC app reads at `CODEABLY_DATA_URL`, which the platform sets (it isn't a secret), from its own server code: `GET /api/data/{connection}/tables` and `POST /api/data/{connection}/query`, forwarding the `x-codeably-viewer` header its guard put on the request. codeably takes the PoC and the person from that signed token alone and asks again on every call whether the PoC lets that person in, so a viewer the makers remove loses the data at once (the app's own page stays until its session ends). A public PoC reads no connection. The app holds no credential; the template's `api/src/data/codeably-data.ts` is the client. A preview reads the same way, as the maker who opened it, once it runs the template's dev image 1.3.0.
+
+## Connections in runs
+
+A coding run's master reads its project's connections with one tool, `connection_call`. It mounts each connection that is technical and approves the run's agent; called with a connection alone, it lists what that connection offers (an MCP server's listed tools with their input schemas, a database's slice), and with a tool and its arguments it calls it. A database is read through the data layer as above. Every call is written to the access log. The master's prompt lists the connections that answered, with their type, environment and description.
+
+An MCP server is called only for the tools its entry lists under `tools`. To pick them, save the connection and press **Load tools** in its drawer: codeably asks the server for its tools (`GET /api/config/mcp-servers/{id}/tools`, `connections.write`) and pre-ticks the ones the server marks read-only, for you to confirm. That mark is the server's own claim, so check it before you save.
+
+A connection left out of a run is named on the run's trail with the reason: delegated, not approving the agent, or not answering. The run goes on without it. Only the master holds the tool, never its sub-agents, and a scan's master gets none: a pull request is untrusted input.
 
 ## The access log
 

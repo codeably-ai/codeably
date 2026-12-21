@@ -37,6 +37,7 @@ public static class ServiceCollectionExtensions
         services.AddDialogueTransport();
         services.AddProjectMeta();
         services.AddDesignProviders(); // 2026-10-01-7f7ab
+        services.AddSingleton<AgentSmith.Contracts.Data.IMcpConnections, Services.Connections.McpConnectionClient>(); // 2026-12-20-7534g
         services.AddDraftChecks(); // 2026-10-02-5f89b
         services.AddStructureEngine(); // 2026-10-06-8565b
         return services;

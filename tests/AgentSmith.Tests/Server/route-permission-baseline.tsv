@@ -61,6 +61,7 @@ GET	/api/config/inherited-sandbox	config.read	-
 GET	/api/config/installation	anonymous	-
 GET	/api/config/mcp-servers	config.read	-
 GET	/api/config/mcp-servers/{id}/schema	connections.write	-
+GET	/api/config/mcp-servers/{id}/tools	connections.write	-
 GET	/api/config/model-prices	config.read	-
 GET	/api/config/overview	config.read	-
 GET	/api/config/pocs/installation-template	config.read	-

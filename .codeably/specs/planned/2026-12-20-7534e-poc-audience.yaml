@@ -2,11 +2,11 @@
 spec: 2026-12-20-7534e
 goal: "A named-mode PoC lists who may view it: persons by email or pick, inside its connections' frames, a privacy notice confirmed before deploy, and Request access for the refused."
 
-applies_to: "default (audience, admission, PocAudienceGate, viewers, requests) + dashboard (Audience panel, refused view)"
+applies_to: "default (audience, admission, gate, requests) + dashboard (Audience panel, refused view)"
 
 requires: [2026-12-20-7534a, 2026-12-20-7534b]
 
-upgrade_impact: "Tables PocViewers, PocAccessRequests; Pocs privacy columns (three providers). Step PocAudienceGate in poc-deploy, poc-publish. Routes /api/pocs/{pocId}/audience (pocs.write), POST /api/poc-sign-in/access-requests (identity.read). Keys pocs.audience.email_claim (preferred_username), pocs.audience.privacy_notice (en, de)."
+upgrade_impact: "Tables PocViewers, PocAccessRequests; Pocs privacy columns (three providers). Step PocAudienceGate in poc-deploy, poc-publish. Routes /api/pocs/{pocId}/audience (pocs.write), POST /api/poc-sign-in/access-requests (identity.read). Key pocs.audience.privacy_notice (en, de)."
 
 facts:
   - claim: "A co-maker is a PocMaker row (principal, name, added by); makers are the owner and co-makers."
@@ -24,31 +24,36 @@ facts:
 
   - claim: "A PoC's preview is for its makers only."
     evidence: "src/backend/AgentSmith.Server/Extensions/PocPreviewEndpoints.cs:9,26,36"
+  - claim: "Entra version-1 tokens carry the email-like name in upn, version 2 in preferred_username."
+    evidence: "docs/reference/security/access-control.md:163-171"
+
 assumptions:
-  - claim: "7534a asks IPocSignInAdmission per sign-in (principal, name, email), 7534c per app call; 7534b gives connections mode, slice, masking, frame (max_people, note)."
+  - claim: "7534a asks IPocSignInAdmission per sign-in (principal, name, email from pocs.audience.email_claim) and its /poc-sign-in makes no call that notes a viewer; 7534c asks per app call; 7534b gives mode, slice, masking, frame."
     check: "7534a, 7534b, 7534c merged."
 
 scope:
   in: >
-    PERSONS (named mode): PocViewers (PocId, Principal?, Email?, Name, AddedBy, AddedAtTicks), picked from observed callers
-    or typed email, matched once case-insensitively on pocs.audience.email_claim, a claim the authority verifies; the
-    first admitted match pins Principal (sub), which alone matches after. Makers always in.
-    FRAME (persons only, cross-series decision 5): with a technical connection the mode is named and makers + viewers ≤
-    the smallest max_people. Only delegated: any mode (7534d asks consent).
+    PERSONS (named mode): PocViewers (PocId, Principal?, Email?, Name, AddedBy, AddedAtTicks), picked from observed
+    callers or typed email, matched once case-insensitively on the claim pocs.audience.email_claim names (7534a),
+    one the authority verifies; the first admitted match pins Principal (sub), which alone matches after. Makers
+    always in.
+    FRAME (persons only): with a technical connection the mode is named and makers + viewers ≤ the smallest
+    max_people. Only delegated: any mode (7534d asks consent).
     PRIVACY: with a technical connection a deploy needs a confirmed pocs.audience.privacy_notice whose fingerprint
     (audience; each technical connection's slice and masked columns) matches. Default en: "This PoC shows data from
-    {connections}. Everyone it admits sees that data after signing in: {audience}. Confirm that each of them may see it,
-    that it serves only to try out this PoC, and that you will remove anyone who should no longer see it." de: "Dieser
-    PoC zeigt Daten aus {connections}. Alle, die er zulässt, sehen diese Daten nach der Anmeldung: {audience}. Bestätigen
-    Sie, dass jede dieser Personen sie sehen darf, dass sie nur dem Ausprobieren dieses PoC dienen und dass Sie alle
-    entfernen, die sie nicht mehr sehen sollen."
-    GATE: step PocAudienceGate (poc-deploy, poc-publish, before GitOpsCommit) refuses outside the frame or unconfirmed,
-    naming what changed.
-    ADMISSION (7534a's seam): maker; or tenant or listed, frame met, fingerprint current. 7534c asks it per app call
-    (cross-series decision 2): a removal, tighter frame or wider slice stops reads at once.
+    {connections}. Everyone it admits sees that data after signing in: {audience}. Confirm that each of them may see
+    it, that it serves only to try out this PoC, and that you will remove anyone who should no longer see it." de:
+    "Dieser PoC zeigt Daten aus {connections}. Alle, die er zulässt, sehen diese Daten nach der Anmeldung:
+    {audience}. Bestätigen Sie, dass jede dieser Personen sie sehen darf, dass sie nur dem Ausprobieren dieses PoC
+    dienen und dass Sie alle entfernen, die sie nicht mehr sehen sollen."
+    GATE: step PocAudienceGate (poc-deploy, poc-publish, before GitOpsCommit) refuses outside the frame or
+    unconfirmed, naming what changed.
+    ADMISSION (7534a's seam): maker; or tenant or listed, frame met, fingerprint current. 7534c asks it per app
+    call: a removal, tighter frame or wider slice stops reads at once.
     REQUEST: taken only for a named PoC whose admission refuses the caller; any other case, the same answer.
-    PocAccessRequests (PocId, Principal, Name, Email, AtTicks, State), one open per person; makers accept (frame-checked)
-    or decline on the panel.
+    PocAccessRequests (PocId, Principal, Name, Email, AtTicks, State), one open per person; makers accept
+    (frame-checked) or decline on the panel. The panel says a removed viewer keeps the app's own UI until the
+    session ends (session_hours); data stops at once.
     LISTS: no viewer in maker candidates or the Access people list.
     PREVIEWS: a PoC preview stays makers only; a branch preview (7534j) follows project runs.read.
   out: "Groups as audience; notifying makers outside the panel."
@@ -57,11 +62,10 @@ decisions:
   - gate_in_run: "A ZIP deploy never meets PocPublishRule."
   - fingerprint: "A confirmation covers what was disclosed; widening any part asks again."
   - pin_sub: "An email claim can change; sub cannot."
-  - notice_text: "The text awaits operator approval before the build commit."
   - lists_without_viewers: "Operator, 2026-12-21: a viewer is nobody a maker or admin picks from."
 
 steps:
-  - {id: store, action: "PocViewer, PocAccessRequest, Poc columns, migrations", new: [PocViewer, PocAccessRequest]}
+  - {id: store, action: "migrations", new: [PocViewer, PocAccessRequest]}
   - {id: rules, action: "frame, fingerprint, admission, sub pin", new: [PocAudienceRule, PocAudienceAdmission], modify: [PocMakerCandidates]}
   - {id: gate, action: "step in poc-deploy, poc-publish", new: [PocAudienceGateHandler], modify: [PipelinePresets.Poc]}
   - {id: routes, action: "audience, confirm, requests", new: [PocAudienceEndpoints]}

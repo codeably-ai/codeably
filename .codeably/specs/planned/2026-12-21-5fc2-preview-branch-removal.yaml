@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-21-5fc2
+goal: "A branch preview whose ticket was closed or whose branch is gone is removed by a run step: its GitOps file, so its namespace, its Previews row and its preview secrets."
+
+applies_to: "default (branch-cleanup preset, preview removal, Previews store, secret removal)"
+
+requires: [2026-12-20-7534j]
+
+upgrade_impact: "branch-cleanup runs gain one step; no migration, config key or route."
+
+facts:
+  - claim: "A draft's preview removal takes the preview gate for its run, deletes its file when codeably wrote it (Argo CD prunes the namespace) and forgets the row."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewRemoval.cs:11-16,26-42"
+  - claim: "A PoC's secret values are deleted per scope through SecretWrite, refusing while the vault is unavailable."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Removal/PocSecretRemoval.cs:17-43"
+  - claim: "The branch-cleanup run is started per hosted, non-PoC project on branch_cleanup.interval_seconds and holds one sweep step."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.BranchCleanup.cs:5-14; src/backend/AgentSmith.Server/Services/Branches/WorkBranchCleanupLauncher.cs:25-35; src/backend/AgentSmith.Contracts/Models/Configuration/BranchCleanupConfig.cs:14"
+  - claim: "The sweep lists the host's work branches and deletes those whose pull request finished."
+    evidence: "src/backend/AgentSmith.Contracts/Providers/IWorkBranchCleanup.cs:10-17; src/backend/AgentSmith.Application/Services/Handlers/CleanupWorkBranchesHandler.cs:45-62"
+  - claim: "A person's close is a mark per ticket key on a tracker connection; a Reopen deletes it."
+    evidence: "src/backend/AgentSmith.Contracts/Services/ITicketClosedMarkStore.cs:5-19"
+
+scope:
+  in: >
+    STEP RemoveBranchPreviews after CleanupWorkBranches in branch-cleanup: for each branch Previews row of the project
+    whose ticket carries a closed mark or whose branch the host no longer lists, take the gate as PocPreviewRemoval
+    does (a held gate skips the row, named, for the next pass), delete the file when ours, delete
+    SecretScope.Preview(previewId) values as PocSecretRemoval does, then delete the row. A failure keeps the row for
+    the next pass; the step fails only when every removal failed. A host that lists no branches checks closed marks only.
+  out: "PoC previews (their removal stays with PoC removal); a reopened ticket re-wakes from its page as a first wake."
+
+decisions:
+  - existing_run: "branch-cleanup already runs per project and lists branches: no second trigger."
+  - row_last: "The row goes after file and secrets, so a failed pass is retried from the row."
+
+steps:
+  - {id: step, action: "command, handler, preset entry", new: [RemoveBranchPreviewsHandler], modify: [PipelinePresets.BranchCleanup, PocPreviewRemoval, PocSecretRemoval]}
+
+proven_live: "On a real target, closing a previewed ticket removes its preview namespace on the next branch-cleanup run."
+
+tests:
+  - "RemoveBranchPreviewsHandlerTests_ClosedTicket_FileSecretsRowRemoved"
+  - "RemoveBranchPreviewsHandlerTests_BranchGone_Removed"
+  - "RemoveBranchPreviewsHandlerTests_GateHeld_RowKept"
+  - "RemoveBranchPreviewsHandlerTests_SecretDeleteFails_RowKept"
+  - "RemoveBranchPreviewsHandlerTests_PocPreview_Untouched"
+
+done:
+  - "Tests green; spec gate green"

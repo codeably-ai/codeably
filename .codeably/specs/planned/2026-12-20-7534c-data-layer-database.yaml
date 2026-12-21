@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../../spec.schema.json
 spec: 2026-12-20-7534c
-goal: "Agents and PoC apps read a database connection through one data layer that applies its slice, masking, agent row limit and model approval: agents via data_read, apps over HTTP."
+goal: "Agents (data_read) and PoC apps (HTTP) read a database connection through one data layer applying its slice, masking, agent row limit and model approval."
 
-applies_to: "default (data layer, connectors, data_read, /api/data) + dashboard (tables form, settings) + agent-smith-skills (poc-builder-master)"
+applies_to: "default (data layer, connectors, data_read, /api/data, PocPreviewChart) + dashboard (tables form, settings) + agent-smith-skills (poc-builder-master)"
 
 requires: [2026-12-20-7534a, 2026-12-20-7534b, 2026-12-20-7534e]
 
@@ -11,8 +11,12 @@ facts:
     evidence: "src/backend/AgentSmith.Application/Services/Pocs/Chat/PocBuildSurface.cs:26-34; src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:55-58,67-68"
   - claim: "No PoC-build tool returns a preview response or screenshot: files and shell run in the build sandbox (no credential), show_changes returns what was pushed, write_mock renders the agent's own HTML in a browser without secrets."
     evidence: "src/backend/AgentSmith.Application/Services/Tools/PocBuildToolHost.cs:9-12,69-70; src/backend/AgentSmith.Application/Services/Tools/ShowChangesToolHost.cs:19-21; src/backend/AgentSmith.Application/Services/Tools/MockWriteToolHost.cs:29; src/backend/AgentSmith.Application/Services/Tools/RenderReferenceToolFactory.cs:50-52"
-  - claim: "The preview's app container gets no secret of the preview; only the guard holds the view key."
-    evidence: "src/backend/AgentSmith.Application/Resources/PocPreviewChart/deployment.yaml:2-5"
+  - claim: "The preview's app container gets no secret of the preview; only the guard holds the view key. The app's env names DB_URL, DB_SCHEMA and appSecrets; no codeably URL."
+    evidence: "src/backend/AgentSmith.Application/Resources/PocPreviewChart/deployment.yaml:2-5,106-132"
+  - claim: "A preview's view key lives in SecretScope.PocPreview(pocId)."
+    evidence: "src/backend/AgentSmith.Contracts/Models/SecretScope.cs:38-39; src/backend/AgentSmith.Contracts/Models/SecretScopeKind.cs:15-16"
+  - claim: "A PoC belongs to its owner's poc- project."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/Poc.cs:28-29"
   - claim: "design_read is the precedent: built only when the project (or the design turn's seed) names a source; no source, no tool."
     evidence: "src/backend/AgentSmith.Application/Services/Tools/DesignReadToolHostFactory.cs:22-30; src/backend/AgentSmith.Application/Services/Design/PipelineDesignSources.cs:14-21"
   - claim: "Stored settings blocks are singletons in ConfigDocumentTaxonomy; none is data_layer."
@@ -29,7 +33,7 @@ facts:
     evidence: "src/backend/AgentSmith.Server/Extensions/McpHostExtensions.cs:46-49"
 
 assumptions:
-  - claim: "7534a's guard forwards x-codeably-viewer: poc, principal, display name, exp 60 s, HMAC with the 'viewer' key derived from POC_GUARD_KEY; the dev pod's guard signs with a preview-scoped key, naming the maker."
+  - claim: "7534a's guard signs x-codeably-viewer (poc, principal, display name, exp 60 s); a preview's with the view key, naming the maker."
     check: "Read 7534a as built before the http step."
   - claim: "The running agent's catalog id is on the pipeline for runs and poc-build turns."
     check: "Find where AgenticMasterHandler resolves its agent; else seed it."
@@ -39,58 +43,57 @@ scope:
     FIELDS (database): provider (sqlserver | postgres), auth = connection-string secret, slice (tables, each
     with columns), masked columns, agent_row_limit. approved_agents is 7534b's.
     FORM: GET /api/config/mcp-servers/{id}/schema (connections.write); the drawer ticks tables, columns, masked.
-    SEAM: IConnector per connection type (describe, query shape), registered by type; database picks by provider.
+    SEAM: IConnector per type (describe, query shape); database picks by provider.
     CORE: IDataLayer.DescribeAsync / QueryAsync(connection, DataQuery {table, columns, filters [column, op, value],
-    order_by, limit, offset}, DataCaller {agent | app, run, poc, project, principal, agent id}). In order: assigned to the
-    caller's PoC or project; mode technical (7534d widens); agent approved; table, columns, filter columns in the slice;
-    op in = <> < <= > >= in like is_null; no agent filter or order on a masked column; agent offset + limit ≤
-    agent_row_limit (else data_layer.agent_row_limit), app limit ≤ data_layer.app_max_rows; masked values "***" for
-    agents. Refusals name rule, value, key. READ-ONLY: SELECT only; names emitted from the slice entry with provider
-    quoting, never the caller's string; values parameterised; Postgres BEGIN TRANSACTION READ ONLY; SQL Server in a
-    transaction always rolled back, docs require a reader-only login; data_layer.query_timeout_seconds.
+    order_by, limit, offset}, DataCaller {agent | app, run, poc, project, principal, agent id}). In order: assigned
+    (app: token's PoC in PocConnections only; agent: its PoC or run project); mode technical (7534d widens); agent
+    approved; table, columns, filter columns in the slice; op in = <> < <= > >= in like is_null; no agent filter or
+    order on a masked column; per call, agent limit ≤ agent_row_limit (else data_layer's), app limit ≤
+    data_layer.app_max_rows; masked values "***" for agents. Refusals name rule, value, key. READ-ONLY: SELECT only;
+    identifiers from the slice entry, provider-quoted; values parameterised; Postgres READ ONLY transaction; SQL
+    Server's always rolled back, a reader-only login documented; data_layer.query_timeout_seconds.
     AGENTS: data_read {connection, describe | query} over the turn's PoC's connections (none, no tool), in
     PocBuildSurface; runs via 7534g.
-    APPS: GET /api/data/{connection}/tables, POST /api/data/{connection}/query, Anonymous (no person sign-in); PoC and
-    principal from the verified viewer token alone; IPocSignInAdmission re-checked per call. The app holds no
-    credential; the signing key never enters its container. Template data client.
-    SKILL: poc-builder-master builds with data_read, the app reads via the client; chat carries findings, not rows.
+    APPS: GET /api/data/{connection}/tables, POST /api/data/{connection}/query, Anonymous; PoC and principal from the
+    viewer token alone, a preview's verified with SecretScope.PocPreview(token's poc); admission re-checked per call;
+    a public-mode PoC refused. The app calls CODEABLY_DATA_URL server-side (non-secret; preview chart here, 0b32's
+    published chart), forwarding the guard's x-codeably-viewer; it holds no credential. Template client.
+    SKILL: poc-builder-master: data_read to build, the client in the app; chat carries findings, not rows.
   out: "Access log (7534f); delegated and mail (7534d); runs (7534g); writing."
 
 decisions:
   - structured_queries: "Structured query, never SQL: the slice is enforced on names."
-  - in_process_tool: "In-process like design_read: reaches the external worker too."
   - data_through_codeably: "One enforcement point; a removed viewer loses data at once."
   - model_bound: "Operator 2026-12-21: masking and row limit only on model-bound reads."
-  - preview_is_app: "Preview reads stay app reads: no build tool returns preview output (fact)."
+  - preview_is_app: "Preview reads are app reads: no build tool returns preview output."
   - after_audience: "Needs 7534e: before frames a tenant-mode PoC serves the whole tenant."
 
 steps:
   - id: contracts
     action: "Interfaces; data_layer singleton (ConfigDocTypes, taxonomy, form EN/DE); fields."
-  - id: connectors
-    action: "SqlServer/Postgres connectors."
   - id: core
-    action: "Enforcement in order."
+    action: "SqlServer/Postgres connectors; enforcement in order."
   - id: agents
     action: "DataReadToolHost(Factory), mount."
   - id: http
-    action: "/api/data, schema route, tables form."
+    action: "/api/data, schema route, tables form; CODEABLY_DATA_URL in the preview chart."
   - id: skill
-    action: "Data client; skill, release, pin."
+    action: "Template client; skill, release, pin."
 
-upgrade_impact: "Singleton data_layer: agent_row_limit 200 (what a model sees), app_max_rows 1000 (response memory), query_timeout_seconds 30 (source load); /api/data/*."
+upgrade_impact: "Singleton data_layer: agent_row_limit 200 per call (bounds one answer's size in the model context), app_max_rows 1000 (response memory), query_timeout_seconds 30 (source load); /api/data/*."
 
 proven_live: "A PoC chat reads a demo database with data_read; the preview shows its rows, the masked column hidden from the model only."
 
 tests:
   - "DataLayer_ColumnOutsideSlice_IsRefusedNamingIt"
   - "DataLayer_AgentFilterOnMaskedColumn_IsRefused"
-  - "DataLayer_AgentOffsetPastRowLimit_IsRefused"
+  - "DataLayer_AgentLimitOverRowLimit_IsRefusedNamingKey"
+  - "DataLayer_AppCaller_ProjectConnection_IsRefused"
   - "DataLayer_UnapprovedAgent_IsRefused"
-  - "SqlServerDataConnector_Compile_ParameterisesEveryValue"
-  - "PostgresDataConnector_Compile_ParameterisesEveryValue"
+  - "SqlServer/PostgresDataConnector_Compile_ParameterisesEveryValue"
   - "DataConnector_IdentifierOutsideSlice_NeverReachesSql"
   - "DataEndpoints_ViewerNoLongerAdmitted_Returns403"
+  - "DataEndpoints_PublicModePoc_Returns403"
 
 done:
   - "proven_live shown; affected tests green; spec gate green; skills release pinned; upgrading.md line."

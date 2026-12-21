@@ -6,7 +6,7 @@ applies_to: "default (Previews subject, secret scope, project block, ticket rout
 
 requires: [2026-12-21-20d2, 2026-12-20-7534a, 2026-12-17-3524b]
 
-upgrade_impact: "Previews columns Project, Ticket, Branch, Repo, Folder, Target, Key; filtered unique (Project, Ticket) (3 providers). Project key preview; pocs.preview.max_awake_per_project (2). Routes GET /api/tickets/{project}/{ticketId}/preview, …/url, POST …/touch, …/wake (runs.read). Seed PreviewId: a run queued before the upgrade fails closed."
+upgrade_impact: "Previews columns Project, Ticket, Branch, Repo, Folder, Target, Key; filtered unique (Project, Ticket) (3 providers). Project key preview; pocs.preview.max_awake_per_project (2). Routes GET /api/tickets/{project}/{ticketId}/preview, …/url, POST …/touch, …/wake (runs.read). New seed key PreviewId."
 
 facts:
   - claim: "A wake reads the folder at the branch head and refuses one without TEMPLATE_VERSION; the version picks the dev image."
@@ -36,23 +36,23 @@ facts:
 
 scope:
   in: >
-    SUBJECT: store, subject, gate, wake launcher, urls and sleeper take a Previews row, not a Poc. Seed key PreviewId; a
-    PocId-only seed refuses. Subject carries Repo; PocBranchRevision an optional repo. A branch row per (project,
+    SUBJECT: PoC-keyed store members stay; the branch kind is addressed by a distinct PreviewId type; subject, gate,
+    wake launcher, urls and sleeper take a Previews row, not a Poc. Seed PreviewId names a branch row; a PocId seed
+    resolves its PoC's row, as today. Subject carries Repo; PocBranchRevision an optional repo. A branch row per (project,
     ticket) is inserted on first wake (a lost insert is the row existing): Branch codeably/<ticketId>, Repo, Folder,
-    Target, Key = slug(project-ticket) hash-cut so <key>-preview fits 63.
+    Target, Key = slug(project-ticket) hash-cut so poc-<key>-preview fits 63 (key ≤ 51).
     HOSTS both ways: a key a PoC or preview holds is refused, named; PocAddressCheck refuses a branch key's address.
-    SECRETS in SecretScope.Preview(previewId); the branch kind reads no PoC variables, secrets or stamp: DB_PROVIDER
-    none, no data layer, connections or x-codeably-viewer.
+    SECRETS in SecretScope.Preview(previewId); the PoC kind keeps SecretScope.PocPreview(pocId); the branch kind reads no PoC variables, secrets or stamp: DB_PROVIDER
+    none, no data layer or connections.
     PROJECT KEY preview {target, repo (default first), folder (default root)}, validated; UI field.
     WAKE: the ticket page's Preview wakes on open, touches while visible; Load latest re-wakes at the head; an absent
     branch is refused, named.
     GUARD: state, url, touch, wake on runs.read in the project, on the PoCs group. The view token (7534a) names the
-    reader. max_awake and max_awake_per_project bound the claim; refusals name value, reason, key.
-  out: "Database, connections, project variables or secrets in branch previews; series branches."
+    reader. max_awake bounds every claim; max_awake_per_project counts branch previews only, a per-project
+    PocPreviewSlots counter row taken in the claim's transaction, recounted by the sleeper; refusals name value, reason, key.
+  out: "Database, connections, project variables or secrets in branch previews; series branches; branch preview removal (file, namespace, row, secrets) on ticket close: 2026-12-21-5fc2."
 
 decisions:
-  - target: "A PoC target already has cluster, GitOps and Argo."
-  - wake_on_open: "Waking at run end fills slots nobody looks at."
   - audience: "Operator 2026-12-21: runs.read in the project. 7534e's makers-only holds for PoC previews only."
   - scope_per_preview: "A PreviewId in a PoC-keyed scope would sign with another PoC's view key."
   - project_bound: "max_awake is shared and unbounded by default: one project's readers could take every slot from makers."
@@ -62,26 +62,27 @@ decisions:
   - no_poc_row: "A Poc per ticket counts against per-person limits."
 
 steps:
-  - {id: subject, action: "row subject, seed, columns, index, migrations, hosts", modify: [PocPreviewRun, IPocPreviewStore, PocPreviewGate, PocPreviewWakeLauncher, PocPreviewUrls, PocPreviewSleeper, PocBranchPlaces, PocAddressCheck]}
+  - {id: subject, action: "row subject, seed, columns, index, migrations, hosts", modify: [PocPreviewRun, IPocPreviewStore, PocPreviewGate, PocPreviewWakeLauncher, PocPreviewUrls, PocPreviewSleeper, PocPreviewSync, PocPreviewPlace, PocBranchPlaces, PocAddressCheck]}
   - {id: secrets, action: "Preview scope; branch kind", modify: [SecretScope, PocPreviewSecrets, PocVariablesStamp]}
   - {id: config, action: "project block, bound", modify: [ProjectEntity, ResolvedProject, PocPreviewConfig]}
-  - {id: routes, action: "ticket preview routes; bound in the claim", new: [TicketPreviewEndpoints], modify: [PocPreviewGateRepository]}
-  - {id: ui, action: "usePreview by route base, polls state; ticket Preview", modify: [PreviewFrame.tsx, TicketPage.tsx]}
+  - {id: routes, action: "ticket preview routes; bound in the claim", new: [TicketPreviewEndpoints], modify: [PocPreviewGateRepository, PocPreviewSlotRepository]}
+  - {id: ui, action: "usePreview by route base, polls state; ticket Preview", modify: [PreviewFrame.tsx, TicketPage.tsx, PocPreviewFields.tsx]}
 
 proven_live: "On a real target a template ticket branch opens at <key>-preview from its ticket page and sleeps when idle."
 
 tests:
   - "PocPreviewGateTests_BranchAndPocPreviews_ShareMaxAwake"
   - "PocPreviewGateTests_ProjectAtBound_RefusedNamingKey"
+  - "PocPreviewGateTests_TwoWakesAtProjectBound_OneTaken"
   - "PocPreviewGateTests_TwoFirstBranchWakes_OneRow"
   - "PocPreviewEndpointTests_SleeperPass_IdleBranch_Slept"
-  - "PocPreviewRunTests_PocIdSeedOnly_Refused"
+  - "PocPreviewRunTests_PocIdSeed_ResolvesPocRow"
   - "PocPreviewSecretsTests_Branch_OwnScope_NoPocValues"
   - "PocAddressCheckTests_BranchKeyAddress_Refused"
   - "TicketPreviewEndpointsTests_NoRunsReadOrPocsOff_404"
   - "TicketPreviewEndpointsTests_BranchMissing_Refused"
   - "PocBranchPlacesTests_ProjectRepo_Read"
-  - "PreviewPlaceTests_KeyOver63_CutWithHash"
+  - "PreviewPlaceTests_LongKey_NamespaceFits63"
 
 done:
   - "PoC preview tests green; spec gate green; upgrading.md lines"

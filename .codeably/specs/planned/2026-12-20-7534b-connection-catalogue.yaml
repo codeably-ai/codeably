@@ -38,27 +38,27 @@ scope:
     technical. YAML key mcp_servers, doc type mcp_server stay. auth stays a secret NAME, refused when unknown. Every
     connection is read-only. EDGES: project -> mcp_server in ProjectEdges, mcp_server -> secret like DesignSourceEdges.
     WRITE: /api/config/mcp-servers moves to connections.write; the assistant's mcp-servers kind, revert of an mcp_server
-    change and import of mcp_server docs also need it. GET /api/connections (connections.assign) lists the connections
-    the caller may assign, without secret names.
-    ASSIGN: only a connection whose owner is the caller, unless the caller holds connections.write.
+    change and import of mcp_server docs also need it. A project write changing mcp_servers (studio, assistant,
+    revert, import) applies the owner rule. GET /api/connections (connections.assign) lists what the caller
+    may assign, without secret names.
+    ASSIGN: only a connection whose owner is the caller, unless the caller holds connections.write; the rule applies
+    to names the write adds.
     PROJECT: key mcp_servers: [names] (ProjectEntity.McpServers, nullable like DesignSources, validated). GET/PUT
     /api/projects/{name}/connections (connections.assign, InProject): assignable list with the assigned marked; PUT
     replaces, attributed. A delegated one shows "waits for delegated runs".
     POC: table PocConnections (PocId, Connection, AssignedBy, AssignedAtTicks); GET/PUT /api/pocs/{pocId}/connections:
     connections.assign and PocActAccess.MayAct. A connection a PoC holds is not deleted; the refusal names the PoCs.
-    UI: labels Connections (mcp-servers), Git hosts; the catalog loads each kind the caller may read, leaves the rest
-    out; drawer fields; project picker; PoC panel linking to the list.
+    UI: labels Connections (mcp-servers), Git hosts; the catalog loads only kinds the caller may read; drawer fields;
+    project picker; PoC panel linking to the list.
   out: "Slice, masking, row limit (7534c); delegated tokens (7534d); audience and frame enforcement (7534e); runs mounting connections (7534g)."
 
 decisions:
   - extend_not_new: "Extends mcp_servers (no runtime reader), not ConnectionEntity (git-host discovery)."
-  - keep_yaml_key: "mcp_servers and mcp_server stay; renaming stored docs is a migration that buys nothing."
   - project_edge: "Project mcp_servers is the run allow-list 7534g mounts from (p0342's edge, built here)."
   - poc_table: "A PoC is not a config entity: assignment is a child table like PocMaker."
   - write_global: "Operator 2026-12-21: connections.write admins only at first; connections.assign joins operator, poc, ProjectScopable."
   - owner_assigns: "Default, operator may overrule (2026-12-21): only the owner or connections.write assigns; else assign would grant read of every slice."
   - every_writer: "Every mcp_server writer checks connections.write: no side door for a re-bundled role."
-  - labels: "Operator 2026-12-21: labels Git hosts and Connections."
 
 steps:
   - id: entity
@@ -74,7 +74,7 @@ steps:
 
 upgrade_impact: "Permissions connections.write (admin), connections.assign (operator, poc, project-scopable); mcp_server writes need connections.write; table PocConnections; project key mcp_servers."
 
-proven_live: "An admin creates a database connection owned by a maker; the maker assigns it to their PoC; an operator assigns it to a project."
+proven_live: "An admin creates a database connection owned by a maker; the maker assigns it to their PoC and to a project they hold connections.assign in."
 
 tests:
   - "McpServerEntity_WithoutType_ReadsAsMcpTechnical"
@@ -82,6 +82,7 @@ tests:
   - "DeleteSecret_NamedByConnection_IsRefused"
   - "ProjectConnectionsRoute_ProjectBindingWithAssign_ReplacesList"
   - "PocConnectionsRoute_OtherOwnersConnection_Returns403"
+  - "ProjectWrite_AddsOtherOwnersConnection_IsRefused"
   - "PocConnectionsRoute_GlobalReaderNotMaker_Returns403"
   - "DeleteMcpServer_HeldByPoc_IsRefusedNamingThePoc"
   - "AssistantEditMcpServer_WithoutConnectionsWrite_IsRefused"

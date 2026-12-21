@@ -23,7 +23,7 @@ facts:
     evidence: "src/backend/AgentSmith.Server/Services/Pocs/PocListReader.cs:46; src/backend/AgentSmith.Server/Services/Pocs/Detail/PocDetailReader.cs:52; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocChatSessionRepository.cs:55-61"
   - claim: "The columns came in with migration AddPocPreview; migrations run in an init container before the server, prod runs two replicas, and old replicas run beside a migration."
     evidence: "src/backend/AgentSmith.Infrastructure.Persistence.SqlServer/Migrations/20261208014041_AddPocPreview.cs:8-34; deploy/k8s/8-deployment-server.yaml:11,32-40; docs/host-it/upgrading.md:21"
-  - claim: "Ten preview test classes and PreviewRig live under tests/AgentSmith.Tests/Pocs/Preview; the gate, endpoint and chat-workspace tests set and assert the Poc columns directly; an origin is stored for a never-woken PoC with no run."
+  - claim: "Eleven preview test classes and PreviewRig live under tests/AgentSmith.Tests/Pocs/Preview; the gate, endpoint and chat-workspace tests set and assert the Poc columns directly; an origin is stored for a never-woken PoC with no run."
     evidence: "tests/AgentSmith.Tests/Pocs/Preview/PocPreviewGateTests.cs:41,69,102,230; tests/AgentSmith.Tests/Pocs/Preview/PocPreviewEndpointTests.cs:50-63; tests/AgentSmith.Tests/Pocs/Chat/PocChatWorkspaceFieldsTests.cs:142; tests/AgentSmith.Tests/Pocs/Preview/PocPreviewServicesTests.cs"
   - claim: "A migration test is listed in MigrationIsTheSubject; scratch PostgreSQL and SQL Server stores exist."
     evidence: "tests/AgentSmith.Tests/Architecture/TestMigrationRuleTests.cs:24-36; tests/AgentSmith.Tests/TestSupport/ScratchPostgres.cs; tests/AgentSmith.Tests/TestSupport/ScratchSqlServer.cs"
@@ -32,13 +32,13 @@ scope:
   in: >
     CHARACTERISE FIRST, through IPocPreviewStore, gate, sleeper and HTTP only, never Poc columns: a wake takes slot and
     gate in one transaction; a lost claim rolls the slot back; idle, failed, stale-waking previews sleep; touch, origin
-    (also unclaimed), render; forget frees the slot.
+    (also unclaimed), render; forget frees the slot; a never-woken draft's removal.
     TABLE Previews (Id, Kind poc|branch, PocId nullable unique FK ON DELETE CASCADE, State, ActiveAtTicks, TemplateVersion,
     RunId, Origin, Rendered); branch unused here. Poc gets a 1:0..1 navigation; the six properties leave the model,
     the generated drops are cut, the columns stay until the drop spec.
-    MOVE to Previews: PocPreviewRepository, PocPreviewGateRepository (CAS on RunId), slot recount,
+    MOVE to Previews: PocPreviewRepository (ReadAsync: Pocs left join Previews, null state when no row), PocPreviewGateRepository (CAS on RunId), slot recount,
     PocPreviewHolder, PocRepository (Include Preview), PocPreviewGate, sleeper, launcher (AwaitsFirstVersion, Remember),
-    urls, PocVariableApply, list/detail/chat readers. RememberOrigin and the claim insert a missing row before
+    urls, PocVariableApply, list/detail/chat readers. RememberOrigin, the claim and TakeOver insert a missing row before
     BeginTransaction, as slots.EnsureAsync does (a lost insert is the row existing). Removal and revive delete through
     the cascade. IPocPreviewStore and PocPreviewSubject keep PocId.
   out: "Branch previews (7534j); the column drop, a later spec; renaming Poc* preview types."
@@ -46,7 +46,7 @@ scope:
 decisions:
   - one_table: "Branch previews (7534j) need the same gate, slots and sleeper: one path."
   - copy_now_drop_later: "Operator 2026-12-21: old replicas load the whole Poc; a drop now breaks them mid-rollout."
-  - upgrade_window: "A preview an old replica wakes mid-rollout lands in the columns only, unseen by the new sleeper; the drop spec's re-copy takes it."
+  - upgrade_window: "A preview an old replica wakes mid-rollout lands in the columns only, unseen by the new sleeper; the drop spec copies a column row only where its PreviewActiveAtTicks is newer than the row's."
   - insert_outside: "A failed insert aborts a PostgreSQL transaction, slot included."
   - cascade: "Operator 2026-12-21: no orphan row, no FK failure on delete."
   - order: "7534j alters Previews, the drop spec Pocs only: either order holds."
@@ -64,6 +64,7 @@ tests:
   - "PocPreviewGateTests_NoPreviewRow_ClaimCreatesIt"
   - "PocPreviewGateTests_TwoFirstWakes_OneRowOneSlot"
   - "PocPreviewGateTests_LostClaim_SlotRolledBack"
+  - "PocPreviewGateTests_TakeOver_NoRow_HoldsGate"
   - "PocRemoveHandlerTests_PocRemoved_PreviewRowGone"
   - "existing assertions unchanged"
 

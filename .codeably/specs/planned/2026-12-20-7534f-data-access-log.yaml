@@ -23,6 +23,10 @@ facts:
     evidence: "src/backend/AgentSmith.Server/Services/Hosting/RunRetentionHostedService.cs:27-38"
   - claim: "poc-upload-purge is a run on the installation, started by PocLifetimePass only when the last one finished over a cadence ago."
     evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Installation.cs:42-47; src/backend/AgentSmith.Server/Services/Pocs/Lifetime/PocLifetimePass.cs:56-62"
+  - claim: "The PoC lifetime pass idles while pocs.enabled is off or no target is set; its first pass of each config epoch runs at once."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/Lifetime/PocLifetimeHostedService.cs:32-43,46-52"
+  - claim: "branch-cleanup is its own leader-leased subsystem, rebuilt by LeaderEpochLoop each config epoch, that starts runs and writes nothing itself."
+    evidence: "src/backend/AgentSmith.Server/Services/Branches/WorkBranchCleanupHostedService.cs:11-34"
   - claim: "Needs(...) attaches one RequiresPermission: all named permissions are required, no either-or."
     evidence: "src/backend/AgentSmith.Server/Extensions/RoutePermissionExtensions.cs:15-20"
   - claim: "PocActAccess.MayAct admits a maker holding pocs.write, or pocs.admin."
@@ -42,11 +46,13 @@ scope:
     WRITE: IDataAccessLog.RecordAsync inside IDataLayer and in 7534g's connection_call, refusals included. Fail closed:
     an access whose entry cannot be written is refused, naming why. Kept when runs or PoCs are deleted.
     RETENTION: data_layer.access_log_retention_days (365; reason: bounded growth). Pruned by a run on the installation,
-    preset data-access-purge, started by PocLifetimePass like poc-upload-purge, at most daily; nothing at startup.
+    preset data-access-purge, started at most daily by its own leader-leased pass not gated on pocs.enabled (like
+    branch-cleanup's LeaderEpochLoop subsystem).
     PersonName for app reads is the token's display name.
-    VIEW: GET /api/data/access-log?connection&person&poc&project&run&outcome&from&to&cursor, Needs(pocs.read); the
-    handler returns all with connections.write, else only PoCs where MayAct holds. Newest first, paged. Page "Access log" beside the connection list, filter bar, rows in the Changes view style; a run page and
-    a PoC page link to it pre-filtered.
+    VIEW: GET /api/data/access-log?connection&person&poc&project&run&outcome&from&to&cursor, Needs(pocs.read), mapped
+    outside 7534c's anonymous routes; the handler returns all with connections.write, else only PoCs where MayAct
+    holds. Newest first, paged. Page "Access log" beside the connection list, filter bar, rows in the Changes view
+    style; a run page and a PoC page link to it pre-filtered.
   out: "Export (p0302 may sink it later); delegated reads' token detail (7534d, which must require this spec)."
 
 decisions:
@@ -55,14 +61,14 @@ decisions:
   - fail_closed: "The concept says every access is logged; a fire-and-forget write like DesignReadRecorder could lose one."
   - query_as_sent: "Operator 2026-12-21: filter values logged raw; masked-column filters are already refused for agents."
   - makers_see_own: "Operator 2026-12-21: makers see their own PoCs' entries; retention 365 days in config."
-  - purge_as_run: "A run like poc-upload-purge, not beside RunRetentionHostedService, which prunes at boot."
+  - purge_as_run: "A run like poc-upload-purge; its own pass, since the PoC lifetime pass idles without PoCs and runs read connections without one."
   - filter_in_handler: "Route metadata is AND-only, so the either-or (write or maker) is decided in the handler."
 
 steps:
   - id: entity
     action: "DataAccessEntry, configuration, migrations (three providers)."
   - id: write
-    action: "IDataAccessLog + EF writer; DataLayer records each call; fail closed; purge preset, handler, lifetime-pass start."
+    action: "IDataAccessLog + EF writer; DataLayer records each call; fail closed; purge preset, handler, own pass."
   - id: view
     action: "Route with filters and cursor; dashboard page, filter bar, links from run and PoC pages; EN/DE keys."
   - id: docs
@@ -79,7 +85,9 @@ tests:
   - "AccessLogRoute_FilterByPocAndPeriod_ReturnsOnlyThose"
   - "AccessLogRoute_Maker_SeesOnlyOwnPocs"
   - "AccessLogPurge_OlderThanRetention_Deleted"
-  - "PocLifetimePass_PurgedWithinADay_StartsNoAccessLogPurge"
+  - "AccessLogPurgePass_PocsDisabled_StartsPurge"
+  - "AccessLogPurgePass_PurgedWithinADay_StartsNone"
+  - "AccessLogRoute_Anonymous_Returns401"
   - "AccessLogPage_FilterBar_QueriesRoute (vitest)"
 
 done:

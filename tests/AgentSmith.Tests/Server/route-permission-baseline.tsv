@@ -210,6 +210,8 @@ POST	/api/identity/tokens	identity.read	-
 POST	/api/mcp/	identity.read	-
 POST	/api/mcp/admin/	admin.assistant	-
 POST	/api/mcp/work-it-out/	dialog.write	tool-calls
+POST	/api/poc-sign-in/code	identity.read	-
+POST	/api/poc-sign-in/exchange	anonymous	-
 POST	/api/pocs/chat	pocs.write	-
 POST	/api/pocs/chat/{dialogId}	pocs.write	-
 POST	/api/pocs/chat/{dialogId}/images	pocs.write	-
@@ -274,6 +276,7 @@ PUT	/api/config/trackers/{id}	config.write	-
 PUT	/api/pocs/{pocId:long}/address	pocs.write	poc
 PUT	/api/pocs/{pocId:long}/image	pocs.write	poc
 PUT	/api/pocs/{pocId:long}/owner	pocs.admin	poc
+PUT	/api/pocs/{pocId:long}/sign-in-mode	pocs.write	poc
 PUT	/api/pocs/{pocId:long}/title	pocs.write	poc
 PUT	/api/pocs/{pocId:long}/variables	pocs.write	poc
 PUT	/api/projects/{name}/secrets	secrets.write	route:name

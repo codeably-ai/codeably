@@ -123,7 +123,22 @@ describe("PocsSettingsForm", () => {
       chat: { claimIdleSeconds: 300 }, // 77d3f
       template: { offerCodeably: true }, // 06d8
       gitSandbox: { keepSeconds: 7200, warmOnStart: false }, // 2026-12-17-3524a
+      signIn: { sessionHours: 8 }, // 2026-12-20-7534a
+      audience: { emailClaim: null }, // 2026-12-20-7534a
     });
+  });
+
+  // 2026-12-20-7534a: the viewer session and the email claim save as pocs.sign_in and pocs.audience.
+  it("PocsSettingsForm_SignIn_SavesSessionHoursAndEmailClaim", () => {
+    const seen: SettingValue[] = [];
+    render(<Harness seen={seen} />);
+    openPocsArea("chat", "signIn");
+    expect(screen.getByTestId("setting-pocs-signIn-sessionHours")).toHaveValue(8);
+    fireEvent.change(screen.getByTestId("setting-pocs-signIn-sessionHours"), { target: { value: "4" } });
+    fireEvent.change(screen.getByTestId("setting-pocs-signIn-emailClaim"), { target: { value: "email" } });
+    const saved = seen[seen.length - 1] as PocsSetting;
+    expect(saved.signIn).toEqual({ sessionHours: 4 });
+    expect(saved.audience).toEqual({ emailClaim: "email" });
   });
 
   // 2026-12-17-3524a: the git sandbox's keep and warm start are fields of their own under Limits and defaults.

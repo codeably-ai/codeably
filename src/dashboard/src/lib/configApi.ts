@@ -1259,8 +1259,6 @@ export interface PocTargetSetting {
   lifetimeDays: number;
   reminderDays: number[];
   perPersonLimit: number;
-  /** 2026-12-07-77d3f: a proxy in front of this target's PoCs strips and sets the user headers, so a chat-built PoC may offer company sign-in. */
-  signInProxy?: boolean;
   /** 2026-11-23-933de: the container registry PoC images are read from; required, null on a target saved before it. */
   registry: PocRegistrySetting | null;
   /** 2026-11-23-933dg: how a PoC's secret variables and pull secret are sealed; absent reads as the defaults. */
@@ -1325,6 +1323,16 @@ export interface PocLifetimeSetting {
 /** 2026-12-07-77d3f: codeably.yml pocs.chat — one person writes in a PoC conversation at a time. */
 export interface PocChatSetting {
   claimIdleSeconds: number;
+}
+
+/** 2026-12-20-7534a: codeably.yml pocs.sign_in — hours a PoC viewer's guard session holds. */
+export interface PocSignInSetting {
+  sessionHours: number;
+}
+
+/** 2026-12-20-7534a: codeably.yml pocs.audience — the claim a viewer's email is read from; null reads the name claim. */
+export interface PocAudienceSetting {
+  emailClaim: string | null;
 }
 
 /** 2026-12-17-3524a: codeably.yml pocs.git_sandbox — the sandbox PoC git work runs in; keepSeconds 0 keeps none. */
@@ -1422,6 +1430,10 @@ export interface PocsSetting {
   template?: PocTemplateSetting;
   /** 2026-12-17-3524a: the sandbox PoC git work runs in — how long each server keeps it, and whether it starts warm. */
   gitSandbox?: PocGitSandboxSetting;
+  /** 2026-12-20-7534a: how long a PoC viewer stays signed in. */
+  signIn?: PocSignInSetting;
+  /** 2026-12-20-7534a: which claim names a PoC viewer's email. */
+  audience?: PocAudienceSetting;
   /** 2026-11-25-0873: the identity every PoC act runs under, for a poc- project with no machine block of its own. */
   machine?: ProjectMachine | null;
 }

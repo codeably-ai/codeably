@@ -408,6 +408,22 @@
             "claim_idle_seconds": { "type": "integer", "minimum": 1, "description": "Seconds after the writer's last message before another maker may write; never while a turn runs. Default 300." }
           }
         },
+        "sign_in": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "2026-12-20-7534a: a PoC's sign-in through codeably's guard.",
+          "properties": {
+            "session_hours": { "type": "integer", "minimum": 1, "description": "Hours a viewer's guard session holds before they sign in again. Default 8." }
+          }
+        },
+        "audience": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "2026-12-20-7534a: who a PoC's viewers are.",
+          "properties": {
+            "email_claim": { "type": ["string", "null"], "description": "The token claim a viewer's email is read from (Entra: upn or preferred_username). Empty reads the installation's name claim." }
+          }
+        },
         "git_sandbox": {
           "type": "object",
           "additionalProperties": false,
@@ -476,7 +492,6 @@
               "lifetime_days": { "type": "integer", "minimum": 1, "description": "How many days a PoC lives. Default 90." },
               "reminder_days": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "description": "Days before expiry the owner is reminded, each below lifetime_days. Default [14, 7, 1]." },
               "per_person_limit": { "type": "integer", "minimum": 1, "description": "The most live PoCs one person holds on this target; pocs.admin is not bound by it. Default 3." },
-              "sign_in_proxy": { "type": "boolean", "description": "2026-12-07-77d3f: a proxy in front of this target's PoCs strips the user headers from every request and sets them for the signed-in person; only then does a chat-built PoC offer company sign-in. Default false." },
               "registry": {
                 "type": "object",
                 "additionalProperties": false,

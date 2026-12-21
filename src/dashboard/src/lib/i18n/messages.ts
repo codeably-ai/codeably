@@ -1942,15 +1942,6 @@ export const coreMessages = {
   "config.pocs.target.reminders.help": { en: "comma-separated, e.g. 14, 7, 1", de: "durch Kommas getrennt, z. B. 14, 7, 1" },
   "config.pocs.target.limit": { en: "PoCs per person", de: "PoCs pro Person" },
   "config.pocs.target.limit.help": { en: "admins have no limit", de: "für Admins gilt keine Grenze" },
-  "config.pocs.target.signInProxy": { en: "A sign-in proxy stands in front", de: "Ein Anmelde-Proxy steht davor" },
-  "config.pocs.target.signInProxy.help": {
-    en: "Turn on only when a proxy strips the user headers from every request and sets them for the signed-in person. Then a chat-built PoC can offer company sign-in.",
-    de: "Nur einschalten, wenn ein Proxy die Benutzer-Header aus jeder Anfrage entfernt und für die angemeldete Person setzt. Dann kann ein per Chat gebauter PoC die Firmenanmeldung anbieten.",
-  },
-  "config.pocs.target.signInProxy.info": {
-    en: "Company sign-in trusts the user headers a request carries. That is safe only when a proxy removes them from what the browser sends and sets them itself.",
-    de: "Die Firmenanmeldung vertraut den Benutzer-Headern einer Anfrage. Das ist nur sicher, wenn ein Proxy sie aus dem entfernt, was der Browser schickt, und sie selbst setzt.",
-  },
   // --- The installation's own PoC template (2026-12-09-06d8) ---
   "config.pocs.appTemplate.title": { en: "PoC template", de: "PoC-Vorlage" },
   "config.pocs.appTemplate.help": {
@@ -1979,6 +1970,21 @@ export const coreMessages = {
   "config.pocs.chat.claimIdleSeconds.help": {
     en: "After this many seconds without a message from the writer, another maker may write. Never while a turn runs.",
     de: "Nach so vielen Sekunden ohne Nachricht der schreibenden Person darf ein anderer Macher schreiben. Nie während ein Zug läuft.",
+  },
+  "config.pocs.signIn.title": { en: "PoC sign-in", de: "PoC-Anmeldung" },
+  "config.pocs.signIn.help": {
+    en: "People open a PoC through codeably's sign-in. Its guard keeps them signed in for a while, then sends them through the sign-in again.",
+    de: "Wer einen PoC öffnet, meldet sich über codeably an. Der Wächter des PoC hält die Anmeldung eine Weile und schickt danach erneut durch die Anmeldung.",
+  },
+  "config.pocs.signIn.sessionHours": { en: "Signed in for (hours)", de: "Angemeldet für (Stunden)" },
+  "config.pocs.signIn.sessionHours.help": {
+    en: "Someone removed from a PoC keeps its pages until this runs out; its data stops at once.",
+    de: "Wer aus einem PoC entfernt wird, sieht dessen Seiten, bis diese Zeit abläuft; die Daten enden sofort.",
+  },
+  "config.pocs.signIn.emailClaim": { en: "Email claim", de: "E-Mail-Claim" },
+  "config.pocs.signIn.emailClaim.help": {
+    en: "The token claim a viewer's email is read from. Empty uses the name claim of the sign-in settings.",
+    de: "Der Token-Claim, aus dem die E-Mail gelesen wird. Leer nimmt den Namens-Claim der Anmelde-Einstellungen.",
   },
   "config.pocs.gitSandbox.title": { en: "Git sandbox", de: "Git-Sandbox" },
   "config.pocs.gitSandbox.help": {
@@ -2911,6 +2917,36 @@ export const coreMessages = {
   "pocs.detail.audit.makerAdded": { en: "Added to the PoC", de: "Zum PoC hinzugefügt" },
   "pocs.detail.audit.makerRemoved": { en: "Removed from the PoC", de: "Vom PoC entfernt" },
   "pocs.detail.audit.ownerChanged": { en: "Owner changed", de: "Besitzer gewechselt" },
+  "pocs.signIn.signingIn": { en: "Signing you in to the PoC…", de: "Anmeldung beim PoC…" },
+  "pocs.signIn.refused": { en: "The PoC could not sign you in: {refusal}", de: "Die Anmeldung beim PoC ging nicht: {refusal}" },
+  "pocs.signIn.badLink": {
+    en: "This link is missing the PoC or its state. Open the PoC's address again.",
+    de: "Diesem Link fehlt der PoC oder sein Zustand. Öffnet die Adresse des PoC noch einmal.",
+  },
+  "pocs.signIn.noAuthority": {
+    en: "This installation has no sign-in set up, so it cannot sign anyone in to a PoC.",
+    de: "Diese Installation hat keine Anmeldung eingerichtet und kann daher niemanden bei einem PoC anmelden.",
+  },
+  "pocs.signInMode.title": { en: "Who may open it", de: "Wer ihn öffnen darf" },
+  "pocs.signInMode.tenant": { en: "Everyone in the company", de: "Alle im Unternehmen" },
+  "pocs.signInMode.tenant.help": {
+    en: "Anyone who can sign in to the company account opens it.",
+    de: "Wer sich mit dem Firmenkonto anmelden kann, öffnet ihn.",
+  },
+  "pocs.signInMode.named": { en: "Only the people named here", de: "Nur die hier genannten Personen" },
+  "pocs.signInMode.named.help": {
+    en: "The people who make it sign in and open it; nobody else.",
+    de: "Wer ihn baut, meldet sich an und öffnet ihn; sonst niemand.",
+  },
+  "pocs.signInMode.public": { en: "Anyone with the link", de: "Alle mit dem Link" },
+  "pocs.signInMode.public.help": {
+    en: "No sign-in, and the app learns nobody's name. Only a PoC admin sets this or takes it back.",
+    de: "Keine Anmeldung, und die App erfährt keinen Namen. Nur ein PoC-Admin stellt das ein oder nimmt es zurück.",
+  },
+  "pocs.signInMode.applyQueued": {
+    en: "Saved. An apply run puts the change in front of the PoC.",
+    de: "Gespeichert. Ein Apply-Lauf bringt die Änderung vor den PoC.",
+  },
   "pocs.people.title": { en: "People", de: "Personen" },
   "pocs.people.owner": { en: "Owner", de: "Besitzer" },
   "pocs.people.ownerYou": { en: "Owner (you)", de: "Besitzer (du)" },

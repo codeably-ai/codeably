@@ -41,7 +41,7 @@ internal sealed class CallerIdentityResolver(
         var held = Held(current, caller, groups);
         var roleValues = current.Reader.RoleClaimValues(caller);
         var scope = caller.PersonalTokenScope(); // 2026-11-29-6a82: its owner, noted at sign-in, narrowed to its scope
-        if (scope is null) Note(current, caller, roleValues, groups);
+        if (scope is null && !UnnotedCaller.IsMarked(caller)) Note(current, caller, roleValues, groups); // 2026-12-20-7534a
         var (permissions, projects) = PersonalTokenScopes.Narrow(
             scope, Permissions(current, caller, held), current.Projects.Permissions(caller, groups));
         return new CallerIdentity(

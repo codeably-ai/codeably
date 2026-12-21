@@ -769,7 +769,6 @@ pocs:
   #    lifetime_days: 90
   #    reminder_days: [14, 7, 1]
   #    per_person_limit: 3
-  #    sign_in_proxy: false     # 2026-12-07-77d3f: true only behind a proxy that strips and sets the user headers
   #    # 2026-11-23-933de: the CONTAINER registry PoC images live in (required; a project's
   #    # registries: list is for package feeds). 2026-12-01-3515a: codeably holds no pull credential —
   #    # the cluster pulls by itself. Old images
@@ -890,6 +889,12 @@ pocs:
   # claim_idle_seconds without a message from the writer, never while a turn runs.
   # chat:
   #   claim_idle_seconds: 300
+  # 2026-12-20-7534a: a PoC's guard signs its viewers in through codeably; a session holds session_hours. A viewer's
+  # email is read from email_claim (empty: the installation's name claim).
+  # sign_in:
+  #   session_hours: 8
+  # audience:
+  #   email_claim: ""
   # 2026-12-17-3524a: the sandbox PoC git work runs in. Each server keeps one, shared by every PoC and person, for
   # keep_seconds after the last operation (0: a fresh sandbox per operation, else 300 to 7776000); warm_on_start starts
   # it once the server has started.

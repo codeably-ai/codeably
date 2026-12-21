@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-20-7534a
+
+decisions:
+  - category: Architecture
+    chose: "guard-images.json keyed by the template version, written by the same CI step that records the dev image's digest"
+    over: "A digest per codeably release, as the spec's scope line says"
+    reason: "decider: claude. The guard's code is part of the template tree (devserver/src), whose version CI already ties to its tree hash; a release cannot embed the digest of an image it builds itself, while the template-version record is filled by the digest PR exactly as dev-images.json is. A version with no recorded digest refuses a guarded render, naming the version."
+  - category: Security
+    chose: "HKDF-SHA256 over the UTF-8 text of POC_GUARD_KEY (and POC_VIEW_KEY), empty salt, info 'exchange' / 'viewer', 32 bytes"
+    over: "Decoding the base64url key to bytes first"
+    reason: "decider: claude. Both sides read the key as the text the secret holds; decoding would make a hand-set key that is not base64url unusable on one side only. Pinned by one vector in PocGuardKeysTests and guard.test.js."
+  - category: Security
+    chose: "Signed values 'v1.<b64url json>.<b64url HMAC(key, purpose + \".v1.\" + payload)>' with purposes viewer, session, maker, maker-session"
+    over: "A JWT library in the guard; one signature without a purpose"
+    reason: "decider: claude. The guard needs Node's own modules only; the purpose in the MAC keeps a session cookie from passing as a viewer token and a maker parameter from passing as either. The version leads so a later format is told apart and older guards stay readable."
+  - category: Security
+    chose: "The code route's caller is not noted through a marker identity the UnnotedCallerMiddleware adds between authentication and authorization"
+    over: "A second authorization path for the route; a flag on the resolver per request"
+    reason: "decider: claude. The resolver runs inside authorization, so the mark has to exist before it; an unauthenticated identity grants nothing, and the resolver only skips its note."
+  - category: UI
+    chose: "/poc-sign-in and /signin-callback render bare through a client ShellSwitch in the root layout"
+    over: "A second root layout with a route group, which moves every route folder"
+    reason: "decider: claude. The shell's providers read the API on mount and would note a PoC viewer as a dashboard caller; a viewer returning from an interactive sign-in passes the callback, so it renders bare too. A dashboard user reaches the shell a moment later, after the token is held."
+  - category: Implementation
+    chose: "shape_poc no longer writes POC_SIGN_IN; a stored one is dropped, and the chart sets it from the PoC's mode (2026-12-21-0b32)"
+    over: "Keeping the plain variable the chat wrote"
+    reason: "decider: claude. A variable the app reads to trust identity headers must not exist on a PoC whose guard is not in front of it; the chart knows whether it renders the guard."
+  - category: Implementation
+    chose: "A mode change to or from public queues poc-apply; tenant <-> named does not render"
+    over: "An apply run for every mode change"
+    reason: "decider: claude. Tenant and named render the same guard; admission is decided at the code route on every sign-in, so the change takes effect at the next sign-in without a render. Public changes what the chart renders (spec scope)."
+  - category: Scope
+    chose: "In a preview, the guard sets only x-codeably-viewer (signed with the key derived from POC_VIEW_KEY, naming the maker), not the identity headers"
+    over: "Setting the identity headers in the preview too"
+    reason: "decider: claude. The spec names the viewer token for the preview; the maker is named by a second signed parameter that older guards ignore, so an old preview address keeps working."
+  - category: Scope
+    chose: "proven_live (silent redirect, /api/me names the viewer, x_forwarded_user dropped) not run"
+    reason: "decider: claude. It needs 2026-12-21-0b32's chart and a dev cluster; the builder brief forbids touching running clusters. Guard behaviour is proven by guard.test.js, the routes by PocSignInEndpointTests."
+  - category: Security
+    chose: "The published guard answers /healthz itself, answers 400 to a request target no URL parses, sends a callback return only as '/' plus printable ASCII without a second '/' or '\\', and turns control characters in a claim into spaces"
+    over: "Forwarding /healthz to the app as the preview does; letting a parse or header error escape"
+    reason: "decider: claude, from the fresh-eyes review. Each escaped exception ended the guard's process for every viewer ('GET //' with no sign-in, a callback return of '/%01', a display name holding \\x01), and the app's /healthz would have been open on a named PoC. The preview guard also clears an earlier maker's cookie when a view address names none."

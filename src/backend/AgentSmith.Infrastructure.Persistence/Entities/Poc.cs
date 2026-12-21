@@ -5,7 +5,7 @@ namespace AgentSmith.Infrastructure.Persistence.Entities;
 /// see it was answered by that project's visibility; 2026-12-01-9351b: it is answered by its owner and co-makers (<see cref="Makers"/>). The desired state (<see cref="Replicas"/>, <see cref="Revision"/>,
 /// <see cref="ImageDigest"/>) is read by every render and changed only by the lifecycle acts. Times are UTC ticks.
 /// </summary>
-public sealed class Poc : EntityBase, IProjectOwned
+public sealed partial class Poc : EntityBase, IProjectOwned
 {
     public long Id { get; set; }
 

@@ -36,8 +36,14 @@ public static class RetiredPocConfigKeys
         + "only its deployment, whether its owner saw a reminder or not, and the PoC stays until someone deletes it. A save "
         + "drops the key.";
 
+    private const string PocSignInBrokered =
+        "codeably signs a PoC's viewers in itself now (2026-12-20-7534a): its guard sends them through codeably's one sign-in, "
+        + "and each PoC says who it lets in (tenant, named or public) on its page. No proxy in front of a target is needed or "
+        + "trusted. A save drops the key.";
+
     public static IReadOnlyList<RetiredConfigKey> All { get; } =
     [
+        new("pocs.targets.*.sign_in_proxy", "2026-12-20", PocSignInBrokered),
         new("pocs.lifetime.unseen_delete_after_days", "2026-12-02", PocUnseenDeleteGone),
         new("pocs.targets.*.registry.type", "2026-12-01", PocRegistryCredentialGone),
         new("pocs.targets.*.registry.pull_user", "2026-12-01", PocRegistryCredentialGone),

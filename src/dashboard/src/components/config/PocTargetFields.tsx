@@ -3,7 +3,7 @@
 import { Fragment, useState } from "react";
 import type { PocTargetSetting } from "@/lib/configApi";
 import { useT } from "@/hooks/useT";
-import { CheckField, NumberField, SelectField, TextField, keep } from "./formFields";
+import { NumberField, SelectField, TextField, keep } from "./formFields";
 import { PocArea, PocAreaLayout } from "./PocAreaLayout";
 import { PocArgoFields } from "./PocArgoFields";
 import { PocBuildFields } from "./PocBuildFields";
@@ -78,11 +78,7 @@ export function PocTargetFields({ target, index, catalog, enabled, saved, proble
         );
       case "address":
         return (
-          <PocArea title={t("config.pocs.area.address")} help={t("config.pocs.area.address.help")} testId={`${id}-address`}
-            more={
-              <CheckField label={t("config.pocs.target.signInProxy")} info={t("config.pocs.target.signInProxy.info")} value={target.signInProxy ?? false}
-                testId={`${id}-signInProxy`} help={t("config.pocs.target.signInProxy.help")} onChange={(v) => onChange({ signInProxy: v })} />
-            }>
+          <PocArea title={t("config.pocs.area.address")} help={t("config.pocs.area.address.help")} testId={`${id}-address`}>
             <TextField label={t("config.pocs.target.domainPattern")} info={t("config.pocs.target.domainPattern.info")} value={target.domainPattern ?? ""} mono
               testId={`${id}-domain`} placeholder={DOMAIN_PLACEHOLDER} help={t("config.pocs.target.domainPattern.help")}
               onChange={(v) => onChange({ domainPattern: v || null })} />

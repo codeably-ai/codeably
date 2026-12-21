@@ -575,6 +575,10 @@ export interface PocDetail {
   fromZip?: boolean;
   /** 2026-12-07-77d3g: its newest revision's number, null before the first — Publish names the next one. */
   latestRevision?: number | null;
+  /** 2026-12-20-7534a: who may open it — tenant, named or public. */
+  signInMode?: PocSignInMode;
+  /** 2026-12-20-7534a: pocs.admin — only they make a PoC public or take it back from public. */
+  maySetPublic?: boolean;
 }
 
 /** 2026-12-02-8d8d: the acts whose run the cluster card follows live; 2026-12-02-765fb: a deployment's delete too;
@@ -843,6 +847,24 @@ export async function putPocAddress(pocId: number, address: string, signal?: Abo
   const res = await apiFetch(path, { method: "PUT", body: JSON.stringify({ address }), headers: { "Content-Type": "application/json" }, signal });
   if (!res.ok) throw await refused(res, path);
   return readJson<PocAddressChanged>(res, path);
+}
+
+// 2026-12-20-7534a: PUT /api/pocs/{id}/sign-in-mode — who may open the PoC. A change to or from public queues an apply run,
+// because the guard is rendered differently then; the answer names that run, or why none was queued.
+export type PocSignInMode = "tenant" | "named" | "public";
+
+export interface PocSignInModeChanged {
+  pocId: number;
+  mode: PocSignInMode;
+  runId: string | null;
+  note: string | null;
+}
+
+export async function putPocSignInMode(pocId: number, mode: PocSignInMode, signal?: AbortSignal): Promise<PocSignInModeChanged> {
+  const path = `${pocDetailPath(pocId)}/sign-in-mode`;
+  const res = await apiFetch(path, { method: "PUT", body: JSON.stringify({ mode }), headers: { "Content-Type": "application/json" }, signal });
+  if (!res.ok) throw await refusedAsSaid(res, path);
+  return readJson<PocSignInModeChanged>(res, path);
 }
 
 // 2026-12-01-9351b: who makes a PoC — its owner and co-makers. The owner or pocs.admin adds and removes co-makers from the

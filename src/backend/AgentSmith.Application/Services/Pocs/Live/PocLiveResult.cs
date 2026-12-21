@@ -57,5 +57,5 @@ public sealed record PocLiveResult(Uri Origin, PocAddressAnswer Root, int Tried,
         new("live:guard", PocScanFindingKinds.Note, "live-guard-missing", "/", null, "The sign-in guard is not in front of the PoC",
             $"GET {Root.Url} answered {Root.Said}{(Root.Location is { } to ? $" to {to}" : string.Empty)}, not 302 to {signInPage}: "
             + "the PoC signs people in, but its address does not send an anonymous caller to sign in.", null,
-            "Adopt codeably's chart on the PoC's target and render the PoC again, or stop it.", []);
+            "Run Install on the PoC's target and render the PoC again, or stop it.", []);
 }

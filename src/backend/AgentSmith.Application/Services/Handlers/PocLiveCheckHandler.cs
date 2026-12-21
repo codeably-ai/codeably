@@ -57,7 +57,7 @@ public sealed class PocLiveCheckHandler(
         return guarded
             ? CommandResult.Ok($"{result.Sentence()} Its guard sends an anonymous caller to {signInPage}.")
             : CommandResult.Fail($"'{poc.Name}' signs people in, but {origin} does not send an anonymous caller to {signInPage} "
-                + $"({result.Root.Said}): its guard is not running and the PoC is open. Adopt codeably's chart on target '{poc.Target}' and render it again, or stop it.");
+                + $"({result.Root.Said}): its guard is not running and the PoC is open. Run Install on target '{poc.Target}' and render it again, or stop it.");
     }
 
     private static Uri? Origin(string? liveUrl, string? host)

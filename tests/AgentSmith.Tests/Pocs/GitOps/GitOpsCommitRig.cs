@@ -51,9 +51,9 @@ internal sealed class GitOpsCommitRig
 
     public string? DashboardUrl { get; set; } = "https://codeably.example.internal/";
 
-    /// <summary>2026-12-21-0b32: the branch holds codeably's adopted chart and its starter app/poc.yaml in place of the legacy
-    /// template.</summary>
-    public void Adopt()
+    /// <summary>2026-12-21-0b32: the branch holds codeably's guarded chart and its starter app/poc.yaml in place of the legacy
+    /// template, as Install leaves them (2026-12-21-7ca1).</summary>
+    public void HoldCodeablysChart()
     {
         foreach (var key in Branch.Files.Keys.Where(k => k.StartsWith("poc-template/app/", StringComparison.Ordinal)).ToList()) Branch.Files.Remove(key);
         var defaults = new PocAppTemplateDefaults(new PocYamlFill());

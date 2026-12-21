@@ -32,7 +32,7 @@ public sealed class PocAppTemplateDefaults(PocYamlFill fill)
         ("networkpolicy.yaml", "templates/networkpolicy.yaml"), // 2026-12-21-0b32
     ];
 
-    /// <summary>2026-12-21-0b32: how every file of codeably's adopted chart begins; a chart whose Chart.yaml does not is the
+    /// <summary>2026-12-21-0b32: how every file of codeably's guarded chart begins; a chart whose Chart.yaml does not is the
     /// operator's.</summary>
     public const string ChartMarkerPrefix = "# codeably: the guarded poc chart of target ";
 
@@ -74,7 +74,7 @@ public sealed class PocAppTemplateDefaults(PocYamlFill fill)
 
     private static Dictionary<string, string> Scalars(PocTargetConfig target) => new()
     {
-        ["MARKER"] = $"codeably: poc app template of target {target.Name}, written by poc-target-install into an empty folder or by Adopt chart; yours to edit",
+        ["MARKER"] = $"codeably: poc app template of target {target.Name}, written by poc-target-install; on a target with a gateway Install rewrites it, your edits are overwritten",
         ["GATEWAY_NAME"] = Json(target.Gateway.Name?.Trim() ?? string.Empty),
         ["GATEWAY_NAMESPACE"] = Json(target.Gateway.Namespace?.Trim() ?? string.Empty),
         ["GATEWAY_PEER"] = Json(target.Gateway.PeerNamespace), // 2026-12-21-0b32

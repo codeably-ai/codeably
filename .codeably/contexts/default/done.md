@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-21-7ca1: PoC targets: Install always writes codeably's guarded chart and app/poc.yaml on a target with a gateway, only differing files; Adopt chart button, flag and ?adopt removed; refusals name Install or the gateway keys -> .codeably/specs/done/2026-12-21-7ca1-poc-chart-install-adopts.yaml
 - 2026-12-20-7534d: Delegated mail (connections): per-person Entra on-behalf-of grants (DelegatedGrants, refresh token under delegated:<id>), per-PoC consent on /poc-sign-in (DelegatedConsents), Graph mail connector on the data layer with the folder slice, Your connections on the identity page -> .codeably/specs/done/2026-12-20-7534d-connection-delegated-mail.yaml
 - 2026-12-20-7534i: Deploy watch (deploy follow): deploy_watch.window_minutes/rollout_lag_minutes; a green deploy past its window starts deploy-watch over its environment's connections, maps shipped specs to files, and proposes a fix spec in the approving conversation, marked for review. -> .codeably/specs/done/2026-12-20-7534i-deploy-watch.yaml
 - 2026-12-20-7534h: Investigation run from Work it out: tool investigate starts pipeline investigate (finding schema, Review surface with connections), one per conversation; the finding returns as the poster's message; a fix from it marks its tickets, raising review none to each. -> .codeably/specs/done/2026-12-20-7534h-investigation-run.yaml

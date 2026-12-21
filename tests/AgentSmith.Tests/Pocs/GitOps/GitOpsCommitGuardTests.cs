@@ -8,30 +8,45 @@ namespace AgentSmith.Tests.Pocs.GitOps;
 
 /// <summary>
 /// 2026-12-21-0b32: the GitOps commit fails closed — a PoC that signs people in and would run is rendered only behind
-/// codeably's guard (adopted, current chart; guard placeholders placed; POC_GUARD_KEY sealed; a guard image recorded), else
-/// refused naming Adopt; a public PoC and a stop render as before.
+/// codeably's guard (codeably's current chart; guard placeholders placed; POC_GUARD_KEY sealed; a guard image recorded), else
+/// refused naming Install (2026-12-21-7ca1); a public PoC and a stop render as before.
 /// </summary>
 public sealed class GitOpsCommitGuardTests
 {
     private readonly GitOpsCommitRig _rig = new();
 
     [Fact]
-    public async Task GitOpsCommit_NamedOnUnadoptedChart_RefusedNamingAdopt()
+    public async Task PocGuardRender_ChartNotGuarded_RefusalNamesInstall()
     {
         _rig.Store.Poc = _rig.Store.Poc with { SignInMode = PocSignInModes.Named };
 
         var result = await _rig.RunAsync(GuardSeal());
 
         result.IsSuccess.Should().BeFalse();
-        result.Message.Should().Contain("Adopt chart").And.Contain("signs people in (named)");
+        result.Message.Should().Contain("runs Install on target").And.Contain("signs people in (named)").And.NotContain("Adopt");
         _rig.Branch.Writes.Should().BeEmpty();
         _rig.Store.Records.Should().Be(0);
     }
 
+    // 2026-12-21-7ca1: a target without a gateway keeps its own chart, so a guarded render there names the gateway keys.
     [Fact]
-    public async Task GitOpsCommit_AdoptedChartGuardDropped_Refused()
+    public async Task PocGuardRender_TargetWithoutAGateway_RefusalNamesTheGatewayKeys()
     {
-        _rig.Adopt();
+        _rig.HoldCodeablysChart();
+        _rig.Pocs.Targets[0].Gateway = new AgentSmith.Contracts.Models.Configuration.PocGatewayConfig();
+        _rig.Store.Poc = _rig.Store.Poc with { SignInMode = PocSignInModes.Named };
+
+        var result = await _rig.RunAsync(GuardSeal());
+
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().Contain("pocs.targets[].gateway.name and namespace");
+        _rig.Branch.Writes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GitOpsCommit_CodeablysChartGuardDropped_Refused()
+    {
+        _rig.HoldCodeablysChart();
         _rig.Store.Poc = _rig.Store.Poc with { SignInMode = PocSignInModes.Tenant };
         var deployment = "poc-template/chart/templates/deployment.yaml";
         _rig.Branch.Files[deployment] = _rig.Branch.Files[deployment].Replace("- name: guard", "- name: sidecar", StringComparison.Ordinal);
@@ -39,14 +54,14 @@ public sealed class GitOpsCommitGuardTests
         var result = await _rig.RunAsync(GuardSeal());
 
         result.IsSuccess.Should().BeFalse();
-        result.Message.Should().Contain(deployment).And.Contain("Adopt chart");
+        result.Message.Should().Contain(deployment).And.Contain("Install pipeline and charts");
         _rig.Branch.Writes.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task GitOpsCommit_AdoptedTemplateWithoutGuardPlaceholders_Refused()
+    public async Task GitOpsCommit_CodeablysTemplateWithoutGuardPlaceholders_Refused()
     {
-        _rig.Adopt();
+        _rig.HoldCodeablysChart();
         _rig.Store.Poc = _rig.Store.Poc with { SignInMode = PocSignInModes.Named };
         var app = "poc-template/app/poc.yaml";
         _rig.Branch.Files[app] = _rig.Branch.Files[app].Replace("enabled: {guard_enabled}", "enabled: false", StringComparison.Ordinal);
@@ -60,7 +75,7 @@ public sealed class GitOpsCommitGuardTests
     [Fact]
     public async Task GitOpsCommit_NamedWithoutSealedKey_Refused()
     {
-        _rig.Adopt();
+        _rig.HoldCodeablysChart();
         _rig.Store.Poc = _rig.Store.Poc with { SignInMode = PocSignInModes.Named };
 
         var result = await _rig.RunAsync(PocRenderRig.Seal(secrets: true));
@@ -72,7 +87,7 @@ public sealed class GitOpsCommitGuardTests
     [Fact]
     public async Task GitOpsCommit_NoGuardImageRecorded_Refused()
     {
-        _rig.Adopt();
+        _rig.HoldCodeablysChart();
         _rig.Store.Poc = _rig.Store.Poc with { SignInMode = PocSignInModes.Named };
         _rig.Images = PocGuardImages.Given("ghcr.io/codeably-ai/poc-guard", new Dictionary<string, string>(), "1.0.0");
 
@@ -83,9 +98,9 @@ public sealed class GitOpsCommitGuardTests
     }
 
     [Fact]
-    public async Task GitOpsCommit_NamedOnAdoptedChart_RendersTheGuard_AndRecordsRendered()
+    public async Task GitOpsCommit_NamedOnCodeablysChart_RendersTheGuard_AndRecordsRendered()
     {
-        _rig.Adopt();
+        _rig.HoldCodeablysChart();
         _rig.Store.Poc = _rig.Store.Poc with { SignInMode = PocSignInModes.Named };
 
         var result = await _rig.RunAsync(GuardSeal());
@@ -102,7 +117,7 @@ public sealed class GitOpsCommitGuardTests
     [Fact]
     public async Task GitOpsCommit_AppOnTheGuardPort_Refused()
     {
-        _rig.Adopt();
+        _rig.HoldCodeablysChart();
         _rig.Store.Poc = _rig.Store.Poc with { SignInMode = PocSignInModes.Named };
         _rig.Store.Revisions[2] = _rig.Store.Revisions[2] with { Port = PocGuardValues.Port };
 
@@ -114,7 +129,7 @@ public sealed class GitOpsCommitGuardTests
     }
 
     [Fact]
-    public async Task GitOpsCommit_PublicOnUnadopted_RendersAsToday()
+    public async Task GitOpsCommit_PublicOnOperatorChart_RendersAsToday()
     {
         var result = await _rig.RunAsync(GuardSeal());
 
@@ -124,7 +139,7 @@ public sealed class GitOpsCommitGuardTests
     }
 
     [Fact]
-    public async Task GitOpsCommit_NamedStopOnUnadopted_Renders()
+    public async Task GitOpsCommit_NamedStopOnOperatorChart_Renders()
     {
         _rig.Store.Poc = _rig.Store.Poc with { SignInMode = PocSignInModes.Named };
         var context = _rig.Context(GuardSeal());

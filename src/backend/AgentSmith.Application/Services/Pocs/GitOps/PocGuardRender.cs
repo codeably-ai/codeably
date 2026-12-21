@@ -6,10 +6,10 @@ namespace AgentSmith.Application.Services.Pocs.GitOps;
 
 /// <summary>
 /// 2026-12-21-0b32: decides, at the GitOps commit, whether a render puts codeably's guard in front of the PoC — only when the
-/// PoC's POC_GUARD_KEY is sealed, the target's chart is codeably's adopted one and current and the app template places the
+/// PoC's POC_GUARD_KEY is sealed, the target's chart is codeably's and current and the app template places the
 /// guard's values (<see cref="PocGuardChartCheck"/>), this release records a guard image, and — for a PoC that signs people
 /// in — dialogue.dashboard_url names the sign-in page. Fail closed: a PoC that signs people in and would run (replicas &gt; 0)
-/// without its guard is refused, naming Adopt; a stop, which serves nothing, renders without it.
+/// without its guard is refused, naming Install (2026-12-21-7ca1); a stop, which serves nothing, renders without it.
 /// </summary>
 public sealed class PocGuardRender(PocGuardChartCheck chart, PocTemplateRead template, PocGuardImages images, PocsConfigSource config)
 {
@@ -51,6 +51,6 @@ public sealed class PocGuardRender(PocGuardChartCheck chart, PocTemplateRead tem
 
     private static string Refused(PocGitOpsSubject poc, PocTargetConfig target, string why) =>
         $"'{poc.Name}' signs people in ({poc.SignInMode ?? "mode unknown"}), so it runs only behind codeably's guard, and the guard "
-        + $"cannot be rendered: {why}. A pocs.admin adopts codeably's chart on target '{target.Name}' (PoC targets → Adopt chart), "
-        + "then the PoC is rendered again; until then only a stop renders";
+        + $"cannot be rendered: {why}. A pocs.admin runs Install on target '{target.Name}' with its gateway set (PoC targets → "
+        + "Install pipeline and charts), then the PoC is rendered again; until then only a stop renders";
 }

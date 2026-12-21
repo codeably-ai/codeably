@@ -197,16 +197,6 @@ describe("installPocTarget", () => {
     expect(String(url)).toMatch(/\/api\/pocs\/targets\/main\/install$/);
     expect(init.method).toBe("POST");
   });
-
-  // 2026-12-21-0b32: Adopt chart is the same route with adopt.
-  it("installPocTarget_Adopt_AsksTheRouteToAdopt", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(answer(200, { target: "main", succeeded: true, message: "ok", runId: "r-2" }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    await installPocTarget("main", undefined, true);
-
-    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/api\/pocs\/targets\/main\/install\?adopt=true$/);
-  });
 });
 
 // 2026-11-23-933dg: Start carries the variables; GET lists a PoC's variables (no secret value), PUT sets and deletes them

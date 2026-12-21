@@ -10,7 +10,7 @@ using Moq;
 
 namespace AgentSmith.Tests.Pocs.GitOps;
 
-/// <summary>2026-12-21-0b32: Check template's items guard (codeably's chart adopted, current, the app template placing the
+/// <summary>2026-12-21-0b32: Check template's items guard (codeably's chart, current, the app template placing the
 /// guard's values) and network_policy (a TCP connect from codeably's pod to a guarded PoC's Service).</summary>
 public sealed class PocGuardChartCheckTests
 {
@@ -25,11 +25,11 @@ public sealed class PocGuardChartCheckTests
         var item = await Check(PocRenderRig.StarterTemplate());
 
         item.Should().Match<PocTemplateCheckItem>(i => i.Key == "guard" && !i.Ok);
-        item.Sentence.Should().Contain("not codeably's guarded chart").And.Contain("Adopt chart");
+        item.Sentence.Should().Contain("not codeably's guarded chart").And.Contain("runs Install on target");
     }
 
     [Fact]
-    public async Task PocGuardChartCheck_AdoptedAndCurrent_Holds()
+    public async Task PocGuardChartCheck_CodeablysAndCurrent_Holds()
     {
         Hold();
 

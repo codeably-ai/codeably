@@ -2,9 +2,9 @@
 spec: 2026-11-29-8070
 goal: "A run uses an external MCP server's tool only while its name, description and schema hash to the pin an admin approved; a changed tool is withheld and the change shown."
 
-applies_to: "default (p0342's MCP client: McpToolProvider, a pin store, the studio's mcp-servers entity) + dashboard (approve a tool's pin)"
+applies_to: "default (7534g's MCP client: McpToolProvider, a pin store, the studio's mcp-servers entity) + dashboard (approve a tool's pin)"
 
-requires: [p0342]
+requires: [2026-12-20-7534g]
 
 supersedes: [p0306]
 
@@ -13,7 +13,7 @@ facts:
     evidence: ".codeably/specs/done/p0306-mcp-governance.yaml:1-30"
   - claim: "p0342 PLANS an MCP client (McpToolProvider) that lists an external server's tools with a per-server allow-list and no hash; it is unbuilt — no McpToolProvider and no client package exist, and the mcp-servers entity carries no tool list."
     evidence: "src/backend/AgentSmith.Contracts/Models/ConfigStudio/McpServerEntity.cs; observed: p0342 is still in specs/planned and no McpToolProvider or MCP client package exists in src/, 2026-11-29"
-  - claim: "This spec is built together with p0342 (or as a step of it), never before it; a partial client just to hang pins on would be a second MCP client."
+  - claim: "This spec is built after 7534g, never before it; a partial client just to hang pins on would be a second MCP client."
     evidence: "observed: build attempt for this series stopped on the missing client, 2026-11-29"
 
 scope:
@@ -22,7 +22,7 @@ scope:
     tool on the server's studio entity. At each run's tool listing McpToolProvider hashes what the server offers; a
     tool without a pin or with a different hash is withheld from the run, the run's trail names it, and the studio
     shows the old and new text for approval. An approved change replaces the pin and records who approved it.
-  out: "The tools this server publishes (2026-11-29-c7c2g); p0342's allow-lists, which stay as they are."
+  out: "The tools this server publishes (2026-11-29-c7c2g); 7534g's tools list, which these pins extend (name + hash)."
 
 steps:
   - id: pins

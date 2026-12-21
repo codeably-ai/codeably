@@ -2,23 +2,29 @@
 spec: 2026-12-20-7534g
 goal: "A run's master reads the technical connections assigned to its project, MCP servers such as Grafana or Argo CD included, through two tools and a prompt section naming what answered."
 
-applies_to: "default (Infrastructure MCP client, Application ConnectionToolHost + MasterToolComposition, MasterPromptTokens, mcp_servers tools field) + dashboard (tools multi-select) + agent-smith-skills (coding, scan and the 7534h/7534i masters)"
+applies_to: "default (MCP client, ConnectionToolHost, selection, MasterToolComposition, prompt token, mcp_servers fields) + dashboard (tools, transport) + agent-smith-skills (masters)"
 
 requires: [2026-12-20-7534b, 2026-12-20-7534c, 2026-12-20-7534f]
 
 supersedes: [p0342]
 
-upgrade_impact: "Package ModelContextProtocol.Core [1.1.0] in Infrastructure. Optional mcp_servers[].tools (callable tool names) with a studio field. Prompt token ConnectionsSection; skills release pinned."
+upgrade_impact: "Package ModelContextProtocol.Core [1.1.0]. mcp_servers[].tools (empty: none); transport closed set (http reads as auto). Skills release pinned."
 
 facts:
   - claim: "No MCP client exists; the MCP SDK is referenced only as the server host, pinned to 1.1.0 for the M.E.AI 10.3.0 pin."
     evidence: "src/backend/AgentSmith.Server/AgentSmith.Server.csproj:34-37; src/backend/AgentSmith.Infrastructure/AgentSmith.Infrastructure.csproj:10-16; observed: grep for McpClient and HttpClientTransport in src/backend finds nothing, 2026-12-20"
-  - claim: "p0342 (MCP client for runs) is still planned and 8070 (tool pins) requires it; the mcp_servers entry holds transport, url and a secret name only."
-    evidence: "observed: p0342 and 8070 are planned and 8070 requires p0342, read 2026-12-20; src/backend/AgentSmith.Contracts/Models/ConfigStudio/McpServerEntity.cs:7-11"
-  - claim: "A tool host yields AIFunctions; the master's base surface is composed per kind (design turn, scan, coding) and children inherit it."
+  - claim: "p0342 (MCP client for runs) is still planned and listed planned in context.yaml; 8070 (tool pins) requires it. The mcp_servers entry holds transport, url and a secret name only."
+    evidence: "observed: p0342 and 8070 are planned and 8070 requires p0342, read 2026-12-21; src/backend/AgentSmith.Contracts/Models/ConfigStudio/McpServerEntity.cs:7-11"
+  - claim: "The studio defaults a new mcp-servers entry's transport to 'http', which is no MCP transport."
+    evidence: "src/dashboard/src/components/config/entities.ts:157"
+  - claim: "A tool host yields AIFunctions; the master's base surface is composed per kind (design turn, Review for scan, coding) and children inherit it."
     evidence: "src/backend/AgentSmith.Application/Services/Tools/IToolHost.cs:12-17; src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:79-89,103-105"
-  - claim: "A master composed there holds at most 20 tools, the set fixed for the run; a PoC conversation takes its own surface."
-    evidence: "src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:55-58,67-68"
+  - claim: "A scan master is keyed on its declared output schema observation, not the pipeline name."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/AgenticMasterHandler.cs:105-110"
+  - claim: "design_read and http_request are master-only: children fanning out would multiply calls against an external system."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.Coding.cs:24-27; src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:114-119"
+  - claim: "A master composed there holds at most 20 tools, the set fixed for the run; the cap is held by CodingMaster_FullestConfiguration_AtMostTwentyUniqueTools."
+    evidence: "src/backend/AgentSmith.Application/Services/Handlers/MasterToolComposition.cs:55-58,67-68; tests/AgentSmith.Tests/Handlers/MasterToolSurfaceTests.cs:33-42"
   - claim: "Credentials are resolved by name at the moment of use; every secret value is masked before a model sees it."
     evidence: "src/backend/AgentSmith.Contracts/Services/ISecretValues.cs:3-12; src/backend/AgentSmith.Infrastructure/Services/SecretValueMaskingChatClient.cs:8-16"
   - claim: "Exploring tool results are already bounded by one shared limit."
@@ -27,57 +33,61 @@ facts:
     evidence: "src/backend/AgentSmith.Application/Prompts/MasterPromptTokens.cs:3-28"
 
 assumptions:
-  - claim: "7534b gives a project its assigned connection names (project mcp_servers) and each entry type, mode, url, auth secret name, description and environment."
-    check: "Read 7534b's ProjectEntity/McpServerEntity before the mount step."
-  - claim: "7534c gives entries approved_agents (agent ids or providers; empty: none) and the data_read tool over IDataLayer for database connections."
-    check: "Read 7534c's entry fields and DataReadToolHost before the mount step; a missing piece stops this spec, never a default."
+  - claim: "7534b gives project mcp_servers and per entry type, mode, url, auth, description, environment, approved_agents; 7534c gives data_read over IDataLayer."
+    check: "Read both as built before the mount step; a missing piece stops this spec, never a default."
 
 scope:
   in: >
-    CLIENT: McpConnectionClient (Infrastructure, ModelContextProtocol.Core HttpClientTransport, streamable HTTP or SSE by
-    the entry's transport, bearer from the auth secret name) lists and calls tools; one client per connection per run,
-    disposed with it. MOUNT: ConnectionToolHost takes the project's assigned connections that are technical and approved
-    for the run's agent (approved_agents), and offers for type mcp two tools: connection_tools(connection) lists the callable tools
-    with schemas; connection_call(connection, tool, arguments) calls one. Callable = in the entry's new tools list (studio
-    multi-select over the listed tools); an empty list means the tools annotated readOnlyHint, so a write tool is never
-    offered. Database connections join through 7534c's data_read over the run's project. Results bounded like exploring tools. Joins the base surface of coding and scan
-    masters and of the 7534h/7534i masters, so children inherit it; not design turns, front desk, admin, PoC builder.
-    SECTION: {ConnectionsSection} lists name, type, environment, description of the connections that answered a list at
-    mount; empty when none. TRAIL: an unreachable connection, a delegated one (waits for delegated runs) and an
-    unapproved one each leave a line naming it and why; the run goes on.
-    LOG: every connection_call writes a 7534f access entry (run, project, connection, tool, arguments, outcome).
-  out: "Delegated connections in runs; stdio servers; tool pins (8070, now on this client)."
+    CLIENT: McpConnectionClient (ModelContextProtocol.Core HttpClientTransport, bearer from the auth secret) lists and
+    calls tools; one per connection per run. TRANSPORT: auto | sse | streamable_http, validated on
+    write; http and empty read as auto; a studio select.
+    MOUNT: ConnectionToolHost takes the project's assigned connections that are technical and whose approved_agents name
+    the agent; for type mcp: connection_tools(connection) lists callable tools with schemas, connection_call(connection,
+    tool, arguments) calls one. Callable = in the entry's tools list; empty offers none. The studio multi-select
+    pre-ticks the readOnlyHint tools for the admin to confirm. Database connections join through 7534c's data_read.
+    Results bounded like exploring tools. The selection is a function of project and agent, callable without a run; a
+    design turn (7534h) and the deploy follow (7534i) call it with the preset's agent, resolved from config as the run
+    will (the project pipeline entry's agent, else the project's). Joins the master surface of coding masters and of
+    Review masters (output_schema observation, or finding as the 7534h/7534i masters declare); master only, never children.
+    SECTION: {ConnectionsSection} lists name, type, environment, description of what answered; empty when none.
+    The selection exposes each connection's environment, so 7534i can filter on the deploy record's environment.
+    TRAIL: an unreachable, delegated or unapproved connection leaves a line naming it and why; the run goes on.
+    LOG: every connection_call writes a 7534f entry (run, project, connection, tool, arguments, outcome). Results quoted
+    outside the run are governed by 7534h's data_boundary decision (masked when quoted; raw records stay in run artifacts).
+  out: "Delegated connections in runs; stdio servers; tool pins (8070 extends tools with name + hash, no second list)."
 
 decisions:
-  - two_tools: "connection_tools + connection_call instead of one tool per server tool: a Grafana MCP alone exceeds the 20-tool cap, and the tool array stays stable for the prompt cache."
-  - supersede_p0342: "p0342's config half is 7534b's project edge; its pipeline-category axis is replaced by model approval; its client and section are built here."
+  - two_tools: "Not one tool per server tool: Grafana alone exceeds the 20-tool cap."
+  - supersede_p0342: "p0342 retired: edge in 7534b, pipeline axis replaced by model approval, the rest built here."
+  - explicit_tools: "readOnlyHint is an untrusted hint; only admin-ticked names are offered."
+  - master_only: "Like design_read, http_request: fan-out multiplies external calls."
   - fail_open: "An unreachable server is left out and named on the trail (p0342)."
 
 steps:
   - id: client
-    action: "McpConnectionClient + package reference with the pin comment."
+    action: "McpConnectionClient, package with the pin comment; transport set."
   - id: mount
-    action: "tools field + studio multi-select; ConnectionToolHost; selection (technical, approved, assigned); data_read for runs; MasterToolComposition."
+    action: "tools field + studio; selection; ConnectionToolHost; data_read for runs; MasterToolComposition."
   - id: section
-    action: "ConnectionsSection rendered and bound; MasterPromptTokens."
+    action: "ConnectionsSection rendered, bound; MasterPromptTokens."
   - id: skills
-    action: "Placeholder and a capability paragraph in coding and scan masters; release; pin bump."
-  - id: tests
-    action: "Unit tests below; a harness run against an in-process MCP test server."
+    action: "Placeholder and paragraph in the masters; release; pin."
+  - id: retire
+    action: "Drop p0342's planned line in context.yaml; 8070 requires this spec."
 
 proven_live: "A code run on a project with a Grafana MCP connection lists its tools and quotes a Loki query result in its trail."
 
 tests:
   - "ConnectionToolHost_DelegatedConnection_IsSkippedWithTrailLine"
   - "ConnectionToolHost_AgentNotApproved_IsNotMounted"
-  - "ConnectionToolHost_EmptyToolsList_OffersReadOnlyHintToolsOnly"
+  - "ConnectionToolHost_EmptyToolsList_OffersNone"
   - "ConnectionCall_ToolNotListed_IsRefusedNamingTheKey"
-  - "Compose_ProjectWithDatabaseConnection_MountsDataRead"
+  - "McpServerEntity_TransportHttp_ReadsAsAuto"
   - "McpConnectionClient_UnreachableServer_FailsOpen"
-  - "ConnectionsSection_NothingAnswered_RendersEmpty"
   - "ConnectionCall_AnyCall_WritesAccessEntry"
-  - "Compose_SpecDialog_HasNoConnectionTools"
+  - "Compose_Children_HaveNoConnectionTools"
+  - "CodingMaster_FullestConfiguration_AtMostTwentyUniqueTools (+ MCP, database)"
   - "MasterPromptTokens_ConnectionsSection_IsBound"
 
 done:
-  - "A coding run reads a project's MCP connection through the two tools; affected tests green; spec gate green; skills release pinned; upgrading.md line."
+  - "proven_live shown; harness run on an in-process MCP server; tests and spec gate green; skills pinned; upgrading.md line."

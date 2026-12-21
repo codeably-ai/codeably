@@ -2,83 +2,90 @@
 spec: 2026-12-20-7534b
 goal: "One list of typed, read-only connections, grown out of the mcp_servers catalog; connections.write edits it and connections.assign gives a connection to a PoC or a project."
 
-applies_to: "default (Contracts McpServerEntity + ProjectEntity, Infrastructure.Core raw entries + mapper + patch + validator, Server Permissions/BuiltInRoles + connection assignment routes, Persistence PocConnection + migrations) + dashboard (catalog drawer, project picker, PoC connections panel)"
+applies_to: "default (McpServerEntity, ProjectEntity, raw entries, validator, taxonomy edges, permissions, assignment routes, PocConnection + migrations) + dashboard (catalog, drawer, project picker, PoC panel)"
 
 requires: []
 
 facts:
   - claim: "An mcp_servers entry holds only transport, url and an auth secret name; the studio edits it under config.read/config.write."
     evidence: "src/backend/AgentSmith.Contracts/Models/ConfigStudio/McpServerEntity.cs:7-11; src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/RawMcpServerEntry.cs:8-13; src/backend/AgentSmith.Server/Extensions/ConfigEntityRoutes.cs:35-37"
-  - claim: "Nothing outside the config studio reads mcp_servers; the p0342 MCP client that would consume it is still planned."
-    evidence: "observed: grep for McpServerEntity/GetMcpServers/RawMcpServerEntry outside tests finds only studio, store, mapper, patch and ConfigEntityKinds, and p0342 is still a plan, 2026-12-20"
+  - claim: "Nothing outside the config studio reads mcp_servers; no MCP client exists."
+    evidence: "observed: grep for McpServerEntity/GetMcpServers/RawMcpServerEntry outside tests finds only studio, store, mapper, patch and ConfigEntityKinds, 2026-12-20"
   - claim: "The name 'connections' is taken: the git-host catalog is ConnectionEntity on /api/config/connections and is labelled Connections in the studio."
     evidence: "src/backend/AgentSmith.Contracts/Models/ConfigStudio/ConnectionEntity.cs:12-17; src/backend/AgentSmith.Server/Extensions/ConfigEntityRoutes.cs:41-45; docs/configure-it/config-studio.md:18-21"
-  - claim: "p0342 plans a project allow-list of MCP refs as the permission edge for runs."
-    evidence: "observed: the planned p0342 plans a project allow-list of MCP refs, read 2026-12-20"
   - claim: "A project names design sources by catalog name, nullable on the entity so absent leaves the stored list alone; the store refuses an unknown secret name."
     evidence: "src/backend/AgentSmith.Contracts/Models/ConfigStudio/ProjectEntity.cs:37-39; src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/RawProjectEntry.cs:26; src/backend/AgentSmith.Contracts/Services/ConfigReferentialValidator.cs:41-47"
-  - claim: "Only runs.*, projects.init, dialog.write and secrets.* may be granted per project; operator and poc are bundles."
-    evidence: "src/backend/AgentSmith.Server/Security/Permissions.cs:100-101; src/backend/AgentSmith.Server/Security/BuiltInRoles.cs:31-46; src/backend/AgentSmith.Contracts/Models/Configuration/ProjectBinding.cs:9-21"
-  - claim: "A project-scoped route names its project in the path and is checked with InProject."
-    evidence: "src/backend/AgentSmith.Server/Extensions/ProjectSecretEndpoints.cs:16-19"
+  - claim: "Delete refusal reads config edges: a project's design sources are ProjectEdges, a design source's secret is DesignSourceEdges; mcp_server is registered with no edges."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/Studio/ConfigDocumentTaxonomy.cs:22-24,63-83,85-89"
+  - claim: "Other writers of mcp_server docs: the admin assistant's mcp-servers kind, and change revert under config.write + secrets.write; import is config.import."
+    evidence: "src/backend/AgentSmith.Application/Services/Admin/ConfigEntityKinds.cs:23; src/backend/AgentSmith.Server/Extensions/ConfigChangeEndpoints.cs:26-30; src/backend/AgentSmith.Server/Security/Permissions.cs:39"
+  - claim: "Only runs.*, projects.init, dialog.write and secrets.* may be granted per project; operator and poc are global bundles."
+    evidence: "src/backend/AgentSmith.Server/Security/Permissions.cs:95-101; src/backend/AgentSmith.Server/Security/BuiltInRoles.cs:31-46; src/backend/AgentSmith.Contracts/Models/Configuration/ProjectBinding.cs:9-21"
+  - claim: "A project-scoped route names its project in the path and is checked with InProject; a route with no project source keeps the global check."
+    evidence: "src/backend/AgentSmith.Server/Extensions/ProjectSecretEndpoints.cs:16-19; src/backend/AgentSmith.Server/Security/PermissionRequirementHandler.cs:38-49"
+  - claim: "PocActAccess.MayRead also admits global runs.read (every operator); MayAct needs a maker holding pocs.write, or pocs.admin."
+    evidence: "src/backend/AgentSmith.Server/Security/PocActAccess.cs:24-35"
   - claim: "A PoC belongs to its owner's poc- project; its co-makers are a child table of the PoC."
     evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/Poc.cs:28-29,113; src/backend/AgentSmith.Infrastructure.Persistence/Entities/PocMaker.cs:7-22"
-
-assumptions:
-  - claim: "The dashboard catalog provider can load one kind under a permission other than config.read."
-    check: "Read useConfigCatalog.ts before the ui step; if it loads all kinds at once, add per-kind permission gating there."
+  - claim: "The studio catalog loads every kind in one Promise.all, so one 403 fails the whole load."
+    evidence: "src/dashboard/src/components/config/useConfigCatalog.ts:94-109"
 
 scope:
   in: >
     ENTITY: McpServerEntity grows type (mcp | database; 7534d adds mail), mode (technical | delegated), owner (principal,
-    name; the creator by default), frame (max_people, note), description (for agents), environment (free label, e.g. prod).
-    An entry without type reads as mcp + technical. YAML key mcp_servers and doc type mcp_server stay. Credentials stay
-    secret NAMES (auth); the store refuses an unknown one as it does for design sources. Every connection is read-only.
-    ROUTES: /api/config/mcp-servers moves from config.read/config.write to connections.write; GET /api/connections
-    (connections.assign) lists name, type, mode, owner, frame, description, environment, no secret name.
-    PROJECT: project key mcp_servers: [names] (ProjectEntity.McpServers, nullable like DesignSources, validated like
-    every ref) — the p0342 allow-list edge, built here. PUT /api/projects/{name}/connections (connections.assign,
-    InProject) replaces the list, attributed. A delegated connection shows "waits for delegated runs".
-    POC: table PocConnections (PocId, Connection, AssignedBy, AssignedAtTicks); GET/PUT /api/pocs/{pocId}/connections
-    for its makers holding connections.assign, or pocs.admin. A connection a PoC holds cannot be deleted; the refusal
-    names the PoCs.
-    UI: the studio label of mcp-servers becomes Connections, the git-host catalog Git hosts (labels only); drawer fields
-    above; project picker; PoC settings panel with a link to the list (the chat links there too).
-  out: "Slice, masking, row limit, model approval (7534c); delegated tokens (7534d); audience and frame enforcement (7534e); runs mounting MCP-type connections (7534g)."
+    name; creator by default), frame (max_people, note; persons only), approved_agents (agent ids or providers; empty:
+    none; read by 7534c, 7534g), description (for agents), environment (free label). No type reads as mcp +
+    technical. YAML key mcp_servers, doc type mcp_server stay. auth stays a secret NAME, refused when unknown. Every
+    connection is read-only. EDGES: project -> mcp_server in ProjectEdges, mcp_server -> secret like DesignSourceEdges.
+    WRITE: /api/config/mcp-servers moves to connections.write; the assistant's mcp-servers kind, revert of an mcp_server
+    change and import of mcp_server docs also need it. GET /api/connections (connections.assign) lists the connections
+    the caller may assign, without secret names.
+    ASSIGN: only a connection whose owner is the caller, unless the caller holds connections.write.
+    PROJECT: key mcp_servers: [names] (ProjectEntity.McpServers, nullable like DesignSources, validated). GET/PUT
+    /api/projects/{name}/connections (connections.assign, InProject): assignable list with the assigned marked; PUT
+    replaces, attributed. A delegated one shows "waits for delegated runs".
+    POC: table PocConnections (PocId, Connection, AssignedBy, AssignedAtTicks); GET/PUT /api/pocs/{pocId}/connections:
+    connections.assign and PocActAccess.MayAct. A connection a PoC holds is not deleted; the refusal names the PoCs.
+    UI: labels Connections (mcp-servers), Git hosts; the catalog loads each kind the caller may read, leaves the rest
+    out; drawer fields; project picker; PoC panel linking to the list.
+  out: "Slice, masking, row limit (7534c); delegated tokens (7534d); audience and frame enforcement (7534e); runs mounting connections (7534g)."
 
 decisions:
-  - extend_not_new: "The list extends mcp_servers (no runtime reader yet), not ConnectionEntity, which is git-host discovery."
+  - extend_not_new: "Extends mcp_servers (no runtime reader), not ConnectionEntity (git-host discovery)."
   - keep_yaml_key: "mcp_servers and mcp_server stay; renaming stored docs is a migration that buys nothing."
-  - project_edge: "Project mcp_servers is p0342's allow-list edge; p0342 builds on it instead of adding mcp:."
-  - poc_table: "A PoC is not a config entity, so its assignment is a child table like PocMaker; a direct DB write, like maker changes."
-  - write_global: "Operator 2026-12-21: connections.write is admins only at first; connections.assign joins operator, poc, ProjectScopable."
-  - labels: "Operator 2026-12-21: git-host catalog labelled Git hosts, the new list Connections."
+  - project_edge: "Project mcp_servers is the run allow-list 7534g mounts from (p0342's edge, built here)."
+  - poc_table: "A PoC is not a config entity: assignment is a child table like PocMaker."
+  - write_global: "Operator 2026-12-21: connections.write admins only at first; connections.assign joins operator, poc, ProjectScopable."
+  - owner_assigns: "Default, operator may overrule (2026-12-21): only the owner or connections.write assigns; else assign would grant read of every slice."
+  - every_writer: "Every mcp_server writer checks connections.write: no side door for a re-bundled role."
+  - labels: "Operator 2026-12-21: labels Git hosts and Connections."
 
 steps:
   - id: entity
-    action: "Entity fields, raw entry, mapper, patch, validation (type, mode, secret)."
+    action: "Fields, raw entry, mapper, patch, validation (type, mode, secret); taxonomy edges."
   - id: permissions
-    action: "connections.write, connections.assign; bundles; ProjectScopable; access-control.md."
+    action: "Both permissions, bundles, ProjectScopable; assistant, revert, import checks; access-control.md."
   - id: assign
-    action: "Project field + route; PocConnection entity, migrations (three providers), PoC routes, delete refusal."
+    action: "Owner rule; project field + routes; PocConnection, migrations (three providers), PoC routes, delete refusal."
   - id: ui
-    action: "Labels, drawer fields, project picker, PoC connections panel; dictionary keys EN/DE."
+    action: "Per-kind catalog gating; labels, drawer, project picker, PoC panel; dictionary keys EN/DE."
   - id: docs
     action: "config-studio.md, a connections page, upgrading.md."
 
-upgrade_impact: "Permissions connections.write (admin) and connections.assign (operator, poc, project-scopable); /api/config/mcp-servers now needs connections.write; table PocConnections; project key mcp_servers; studio labels Connections / Git hosts."
+upgrade_impact: "Permissions connections.write (admin), connections.assign (operator, poc, project-scopable); mcp_server writes need connections.write; table PocConnections; project key mcp_servers."
 
-proven_live: "An admin creates a database connection; a poc maker assigns it to their PoC; an operator assigns it to a project."
+proven_live: "An admin creates a database connection owned by a maker; the maker assigns it to their PoC; an operator assigns it to a project."
 
 tests:
   - "McpServerEntity_WithoutType_ReadsAsMcpTechnical"
   - "UpsertMcpServer_UnknownSecret_IsRefused"
+  - "DeleteSecret_NamedByConnection_IsRefused"
   - "ProjectConnectionsRoute_ProjectBindingWithAssign_ReplacesList"
-  - "ProjectConnectionsRoute_UnknownConnection_Returns400"
-  - "PocConnectionsRoute_NonMaker_Returns403"
+  - "PocConnectionsRoute_OtherOwnersConnection_Returns403"
+  - "PocConnectionsRoute_GlobalReaderNotMaker_Returns403"
   - "DeleteMcpServer_HeldByPoc_IsRefusedNamingThePoc"
-  - "BuiltInRoles_PocAndOperator_HoldConnectionsAssign"
-  - "ConnectionsList_ShowsNoSecretName (vitest)"
+  - "AssistantEditMcpServer_WithoutConnectionsWrite_IsRefused"
+  - "useConfigCatalog_McpServers403_LoadsOtherKinds (vitest)"
 
 done:
-  - "Connection created, assigned to a PoC and a project from the UI; affected tests green; spec gate green; upgrading.md line."
+  - "proven_live shown; affected tests green; spec gate green; upgrading.md line."

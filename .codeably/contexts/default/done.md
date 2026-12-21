@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- p0342: RETIRED (2026-12-21, superseded before it was built by 2026-12-20-7534g): the MCP client with per-project allow-lists of MCP refs; 7534g builds the client over typed connections instead. Moved to done/ as historical record, never implemented. -> .codeably/specs/done/p0342-mcp-tool-integration.yaml
 - 2026-12-17-5712: POC BRANCH READ ORDER (PoC branch read). Kinds and count refused from a sizeless listing, then the checkout fetches the folder's blobs in one request, then sizes from a local listing without a credential; was one fetch per file. -> .codeably/specs/done/2026-12-17-5712-poc-branch-read-order.yaml
 - 2026-12-17-3524c: CONFIG WARNING ONCE (config log, sandbox image). IStartupFindings.Record says whether a finding is new by value, so the normalizer logs each finding once per appearance; SandboxSpecBuilder gains a named image and a no-toolchain mode, so no null-language sandbox warns of a missing toolchain. -> .codeably/specs/done/2026-12-17-3524c-config-warning-once.yaml
 - 2026-12-17-3524a: POC GIT KEEPER (PoC git sandbox, reaper, PoC settings). One kept git sandbox per server, a folder per operation, held in the register between leases; pocs.git_sandbox keep_seconds and warm_on_start; a keeper reaper rail on a Redis mark; fresh git sandboxes skip the 10 s grace. -> .codeably/specs/done/2026-12-17-3524a-poc-git-keeper.yaml

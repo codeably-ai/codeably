@@ -1,12 +1,12 @@
 # yaml-language-server: $schema=../../spec.schema.json
 spec: 2026-12-20-7534e
-goal: "A named-mode PoC lists who may view it: persons by email or pick, inside its connections' frames, a privacy notice confirmed before Publish, and Request access for the refused."
+goal: "A named-mode PoC lists who may view it: persons by email or pick, inside its connections' frames, a privacy notice confirmed before deploy, and Request access for the refused."
 
-applies_to: "default (PocAudience routes + admission, PocPublishRule, PocViewers, PocAccessRequests, Poc privacy columns) + dashboard (Audience panel, /poc-sign-in refused view)"
+applies_to: "default (audience, admission, PocAudienceGate, viewers, requests) + dashboard (Audience panel, refused view)"
 
 requires: [2026-12-20-7534a, 2026-12-20-7534b]
 
-upgrade_impact: "Tables PocViewers, PocAccessRequests; columns Pocs.PrivacyConfirmedAtTicks, PrivacyConfirmedBy, PrivacyFingerprint (three providers). Routes /api/pocs/{pocId}/audience (pocs.write in project), POST /api/poc-sign-in/access-requests (identity.read). Keys pocs.audience.email_claim (preferred_username; email or upn), pocs.audience.privacy_notice (en, de)."
+upgrade_impact: "Tables PocViewers, PocAccessRequests; Pocs privacy columns (three providers). Step PocAudienceGate in poc-deploy, poc-publish. Routes /api/pocs/{pocId}/audience (pocs.write), POST /api/poc-sign-in/access-requests (identity.read). Keys pocs.audience.email_claim (preferred_username), pocs.audience.privacy_notice (en, de)."
 
 facts:
   - claim: "A co-maker is a PocMaker row (principal, name, added by); makers are the owner and co-makers."
@@ -15,61 +15,65 @@ facts:
     evidence: "src/backend/AgentSmith.Server/Services/Pocs/Makers/PocMakerCandidates.cs:16-29; src/backend/AgentSmith.Contracts/Models/Access/ObservedCaller.cs:14-28"
   - claim: "Maker routes are pocs.write in the PoC's project; the detail page's People panel edits them."
     evidence: "src/backend/AgentSmith.Server/Extensions/PocMakerEndpoints.cs:16-19; src/dashboard/src/components/pocs/detail/PeoplePanel.tsx:11-19"
-  - claim: "Publish is pocs.write in the project, then MayAct, then PocPublishRule's row checks."
-    evidence: "src/backend/AgentSmith.Server/Extensions/PocRevisionEndpoints.cs:24-27; src/backend/AgentSmith.Server/Services/Pocs/Publish/PocPublishLauncher.cs:27-29; src/backend/AgentSmith.Server/Services/Pocs/Publish/PocPublishRule.cs:17-32"
+  - claim: "Publish's row rule covers poc-publish only; a ZIP runs poc-deploy; both run GitOpsCommit."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PocRevisionEndpoints.cs:24-27; src/backend/AgentSmith.Server/Services/Pocs/Publish/PocPublishLauncher.cs:27-29; src/backend/AgentSmith.Server/Services/Pocs/Publish/PocPublishRule.cs:8-13; src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Poc.cs:10-22,29-40"
   - claim: "The live check only notes anonymous reach; it never blocks."
     evidence: "src/backend/AgentSmith.Application/Services/Pocs/Live/PocLiveResult.cs:13-14,29-35"
-  - claim: "Groups reach codeably only as role mapping input; the group claim is per installation."
-    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/RoleMappingConfig.cs:24-28"
   - claim: "Every signed-in caller holds identity.read, so a refused viewer can call a route."
     evidence: "src/backend/AgentSmith.Server/Security/CallerIdentityResolver.cs:92-102"
 
+  - claim: "A PoC's preview is for its makers only."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PocPreviewEndpoints.cs:9,26,36"
 assumptions:
-  - claim: "7534a's IPocSignInAdmission is asked per sign-in (principal, name, email) and Pocs.SignInMode is tenant|named|public."
-    check: "7534a merged."
-  - claim: "7534b assigns connections to a PoC; each has mode and a frame (max persons; groups later)."
-    check: "7534b merged."
+  - claim: "7534a asks IPocSignInAdmission per sign-in (principal, name, email), 7534c per app call; 7534b gives connections mode, slice, masking, frame (max_people, note)."
+    check: "7534a, 7534b, 7534c merged."
 
 scope:
   in: >
-    PERSONS (named mode): PocViewers (PocId, Principal?, Email?, Name, AddedBy, AddedAtTicks) — picked from observed callers
-    or typed email, matched case-insensitively on pocs.audience.email_claim. Makers always in.
-    FRAME: with a technical connection assigned the mode must be named and makers + viewers ≤ the smallest frame; a frame
-    naming groups cannot be met yet and says so. Only delegated connections: any mode.
-    PRIVACY: with a technical connection, Publish needs a confirmation of pocs.audience.privacy_notice whose fingerprint
-    (technical connections + audience) matches; any change asks again; PocPublishRule names what changed. Notice
-    text en+de drafted with the spec, operator approves.
-    ADMISSION (fills 7534a's seam): maker, or tenant mode, or listed — and the frame still met. The guard enforces it at
-    every sign-in; a removal takes effect at the viewer's next sign-in, within session_hours.
-    REQUEST: the refused view has Request access → PocAccessRequests (PocId, Principal, Name, Email, AtTicks, State); one
-    open per person; makers accept (frame-checked) or decline on the Audience panel only.
-    PEOPLE LISTS: viewers are left out of maker candidates and the Access people list.
-  out: "Groups as audience; notifying makers outside the panel; audience for previews (makers only)."
+    PERSONS (named mode): PocViewers (PocId, Principal?, Email?, Name, AddedBy, AddedAtTicks), picked from observed callers
+    or typed email, matched once case-insensitively on pocs.audience.email_claim, a claim the authority verifies; the
+    first admitted match pins Principal (sub), which alone matches after. Makers always in.
+    FRAME (persons only, cross-series decision 5): with a technical connection the mode is named and makers + viewers ≤
+    the smallest max_people. Only delegated: any mode (7534d asks consent).
+    PRIVACY: with a technical connection a deploy needs a confirmed pocs.audience.privacy_notice whose fingerprint
+    (audience; each technical connection's slice and masked columns) matches. Default en: "This PoC shows data from
+    {connections}. Everyone it admits sees that data after signing in: {audience}. Confirm that each of them may see it,
+    that it serves only to try out this PoC, and that you will remove anyone who should no longer see it." de: "Dieser
+    PoC zeigt Daten aus {connections}. Alle, die er zulässt, sehen diese Daten nach der Anmeldung: {audience}. Bestätigen
+    Sie, dass jede dieser Personen sie sehen darf, dass sie nur dem Ausprobieren dieses PoC dienen und dass Sie alle
+    entfernen, die sie nicht mehr sehen sollen."
+    GATE: step PocAudienceGate (poc-deploy, poc-publish, before GitOpsCommit) refuses outside the frame or unconfirmed,
+    naming what changed.
+    ADMISSION (7534a's seam): maker; or tenant or listed, frame met, fingerprint current. 7534c asks it per app call
+    (cross-series decision 2): a removal, tighter frame or wider slice stops reads at once.
+    REQUEST: taken only for a named PoC whose admission refuses the caller; any other case, the same answer.
+    PocAccessRequests (PocId, Principal, Name, Email, AtTicks, State), one open per person; makers accept (frame-checked)
+    or decline on the panel.
+    LISTS: no viewer in maker candidates or the Access people list.
+    PREVIEWS: a PoC preview stays makers only; a branch preview (7534j) follows project runs.read.
+  out: "Groups as audience; notifying makers outside the panel."
 
 decisions:
-  - viewers_not_makers: "PocViewers beside PocMakers: viewing grants nothing in codeably, making does."
-  - frame_at_signin: "A frame tightened after Publish takes effect at the next sign-in, not only at Publish."
-  - fingerprint: "A confirmation covers what it was given for; growing the audience is a new disclosure."
+  - gate_in_run: "A ZIP deploy never meets PocPublishRule."
+  - fingerprint: "A confirmation covers what was disclosed; widening any part asks again."
+  - pin_sub: "An email claim can change; sub cannot."
+  - notice_text: "The text awaits operator approval before the build commit."
   - lists_without_viewers: "Operator, 2026-12-21: a viewer is nobody a maker or admin picks from."
 
 steps:
   - {id: store, action: "PocViewer, PocAccessRequest, Poc columns, migrations", new: [PocViewer, PocAccessRequest]}
-  - {id: rules, action: "frame and privacy rules; admission; Publish refusal", new: [PocAudienceRule, PocAudienceAdmission], modify: [PocPublishRule, PocMakerCandidates]}
-  - {id: routes, action: "audience, confirm, requests accept/decline; access-request route", new: [PocAudienceEndpoints]}
-  - {id: ui, action: "Audience panel, refused view with Request access, i18n", new: [AudiencePanel.tsx]}
+  - {id: rules, action: "frame, fingerprint, admission, sub pin", new: [PocAudienceRule, PocAudienceAdmission], modify: [PocMakerCandidates]}
+  - {id: gate, action: "step in poc-deploy, poc-publish", new: [PocAudienceGateHandler], modify: [PipelinePresets.Poc]}
+  - {id: routes, action: "audience, confirm, requests", new: [PocAudienceEndpoints]}
+  - {id: ui, action: "Audience panel, notice, refused view, i18n", new: [AudiencePanel.tsx]}
 
-proven_live: "On the dev target a listed colleague opens the PoC, an unlisted one requests access and is let in after the maker accepts; Publish waits for the notice."
+proven_live: "Dev target: a listed colleague gets in; an unlisted one requests and is let in once accepted; a wider slice stops reads."
 
 tests:
-  - "PocAudienceAdmission_UnlistedNamed_Refused"
-  - "PocAudienceAdmission_EmailCaseDiffers_Admitted"
-  - "PocAudienceRule_OverFrame_RefusedNamingConnection"
-  - "PocAudienceRule_TechnicalConnection_TenantRefused"
-  - "PocPublishRule_AudienceGrewAfterConfirm_Refused"
-  - "PocAccessRequests_SecondOpen_Refused"
-  - "PocAudienceEndpoints_NonMaker_404"
-  - "PocMakerCandidates_ViewerOnly_LeftOut"
-  - "AudiencePanel.test: accept adds the viewer"
+  - "PocAudienceAdmission_UnlistedNamed_Refused, _EmailCaseDiffers_Admitted, _PinnedSubDiffers_Refused, _SliceWidened_Refused"
+  - "PocAudienceRule_OverFrame_RefusedNamingConnection, _TechnicalConnection_TenantRefused"
+  - "PocAudienceGate_ZipStaleConfirmation_Refused; PocAccessRequests_SecondOpen_Refused, _TenantPoc_SameAnswer"
+  - "PocAudienceEndpoints_NonMaker_404; PocMakerCandidates_ViewerOnly_LeftOut; AudiencePanel.test: accept adds"
 
 done:
-  - "Affected classes green; spec gate green; upgrading.md lines"
+  - "Notice text approved; affected classes green; spec gate green; upgrading.md lines"

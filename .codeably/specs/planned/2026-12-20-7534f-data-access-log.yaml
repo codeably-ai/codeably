@@ -19,12 +19,20 @@ facts:
     evidence: "src/backend/AgentSmith.Application/Services/Design/DesignReadRecorder.cs:8-13,25-28"
   - claim: "p0302 (planned) plans a hash-chained audit sink fed from existing event streams."
     evidence: "observed: the planned p0302 plans a hash-chained audit sink, read 2026-12-20"
+  - claim: "RunRetentionHostedService prunes on boot, then daily."
+    evidence: "src/backend/AgentSmith.Server/Services/Hosting/RunRetentionHostedService.cs:27-38"
+  - claim: "poc-upload-purge is a run on the installation, started by PocLifetimePass only when the last one finished over a cadence ago."
+    evidence: "src/backend/AgentSmith.Contracts/Commands/PipelinePresets.Installation.cs:42-47; src/backend/AgentSmith.Server/Services/Pocs/Lifetime/PocLifetimePass.cs:56-62"
+  - claim: "Needs(...) attaches one RequiresPermission: all named permissions are required, no either-or."
+    evidence: "src/backend/AgentSmith.Server/Extensions/RoutePermissionExtensions.cs:15-20"
+  - claim: "PocActAccess.MayAct admits a maker holding pocs.write, or pocs.admin."
+    evidence: "src/backend/AgentSmith.Server/Security/PocActAccess.cs:30-35"
   - claim: "The dashboard's Changes view is the existing attributed list with who, when and what."
     evidence: "src/dashboard/src/components/config/ChangesView.tsx:12-14"
 
 assumptions:
-  - claim: "7534c's DataCaller carries person, run, PoC, project and agent id for every call."
-    check: "Read DataCaller after 7534c lands; add what is missing there, not here."
+  - claim: "7534c's DataCaller carries principal, run, PoC, project and agent id; 7534a's viewer token carries the display name."
+    check: "Read both as built; add what is missing there, not here."
 
 scope:
   in: >
@@ -33,12 +41,13 @@ scope:
     Outcome answered | refused, Refusal, DurationMs). Indexed on (Connection, AtTicks), (PocId, AtTicks), (RunId).
     WRITE: IDataAccessLog.RecordAsync inside IDataLayer and in 7534g's connection_call, refusals included. Fail closed:
     an access whose entry cannot be written is refused, naming why. Kept when runs or PoCs are deleted.
-    RETENTION: data_layer.access_log_retention_days (365; reason: bounded growth) — a periodic pruning job beside run
-    retention, never at startup.
-    VIEW: GET /api/data/access-log?connection&person&poc&project&run&outcome&from&to&cursor (connections.write: all; a PoC's makers: their PoCs' entries), newest
-    first, paged. Page "Access log" beside the connection list, filter bar, rows in the Changes view style; a run page and
+    RETENTION: data_layer.access_log_retention_days (365; reason: bounded growth). Pruned by a run on the installation,
+    preset data-access-purge, started by PocLifetimePass like poc-upload-purge, at most daily; nothing at startup.
+    PersonName for app reads is the token's display name.
+    VIEW: GET /api/data/access-log?connection&person&poc&project&run&outcome&from&to&cursor, Needs(pocs.read); the
+    handler returns all with connections.write, else only PoCs where MayAct holds. Newest first, paged. Page "Access log" beside the connection list, filter bar, rows in the Changes view style; a run page and
     a PoC page link to it pre-filtered.
-  out: "Export (p0302 may sink it later); delegated reads' token detail (7534d adds its fields)."
+  out: "Export (p0302 may sink it later); delegated reads' token detail (7534d, which must require this spec)."
 
 decisions:
   - new_record: "New because no existing record fits: run events are pruned and need a run, PocAuditEntry is maker acts per PoC, ConfigEntityVersion is config. It replaces nothing."
@@ -46,18 +55,20 @@ decisions:
   - fail_closed: "The concept says every access is logged; a fire-and-forget write like DesignReadRecorder could lose one."
   - query_as_sent: "Operator 2026-12-21: filter values logged raw; masked-column filters are already refused for agents."
   - makers_see_own: "Operator 2026-12-21: makers see their own PoCs' entries; retention 365 days in config."
+  - purge_as_run: "A run like poc-upload-purge, not beside RunRetentionHostedService, which prunes at boot."
+  - filter_in_handler: "Route metadata is AND-only, so the either-or (write or maker) is decided in the handler."
 
 steps:
   - id: entity
     action: "DataAccessEntry, configuration, migrations (three providers)."
   - id: write
-    action: "IDataAccessLog + EF writer; DataLayer records each call; fail closed."
+    action: "IDataAccessLog + EF writer; DataLayer records each call; fail closed; purge preset, handler, lifetime-pass start."
   - id: view
     action: "Route with filters and cursor; dashboard page, filter bar, links from run and PoC pages; EN/DE keys."
   - id: docs
     action: "Connections page section; upgrading.md."
 
-upgrade_impact: "Table DataAccessEntries (three providers); route GET /api/data/access-log (connections.write, makers for own PoCs); key data_layer.access_log_retention_days (365)."
+upgrade_impact: "Table DataAccessEntries (three providers); route GET /api/data/access-log (pocs.read, filtered); preset data-access-purge; key data_layer.access_log_retention_days (365)."
 
 proven_live: "After the 7534c demo the log shows the chat's data_read calls with run id and the app's reads with the viewer's name; a refused query shows its reason."
 
@@ -67,7 +78,8 @@ tests:
   - "DataLayer_LogWriteFails_RefusesTheRead"
   - "AccessLogRoute_FilterByPocAndPeriod_ReturnsOnlyThose"
   - "AccessLogRoute_Maker_SeesOnlyOwnPocs"
-  - "AccessLogPruning_OlderThanRetention_Deleted"
+  - "AccessLogPurge_OlderThanRetention_Deleted"
+  - "PocLifetimePass_PurgedWithinADay_StartsNoAccessLogPurge"
   - "AccessLogPage_FilterBar_QueriesRoute (vitest)"
 
 done:

@@ -658,6 +658,12 @@ public sealed class ConfigStudioApiSmokeTests
         builder.Services.AddSingleton<EffectiveTriggerBuilder>();
         builder.Services.AddSingleton<ProjectConfigNormalizer>();
         builder.Services.AddSingleton<ConfigDraftRules>();
+        // 2026-12-20-7534b: revert and import ask the connection catalogue's checks; nothing is enforced here.
+        builder.Services.AddScoped<AgentSmith.Infrastructure.Persistence.Contracts.IUnitOfWork>(sp => sp.GetRequiredService<AgentSmithDbContext>());
+        builder.Services.AddScoped<AgentSmith.Infrastructure.Persistence.Repositories.PocConnectionRepository>();
+        builder.Services.AddScoped<AgentSmith.Server.Services.Connections.ConnectionHoldRefusal>();
+        builder.Services.AddScoped<AgentSmith.Server.Services.Connections.ConnectionChangeChecks>();
+        builder.Services.AddSingleton<AgentSmith.Server.Services.Connections.IConnectionGrants>(new UnenforcedConnectionGrants());
 
         var app = builder.Build();
         // SQL Server DBs are pre-migrated (the SqlServer migrations assembly is not
@@ -699,5 +705,12 @@ public sealed class ConfigStudioApiSmokeTests
     {
         foreach (var f in new[] { path, path + ".db", path + ".db-wal", path + ".db-shm" })
             if (File.Exists(f)) File.Delete(f);
+    }
+
+    private sealed class UnenforcedConnectionGrants : AgentSmith.Server.Services.Connections.IConnectionGrants
+    {
+        public bool MayWrite(System.Security.Claims.ClaimsPrincipal user) => true;
+
+        public AgentSmith.Contracts.Models.ConnectionGrant Of(System.Security.Claims.ClaimsPrincipal user) => new("anonymous", true);
     }
 }

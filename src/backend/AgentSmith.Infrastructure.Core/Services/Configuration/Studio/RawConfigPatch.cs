@@ -139,15 +139,6 @@ public static class RawConfigPatch
         return connection;
     }
 
-    public static RawMcpServerEntry Mcp(McpServerEntity entity, RawMcpServerEntry? existing)
-    {
-        var mcp = existing ?? new RawMcpServerEntry();
-        mcp.Transport = entity.Transport;
-        mcp.Url = entity.Url;
-        mcp.Auth = entity.AuthSecret;
-        return mcp;
-    }
-
     private static RepoType InferRepoType(string url) =>
         url.Contains("github", StringComparison.OrdinalIgnoreCase) ? RepoType.GitHub
         : url.Contains("gitlab", StringComparison.OrdinalIgnoreCase) ? RepoType.GitLab

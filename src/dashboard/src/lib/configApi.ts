@@ -823,6 +823,9 @@ export interface StudioProject {
   /** 2026-10-01-7f7aa: names from the design-sources catalog. ABSENT leaves the stored list
    *  alone, like templates and sandbox. */
   designSources?: string[] | null;
+  /** 2026-12-20-7534b: names from the mcp-servers (connections) catalog a run may mount. ABSENT
+   *  or null leaves the stored list alone; [] clears it. */
+  mcpServers?: string[] | null;
   /** 2026-11-17-9a39a: on_green_push or on_merge. ABSENT leaves the stored value alone. */
   requiresStart?: string | null;
   /** 2026-11-17-b34eb: the merge block's CI reading keys; null when the project declares none. ABSENT leaves it alone. */
@@ -866,11 +869,36 @@ export interface ProjectMerge {
   ciFailedChecksRead?: number | null;
 }
 
+/** 2026-12-20-7534b: who owns a connection — the principal and the name it is shown by. */
+export interface ConnectionOwner {
+  principal: string;
+  name: string;
+}
+
+/** 2026-12-20-7534b: the persons a delegated connection is meant for; null keeps the stored frame. */
+export interface ConnectionFrame {
+  maxPeople: number | null;
+  note: string | null;
+}
+
+export type ConnectionType = "mcp" | "database";
+export type ConnectionMode = "technical" | "delegated";
+
+/** p0345 + 2026-12-20-7534b: a connection — an MCP server or a database. The UI calls the kind
+ *  "Connections". An entry without type reads as mcp + technical. `owner` null on create lets the
+ *  server fill the creator; null on update keeps the stored owner, as do null frame and approvedAgents. */
 export interface StudioMcpServer {
   id: string;
   transport: string;
   url: string;
   authSecret: string;
+  type?: ConnectionType | null;
+  mode?: ConnectionMode | null;
+  owner?: ConnectionOwner | null;
+  frame?: ConnectionFrame | null;
+  approvedAgents?: string[] | null;
+  description?: string | null;
+  environment?: string | null;
 }
 
 /** 2026-10-01-7f7aa: a design tool a project reads designs from. `authSecret` is the NAME

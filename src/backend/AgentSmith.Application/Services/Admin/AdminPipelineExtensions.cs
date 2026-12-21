@@ -23,7 +23,7 @@ public static class AdminPipelineExtensions
         services.AddTransient<ICommandHandler<FrontDeskTurnContext>, FrontDeskTurnHandler>()
             .AddTransient<ICommandHandler<CollectFrontDeskReplyContext>, CollectFrontDeskReplyHandler>();
         // 2026-11-17-f3a8c: the config run.
-        services.AddSingleton<ConfigEntityKinds>().AddScoped<OrphanedSecretValues>().AddScoped<ConfigChangeApplier>().TryAddSingleton<ConfigChangedSignal>();
+        services.AddSingleton<ConfigEntityKinds>().AddScoped<OrphanedSecretValues>().AddScoped<ConfigChangeApplier>().AddScoped<ConnectionChangesApproval>() /* 2026-12-20-7534b */.TryAddSingleton<ConfigChangedSignal>();
         services.AddTransient<ICommandHandler<ApplyConfigChangesContext>, ApplyConfigChangesHandler>();
         // 2026-11-17-f3a8d: the secret run.
         services.AddScoped<SecretWrite>().AddTransient<ICommandHandler<WriteSecretContext>, WriteSecretHandler>();

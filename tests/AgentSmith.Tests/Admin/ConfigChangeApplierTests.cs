@@ -135,7 +135,8 @@ public sealed class ConfigChangeApplierTests
     }
 
     private ConfigChangeApplier Applier() =>
-        new(_store.Object, _kinds, new OrphanedSecretValues(_vault.Object), NullLogger<ConfigChangeApplier>.Instance);
+        new(_store.Object, _kinds, new OrphanedSecretValues(_vault.Object), new ConnectionChangesApproval(_store.Object),
+            NullLogger<ConfigChangeApplier>.Instance);
 
     private static ConfigChangeRequest Request(params ConfigChangeItem[] items) => new(items, "ada", MayWriteSecrets: true);
 

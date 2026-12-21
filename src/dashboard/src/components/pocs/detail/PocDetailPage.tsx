@@ -27,6 +27,7 @@ import { PocDetailVariables } from "./PocDetailVariables";
 import { PeoplePanel } from "./PeoplePanel";
 import { SignInModePanel } from "./SignInModePanel";
 import { AudiencePanel } from "./AudiencePanel";
+import { ConnectionsPanel } from "./ConnectionsPanel";
 import { PocHeader, isDeleting, mayUploadVersion } from "./PocHeader";
 import { ReadinessSetting } from "./ReadinessSetting";
 import { TransferCard } from "./TransferCard";
@@ -334,6 +335,8 @@ export function PocDetailView({ poc, revisions, reread, reads, issued, onRemoved
         <p className="poc-meta" data-testid="poc-people-project">{t("pocs.people.project")} <span className="mono">{poc.project}</span></p>
         {/* 2026-12-01-bfd2b: an admin hands the PoC over to a project. */}
         <TransferCard poc={poc} onDone={reread} />
+        {/* 2026-12-20-7534b: the connections the PoC holds; nothing when the server hides them. */}
+        <ConnectionsPanel pocId={poc.id} />
       </div>
     ),
     // 2026-12-01-e317: the rarest and only irreversible acts, apart at the end.

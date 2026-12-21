@@ -35,7 +35,8 @@ internal static class ConfigTransferEndpoints
             async (HttpRequest req, [FromServices] IConfigDocumentStore docStore, IConfigStore store,
                 [FromServices] ConfigImportPlanner planner,
                 [FromServices] ConfigChangedSignal signal, HttpContext ctx,
-                [FromServices] LegacyTriggerMigration? triggerBlocks, [FromServices] PipelineAliasMigration? aliases) =>
+                [FromServices] LegacyTriggerMigration? triggerBlocks, [FromServices] PipelineAliasMigration? aliases,
+                [FromServices] Services.Connections.ConnectionChangeChecks connections, [FromServices] ILogger<ConfigImportPlanner> logger) =>
             {
                 var force = req.Query["force"] == "true";
                 using var reader = new StreamReader(req.Body);
@@ -45,9 +46,21 @@ internal static class ConfigTransferEndpoints
                     {
                         error = "Config store is not empty; confirm to overwrite it (versions are bumped, history kept).",
                     });
+                ConfigImportPlan plan;
+                try
+                {
+                    plan = planner.Plan(yaml, "the imported file");
+                }
+                catch (AgentSmith.Domain.Exceptions.ConfigurationException ex)
+                {
+                    logger.LogInformation(ex, "A config import was refused: the file does not plan");
+                    return Results.BadRequest(new { error = ex.Message });
+                }
+                // 2026-12-20-7534b: an import writes the connection catalogue like the studio does.
+                if (await connections.ImportAsync(ctx.User, store, plan.Docs, ctx.RequestAborted) is { } refused)
+                    return Results.Json(new { error = refused.Error }, statusCode: refused.Status);
                 return await GuardSignalingAsync(ctx, signal, () =>
                 {
-                    var plan = planner.Plan(yaml, "the imported file");
                     var writes = plan.Docs
                         .Select(d => new ConfigDocWrite(
                             d.Type, d.Id, d.Doc, ExpectedVersion: null, d.Edges, Attribution(ctx).Actor))

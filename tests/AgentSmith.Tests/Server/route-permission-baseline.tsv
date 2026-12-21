@@ -5,7 +5,7 @@ DELETE	/api/access/tokens/{id}	access.write	-
 DELETE	/api/config/agents/{id}	config.write	-
 DELETE	/api/config/connections/{id}	config.write	-
 DELETE	/api/config/design-sources/{id}	config.write	-
-DELETE	/api/config/mcp-servers/{id}	config.write	-
+DELETE	/api/config/mcp-servers/{id}	connections.write	-
 DELETE	/api/config/pocs/installation-template/{id}	config.write	-
 DELETE	/api/config/projects/{id}	config.write	-
 DELETE	/api/config/repos/{id}	config.write	-
@@ -73,6 +73,7 @@ GET	/api/config/settings	config.read	-
 GET	/api/config/settings/{type}	config.read	-
 GET	/api/config/settings/{type}/default	config.read	-
 GET	/api/config/trackers	config.read	-
+GET	/api/connections	connections.assign	-
 GET	/api/delivery	runs.read	across
 GET	/api/deployments	runs.read	across
 GET	/api/diagnostics/connections	diagnostics.read	-
@@ -99,6 +100,7 @@ GET	/api/pocs/template-app	pocs.read	-
 GET	/api/pocs/{pocId:long}	pocs.read	poc
 GET	/api/pocs/{pocId:long}/audience	pocs.write	poc
 GET	/api/pocs/{pocId:long}/audience/candidates	pocs.write	poc
+GET	/api/pocs/{pocId:long}/connections	connections.assign	poc
 GET	/api/pocs/{pocId:long}/image	pocs.read	poc
 GET	/api/pocs/{pocId:long}/makers/candidates	pocs.write	poc
 GET	/api/pocs/{pocId:long}/preview/url	pocs.write	poc
@@ -112,6 +114,7 @@ GET	/api/pocs/{pocId:long}/transfer	pocs.read	poc
 GET	/api/pocs/{pocId:long}/variables	pocs.read	poc
 GET	/api/projects	runs.read	across
 GET	/api/projects/{name}/bootstrap	runs.read	route:name
+GET	/api/projects/{name}/connections	connections.assign	route:name
 GET	/api/projects/{name}/init	runs.read	route:name
 GET	/api/projects/{name}/memories	runs.read	route:name
 GET	/api/projects/{name}/secrets	secrets.read	route:name
@@ -191,7 +194,7 @@ POST	/api/config/connections/check	config.write,diagnostics.probe	-
 POST	/api/config/connections/{id}/discovery/refresh	diagnostics.probe	-
 POST	/api/config/design-sources	config.write	-
 POST	/api/config/import	config.import,secrets.write	-
-POST	/api/config/mcp-servers	config.write	-
+POST	/api/config/mcp-servers	connections.write	-
 POST	/api/config/pocs/argo/check	config.write,diagnostics.probe	-
 POST	/api/config/pocs/build/check	config.write,diagnostics.probe	-
 POST	/api/config/pocs/database/check	config.write,diagnostics.probe	-
@@ -274,7 +277,7 @@ PUT	/api/access	access.write	-
 PUT	/api/config/agents/{id}	config.write	-
 PUT	/api/config/connections/{id}	config.write	-
 PUT	/api/config/design-sources/{id}	config.write	-
-PUT	/api/config/mcp-servers/{id}	config.write	-
+PUT	/api/config/mcp-servers/{id}	connections.write	-
 PUT	/api/config/projects/{id}	config.write	-
 PUT	/api/config/repos/{id}	config.write	-
 PUT	/api/config/secret-values/{name}	secrets.write	-
@@ -282,9 +285,11 @@ PUT	/api/config/secrets/{id}	secrets.write	-
 PUT	/api/config/settings/{type}	config.write	-
 PUT	/api/config/trackers/{id}	config.write	-
 PUT	/api/pocs/{pocId:long}/address	pocs.write	poc
+PUT	/api/pocs/{pocId:long}/connections	connections.assign	poc
 PUT	/api/pocs/{pocId:long}/image	pocs.write	poc
 PUT	/api/pocs/{pocId:long}/owner	pocs.admin	poc
 PUT	/api/pocs/{pocId:long}/sign-in-mode	pocs.write	poc
 PUT	/api/pocs/{pocId:long}/title	pocs.write	poc
 PUT	/api/pocs/{pocId:long}/variables	pocs.write	poc
+PUT	/api/projects/{name}/connections	connections.assign	route:name
 PUT	/api/projects/{name}/secrets	secrets.write	route:name

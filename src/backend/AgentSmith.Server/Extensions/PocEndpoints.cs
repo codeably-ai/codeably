@@ -48,6 +48,7 @@ internal static class PocEndpoints
         pocs.MapPocTransferEndpoints(); // 2026-12-01-bfd2a
         pocs.MapPocMakerEndpoints().MapPocRunStepEndpoints(); // 2026-12-01-9351b
         pocs.MapPocSignInEndpoints().MapPocAudienceEndpoints(); // 2026-12-20-7534a, 2026-12-20-7534e
+        pocs.MapPocConnectionEndpoints(); // 2026-12-20-7534b
         return app;
     }
 

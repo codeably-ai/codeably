@@ -38,7 +38,7 @@
     },
     "mcp_servers": {
       "type": "object",
-      "description": "The configuration studio's MCP server catalog. Each key is a server name.",
+      "description": "The configuration studio's connection catalog (MCP servers and databases, read-only). Each key is a connection name; projects list the names under mcp_servers.",
       "additionalProperties": { "$ref": "#/$defs/mcpServer" }
     },
     "design_sources": {
@@ -1110,6 +1110,11 @@
           "description": "Names from the design_sources: catalog this project may read designs from.",
           "items": { "type": "string" }
         },
+        "mcp_servers": {
+          "type": "array",
+          "description": "Names from the mcp_servers: (connections) catalog this project is given; its runs read only these.",
+          "items": { "type": "string" }
+        },
         "templates": {
           "type": "array",
           "description": "What each context of this project is built after: another project's context in one of its repos.",
@@ -1452,11 +1457,29 @@
     },
     "mcpServer": {
       "type": "object",
+      "description": "A read-only connection. Without type it reads as an MCP server used technically.",
       "additionalProperties": false,
       "properties": {
         "transport": { "type": "string" },
         "url": { "type": "string" },
-        "auth": { "type": "string", "description": "A secret NAME, never a value." }
+        "auth": { "type": "string", "description": "A secret NAME, never a value." },
+        "type": { "type": "string", "enum": ["mcp", "database"], "description": "What the connection reaches (absent: mcp)." },
+        "mode": { "type": "string", "enum": ["technical", "delegated"], "description": "technical: its own credential; delegated: the person's own grant (absent: technical)." },
+        "owner": {
+          "type": "object",
+          "description": "The person it belongs to; only they, or a holder of connections.write, give it to a PoC or a project.",
+          "additionalProperties": false,
+          "properties": { "principal": { "type": "string" }, "name": { "type": "string" } }
+        },
+        "frame": {
+          "type": "object",
+          "description": "Who may be shown its data, in persons only.",
+          "additionalProperties": false,
+          "properties": { "max_people": { "type": "integer", "minimum": 1 }, "note": { "type": "string" } }
+        },
+        "approved_agents": { "type": "array", "description": "Agent ids or providers allowed to read it; empty allows none.", "items": { "type": "string" } },
+        "description": { "type": "string", "description": "What it holds, for the agents that read it." },
+        "environment": { "type": "string", "description": "A free label such as prod or staging." }
       }
     },
     "resourceLimits": {

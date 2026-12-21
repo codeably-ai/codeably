@@ -27,6 +27,10 @@ internal static class ProjectScopeExtensions
             .AddScoped<Services.Pocs.Lifetime.PocLifetimeViews>() // 2026-11-23-c81ee: the list's lifetime fields
             .AddScoped<Services.Pocs.Makers.PocMakerCandidates>() // 2026-12-01-9351b; PocMakerChanges joins the imports (2026-12-02-d5fb: it provisions a project)
             .AddScoped<Contracts.IPocViewerPrincipals, Services.Pocs.Audience.PocViewerPrincipals>(); // 2026-12-20-7534e: the candidates leave out viewers
+        // 2026-12-20-7534b: the connection catalogue's grants, picker, holds and assignments.
+        services.AddSingleton<Services.Connections.IConnectionGrants, Services.Connections.ConnectionGrants>()
+            .AddScoped<Services.Connections.ConnectionChoices>().AddScoped<Services.Connections.ProjectConnectionAssignment>()
+            .AddScoped<Services.Connections.PocConnectionAssignment>().AddScoped<Services.Connections.ConnectionChangeChecks>();
         return services;
     }
 }

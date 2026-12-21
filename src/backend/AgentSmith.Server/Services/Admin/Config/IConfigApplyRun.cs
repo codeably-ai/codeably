@@ -6,5 +6,6 @@ namespace AgentSmith.Server.Services.Admin.Config;
 public interface IConfigApplyRun
 {
     /// <param name="mayWriteSecrets">2026-11-18-78efa: whether the person holds secrets.write; the run checks it again.</param>
-    Task<ConfigApplyReport> RunAsync(ConfigChangeOutcome changes, string person, bool mayWriteSecrets);
+    /// <param name="connections">2026-12-20-7534b: the person's principal and connections.write; null holds nothing.</param>
+    Task<ConfigApplyReport> RunAsync(ConfigChangeOutcome changes, string person, bool mayWriteSecrets, ConnectionGrant? connections = null);
 }

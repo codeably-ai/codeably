@@ -13,7 +13,8 @@ namespace AgentSmith.Application.Services.Admin;
 /// revert the store refuses is named in the report.
 /// </summary>
 public sealed class ConfigChangeApplier(
-    IConfigStore store, ConfigEntityKinds kinds, OrphanedSecretValues orphans, ILogger<ConfigChangeApplier> logger)
+    IConfigStore store, ConfigEntityKinds kinds, OrphanedSecretValues orphans, ConnectionChangesApproval connections,
+    ILogger<ConfigChangeApplier> logger)
 {
     /// <summary>
     /// 2026-11-18-00eaa: catalog items first, in order; then the deletions of orphaned stored values, which cannot be
@@ -24,7 +25,9 @@ public sealed class ConfigChangeApplier(
     public async Task<ConfigApplyReport> ApplyAsync(ConfigChangeRequest request, string runId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (SecretValuesApproval.Refusal(request.Changes, request.MayWriteSecrets) is { } refused) return new ConfigApplyReport(false, refused);
+        if ((SecretValuesApproval.Refusal(request.Changes, request.MayWriteSecrets)
+                ?? connections.Refusal(request.Changes, request.Connections?.Principal ?? string.Empty,
+                    request.Connections?.MayWrite == true)) is { } refused) return new ConfigApplyReport(false, refused); // 7534b
         var by = new ChangeAttribution($"{request.Person} via admin assistant (run {runId})");
         var numbered = request.Changes.Select((item, i) => (Item: item, Number: i + 1)).ToList();
         foreach (var (item, number) in numbered.Where(n => !OrphanedSecretValues.Is(n.Item.Kind)))

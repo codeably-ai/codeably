@@ -25,7 +25,7 @@ public sealed class ProjectBindingSurfaceTests
         view.Projects.Should().Equal("api", "Billing", "web");
         view.ProjectScopable.Should().BeEquivalentTo(
             ["runs.read", "runs.watch", "runs.control", "runs.delete", "projects.init", "dialog.write",
-             "secrets.read", "secrets.write"]); // 2026-11-30-9f35a
+             "secrets.read", "secrets.write", "connections.assign"]); // 2026-11-30-9f35a, 2026-12-20-7534b
     }
 
     [Fact]

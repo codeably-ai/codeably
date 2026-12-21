@@ -23,6 +23,8 @@ public sealed class McpCoverageTests
     private const string Upload = "a conversation upload; joins with the later series that binds uploads";
     private const string Mock = "a page and an image for a browser; read_conversation view names them";
     private const string Deletion = "run deletion; joins with the later series that binds it";
+    private const string Assign =
+        "a project's connection picker; agents reach a project's connections inside its runs (2026-12-20-7534g), not over MCP"; // 7534b
     private const string Share = "a sketch's share link, made for a person to open in a browser; no agent hands one out"; // 666cb
 
     private static readonly IReadOnlyDictionary<string, string> Reasons = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -53,6 +55,8 @@ public sealed class McpCoverageTests
         ["POST /api/spec-dialog/{dialogId}/take-over"] =
             "the page takes a conversation over from the agent leading it over MCP; an agent has nothing to take over", // 470db
         ["PUT /api/projects/{name}/secrets"] = "a secret value is typed in the dashboard only; no MCP tool carries one", // 9f35a
+        ["GET /api/projects/{name}/connections"] = Assign, // 7534b
+        ["PUT /api/projects/{name}/connections"] = Assign,
     };
 
     [Fact]

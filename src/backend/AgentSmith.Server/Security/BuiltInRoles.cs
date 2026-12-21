@@ -41,9 +41,12 @@ internal static class BuiltInRoles
         // 2026-11-23-933da: an operator opens the PoCs area and reads every PoC through their global runs.read; acting
         // on PoCs stays pocs.write and pocs.admin.
         Permissions.PocsRead,
+        // 2026-12-20-7534b: an operator gives connections they own to projects and PoCs; editing the list stays admin.
+        Permissions.ConnectionsAssign,
     ];
 
-    private static readonly string[] PocBundle = [Permissions.PocsRead, Permissions.PocsWrite, Permissions.IdentityRead];
+    private static readonly string[] PocBundle =
+        [Permissions.PocsRead, Permissions.PocsWrite, Permissions.IdentityRead, Permissions.ConnectionsAssign]; // 7534b
 
     internal static IReadOnlyDictionary<string, IReadOnlyList<string>> All { get; } =
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)

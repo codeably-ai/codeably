@@ -92,7 +92,6 @@ integrations:
 state:
   active: {}
   planned:
-    2026-12-20-7534b: "CONNECTION CATALOGUE (mcp_servers entity, permissions). One list of typed read-only connections grown out of mcp_servers; connections.write edits, connections.assign gives one to a PoC or project. -> .codeably/specs/planned/2026-12-20-7534b-connection-catalogue.yaml"
     2026-12-20-7534c: "DATA LAYER DATABASE (connections). Agents via data_read and PoC apps over HTTP read a database connection with slice, masking, row limit and model approval enforced; identity only from the guard-signed viewer token. requires 7534a, 7534b, 7534e. -> .codeably/specs/planned/2026-12-20-7534c-data-layer-database.yaml"
     2026-12-20-7534d: "CONNECTION DELEGATED MAIL (connections, secrets). Per-person delegated grants used only after per-PoC consent, a Graph mail connector on the data layer, and Your connections. requires 7534a, 7534b, 7534c, 7534f. -> .codeably/specs/planned/2026-12-20-7534d-connection-delegated-mail.yaml"
     2026-12-20-7534f: "DATA ACCESS LOG (connections). Every data-layer read recorded and shown in a filterable log, pruned by a daily installation run. requires 7534c. -> .codeably/specs/planned/2026-12-20-7534f-data-access-log.yaml"

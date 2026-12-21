@@ -34,7 +34,8 @@ public static class ServerStateExtensions
         services.AddScoped<ChatThreadLinkRepository>(); // 2026-12-06-d153b: chat threads as windows onto conversations
         services.AddScoped<PocRepository>().AddScoped<PocAuditRepository>().AddScoped<PocImageRepository>().AddScoped<PocNamingRepository>() // 2026-11-23-933da, b518c, b518d
             .AddScoped<PocMakerRepository>().AddScoped<PocSignInCodeRepository>() // 2026-12-01-9351b, 2026-12-20-7534a
-            .AddScoped<PocViewerRepository>().AddScoped<PocAccessRequestRepository>(); // 2026-12-20-7534e
+            .AddScoped<PocViewerRepository>().AddScoped<PocAccessRequestRepository>() // 2026-12-20-7534e
+            .AddScoped<PocConnectionRepository>(); // 2026-12-20-7534b
         services.AddScoped<PocImportRepository>().AddScoped<PocReviveRepository>().AddScoped<PocGitOpsRepository>().AddScoped<PocRolloutRepository>().AddScoped<PocActRepository>().AddScoped<PocRunGateRepository>().AddScoped<PocIntakeRepository>().AddScoped<PocScanRepository>().AddScoped<PocBuildRepository>().AddScoped<PocVariableRepository>().AddScoped<PocLifetimeRepository>().AddScoped<PocUploadPurgeRepository>().AddScoped<PocRemovalRepository>().AddScoped<PocLifetimeRunRepository>().AddScoped<PocScanStepRepository>().AddScoped<PocPreviewRepository>().AddScoped<PocPreviewSlotRepository>().AddScoped<PocPreviewGateRepository>().AddScoped<PocChatSessionRepository>().AddScoped<PocChatClaimRepository>().AddScoped<PocDraftRepository>(); // + 2026-12-07-77d3e, 77d3f, 2026-12-15-1de8b // 933db, 933dc, 933dd, 933dg, c81ee
         services.RemoveAll<IReworkNudges>().RemoveAll<IReworkWatermark>();
         services.AddSingleton<DbReworkNudges>();

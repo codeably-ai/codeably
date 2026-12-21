@@ -1506,7 +1506,14 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                     b.Property<int>("Awake")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Project")
+                        .HasMaxLength(191)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Project")
+                        .IsUnique();
 
                     b.ToTable("PocPreviewSlots", (string)null);
                 });
@@ -2021,6 +2028,18 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                     b.Property<long?>("ActiveAtTicks")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Branch")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Folder")
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -2033,8 +2052,16 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                     b.Property<long?>("PocId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Project")
+                        .HasMaxLength(191)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Rendered")
                         .HasMaxLength(512)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Repo")
+                        .HasMaxLength(256)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("RunId")
@@ -2045,13 +2072,24 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Target")
+                        .HasMaxLength(63)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("TemplateVersion")
                         .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Ticket")
+                        .HasMaxLength(191)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
                     b.HasIndex("PocId")
+                        .IsUnique();
+
+                    b.HasIndex("Project", "Ticket")
                         .IsUnique();
 
                     b.ToTable("Previews", (string)null);

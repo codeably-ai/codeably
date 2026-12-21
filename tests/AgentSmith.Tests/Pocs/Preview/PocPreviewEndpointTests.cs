@@ -284,6 +284,39 @@ public sealed class PocPreviewEndpointTests(PocVariablesFixture fixture) : IClas
         PocPreviewHostedService.Subsystem.Should().Be("poc-preview");
     }
 
+    // 2026-12-20-7534j: a ticket branch preview idle past idle_seconds sleeps through its row; an active one is left.
+    [Fact]
+    public async Task SleeperPass_IdleBranch_Slept()
+    {
+        var idle = await BranchAsync("sleep-idle", DateTimeOffset.UtcNow.AddHours(-1).UtcTicks);
+        var active = await BranchAsync("sleep-active", DateTimeOffset.UtcNow.UtcTicks);
+
+        await using (var scope = fixture.Server.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<PocPreviewSleeper>().RunAsync(fixture.Pocs.Preview, default);
+
+        QueuedBranch(idle).Should().ContainSingle().Which.Should().Match<AgentSmith.Contracts.Models.PipelineRequest>(q =>
+            q.PipelineName == PipelinePresets.PocPreviewSleepName && q.ProjectName == "web");
+        QueuedBranch(active).Should().NotContain(q => q.PipelineName == PipelinePresets.PocPreviewSleepName, "it is active");
+    }
+
+    private Task<long> BranchAsync(string ticket, long activeAt) => _client.ReadAsync(async db =>
+    {
+        var row = new PreviewRow
+        {
+            Kind = AgentSmith.Infrastructure.Persistence.Models.PreviewKinds.Branch, Project = "web", Ticket = ticket, Branch = $"codeably/{ticket}",
+            Repo = "web-src", Folder = "", Target = "main", Key = $"web-{ticket}", State = PocPreviewStates.Awake, ActiveAtTicks = activeAt,
+        };
+        db.Add(row);
+        await db.SaveChangesAsync();
+        return row.Id;
+    });
+
+    private List<AgentSmith.Contracts.Models.PipelineRequest> QueuedBranch(long previewId)
+    {
+        lock (fixture.Queued)
+            return [.. fixture.Queued.Where(q => q.Context is { } c && c.TryGetValue(ContextKeys.PreviewId, out var id) && id.ToString() == previewId.ToString())];
+    }
+
     [Fact]
     public void Full_NamesTheValueTheReasonAndTheKey() =>
         PocPreviewWakeLauncher.Full(3).Should().Contain("3 previews are awake").And.Contain("room for that many dev pods")

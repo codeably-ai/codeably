@@ -119,7 +119,7 @@ describe("PocsSettingsForm", () => {
       readinessPathMaxChars: 256,
       lifetime: { intervalSeconds: 3600, extendDays: 90, maxOwnerExtensions: 2 },
       display: { imageMaxKb: 512, titleMaxChars: 80 }, // 2026-12-01-b518c, b518d
-      preview: { idleSeconds: 300, wakeDeadlineSeconds: 120, maxAwake: null, syncMaxBytes: 26214400, memoryLimit: "1Gi", storageLimit: "2Gi", checkTimeoutSeconds: 120 }, // 77d3e, 0bceb
+      preview: { idleSeconds: 300, wakeDeadlineSeconds: 120, maxAwake: null, maxAwakePerProject: 2, syncMaxBytes: 26214400, memoryLimit: "1Gi", storageLimit: "2Gi", checkTimeoutSeconds: 120 }, // 77d3e, 0bceb, 7534j
       chat: { claimIdleSeconds: 300 }, // 77d3f
       template: { offerCodeably: true }, // 06d8
       gitSandbox: { keepSeconds: 7200, warmOnStart: false }, // 2026-12-17-3524a

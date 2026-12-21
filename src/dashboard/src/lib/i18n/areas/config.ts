@@ -283,6 +283,20 @@ export const configMessages = {
     en: "when a ticket that requires another may start: once each prerequisite pushed a green branch, or once each merged",
     de: "wann ein Ticket, das ein anderes voraussetzt, starten darf: sobald jede Voraussetzung einen grünen Branch gepusht hat oder sobald jede gemergt ist",
   },
+  // 2026-12-20-7534j: the project's ticket branch previews
+  "config.project.preview.title": { en: "Ticket previews", de: "Ticket-Vorschauen" },
+  "config.project.preview.target": { en: "PoC target", de: "PoC-Ziel" },
+  "config.project.preview.target.help": {
+    en: "the PoC target a ticket's branch is previewed on, from the ticket page. Empty: the project's tickets have no preview",
+    de: "das PoC-Ziel, auf dem der Branch eines Tickets von der Ticketseite aus als Vorschau läuft. Leer: die Tickets des Projekts haben keine Vorschau",
+  },
+  "config.project.preview.repo": { en: "repository", de: "Repository" },
+  "config.project.preview.repo.first": { en: "— the first repository —", de: "— das erste Repository —" },
+  "config.project.preview.folder": { en: "folder", de: "Ordner" },
+  "config.project.preview.folder.help": {
+    en: "the folder holding TEMPLATE_VERSION, inside the repository. Empty: the repository's root",
+    de: "der Ordner mit TEMPLATE_VERSION, innerhalb des Repositorys. Leer: die Wurzel des Repositorys",
+  },
   // 2026-11-25-9992i: the one merge decision
   "config.merge.review.label": { en: "review", de: "Review" },
   "config.merge.review.help": {

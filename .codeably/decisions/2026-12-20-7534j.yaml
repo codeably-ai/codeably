@@ -1,0 +1,78 @@
+spec: 2026-12-20-7534j
+decisions:
+  - what: "A PoC-keyed ReadAsync(pocId) ensures the PoC's Previews row first, so every subject carries its PreviewId; the preview steps write by PreviewId, while the server's PoC seeds keep PocId."
+    alternatives: ["Two subject types, one per kind", "Steps keep writing by PocId and branch steps get their own store members"]
+    why: "One subject and one set of steps serve both kinds (no second path). The PoC-keyed store members stay as the spec says; a never-woken PoC already got its row on its first write since 20d2, so ensuring it on read changes no behaviour."
+    decider: agent
+  - what: "A project's awake branch previews are counted in PocPreviewSlots, one row per project with a new nullable unique column Project and the next free id (max + 1, inserted outside the claim's transaction, a lost insert retried)."
+    alternatives: ["A second counter table", "Counting the Previews rows inside the claim (no counter)"]
+    why: "The spec asks for a per-project PocPreviewSlots counter row taken in the claim's transaction. The installation's row keeps its fixed id 1, so its code path is unchanged. upgrade_impact did not name the column; it is in upgrading.md."
+    decider: agent
+  - what: "Project counters count branch previews only and are taken even when max_awake_per_project is empty (no bound); the bound defaults to 2 and must be 1 or more."
+    alternatives: ["Skip the project counter when the bound is empty"]
+    why: "A counter that is kept regardless is right the moment an operator sets a bound; the sleeper recounts every project row each pass from the Previews rows."
+    decider: agent
+  - what: "An empty folder is the repository's root: PocBranchPlace gains PathSpec ('.') and SparsePattern ('/*') used by the tree, checkout and bytes readers."
+    alternatives: ["Require a folder in the project block"]
+    why: "Operator decision folder: the folder is a project setting, and the template app commonly sits at the root."
+    decider: agent
+  - what: "A branch preview's repository is stored on the row by its resolved RepoConnection name and resolved again from the project at each run (PocPreviewRun); a repo the project no longer holds fails the run, named."
+    alternatives: ["Store the raw ref", "Store the URL"]
+    why: "The resolved project carries RepoConnections by name; the run reads the configuration as it is now, as it does for the target."
+    decider: agent
+  - what: "Branch runs dispatch in the ticket's project with TicketId null and the new seed key PreviewId (decision seed_key); the claim's request carries PocId 0, which the row-id claim does not read."
+    alternatives: ["Dispatch with the ticket id"]
+    why: "A preview run is not an attempt at the ticket; a TicketId would make it one in the ticket's run list and its gates."
+    decider: agent
+  - what: "The view token of a branch preview names the reader with PocId 0 in its claims and the maker purpose of 7534a; the key is the preview's own POC_VIEW_KEY in SecretScope.Preview(id)."
+    alternatives: ["A new viewer purpose for ticket readers"]
+    why: "The guard only verifies the token with the key derived from the preview's own view key; a branch preview has no PoC, so 0 cannot resolve to another PoC's rights."
+    decider: agent
+  - what: "A branch seal passes PocVariableSubject(0, …), takes no stamp, merges no app secrets and seals only the preview's own token, key and plain variables."
+    alternatives: ["A separate sealer for branch previews"]
+    why: "Operator decision no_database and the spec's scope: the branch kind reads no PoC variables, secrets or stamp; the sealer itself never reads the PoC id."
+    decider: agent
+  - what: "The GitOps preview file's header still reads 'the preview app of PoC <key>' for a branch preview."
+    alternatives: ["A header per kind"]
+    why: "IsOurs recognises the file by its key-bearing header; changing the text would make existing files foreign to the removal (2026-12-21-5fc2)."
+    decider: agent
+  - what: "Hosts are checked both ways: a wake refuses a key a PoC's name or live address or another branch preview holds (KeyHolderAsync), and PocAddressCheck refuses a new PoC address equal to a branch key on the target."
+    alternatives: ["Prefix branch keys so they can never meet a PoC address"]
+    why: "Spec scope HOSTS. A prefix would shorten every key and still leave a PoC free to take the prefixed name."
+    decider: agent
+  - what: "Whether the branch exists is asked of the host through IBranchHeadReader before the row is created; a host that cannot answer (no reader, or an error, logged) lets the wake run read it and fail naming it."
+    alternatives: ["Always let the run find out"]
+    why: "The spec wants an absent branch refused, named, at the wake; a failed probe must not block a preview whose branch does exist."
+    decider: agent
+  - what: "A project preview block with a problem is an advisory startup finding and the block is dropped; the studio save refuses it through ConfigReferentialValidator."
+    alternatives: ["A blocking finding that refuses the whole configuration"]
+    why: "A wrong preview block should cost the project its previews, not its runs."
+    decider: agent
+  - what: "The ticket need not exist in the database: the routes compose the branch from the ticket id and the host decides whether it exists."
+    alternatives: ["404 for a ticket without a stored row"]
+    why: "TicketDetailReader composes the branch the same way whether or not it exists (spec fact)."
+    decider: agent
+  - what: "An up preview's Load latest goes through the gate as a wake (wake=true) on a row that already holds its slots, so no new slot is taken."
+    alternatives: ["A separate refresh pipeline"]
+    why: "poc-preview-wake already reads the branch head and re-syncs; a second pipeline would be a second path."
+    decider: agent
+  - what: "The ticket page's Preview section is always in the section bar; a project without a preview block answers 404 and the pane says the project shows no previews, waking nothing."
+    alternatives: ["Hide the section on 404, which needs a preview read on every ticket page load"]
+    why: "The section table is static and its counters read only the page's existing reads; hiding it would add a request to every ticket page for every project."
+    decider: agent
+  - what: "usePocPreview becomes usePreview(api) over a PreviewApi of five calls; usePocPreview builds the PoC's api and calls it, and the ticket section builds its own (polling GET …/preview instead of the PoC detail)."
+    alternatives: ["A second hook copied for tickets"]
+    why: "Spec step ui: usePreview by route base, polls state. One hook keeps the heartbeat, polling and stage words in one place."
+    decider: agent
+  - what: "Spec test names map to existing homes: PocPreviewGateTests (partial file .Branch.cs), PocPreviewEndpointTests.SleeperPass_IdleBranch_Slept, PocPreviewServicesTests.PocIdSeed_ResolvesPocRow and Secrets_Branch_OwnScope_NoPocValues (no PocPreviewRunTests/PocPreviewSecretsTests class exists; those subjects are tested there), PocNamingEndpointTests.BranchKeyAddress_Refused (the address check is tested over HTTP there), new TicketPreviewEndpointsTests, PocBranchPlacesTests and PreviewPlaceTests."
+    alternatives: ["New classes named after each spec prefix"]
+    why: "Each test sits beside the fixture it needs; a class per name would duplicate fixtures."
+    decider: agent
+  - what: "PreviewMigrationTests reads only AddPreviews' own columns after migrating to it."
+    alternatives: ["Migrate the test to the latest migration"]
+    why: "The test proves AddPreviews; reading the whole entity asked for columns AddBranchPreviews adds later."
+    decider: agent
+  - what: "Branch preview secrets are not added to the run masking of the project's runs."
+    alternatives: ["Mask SecretScope.Preview values in project runs"]
+    why: "No step of a project run reads the preview scope; the preview's run is the only reader, as for a PoC's preview scope. Noted for a follow-up only if a project step ever reads it."
+    decider: agent

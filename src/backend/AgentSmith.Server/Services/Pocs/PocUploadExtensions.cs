@@ -16,6 +16,7 @@ internal static class PocUploadExtensions
             .AddScoped<Lifetime.PocExpiry>().AddScoped<Lifetime.PocReminderSeen>() // 2026-11-23-c81ee
             .AddScoped<Lifetime.PocExtendLauncher>().AddScoped<Lifetime.PocLifetimePass>()
             .AddScoped<Preview.PocPreviewGate>().AddScoped<Preview.PocPreviewWakeLauncher>().AddScoped<Preview.PocPreviewUrls>().AddScoped<Preview.PocPreviewSleeper>() // 2026-12-07-77d3e
+            .AddScoped<Previews.TicketPreviewPlaces>().AddScoped<Previews.TicketPreviewLauncher>().AddScoped<Previews.TicketPreviewUrls>() // 2026-12-20-7534j
             .AddSingleton<Chat.PocChatPosters>().AddScoped<Chat.PocChatClaims>().AddScoped<Chat.PocChatAdmission>().AddScoped<Chat.IPocConversationReach>(sp => sp.GetRequiredService<Chat.PocChatAdmission>()).AddScoped<Chat.PocChatOpening>().AddScoped<Chat.PocOpenChats>().AddScoped<Chat.PocChatDiscard>() // 2026-12-07-77d3f, 2026-12-10-8f86
             .AddScoped<AgentSmith.Contracts.Pocs.IPocShaper, Chat.PocShaper>().AddScoped<AgentSmith.Contracts.Pocs.IPocPreviewWakes, Chat.PocPreviewWakes>()
             .AddScoped<Transfer.PocTransferAccess>().AddScoped<Transfer.PocTransferTargets>().AddScoped<Transfer.PocTransferConversation>() // 2026-12-01-bfd2a

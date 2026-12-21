@@ -394,6 +394,7 @@
             "idle_seconds": { "type": "integer", "minimum": 60, "maximum": 86400, "description": "Seconds without a message, a sync or a visible workspace after which a preview is put to sleep. Default 300." },
             "wake_deadline_seconds": { "type": "integer", "minimum": 30, "maximum": 1800, "description": "Seconds a wake may take until the preview answers; after them the wake fails. Default 120." },
             "max_awake": { "type": ["integer", "null"], "minimum": 1, "description": "The most previews awake or waking at once on this installation, all targets together; a wake beyond it is refused. Empty bounds nothing." },
+            "max_awake_per_project": { "type": ["integer", "null"], "minimum": 1, "default": 2, "description": "2026-12-20-7534j: the most ticket branch previews of one project awake or waking at once; they count toward max_awake too. Empty bounds nothing." },
             "sync_max_bytes": { "type": "integer", "minimum": 1048576, "maximum": 268435456, "description": "The largest sync body the preview's dev server takes (POC_SYNC_MAX_BYTES). Default 26214400 (25 MB)." },
             "check_timeout_seconds": { "type": "integer", "minimum": 15, "maximum": 900, "description": "Seconds the type check before a PoC change is pushed into its preview may take; longer counts as failed and pushes nothing. Default 120." },
             "memory_limit": { "type": "string", "pattern": "^[1-9][0-9]{0,5}(Ki|Mi|Gi|K|M|G)$", "description": "The dev container's memory limit, a Kubernetes quantity. Default 1Gi." },
@@ -1170,6 +1171,17 @@
           "type": "array",
           "description": "2026-11-25-9992d: private package feeds this project's runs authenticate against inside the sandbox (nuget.config, .npmrc and other feed configs are matched by host). The token is a ${secret} reference.",
           "items": { "$ref": "#/$defs/registry" }
+        },
+        "preview": {
+          "type": "object",
+          "description": "2026-12-20-7534j: where this project's ticket branches (codeably/<ticket>) are previewed from the ticket page. Absent: the project's tickets have no preview.",
+          "additionalProperties": false,
+          "required": ["target"],
+          "properties": {
+            "target": { "type": "string", "description": "The PoC target (pocs.targets[].name) the previews run on." },
+            "repo": { "type": "string", "description": "The project repository the branch is read from; default the first." },
+            "folder": { "type": "string", "description": "The folder holding TEMPLATE_VERSION, inside the repository; default the root." }
+          }
         },
         "machine": {
           "type": "object",

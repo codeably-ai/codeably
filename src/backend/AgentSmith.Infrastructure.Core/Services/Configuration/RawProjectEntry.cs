@@ -74,6 +74,9 @@ public sealed class RawProjectEntry
     /// <summary>2026-11-25-9992h: the identity agent-smith acts under on each hoster; null: each repo's own auth.</summary>
     public MachineIdentityConfig? Machine { get; set; }
 
+    /// <summary>2026-12-20-7534j: where the project's ticket branches are previewed; null: no ticket preview.</summary>
+    public ProjectPreviewConfig? Preview { get; set; }
+
     /// <summary>2026-11-17-9a39a: <c>on_green_push</c> (absent) or <c>on_merge</c>.</summary>
     public string? RequiresStart { get; set; }
 }

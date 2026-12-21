@@ -16,7 +16,14 @@ internal static class PreviewRig
     public const string DevDigest = "sha256:" + "77d3e00000000000000000000000000000000000000000000000000000000000";
 
     public static PocPreviewSubject Subject(string? state = null, string name = "shop", string address = "shop") =>
-        new(7, name, address, "main", $"poc/main/{name}", $"pocs/{name}", null, state, null, null);
+        new(new PreviewId(70), 7, name, address, "main", $"poc/main/{name}", $"pocs/{name}", null, state, null, null);
+
+    /// <summary>2026-12-20-7534j: a ticket branch preview of project web, ticket 42, read from its repo 'web-src' at the root.</summary>
+    public static PocPreviewSubject Branch(string? state = null, string key = "web-42") =>
+        new(new PreviewId(71), null, key, key, "main", "codeably/42", string.Empty, PocDatabaseKinds.None, state, null, null)
+        {
+            Project = "web", Repo = "web-src",
+        };
 
     public static PocTemplateDevImages DevImages() =>
         PocTemplateDevImages.Given("ghcr.io/codeably-ai/poc-template-dev", new Dictionary<string, string> { [Version] = DevDigest });
@@ -40,6 +47,12 @@ internal sealed class FakePreviewStore(PocPreviewSubject? subject = null) : IPoc
 
     public string? Holder { get; set; }
 
+    /// <summary>2026-12-20-7534j: who KeyHolderAsync answers.</summary>
+    public string? KeyHolder { get; set; }
+
+    /// <summary>2026-12-20-7534j: the rows every PreviewId-keyed write went to.</summary>
+    public List<PreviewId> Written { get; } = [];
+
     public List<string> Recorded { get; } = [];
 
     public int Touched { get; private set; }
@@ -48,7 +61,21 @@ internal sealed class FakePreviewStore(PocPreviewSubject? subject = null) : IPoc
 
     public Task<PocPreviewSubject?> ReadAsync(long pocId, CancellationToken ct) => Task.FromResult(Subject);
 
+    public Task<PocPreviewSubject?> ReadAsync(PreviewId previewId, CancellationToken ct) => Task.FromResult(Subject);
+
     public Task<string?> HolderAsync(string target, string address, string key, long self, CancellationToken ct) => Task.FromResult(Holder);
+
+    public Task<string?> KeyHolderAsync(string target, string name, string address, PreviewId self, CancellationToken ct) => Task.FromResult(KeyHolder);
+
+    public Task RecordAsync(PreviewId previewId, string state, string? templateVersion, CancellationToken ct)
+    {
+        Written.Add(previewId);
+        return RecordAsync(previewId.Value, state, templateVersion, ct);
+    }
+
+    public Task RecordRenderedAsync(PreviewId previewId, string rendered, CancellationToken ct) => RecordRenderedAsync(previewId.Value, rendered, ct);
+
+    public Task TouchAsync(PreviewId previewId, CancellationToken ct) => TouchAsync(previewId.Value, ct);
 
     public Task RecordAsync(long pocId, string state, string? templateVersion, CancellationToken ct)
     {

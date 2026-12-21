@@ -24,7 +24,7 @@ public sealed class PocBuildCheckout(
     {
         ArgumentNullException.ThrowIfNull(turn);
         var poc = turn.PocId is { } id ? await previews.ReadAsync(id, ct) : null;
-        if (poc is not null) turn.Variables = await variables.ReadAsync(poc.PocId, ct); // 2026-12-14-666cd
+        if (poc is not null) turn.Variables = await variables.ReadAsync(turn.PocId!.Value, ct); // 2026-12-14-666cd
         var read = poc is null ? null
             : await branches.HeadAsync(new PocBranchRevision(poc.Target, poc.Branch, poc.Folder, null, null), config.Current().Archive, ct);
         if (read is not null && (read.Failure ?? read.Refusal?.Reason) is { } unread)
@@ -40,7 +40,7 @@ public sealed class PocBuildCheckout(
         turn.Uploads = await uploads.CopyAsync(sandbox.Sandbox, turn.ConversationId, ct); // 2026-12-10-0bcec
         if (poc is null) return "No PoC yet: the build sandbox is open on the plain template's dev image.";
         if (version is null) return $"'{poc.Name}' carries no {PocTemplateAppFiles.VersionFile}, so it has no preview; changes go to its branch.";
-        return $"'{poc.Name}' is open in {PocBuildPaths.Root}. {await wakes.WakeAsync(poc.PocId, turn.Actor, ct)}";
+        return $"'{poc.Name}' is open in {PocBuildPaths.Root}. {await wakes.WakeAsync(turn.PocId!.Value, turn.Actor, ct)}";
     }
 
     /// <summary>After shaping: the seeded folder written into the sandbox and taken as the snapshot.</summary>

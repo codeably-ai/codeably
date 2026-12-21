@@ -53,7 +53,10 @@ public sealed record ProjectEntity(
     string? Review = null,
     // 2026-12-20-7534b: names from the mcp_servers (connections) catalog — the run allow-list 2026-12-20-7534g mounts
     // from. Nullable for the same reason Templates is — absent leaves the stored list alone; an empty list clears it.
-    IReadOnlyList<string>? McpServers = null)
+    IReadOnlyList<string>? McpServers = null,
+    // 2026-12-20-7534j: the preview block. Nullable for the same reason Templates is — absent leaves the stored block alone;
+    // a sent block with an empty target clears it.
+    Configuration.ProjectPreviewConfig? Preview = null)
 {
     public ProjectEntity() : this(string.Empty, string.Empty, string.Empty, [], null, []) { }
 }

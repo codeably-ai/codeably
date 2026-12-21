@@ -14,5 +14,7 @@ public sealed class PocPreviewSlotConfiguration : IEntityTypeConfiguration<PocPr
         builder.ToTable("PocPreviewSlots");
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Id).ValueGeneratedNever();
+        builder.Property(s => s.Project).HasMaxLength(Models.PersistenceLimits.IndexedString); // 2026-12-20-7534j
+        builder.HasIndex(s => s.Project).IsUnique();
     }
 }

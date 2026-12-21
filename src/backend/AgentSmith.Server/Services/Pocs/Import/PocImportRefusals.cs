@@ -21,6 +21,10 @@ internal static class PocImportRefusals
     public static PocRefusal PreviewAddress(string address) =>
         PocRefusal.BadRequest($"'{address}' ends in '{PocPreviewNames.Suffix}', which names a PoC's preview app (<address>{PocPreviewNames.Suffix}); choose another address.");
 
+    /// <summary>2026-12-20-7534j: a new address equal to a ticket branch preview's key — its preview would take that preview's host.</summary>
+    public static PocRefusal BranchPreviewAddress(string address, string ticket) =>
+        PocRefusal.BadRequest($"'{address}' is the key of the preview of ticket {ticket}, whose host is {address}{PocPreviewNames.Suffix}; choose another address.");
+
     public static PocRefusal AddressTaken(string address, string target) =>
         PocRefusal.Conflict($"The address '{address}' is taken on target '{target}'; choose another.");
 

@@ -25,6 +25,7 @@ public sealed class McpCoverageTests
     private const string Deletion = "run deletion; joins with the later series that binds it";
     private const string Assign =
         "a project's connection picker; agents reach a project's connections inside its runs (2026-12-20-7534g), not over MCP"; // 7534b
+    private const string Preview = "a ticket branch's live preview, opened by a person on the ticket page; an agent has no browser to view it"; // 7534j
     private const string Share = "a sketch's share link, made for a person to open in a browser; no agent hands one out"; // 666cb
 
     private static readonly IReadOnlyDictionary<string, string> Reasons = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -57,6 +58,10 @@ public sealed class McpCoverageTests
         ["PUT /api/projects/{name}/secrets"] = "a secret value is typed in the dashboard only; no MCP tool carries one", // 9f35a
         ["GET /api/projects/{name}/connections"] = Assign, // 7534b
         ["PUT /api/projects/{name}/connections"] = Assign,
+        ["GET /api/tickets/{project}/{ticketId}/preview"] = Preview, // 7534j
+        ["GET /api/tickets/{project}/{ticketId}/preview/url"] = Preview,
+        ["POST /api/tickets/{project}/{ticketId}/preview/touch"] = Preview,
+        ["POST /api/tickets/{project}/{ticketId}/preview/wake"] = Preview,
     };
 
     [Fact]

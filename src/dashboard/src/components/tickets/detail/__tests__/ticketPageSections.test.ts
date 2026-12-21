@@ -13,8 +13,8 @@ const reads = (over: Partial<TicketSectionReads>): TicketSectionReads => ({ seri
 
 describe("ticketSections", () => {
   // 2026-11-22-4321a: Now takes What happened's place; the conversation is the section after it.
-  it("ticketSections_AreNowConversationSpecsAcceptanceRunsCostDefaults_InThatOrder", () => {
-    expect(ticketSections.map((s) => translator("en")(s.label))).toEqual(["Now", "Conversation", "Specs", "Acceptance", "Runs", "Cost", "Defaults"]);
+  it("ticketSections_AreNowConversationSpecsAcceptanceRunsCostDefaultsPreview_InThatOrder", () => {
+    expect(ticketSections.map((s) => translator("en")(s.label))).toEqual(["Now", "Conversation", "Specs", "Acceptance", "Runs", "Cost", "Defaults", "Preview"]); // 2026-12-20-7534j: Preview last
     expect(section("now").Pane).toBeNull();
     expect(section("conversation").Pane).toBeNull();
   });

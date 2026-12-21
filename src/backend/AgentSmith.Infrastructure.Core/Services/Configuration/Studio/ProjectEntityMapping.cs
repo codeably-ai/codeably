@@ -30,7 +30,8 @@ internal static class ProjectEntityMapping
             [.. project.Registries.Select(r => new RegistryConfig(r.Host, r.Username, r.Token))], // 2026-11-25-9992d
             ProjectMachineMapping.ToEntity(project.Machine), // 2026-11-25-9992h
             ReviewModeNames.Written(project.Review), // 2026-11-25-9992i
-            [.. project.McpServers]); // 2026-12-20-7534b
+            [.. project.McpServers], // 2026-12-20-7534b
+            project.Preview is { } preview ? preview with { } : null); // 2026-12-20-7534j
     }
 
     /// <summary>

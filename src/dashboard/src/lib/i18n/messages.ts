@@ -2556,6 +2556,11 @@ export const coreMessages = {
     en: "the most previews awake or waking on this installation, all targets together; one more wake is refused and says so. Empty bounds nothing",
     de: "die meisten Vorschauen, die auf dieser Installation gleichzeitig wach sind oder starten, über alle Ziele; ein weiterer Start wird mit Begründung abgelehnt. Leer heißt keine Grenze",
   },
+  "config.pocs.preview.maxAwakePerProject": { en: "Ticket previews awake per project", de: "Wache Ticket-Vorschauen je Projekt" },
+  "config.pocs.preview.maxAwakePerProject.help": {
+    en: "the most ticket branch previews of one project awake or waking at once, so one project's readers cannot take every dev pod; they count toward the bound above too. Empty bounds nothing",
+    de: "die meisten Branch-Vorschauen von Tickets eines Projekts, die gleichzeitig wach sind oder starten, damit die Leser eines Projekts nicht jeden Dev-Pod belegen; sie zählen auch zur Grenze darüber. Leer heißt keine Grenze",
+  },
   "config.pocs.preview.syncMaxBytes": { en: "Largest sync (bytes)", de: "Größter Sync (Bytes)" },
   "config.pocs.preview.syncMaxBytes.help": {
     en: "the largest body the dev server takes in one sync; after a wake the whole app folder is sent at once (1048576 to 268435456)",

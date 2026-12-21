@@ -25,7 +25,7 @@ public sealed class PocBranchTree(PocGit git)
         ArgumentNullException.ThrowIfNull(place);
         ArgumentNullException.ThrowIfNull(limits);
         var listed = await git.RunAsync(sandbox, $"Listing '{place.Folder}' at {sha}",
-            ["ls-tree", "-r", "-z", sha, "--", place.Folder.TrimEnd('/') + "/"], ct);
+            ["ls-tree", "-r", "-z", sha, "--", place.PathSpec], ct);
         return ShapeRefusalOf([.. listed.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(ParseShape)], limits);
     }
 
@@ -34,7 +34,7 @@ public sealed class PocBranchTree(PocGit git)
     {
         ArgumentNullException.ThrowIfNull(place);
         var listed = await git.RunAsync(sandbox, $"Sizing '{place.Folder}' at {sha}",
-            ["ls-tree", "-r", "-l", "-z", sha, "--", place.Folder.TrimEnd('/') + "/"], ct);
+            ["ls-tree", "-r", "-l", "-z", sha, "--", place.PathSpec], ct);
         return [.. listed.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(Parse)];
     }
 

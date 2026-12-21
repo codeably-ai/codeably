@@ -19,7 +19,7 @@ namespace AgentSmith.Tests.Pocs.Preview;
 /// run in one transaction; a wake first takes a slot of pocs.preview.max_awake from the one counter row, so two wakes at
 /// max − 1 let one through; a sleep takes none; leaving a slot-holding state gives the slot back once.
 /// </summary>
-public sealed class PocPreviewGateTests : IDisposable
+public sealed partial class PocPreviewGateTests : IDisposable
 {
     private static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(3);
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"poc-preview-gate-{Guid.NewGuid():N}.db");
@@ -183,9 +183,9 @@ public sealed class PocPreviewGateTests : IDisposable
         await using (var db = Db()) await PocRows.AddAsync(db, other);
 
         await using var read = Db();
-        (await Previews(read).HolderAsync("main", "todo-preview", "todo-preview", self.Id, _ct)).Should().Be("cart");
-        (await Previews(read).HolderAsync("main", "free-preview", "shop-preview", self.Id, _ct)).Should().Be("shop-preview");
-        (await Previews(read).HolderAsync("main", "free-preview", "free-preview", self.Id, _ct)).Should().BeNull();
+        (await Places(read).HolderAsync("main", "todo-preview", "todo-preview", self.Id, _ct)).Should().Be("cart");
+        (await Places(read).HolderAsync("main", "free-preview", "shop-preview", self.Id, _ct)).Should().Be("shop-preview");
+        (await Places(read).HolderAsync("main", "free-preview", "free-preview", self.Id, _ct)).Should().BeNull();
     }
 
     [Fact]
@@ -329,6 +329,8 @@ public sealed class PocPreviewGateTests : IDisposable
     }
 
     private static PocPreviewSlotRepository Slots(AgentSmithDbContext db) => new(db);
+
+    private static PreviewPlaceRepository Places(AgentSmithDbContext db) => new(db);
 
     private static PocPreviewRowRepository Rows(AgentSmithDbContext db) => new(db, NullLogger<PocPreviewRowRepository>.Instance);
 

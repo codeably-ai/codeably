@@ -50,6 +50,8 @@ public sealed class ResolvedProjectBuilder(
             DesignSources = designSources,
             RequiresStart = requiresStart.Value,
             Review = review.Value,
+            Preview = ProjectPreviewResolver.Resolve(name, raw, entry => // 2026-12-20-7534j
+                repoResolver.Resolve(name, [entry], catalogs.Repos, catalogs.Connections, null, [])?.FirstOrDefault()?.Name, findings),
         };
     }
 

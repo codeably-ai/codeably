@@ -30,13 +30,13 @@ public sealed class PocPreviewCommitHandler(
         var (poc, target, refused) = await run.ResolveAsync(context.Seeds, cancellationToken);
         if (poc is null || target is null) return CommandResult.Fail(refused!);
         if (!context.Pipeline.TryGet<PocPreviewPlan>(ContextKeys.PocPreviewPlan, out var plan) || plan is null)
-            return await failure.FailAsync(poc.PocId, wakes, $"The preview of '{poc.Name}' is not committed: PocPreviewRender did not run first.", cancellationToken);
+            return await failure.FailAsync(poc.Id, wakes, $"The preview of '{poc.Name}' is not committed: PocPreviewRender did not run first.", cancellationToken);
         var all = config.All();
         var (repo, noRepo) = repos.GitOps(all, target);
-        if (repo is null) return await failure.FailAsync(poc.PocId, wakes, $"The preview of '{poc.Name}' is not committed: {noRepo}.", cancellationToken);
+        if (repo is null) return await failure.FailAsync(poc.Id, wakes, $"The preview of '{poc.Name}' is not committed: {noRepo}.", cancellationToken);
         var plain = env.For(poc, target, plan, all.Pocs.Preview);
         var seal = Seal(context.Pipeline, wakes, plain);
-        if (seal is null) return await failure.FailAsync(poc.PocId, wakes, $"The preview of '{poc.Name}' is not committed: PocPreviewSeal did not run first.", cancellationToken);
+        if (seal is null) return await failure.FailAsync(poc.Id, wakes, $"The preview of '{poc.Name}' is not committed: PocPreviewSeal did not run first.", cancellationToken);
         try
         {
             return await commit.RunAsync(new PocPreviewCommitJob(poc, target, repo, plan, seal, plain, all.Pocs.Preview, all.Pocs.Gitops,
@@ -45,7 +45,7 @@ public sealed class PocPreviewCommitHandler(
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or MissingCredentialException)
         {
             logger.LogWarning(ex, "The preview commit of PoC {PocId} failed", poc.PocId);
-            return await failure.FailAsync(poc.PocId, wakes, $"The preview of '{poc.Name}' was not committed: {ex.Message}", cancellationToken);
+            return await failure.FailAsync(poc.Id, wakes, $"The preview of '{poc.Name}' was not committed: {ex.Message}", cancellationToken);
         }
     }
 

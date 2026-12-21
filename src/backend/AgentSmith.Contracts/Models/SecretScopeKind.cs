@@ -20,4 +20,7 @@ public enum SecretScopeKind
 
     /// <summary>One PoC's guard — its POC_GUARD_KEY (2026-12-20-7534a).</summary>
     PocGuard,
+
+    /// <summary>One branch preview — its sync token and view key, keyed by its Previews row (2026-12-20-7534j).</summary>
+    Preview,
 }

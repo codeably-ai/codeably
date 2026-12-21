@@ -11,9 +11,10 @@ namespace AgentSmith.Application.Services.Pocs.Branch;
 /// </summary>
 public sealed class PocBranchHead(PocBranchPlaces places, ISourceProviderFactory sources, ILogger<PocBranchHead> logger)
 {
-    public async Task<(bool Known, string? Sha)> ReadAsync(string target, string branch, string folder, CancellationToken ct)
+    public async Task<(bool Known, string? Sha)> ReadAsync(
+        string target, string branch, string folder, CancellationToken ct, AgentSmith.Contracts.Models.Configuration.RepoConnection? repo = null)
     {
-        var (place, _) = places.Resolve(target, branch, folder);
+        var (place, _) = places.Resolve(target, branch, folder, repo); // 2026-12-20-7534j: a project's repository, given
         if (place is null) return (false, null);
         try
         {

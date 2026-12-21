@@ -1551,7 +1551,15 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                     b.Property<int>("Awake")
                         .HasColumnType("int");
 
+                    b.Property<string>("Project")
+                        .HasMaxLength(191)
+                        .HasColumnType("nvarchar(191)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Project")
+                        .IsUnique()
+                        .HasFilter("[Project] IS NOT NULL");
 
                     b.ToTable("PocPreviewSlots", (string)null);
                 });
@@ -2076,6 +2084,18 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                     b.Property<long?>("ActiveAtTicks")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("Branch")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Folder")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -2088,9 +2108,17 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                     b.Property<long?>("PocId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("Project")
+                        .HasMaxLength(191)
+                        .HasColumnType("nvarchar(191)");
+
                     b.Property<string>("Rendered")
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("Repo")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.Property<string>("RunId")
                         .HasMaxLength(191)
@@ -2100,15 +2128,27 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
 
+                    b.Property<string>("Target")
+                        .HasMaxLength(63)
+                        .HasColumnType("nvarchar(63)");
+
                     b.Property<string>("TemplateVersion")
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Ticket")
+                        .HasMaxLength(191)
+                        .HasColumnType("nvarchar(191)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("PocId")
                         .IsUnique()
                         .HasFilter("[PocId] IS NOT NULL");
+
+                    b.HasIndex("Project", "Ticket")
+                        .IsUnique()
+                        .HasFilter("[Project] IS NOT NULL AND [Ticket] IS NOT NULL");
 
                     b.ToTable("Previews", (string)null);
                 });

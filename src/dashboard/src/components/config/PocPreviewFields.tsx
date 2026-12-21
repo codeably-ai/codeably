@@ -8,10 +8,11 @@ import { NumberField, TextField, keep } from "./formFields";
 // 2026-12-07-77d3e: pocs.preview — the live preview of a chat-built PoC: how long it stays awake without activity, how
 // long a wake may take, how many may be awake at once (empty: no bound), the largest sync, and the dev container's limits.
 // 2026-12-10-0bceb: and how long the type check before a push may take.
+// 2026-12-20-7534j: and how many ticket branch previews of one project may be awake at once.
 
 /** The server's defaults (PocPreviewConfig); always sent back like the other pocs blocks. */
 export const POC_PREVIEW_DEFAULTS: PocPreviewSetting = {
-  idleSeconds: 300, wakeDeadlineSeconds: 120, maxAwake: null, syncMaxBytes: 26214400, memoryLimit: "1Gi", storageLimit: "2Gi",
+  idleSeconds: 300, wakeDeadlineSeconds: 120, maxAwake: null, maxAwakePerProject: 2, syncMaxBytes: 26214400, memoryLimit: "1Gi", storageLimit: "2Gi",
   checkTimeoutSeconds: 120,
 };
 
@@ -29,6 +30,9 @@ export function PocPreviewFields({ preview, onChange }: { preview: PocPreviewSet
       <NumberField label={t("config.pocs.preview.maxAwake")} value={preview.maxAwake ?? undefined} testId="setting-pocs-preview-maxAwake"
         placeholder={t("config.pocs.preview.maxAwake.none")} help={t("config.pocs.preview.maxAwake.help")}
         onChange={(v) => set({ maxAwake: v ?? null })} />
+      <NumberField label={t("config.pocs.preview.maxAwakePerProject")} value={preview.maxAwakePerProject ?? undefined}
+        testId="setting-pocs-preview-maxAwakePerProject" placeholder={t("config.pocs.preview.maxAwake.none")}
+        help={t("config.pocs.preview.maxAwakePerProject.help")} onChange={(v) => set({ maxAwakePerProject: v ?? null })} />
       <NumberField label={t("config.pocs.preview.syncMaxBytes")} value={preview.syncMaxBytes} testId="setting-pocs-preview-syncMaxBytes"
         help={t("config.pocs.preview.syncMaxBytes.help")} onChange={(v) => set({ syncMaxBytes: keep(v, preview.syncMaxBytes) })} />
       <NumberField label={t("config.pocs.preview.checkTimeoutSeconds")} value={preview.checkTimeoutSeconds}

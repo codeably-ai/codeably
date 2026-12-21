@@ -25,9 +25,10 @@ public sealed class PocPreviewRemoval(
             return CommandResult.Ok($"{settled}; the preview stays.");
         var (poc, target, refused) = await run.ResolveAsync(context.Seeds, ct);
         if (poc is null || target is null) return CommandResult.Fail(refused!);
+        if (poc.PocId is not { } pocId) return CommandResult.Fail($"'{poc.Name}' is a ticket's preview; a draft's removal removes a PoC's.");
         var runId = context.Pipeline.TryGet<string>(ContextKeys.RunId, out var id) && !string.IsNullOrEmpty(id) ? id : null;
         if (runId is null) return CommandResult.Fail($"The preview of '{poc.Name}' is not removed: this run has no run id to take the preview gate with.");
-        if (await store.ClaimForRunAsync(poc.PocId, runId, Lifecycle.ActiveRunReaper.LeaseFreshFor, ct) is { } held)
+        if (await store.ClaimForRunAsync(pocId, runId, Lifecycle.ActiveRunReaper.LeaseFreshFor, ct) is { } held)
             return CommandResult.Fail($"The preview of '{poc.Name}' is not removed: its preview run {held} is under way; the lifetime pass "
                 + "removes the draft once that run has ended.");
         var all = config.All();
@@ -39,7 +40,7 @@ public sealed class PocPreviewRemoval(
         var sha = current is not null && file.IsOurs(current, poc.Name)
             ? await tree.CommitAsync([RepoFile.Deletion(path)], $"poc {poc.Name}: draft preview removed", PocTargetRepos.PushAs(repo, target), all.Pocs.Gitops.CommitAttempts, ct)
             : null;
-        await store.ForgetAsync(poc.PocId, ct);
+        await store.ForgetAsync(pocId, ct);
         return CommandResult.Ok(sha is null ? $"No preview file of '{poc.Name}' to remove." : $"The preview of '{poc.Name}' is removed in commit {sha}.");
     }
 }

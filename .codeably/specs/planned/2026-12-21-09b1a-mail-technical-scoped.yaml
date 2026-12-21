@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-21-09b1a
+goal: "A mail connection may be technical: it reads one mailbox with its own app registration, scoped in Exchange, and a Test proves the scope by being refused a mailbox outside it."
+
+applies_to: "default (connections, data layer, Graph mail) + dashboard (connection form, Test)"
+
+requires: [2026-12-20-7534d, 2026-12-20-7534e, 2026-12-20-7534f]
+
+upgrade_impact: "Nothing to change. New keys on a mail connection: probe_mailbox (technical only); a technical mail connection is new and opt-in. One additive migration (ConnectionChecks)."
+
+facts:
+  - claim: "Saving a mail connection that is not delegated is refused today."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/Studio/MailConnectionFields.cs:19-32"
+  - claim: "The data layer refuses a technical mail connection and reads delegated mail only for an app caller with consent."
+    evidence: "src/backend/AgentSmith.Application/Services/Data/DataAccessRule.cs:30-40"
+  - claim: "A non-delegated read gets no access token; a delegated one gets the person's."
+    evidence: "src/backend/AgentSmith.Application/Services/Data/DataLayer.cs:66-72"
+  - claim: "Graph is called under /users/{mailbox} with the call's bearer token; a non-success answer is refused with Graph's error code."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Delegated/GraphMailClient.cs:20-52; src/backend/AgentSmith.Infrastructure/Services/Delegated/GraphMailClient.cs:54-60"
+  - claim: "The Graph connector lists a folder and reads one message only from a folder of the slice."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Delegated/GraphMailConnector.cs:25-58"
+  - claim: "Delegated requires client_id to be auth.audience (on-behalf-of) and an Entra authority, whose tenant it reads."
+    evidence: "src/backend/AgentSmith.Application/Services/Data/DelegatedConnectionCheck.cs:6-46"
+  - claim: "A connection carries ClientId, Mailbox, Folders and its auth secret."
+    evidence: "src/backend/AgentSmith.Contracts/Models/ConfigStudio/McpServerEntity.cs:24-39"
+
+assumptions:
+  - claim: "Exchange RBAC for Applications limits an app-only Mail.Read to a management scope and answers 403 (ErrorAccessDenied) outside it; an Entra-consented Mail.Read adds to it tenant-wide."
+    check: "Microsoft Learn 'Role Based Access Control for Applications in Exchange Online'; confirmed on the dev tenant before the Test is trusted."
+
+scope:
+  in: >
+    MODE: type mail, mode technical. Its own app registration: client_id and auth (secret) per connection, never the
+    sign-in or API app, so one registration carries one domain's rights (docs: one registration per mail connection
+    or domain, no shared all-purpose one). Tenant from auth.authority (Entra only, the same refusal as delegated).
+    Token: client credentials, scope https://graph.microsoft.com/.default, held for half its life in memory.
+    PERMISSION (docs, refusal text): Graph application Mail.Read granted ONLY as an Exchange role assignment
+    "Application Mail.Read" on a management scope; never admin-consented in Entra, which reads every mailbox.
+    TEST (connections.write, POST /api/config/mcp-servers/{id}/test): lists one message id ($top=1, $select=id) of
+    mailbox, then of probe_mailbox (required, a mailbox outside the scope). Outcome per connection in ConnectionChecks
+    (connection, fingerprint of client_id+mailbox+probe+auth, state scoped|unrestricted|no_access|failed, detail,
+    by, at). Reads need state scoped with the current fingerprint; else refused naming the Test. unrestricted:
+    the probe answered, the registration reads beyond its scope.
+    THEN like any technical connection: owner, frame, audience and privacy notice (7534e), access log (7534f), slice =
+    folders; agents read it only when approved_agents names them.
+    DELEGATED unchanged (7534d): client_id stays auth.audience, because on-behalf-of exchanges only at that client.
+  out: "Asking the admin for the scope (2026-12-21-09b1b). Other providers than Graph."
+
+decisions:
+  - own_registration: "Operator 2026-12-21: rights in one app registration accumulate; a registration per mail connection keeps each scope reviewable."
+  - probe_not_trust: "Nothing in Graph tells an app its scope; being refused a mailbox outside it is the only proof codeably can take."
+  - fingerprint: "A changed client, mailbox, probe or secret is another registration's claim, so the last test no longer covers it."
+
+steps:
+  - {id: store, action: "migration ConnectionChecks, three providers", new: [ConnectionCheck]}
+  - {id: fields, action: "mail technical allowed with client_id, auth, mailbox, probe_mailbox; refusals name keys", modify: [MailConnectionFields, DelegatedConnectionCheck]}
+  - {id: token, action: "client-credentials token per connection", new: [TechnicalMailTokens]}
+  - {id: rule, action: "technical mail admitted when scoped and current; DataLayer gives it the app token", modify: [DataAccessRule, DataLayer]}
+  - {id: test, action: "Test route and checker", new: [MailScopeTest]}
+  - {id: ui, action: "mode choice, probe field, Test button with outcome, i18n en/de, docs Reading a mailbox", modify: [MailConnectionFields.tsx, connections.md]}
+
+proven_live: "Tests prove the token request, both probes, the state rules and the refusals against stubbed Entra and Graph. Only a dev tenant shows a real RBAC scope answering 403 for the probe."
+
+tests:
+  - "MailScopeTest_MailboxAnswers_ProbeRefused_Scoped"
+  - "MailScopeTest_ProbeAnswers_Unrestricted; _MailboxRefused_NoAccess"
+  - "DataAccessRule_TechnicalMailUntested_Refused; _FingerprintChanged_Refused; _Scoped_Admitted"
+  - "TechnicalMailTokens_ClientCredentials_HeldHalfLife; MailConnectionFields_TechnicalWithoutProbe_Refused"
+
+done:
+  - "A technical mail connection reads only after a Test found it scoped, and stops when it is changed"
+  - "Affected classes green; spec gate green; upgrading.md line under Unreleased"

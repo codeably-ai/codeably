@@ -92,6 +92,9 @@ integrations:
 state:
   active: {}
   planned:
+    2026-12-21-428a: "CONNECTION AUTH HEADER (connections, MCP client). An MCP connection names the header its secret goes in (auth_header); default Bearer. requires 7534g. -> .codeably/specs/planned/2026-12-21-428a-connection-auth-header.yaml"
+    2026-12-21-09b1a: "MAIL TECHNICAL SCOPED (connections, Graph mail). A technical mail connection with its own app registration, scoped by Exchange RBAC for Applications, read only after a Test proves the scope. requires 7534d, 7534e, 7534f. -> .codeably/specs/planned/2026-12-21-09b1a-mail-technical-scoped.yaml"
+    2026-12-21-09b1b: "CONNECTION ACCESS REQUESTS (connections, admin inbox). Scope and mailbox rights asked of admins with exact steps, in an admin inbox. requires 09b1a. -> .codeably/specs/planned/2026-12-21-09b1b-connection-access-requests.yaml"
     2026-12-14-666cl: "POC DEPLOY TIMINGS (PoC deploy). The CI build stage split into queue, build, scan and push times from the CI host before optimising. -> .codeably/specs/planned/2026-12-14-666cl-poc-deploy-timings.yaml"
     2026-12-14-ae5a: "DELIVERY AGENT SECONDS FROM SEGMENTS (delivery). A run's agent seconds sum its launches instead of the last launch only. requires 666cf. -> .codeably/specs/planned/2026-12-14-ae5a-delivery-agent-seconds-segments.yaml"
     2026-11-29-8070: "MCP CLIENT TOOL PINS (7534g client, mcp-servers entity). An external server's tool is used only while its hash matches the admin-approved pin; drift withheld and shown. p0306's client half; pins extend 7534g's tools list. requires 7534g. -> .codeably/specs/planned/2026-11-29-8070-mcp-client-tool-pins.yaml"

@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.277.0](https://github.com/codeably-ai/codeably/compare/v0.276.0...v0.277.0) (2026-12-21)
+
+
+### Features
+
+* access log for every data read (2026-12-20-7534f) ([9deb4a6](https://github.com/codeably-ai/codeably/commit/9deb4a6f2760c321ea52fc0cc47686ea91c37de8))
+* branch-cleanup removes a closed ticket's branch preview (2026-12-21-5fc2) ([577324b](https://github.com/codeably-ai/codeably/commit/577324b2bd5386fefb28e13ae5e185862e9b8922))
+* connection catalogue (2026-12-20-7534b) ([c2c9b7d](https://github.com/codeably-ai/codeably/commit/c2c9b7d01a631b9323f3c15da633e60cd86ed081))
+* connections in runs over MCP (2026-12-20-7534g) ([358dd4f](https://github.com/codeably-ai/codeably/commit/358dd4f4eac75adfecf6d78825aec33c26d1e454))
+* data layer for database connections (2026-12-20-7534c) ([d1a2b15](https://github.com/codeably-ai/codeably/commit/d1a2b1541148509c9479cd867210c5c4f3c54838))
+* delegated mail connections read with the person's grant after per-PoC consent (2026-12-20-7534d) ([bca2ae9](https://github.com/codeably-ai/codeably/commit/bca2ae90369dbf78bbf535bcae0b162cd76ddd5f))
+* deploy watch proposes fixes for new errors after a green deploy (2026-12-20-7534i) ([17909b6](https://github.com/codeably-ai/codeably/commit/17909b6c99bc13b3d1650dbeaa65e47ebceb6a91))
+* investigation run from Work it out (2026-12-20-7534h) ([ee242ae](https://github.com/codeably-ai/codeably/commit/ee242ae8dab75435ebbb405be86724fe1dbda029))
+* pin skills v5.55.0 with the investigation and deploy-watch masters (2026-12-20-7534h) ([c49ea12](https://github.com/codeably-ai/codeably/commit/c49ea1244c6bade46e28033d5e73bf8599b9527e))
+* PoC audience (2026-12-20-7534e) ([c98498b](https://github.com/codeably-ai/codeably/commit/c98498b2ac03075d8a5a1d4d3b5d12de34147c17))
+* PoC guard chart (2026-12-21-0b32) ([ff8def8](https://github.com/codeably-ai/codeably/commit/ff8def82778fa1bfc4cba3dbfeea0717b042ee45))
+* PoC sign-in broker (2026-12-20-7534a) ([8e45707](https://github.com/codeably-ai/codeably/commit/8e457071126e0de47708a5602f906d554c2c4471))
+* preview state moves into one Previews table (2026-12-21-20d2) ([febbec0](https://github.com/codeably-ai/codeably/commit/febbec03cfbb4f0c1bc7efc424a9ffd2107bed46))
+* show, build, keep: PoC sign-in, connections and data layer, keep loops, branch previews ([38e0bda](https://github.com/codeably-ai/codeably/commit/38e0bdaa307ab4d55a574b85e1fe3123b8216c78))
+* ticket branch previews on a PoC target, woken from the ticket page (2026-12-20-7534j) ([2276f28](https://github.com/codeably-ai/codeably/commit/2276f283a226f15597a915f636497016e8fa12da))
+
+
+### Bug Fixes
+
+* PoC audience reads the assigned connections, guard key and frames on their own scope, preview columns stay mapped (2026-12-20-7534e, 2026-12-20-7534a, 2026-12-21-20d2) ([d272216](https://github.com/codeably-ai/codeably/commit/d272216289af9345aeae5602c45b2b3026e7d455))
+
 ## [0.276.0](https://github.com/codeably-ai/codeably/compare/v0.275.0...v0.276.0) (2026-12-18)
 
 

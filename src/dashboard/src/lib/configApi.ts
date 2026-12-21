@@ -929,6 +929,8 @@ export interface StudioMcpServer {
   folders?: string[] | null;
   /** 2026-12-20-7534g: an MCP connection's tools a run may call; empty offers none. */
   tools?: string[] | null;
+  /** 2026-12-21-428a: the header an MCP connection's secret is sent in, raw; empty sends Authorization: Bearer. */
+  authHeader?: string | null;
 }
 
 /** 2026-12-20-7534g: a tool an MCP connection's server offers, as GET /api/config/mcp-servers/{id}/tools lists it. */

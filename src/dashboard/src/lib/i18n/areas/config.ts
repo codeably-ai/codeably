@@ -1160,6 +1160,11 @@ export const configMessages = {
     de: "was ein Agent liest, um zu wissen, wofür diese Verbindung da ist",
   },
   "config.connection.environment": { en: "environment", de: "Umgebung" },
+  "config.connection.authHeader": { en: "Secret header", de: "Secret-Header" },
+  "config.connection.authHeader.help": {
+    en: "the header the secret is sent in, as is, e.g. x-argocd-api-token; empty sends Authorization: Bearer",
+    de: "der Header, in dem das Secret unverändert gesendet wird, z. B. x-argocd-api-token; leer sendet Authorization: Bearer",
+  },
   "config.connection.environment.help": { en: "a free label, e.g. test or prod", de: "eine freie Bezeichnung, z. B. test oder prod" },
   "config.connection.approvedAgents": { en: "approved agents", de: "freigegebene Agents" },
   "config.connection.approvedAgents.help": {

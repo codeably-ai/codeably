@@ -92,7 +92,6 @@ integrations:
 state:
   active: {}
   planned:
-    2026-12-21-428a: "CONNECTION AUTH HEADER (connections, MCP client). An MCP connection names the header its secret goes in (auth_header); default Bearer. requires 7534g. -> .codeably/specs/planned/2026-12-21-428a-connection-auth-header.yaml"
     2026-12-21-09b1a: "MAIL TECHNICAL SCOPED (connections, Graph mail). A technical mail connection, app-only and scoped by Exchange RBAC for Applications, read only after a Test refuses a tenant-wide grant and finds a mailbox outside the scope refused. requires 7534d, 7534e, 7534f. -> .codeably/specs/planned/2026-12-21-09b1a-mail-technical-scoped.yaml"
     2026-12-21-09b1b: "CONNECTION ACCESS REQUESTS (connections, admin inbox). Exact admin steps on a scope Test result; a refused person's mailbox request in an admin inbox. requires 09b1a. -> .codeably/specs/planned/2026-12-21-09b1b-connection-access-requests.yaml"
     2026-12-21-7ca1: "POC CHART INSTALL ADOPTS (PoC targets). Install always writes codeably's guarded chart; the Adopt chart button and flag go. requires 0b32. -> .codeably/specs/planned/2026-12-21-7ca1-poc-chart-install-adopts.yaml"

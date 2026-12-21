@@ -95,6 +95,15 @@ export function ConnectionForm({
         testId="form-ref-authSecret"
         onChange={(v) => onChange({ ...draft, authSecret: v })}
       />
+      {(draft.type ?? "mcp") === "mcp" && (
+        <TextField
+          label={t("config.connection.authHeader")}
+          value={draft.authHeader ?? ""}
+          help={t("config.connection.authHeader.help")}
+          testId="form-field-authHeader"
+          onChange={(v) => onChange({ ...draft, authHeader: v || null })}
+        />
+      )}
       <div className="field">
         <label>
           {t("config.connection.description")}

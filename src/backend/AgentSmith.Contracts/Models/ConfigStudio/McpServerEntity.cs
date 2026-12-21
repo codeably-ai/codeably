@@ -17,6 +17,8 @@ namespace AgentSmith.Contracts.Models.ConfigStudio;
 /// and the <see cref="Folders"/> that are its slice (default Inbox); its <see cref="Slice"/> is derived from them.
 /// 2026-12-20-7534g: an MCP connection names the <see cref="Tools"/> a run may call (empty: none) and a
 /// <see cref="Transport"/> of <see cref="ConnectionTransports"/>.
+/// 2026-12-21-428a: an MCP connection may name the <see cref="AuthHeader"/> its secret is sent in, raw (absent: Authorization:
+/// Bearer); <see cref="ConnectionAuthHeader"/> holds the rule.
 /// </summary>
 public sealed record McpServerEntity(
     string Id,
@@ -36,7 +38,8 @@ public sealed record McpServerEntity(
     string? ClientId = null,
     string? Mailbox = null,
     IReadOnlyList<string>? Folders = null,
-    IReadOnlyList<string>? Tools = null)
+    IReadOnlyList<string>? Tools = null,
+    string? AuthHeader = null)
 {
     public McpServerEntity() : this(string.Empty, string.Empty, null, null) { }
 }

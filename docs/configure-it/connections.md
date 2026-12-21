@@ -13,6 +13,7 @@ Agents and PoC apps read a database connection through codeably's data layer, wh
 | transport, url | where it is reached. An MCP server's transport is `auto` (the default; `http` reads as auto), `sse` or `streamable_http` |
 | tools | for an MCP server: the tools a run may call. Empty offers none |
 | auth secret | the name of a [secret](secrets.md) holding the credential, never the value. The studio refuses a name the Secrets catalog doesn't hold, and a secret a connection names can't be deleted |
+| secret header | for an MCP server (`auth_header`): the header the secret is sent in, as is. Empty sends `Authorization: Bearer <secret>` |
 | owner | the person it belongs to. Whoever creates a connection owns it unless the entry names someone else |
 | frame | who may be shown its data, in persons only: a maximum number of people and a note |
 | approved agents | the agent ids or providers allowed to read it; empty allows none |
@@ -118,6 +119,24 @@ mcp_servers:
 A coding run's master reads its project's connections with one tool, `connection_call`. It mounts each connection that is technical and approves the run's agent; called with a connection alone, it lists what that connection offers (an MCP server's listed tools with their input schemas, a database's slice), and with a tool and its arguments it calls it. A database is read through the data layer as above. Every call is written to the access log. The master's prompt lists the connections that answered, with their type, environment and description.
 
 An MCP server is called only for the tools its entry lists under `tools`. To pick them, save the connection and press **Load tools** in its drawer: codeably asks the server for its tools (`GET /api/config/mcp-servers/{id}/tools`, `connections.write`) and pre-ticks the ones the server marks read-only, for you to confirm. That mark is the server's own claim, so check it before you save.
+
+An MCP server that wants its token in a header of its own names it as the connection's **Secret header** (`auth_header`); the secret's value goes in that header as is, with no `Bearer` and no `Authorization`. Two servers that work this way:
+
+```yaml
+mcp_servers:
+  argocd:
+    transport: streamable_http
+    url: https://argocd-mcp.example/mcp
+    auth: argocd_api_token
+    auth_header: x-argocd-api-token
+  grafana:
+    transport: streamable_http
+    url: https://grafana-mcp.example/mcp
+    auth: grafana_service_account_token
+    auth_header: X-Grafana-Service-Account-Token
+```
+
+Each server is deployed with its own target address (`ARGOCD_BASE_URL`, `GRAFANA_URL`), because a connection sends one header and no second one naming where to go. Grafana's MCP server reads per-request credentials over `streamable_http` only, so use that transport for it. A header that shapes or routes the request (`Host`, `Cookie`, `Content-*`, `Proxy-*`, `Connection`, `Transfer-Encoding`, `Upgrade` and the other hop-by-hop headers) or that the MCP transport sets itself (`Accept`, `Mcp-Session-Id`, `Mcp-Protocol-Version`, `Last-Event-ID`) is refused, naming `mcp_servers.<id>.auth_header`: on save in the studio, and again when a run or **Load tools** opens the connection, for an entry that came from YAML or an import.
 
 A connection left out of a run is named on the run's trail with the reason: delegated, not approving the agent, or not answering. The run goes on without it. Only the master holds the tool, never its sub-agents, and a scan's master gets none: a pull request is untrusted input.
 

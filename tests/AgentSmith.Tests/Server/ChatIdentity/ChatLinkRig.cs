@@ -77,7 +77,7 @@ internal sealed class ChatLinkRig : IDisposable
     {
         var loader = new Mock<IConfigurationLoader>();
         loader.Setup(l => l.LoadConfig(It.IsAny<string>())).Returns(Config);
-        return new ChatLinkAvailability(Auth, Store(), loader.Object, new ServerContext("codeably.yml"));
+        return new ChatLinkAvailability(Auth, Store(), loader.Object, new ServerContext("codeably.yml"), DashboardAddressRig.None);
     }
 
     public ChatPrincipals Principals() =>

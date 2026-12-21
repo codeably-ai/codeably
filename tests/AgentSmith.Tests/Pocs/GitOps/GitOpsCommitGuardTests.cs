@@ -114,6 +114,20 @@ public sealed class GitOpsCommitGuardTests
         _rig.Store.Poc.GuardState.Should().Be(PocGuardStates.Rendered);
     }
 
+    // 2026-12-21-4b12: with dialogue.dashboard_url empty the guard takes the one origin CODEABLY_DASHBOARD_ORIGIN names.
+    [Fact]
+    public async Task PocGuardRender_FromEnvOrigin_RendersDashboard()
+    {
+        (_rig.DashboardUrl, _rig.DashboardOrigins) = (null, "http://localhost:3000,https://env.example.internal/");
+        _rig.HoldCodeablysChart();
+        _rig.Store.Poc = _rig.Store.Poc with { SignInMode = PocSignInModes.Named };
+
+        var result = await _rig.RunAsync(GuardSeal());
+
+        result.IsSuccess.Should().BeTrue(result.Message);
+        _rig.Branch.Files["deploy/shop.yaml"].Should().Contain("dashboardUrl: \"https://env.example.internal\"");
+    }
+
     [Fact]
     public async Task GitOpsCommit_AppOnTheGuardPort_Refused()
     {

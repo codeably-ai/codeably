@@ -1655,8 +1655,13 @@ export const configMessages = {
   },
   "config.dialogue.dashboardUrl.label": { en: "Dashboard address", de: "Dashboard-Adresse" },
   "config.dialogue.dashboardUrl.help": {
-    en: "a ticket comment that asks a question links to the run here; linking a Slack or Teams account to a dashboard sign-in needs it too",
-    de: "ein Ticket-Kommentar, der eine Frage stellt, verlinkt hierher auf den Run; ein Slack- oder Teams-Konto mit einer Dashboard-Anmeldung zu verknüpfen braucht sie auch",
+    en: "a ticket comment that asks a question links to the run here; linking a Slack or Teams account to a dashboard sign-in needs it too. It may stay empty when CODEABLY_DASHBOARD_ORIGIN names exactly one public origin",
+    de: "ein Ticket-Kommentar, der eine Frage stellt, verlinkt hierher auf den Run; ein Slack- oder Teams-Konto mit einer Dashboard-Anmeldung zu verknüpfen braucht sie auch. Sie darf leer bleiben, wenn CODEABLY_DASHBOARD_ORIGIN genau einen öffentlichen Origin nennt",
+  },
+  // 2026-12-21-4b12: the field is empty and the server takes the address from the environment.
+  "config.dialogue.dashboardUrl.fromEnv": {
+    en: "empty, so codeably uses {address} from CODEABLY_DASHBOARD_ORIGIN; set a value here to override it",
+    de: "leer, deshalb nutzt codeably {address} aus CODEABLY_DASHBOARD_ORIGIN; ein Wert hier hat Vorrang",
   },
   "config.dialogue.adminAgent.label": { en: "Admin assistant and chat front desk agent", de: "Agent des Admin-Assistenten und des Chat-Empfangs" },
   "config.dialogue.adminAgent.none": { en: "— none —", de: "— keiner —" },
@@ -1716,8 +1721,8 @@ export const configMessages = {
     de: "Gib diese Adresse dem anderen Agenten; dort liest er, was codeably anbietet und wie man sich anmeldet.",
   },
   "config.dialogue.a2aCard.none": {
-    en: "No card: set the dashboard address above.",
-    de: "Keine Karte: trage oben die Dashboard-Adresse ein.",
+    en: "No card: set the dashboard address above, or one origin in CODEABLY_DASHBOARD_ORIGIN.",
+    de: "Keine Karte: trage oben die Dashboard-Adresse ein oder einen Origin in CODEABLY_DASHBOARD_ORIGIN.",
   },
   "config.dialogue.mockSize.label": { en: "Mock size (characters)", de: "Mock-Größe (Zeichen)" },
   "config.dialogue.mockSize.help": {

@@ -35,6 +35,7 @@ import { TicketsForm } from "./TicketsSettingsForm";
 import { SandboxImageTrustFields } from "./SandboxImageTrustFields";
 import { PocsSettingsForm } from "./PocsSettingsForm";
 import { DialogueA2aFields } from "./DialogueA2aFields";
+import { useDashboardAddress } from "./useDashboardAddress";
 import { useConfigCatalogContext, useInheritedSandbox, useOptionalConfigCatalog } from "./ConfigCatalogProvider";
 import { useT } from "@/hooks/useT";
 import type { TextKey } from "@/lib/i18n/translate";
@@ -472,6 +473,9 @@ function DialogueForm({ value, onChange }: { value: DialogueSetting; onChange: (
   const t = useT();
   // 2026-12-03-2ab4d: the admin agent is picked from the configured agents, not typed.
   const catalog = useOptionalConfigCatalog();
+  // 2026-12-21-4b12: an empty field falls back to the one origin CODEABLY_DASHBOARD_ORIGIN names.
+  const inEffect = useDashboardAddress();
+  const fromEnv = !value.dashboardUrl?.trim() && inEffect?.source === "environment" ? inEffect.address : null;
   return (
     <>
       <NumberField label={t("config.dialogue.hotWait.label")} value={value.hotWaitSeconds}
@@ -481,7 +485,8 @@ function DialogueForm({ value, onChange }: { value: DialogueSetting; onChange: (
         onChange={(v) => set({ approvalTimeoutSeconds: keep(v, value.approvalTimeoutSeconds) })} testId="setting-dialogue-approval"
         help={t("config.dialogue.approval.help")} />
       <TextField label={t("config.dialogue.dashboardUrl.label")} value={value.dashboardUrl ?? ""} onChange={(v) => set({ dashboardUrl: v || null })}
-        mono testId="setting-dialogue-dashboard-url" help={t("config.dialogue.dashboardUrl.help")} />
+        mono testId="setting-dialogue-dashboard-url"
+        help={fromEnv ? t("config.dialogue.dashboardUrl.fromEnv", { address: fromEnv }) : t("config.dialogue.dashboardUrl.help")} />
       <NameSelect label={t("config.dialogue.adminAgent.label")} value={value.adminAgent ?? ""}
         names={(catalog?.agents ?? []).map((agent) => agent.id)} placeholder={t("config.dialogue.adminAgent.none")}
         onChange={(v) => set({ adminAgent: v || null })} testId="setting-dialogue-admin-agent"
@@ -505,7 +510,7 @@ function DialogueForm({ value, onChange }: { value: DialogueSetting; onChange: (
         onChange={(v) => set({ mcpTalkWaitSeconds: keep(v, value.mcpTalkWaitSeconds ?? 40) })} testId="setting-dialogue-mcp-talk-wait"
         help={t("config.dialogue.mcpTalkWait.help")} />
       {/* 2026-12-15-4d80a: A2A on or off, its wait, and the Agent Card's address. */}
-      <DialogueA2aFields value={value} set={set} />
+      <DialogueA2aFields value={value} set={set} fallback={fromEnv} />
       {/* 2026-12-07-77d3d: absent reads as the server's default, 4. */}
       <NumberField label={t("config.dialogue.questionBatch.label")} value={value.questionBatchMax ?? 4}
         onChange={(v) => set({ questionBatchMax: keep(v, value.questionBatchMax ?? 4) })} testId="setting-dialogue-question-batch"

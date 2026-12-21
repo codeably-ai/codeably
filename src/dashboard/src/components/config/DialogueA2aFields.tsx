@@ -15,10 +15,13 @@ export function agentCardUrl(dashboardUrl: string | null | undefined): string | 
 /**
  * 2026-12-15-4d80a: A2A on or off, how long a blocking SendMessage waits, and the Agent Card's address — read-only,
  * built from the dashboard address above, so the operator can hand it to another agent. 2026-12-15-4d80c: and push.
+ * 2026-12-21-4b12: an empty field takes `fallback`, the address the server resolves from CODEABLY_DASHBOARD_ORIGIN.
  */
-export function DialogueA2aFields({ value, set }: { value: DialogueSetting; set: (patch: Partial<DialogueSetting>) => void }) {
+export function DialogueA2aFields({ value, set, fallback = null }: {
+  value: DialogueSetting; set: (patch: Partial<DialogueSetting>) => void; fallback?: string | null;
+}) {
   const t = useT();
-  const card = agentCardUrl(value.dashboardUrl);
+  const card = agentCardUrl(value.dashboardUrl) ?? agentCardUrl(fallback);
   return (
     <>
       <CheckField label={t("config.dialogue.a2aEnabled.label")} value={value.a2aEnabled !== false}

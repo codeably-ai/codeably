@@ -21,7 +21,7 @@ namespace AgentSmith.Application.Services.Handlers;
 /// </summary>
 public sealed class PocLiveCheckHandler(
     IPocGitOpsStore pocs, IPocScanStore scans, PocsConfigSource config, PocLiveCheck check, TimeProvider clock,
-    ILogger<PocLiveCheckHandler> logger)
+    ILogger<PocLiveCheckHandler> logger, Dialogue.DashboardAddress address)
     : ICommandHandler<PocLiveCheckContext>
 {
     public async Task<CommandResult> ExecuteAsync(PocLiveCheckContext context, CancellationToken cancellationToken)
@@ -44,7 +44,7 @@ public sealed class PocLiveCheckHandler(
             logger.LogInformation("The live check of PoC {PocId} got no answer from {Origin}: {Reason}", pocId, origin, result.Root.Said);
             return CommandResult.Ok($"The live check is degraded: {origin} gave no answer to the server ({result.Root.Said}); nothing was recorded.");
         }
-        var signInPage = PocSignInModes.SignsIn(poc.SignInMode) ? $"{config.All().Dialogue.DashboardUrl?.Trim().TrimEnd('/')}/poc-sign-in" : null;
+        var signInPage = PocSignInModes.SignsIn(poc.SignInMode) ? $"{address.AddressOf(config.All().Dialogue)}/poc-sign-in" : null;
         await scans.RecordLiveAsync(new PocLiveOutcome(pocId, revision, result.Verdict(signInPage).ToJson(), clock.GetUtcNow()), cancellationToken);
         return signInPage is null ? CommandResult.Ok(result.Sentence()) : await GuardAsync(poc, origin, result, signInPage, cancellationToken);
     }

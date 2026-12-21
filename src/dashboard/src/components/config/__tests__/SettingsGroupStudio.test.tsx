@@ -55,6 +55,7 @@ vi.mock("@/lib/configApi", () => ({
   fetchSetting: (key: string) => fetchSetting(key),
   fetchSettingDefault: (key: string) => fetchSettingDefault(key),
   saveSetting: (key: string, value: unknown) => saveSetting(key, value),
+  fetchDashboardAddress: vi.fn().mockResolvedValue({ address: null, source: "none", missing: "none set" }), // 2026-12-21-4b12
   fetchCapabilities: vi.fn().mockResolvedValue({
     trackerTypes: [], connectionTypes: [], agentProviders: ["claude", "openai"], resolutionStrategies: [],
     permissions: [], builtInRoles: [], pipelines: ["fix-bug"], roles: [],

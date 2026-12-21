@@ -1,3 +1,4 @@
+using AgentSmith.Tests.TestSupport;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Server.Mcp;
 using AgentSmith.Tests.Server.Auth;
@@ -32,11 +33,20 @@ public sealed class McpResourceMetadataTests
         metadata.DocumentUrl().Should().BeNull("a challenge then names no document");
     }
 
-    private static McpResourceMetadata Metadata(string? authority, string? dashboardUrl)
+    // 2026-12-21-4b12: an empty dashboard_url takes the one origin CODEABLY_DASHBOARD_ORIGIN names.
+    [Fact]
+    public void Document_NoSettingOneEnvOrigin_IsServedThere()
+    {
+        var metadata = Metadata(Authority, null, "http://localhost:3000,https://codeably.example.test/");
+
+        metadata.DocumentUrl().Should().Be("https://codeably.example.test/api/mcp/oauth-protected-resource");
+    }
+
+    private static McpResourceMetadata Metadata(string? authority, string? dashboardUrl, string? origins = null)
     {
         var config = ProjectScopeUnderTest.Configured();
         config.Dialogue.DashboardUrl = dashboardUrl;
         return new McpResourceMetadata(new TokenAuthorityConfig { Authority = authority },
-            new ProjectScopeUnderTest.FixedLoader(config), new ServerContext("agentsmith.yml"));
+            new ProjectScopeUnderTest.FixedLoader(config), new ServerContext("agentsmith.yml"), DashboardAddressRig.With(origins));
     }
 }

@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-21-4b12
+
+decisions:
+  - category: Architecture
+    chose: "An empty dialogue.dashboard_url falls back to the one origin CODEABLY_DASHBOARD_ORIGIN names, read through one resolver (DashboardAddress)"
+    over: "p0461's choice: dashboard_url only, no reuse of the dashboard origin env (decisions/p0461.yaml:58-64)"
+    reason: "decider: operator, 2026-12-21 ('okay'). Supersedes p0461's decision. Its reason holds and is kept by construction: loopback, localhost and 0.0.0.0 entries are dropped and an unset variable (CORS's localhost default) gives no address, so no link to one machine is ever printed; several origins give none rather than a guess."
+  - category: Implementation
+    chose: "An entry with a path gives its origin (scheme, host, port); blank entries are skipped; the same origin twice counts once"
+    over: "Refusing an entry with a path"
+    reason: "decider: claude. The variable is a CORS allow-list of origins; a path there is an operator's typo for the origin, and every reader appends its own path."
+  - category: Implementation
+    chose: "DashboardAddress is a DI singleton over DashboardOriginSetting (the variable read once at composition), registered with RunAnswerLink in AddSkillRunHandlers; tests construct it over a given value"
+    over: "A static helper reading the environment on every call"
+    reason: "decider: claude. Principles forbid static services; a value object keeps tests off the process environment (no env-mutating collection needed)."
+  - category: Implementation
+    chose: "The preview frame keeps setting -> remembered origin -> env origin"
+    over: "Treating the env origin like the setting"
+    reason: "decider: claude. A dashboard opened on localhost or a second origin must keep iframe permission; only an operator-set address overrides the origin the workspace asked from."
+  - category: Implementation
+    chose: "GET /api/config/dialogue/dashboard-address (config.read) answers {address, source, missing}; the settings field's help names the env address when the field is empty, and the A2A card is built from it"
+    over: "A computed field in the dialogue settings payload"
+    reason: "decider: claude. The settings payload round-trips the stored block; a computed value there would be saved back. The image-trust route is the precedent for a computed config answer."
+  - category: Implementation
+    chose: "EnsurePocSignInHandler.DashboardUrlKey now reads 'dialogue.dashboard_url (or CODEABLY_DASHBOARD_ORIGIN)', so the sign-in precondition and the guard refusal name both"
+    over: "A second constant"
+    reason: "decider: claude. Both texts already used the one constant."
+  - category: Verification
+    chose: "Assumption checked: PoC render, sign-in and live-check steps run in the server process that has the variable"
+    reason: "decider: claude. Acts run in-process through ActRun (ExecutePipelineUseCase), queued runs through QueueConsumerHostedService inside the server; the deploy manifests do not set the variable, so an operator sets it on the server's one Deployment and every replica shares it. A CLI composition without the variable resolves no fallback, as before."
+  - category: Verification
+    chose: "Assumption stated, not changed: the dashboard origin serves /api"
+    reason: "decider: claude. next.config.ts rewrites /api/* to the server; an ingress that splits them needs dialogue.dashboard_url, as before. Said in settings.md."
+  - category: Verification
+    chose: "proven_live not run: a PoC sign-in redirecting with the variable alone"
+    reason: "decider: claude. The brief forbids touching clusters; tests prove the resolution and each reader."

@@ -5,6 +5,7 @@ using AgentSmith.Contracts.Commands;
 using AgentSmith.Contracts.Providers;
 using AgentSmith.Contracts.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AgentSmith.Application.Services.Handlers;
 
@@ -25,6 +26,9 @@ public static class SkillRunHandlersExtensions
         // p0461: the address a waiting ticket comment points at — configuration, so an
         // unconfigured deployment prints nothing rather than a guess.
         services.AddSingleton<Dialogue.RunAnswerLink>();
+        // 2026-12-21-4b12: the one reader of dialogue.dashboard_url, falling back to CODEABLY_DASHBOARD_ORIGIN.
+        services.TryAddSingleton(_ => Contracts.Models.Configuration.DashboardOriginSetting.FromEnvironment());
+        services.TryAddSingleton<Dialogue.DashboardAddress>();
         // p0391: the park status the clarification gates halt into — resolved, never optional.
         services.AddSingleton<IClarificationParkStatusResolver, ClarificationParkStatusResolver>();
         services.AddSingleton<IGitIgnoreResolver, NullGitIgnoreResolver>();

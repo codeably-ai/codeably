@@ -11,7 +11,8 @@ namespace AgentSmith.Application.Services.Pocs.GitOps;
 /// in — dialogue.dashboard_url names the sign-in page. Fail closed: a PoC that signs people in and would run (replicas &gt; 0)
 /// without its guard is refused, naming Install (2026-12-21-7ca1); a stop, which serves nothing, renders without it.
 /// </summary>
-public sealed class PocGuardRender(PocGuardChartCheck chart, PocTemplateRead template, PocGuardImages images, PocsConfigSource config)
+public sealed class PocGuardRender(
+    PocGuardChartCheck chart, PocTemplateRead template, PocGuardImages images, PocsConfigSource config, Dialogue.DashboardAddress address)
 {
     public async Task<(PocRenderInput? Input, string? Refusal)> ApplyAsync(
         IPocGitOpsTree tree, PocGitOpsSubject poc, PocRenderInput input, int maxFiles, CancellationToken ct)
@@ -39,7 +40,7 @@ public sealed class PocGuardRender(PocGuardChartCheck chart, PocTemplateRead tem
         var (image, noImage) = images.Current();
         if (image is null) return (null, noImage!);
         if (input.Port == PocGuardValues.Port) return (null, $"its app listens on port {PocGuardValues.Port}, the guard's own port in the pod; expose another port");
-        var dashboard = config.All().Dialogue.DashboardUrl?.Trim().TrimEnd('/') ?? string.Empty;
+        var dashboard = address.AddressOf(config.All().Dialogue) ?? string.Empty; // 2026-12-21-4b12
         if (signsIn && dashboard.Length == 0) return (null, $"{Handlers.EnsurePocSignInHandler.DashboardUrlKey} is not set, so the guard has no sign-in page");
         if (dashboard.Length > 0 && !IsAddress(dashboard)) return (null, $"{Handlers.EnsurePocSignInHandler.DashboardUrlKey} is not an http(s) address");
         return (new PocGuardValues(true, !signsIn, image.Reference, poc.PocId, dashboard, signsIn ? dashboard : string.Empty), string.Empty);

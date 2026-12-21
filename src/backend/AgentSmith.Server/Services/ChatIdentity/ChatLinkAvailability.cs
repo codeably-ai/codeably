@@ -10,14 +10,15 @@ namespace AgentSmith.Server.Services.ChatIdentity;
 /// before and offers no link. The configuration is read on every call, so a live change reaches the next message.
 /// </summary>
 internal sealed class ChatLinkAvailability(
-    TokenAuthorityConfig auth, IPersonalTokenStore tokens, IConfigurationLoader loader, ServerContext server)
+    TokenAuthorityConfig auth, IPersonalTokenStore tokens, IConfigurationLoader loader, ServerContext server,
+    AgentSmith.Application.Services.Dialogue.DashboardAddress address)
 {
     /// <summary>Whether a chat account can resolve to a person: a token authority and a store that keeps tokens.</summary>
     public bool CanResolve => auth.IsUsable && tokens.Unavailable is null;
 
     /// <summary>The dashboard address a link is offered under, without a trailing slash; null when none can be.</summary>
     public string? LinkBase() =>
-        CanResolve && Dialogue().DashboardUrl is { Length: > 0 } url ? url.Trim().TrimEnd('/') : null;
+        CanResolve ? address.AddressOf(Dialogue()) : null; // 2026-12-21-4b12
 
     /// <summary>How long a code works: <c>dialogue.chat_link_minutes</c>, at least one.</summary>
     public int CodeMinutes() => Math.Max(1, Dialogue().ChatLinkMinutes);

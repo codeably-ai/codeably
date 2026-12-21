@@ -1,3 +1,4 @@
+using AgentSmith.Tests.TestSupport;
 using AgentSmith.Tests.Pocs.Rollout;
 using System.Text;
 using AgentSmith.Application.Models;
@@ -293,7 +294,7 @@ public sealed class PocPreviewHandlerTests
 
     private PocPreviewRenderHandler Render() =>
         new(Run(), new PocPreviewPlanner(new PocPreviewPlace(_store), _branches, new PocPreviewImage(PreviewRig.DevImages()),
-            new PocPreviewFrame(PreviewRig.Config())), _store, PreviewRig.Config(), new PocPreviewFailure(_store));
+            new PocPreviewFrame(PreviewRig.Config(), DashboardAddressRig.None)), _store, PreviewRig.Config(), new PocPreviewFailure(_store));
 
     private PocPreviewCommitHandler Commit() =>
         new(Run(), new PocTargetRepos(Mock.Of<IConnectionRepoUrlBuilder>()), PreviewRig.Config(), new PocPreviewEnv(),

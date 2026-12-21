@@ -63,7 +63,7 @@ How long a run waits for you. **Hot-wait window** (`hot_wait_seconds`, 600) is h
 
 The same block carries:
 
-- **Dashboard address** (`dashboard_url`): your dashboard's address, so the ticket comment that asks a question links to the run's page. Without it the comment carries no link.
+- **Dashboard address** (`dashboard_url`): your dashboard's address, so the ticket comment that asks a question links to the run's page. Without it the comment carries no link. Left empty, codeably uses the origin `CODEABLY_DASHBOARD_ORIGIN` names when it names exactly one besides loopback and localhost (several leave no address); the field's help then shows that address. The address has to serve `/api` too, as the dashboard's proxy does.
 - **Admin assistant and chat front desk agent** (`admin_agent`): the configured agent the admin assistant (Work it out > codeably, admins only) and the [Slack and Teams front desk](../reference/host-it/chat-gateway.md) run on. **Admin read limit** (`admin_read_limit`, 50 rows) and **Admin result size** (`admin_result_max_chars`, 40000) bound what one of its reads returns.
 - **Mock size** (`mock_max_chars`, 90000) and the mock versions kept per spec (20) and per conversation (100): the HTML mocks a design conversation keeps.
 - **Talk waits for a turn** (`mcp_talk_wait_seconds`, 40): how long the MCP `talk` tool waits for a Work it out turn before it answers that the turn still runs. It stays below the 60-second tool-call timeout common in MCP clients; the caller calls `talk` again for the reply. See [MCP](../connect-your-stuff/mcp.md#work-it-out-for-another-agent).

@@ -16,7 +16,7 @@ namespace AgentSmith.Application.Services.Dialogue;
 /// someone else's work item, which is worse than the silence it replaced.
 /// </para>
 /// </summary>
-public sealed class RunAnswerLink(AgentSmithConfig config)
+public sealed class RunAnswerLink(AgentSmithConfig config, DashboardAddress address)
 {
     public string? For(PipelineContext? pipeline) =>
         pipeline is not null
@@ -25,10 +25,10 @@ public sealed class RunAnswerLink(AgentSmithConfig config)
             ? For(runId!)
             : null;
 
-    public string? For(string runId) => For(runId, config.Dialogue.DashboardUrl);
+    public string? For(string runId) => For(runId, address.AddressOf(config.Dialogue)); // 2026-12-21-4b12
 
-    /// <summary>The link under a base URL the caller read itself — a caller that must see a
-    /// live-reloaded <c>dialogue.dashboard_url</c> cannot take the one this instance was built with.</summary>
+    /// <summary>The link under a base URL the caller resolved itself (<see cref="DashboardAddress"/>) — a caller that must
+    /// see a live-reloaded <c>dialogue.dashboard_url</c> cannot take the one this instance was built with.</summary>
     public string? For(string runId, string? dashboardUrl) =>
         string.IsNullOrWhiteSpace(dashboardUrl) || string.IsNullOrWhiteSpace(runId)
             ? null

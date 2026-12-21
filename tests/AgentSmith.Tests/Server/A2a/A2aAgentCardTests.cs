@@ -1,3 +1,4 @@
+using AgentSmith.Tests.TestSupport;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AgentSmith.Contracts.Models.Configuration;
@@ -86,7 +87,7 @@ public sealed class A2aAgentCardTests
         config.Dialogue.DashboardUrl = dashboardUrl;
         var auth = new TokenAuthorityConfig { Authority = authority };
         return new A2aAgentCard(new McpResourceMetadata(auth, new ProjectScopeUnderTest.FixedLoader(config),
-            new ServerContext("agentsmith.yml")), auth, build ?? new BuildIdentity("abc", "0.271.0"));
+            new ServerContext("agentsmith.yml"), DashboardAddressRig.None), auth, build ?? new BuildIdentity("abc", "0.271.0"));
     }
 
     private static JsonObject Json(A2aAgentCardDocument card) =>

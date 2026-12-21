@@ -35,6 +35,14 @@ public sealed class PocViewerTokens(ILogger<PocViewerTokens> logger)
         return claims is not null && claims.Expires >= now.ToUnixTimeSeconds() ? claims : null;
     }
 
+    /// <summary>2026-12-20-7534c: the PoC a token CLAIMS, read before its signature is checked — only to pick the key it must
+    /// verify under; nothing else may be taken from it. Null when it names none.</summary>
+    public long? ClaimedPoc(string? token)
+    {
+        var parts = (token ?? string.Empty).Split('.');
+        return parts.Length == 3 && parts[0] == Version ? Parse(parts[1])?.PocId : null;
+    }
+
     /// <summary>A value over <paramref name="claims"/> — a viewer token as a guard sends it, or (purpose maker) the maker a
     /// preview address names.</summary>
     public string Sign(byte[] viewerKey, PocViewerClaims claims, string purpose = ViewerPurpose)

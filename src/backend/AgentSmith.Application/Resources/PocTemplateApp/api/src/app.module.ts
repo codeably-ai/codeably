@@ -8,6 +8,7 @@ import { databaseOptions } from "./database";
 import { HealthController } from "./health.controller";
 import { ItemsModule } from "./items/items.module";
 import { MeController } from "./auth/me.controller";
+import { DataController } from "./data/data.controller";
 
 const WEB_DIST = join(__dirname, "..", "..", "web", "dist");
 
@@ -20,6 +21,6 @@ export class AppModule {
       ...(database ? [TypeOrmModule.forRoot(database), ItemsModule] : []),
       ...(existsSync(WEB_DIST) ? [ServeStaticModule.forRoot({ rootPath: WEB_DIST, exclude: ["/api/{*path}", "/healthz"] })] : []),
     ];
-    return { module: AppModule, imports, controllers: [HealthController, ConfigController, MeController] };
+    return { module: AppModule, imports, controllers: [HealthController, ConfigController, MeController, DataController] };
   }
 }

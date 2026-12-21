@@ -33,6 +33,9 @@ public sealed class PocBuildTurn(string conversationId, string actor, long? pocI
     /// <summary>2026-12-14-666cd: the PoC's variables by name and kind when the turn opened — never a value.</summary>
     public IReadOnlyList<Contracts.Pocs.PocVariableState> Variables { get; set; } = [];
 
+    /// <summary>2026-12-20-7534c: the connection names the PoC was given when the turn opened — what data_read offers.</summary>
+    public IReadOnlyList<string> Connections { get; set; } = [];
+
     /// <summary>2026-12-14-666cc: the newest sketch the person accepted (Build it like this); null when none was.</summary>
     public PocBuildSketch? Sketch { get; set; }
 

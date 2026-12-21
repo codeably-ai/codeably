@@ -5,6 +5,7 @@ import type { ConnectionFrame, StudioMcpServer } from "@/lib/configApi";
 import { useT } from "@/hooks/useT";
 import { MultiPickField, NumberField, RefSelect, SelectField, TextField } from "./formFields";
 import type { ConfigCatalog } from "./useConfigCatalog";
+import { DatabaseSliceFields } from "./DatabaseSliceFields";
 
 // 2026-12-20-7534b: the drawer of one connection (the mcp-servers kind) — an MCP server or a
 // database. The owner is shown, never edited: the server fills the creator on create and keeps
@@ -103,6 +104,7 @@ export function ConnectionForm({
         testId="form-field-environment"
         onChange={(v) => onChange({ ...draft, environment: v || null })}
       />
+      {draft.type === "database" && <DatabaseSliceFields draft={draft} onChange={onChange} />}
       <MultiPickField
         label={t("config.connection.approvedAgents")}
         values={agents}

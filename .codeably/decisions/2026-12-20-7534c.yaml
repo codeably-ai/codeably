@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-20-7534c
+
+decisions:
+  - category: Architecture
+    chose: "IDataLayer (Application/Services/Data/DataLayer) as the one enforcement point, in order: catalog entry, DataAccessRule (assigned, technical, approved), a connector of the entry's type, DataQueryCheck (slice, operators, masked columns, row limit), the connector's read, DataRowMask (agents only)"
+    over: "Checks spread over the tool, the route and the connector"
+    reason: "decider: operator (spec decision data_through_codeably). One place decides every read; a removed viewer loses data at once because admission is asked on every app call before the layer."
+  - category: Security
+    chose: "The SQL compiler (DataSqlCompiler) takes every identifier from the slice entry (ConnectionSliceTable.Column) and throws before writing any text when a name is not in it; values are always DbParameters; the dialect quotes ([..]/\"..\") with the closing quote doubled"
+    over: "Trusting the layer's check alone"
+    reason: "decider: claude. Defence in depth: even a caller that bypassed DataQueryCheck cannot get a name outside the slice into SQL (DataConnector_IdentifierOutsideSlice_NeverReachesSql)."
+  - category: Security
+    chose: "Read-only: one generated SELECT; Postgres in a transaction set READ ONLY (the server refuses writes, proven on a real Postgres), SQL Server in a transaction that is always rolled back; docs/configure-it/connections.md asks for a reader-only login"
+    over: "Relying on the login's grants alone"
+    reason: "decider: operator (spec scope READ-ONLY)."
+  - category: Security
+    chose: "An app's caller comes from x-codeably-viewer alone: PocViewerTokens.ClaimedPoc peeks at the payload's poc only to pick the key, then the token must verify under the viewer key derived from that PoC's POC_GUARD_KEY, else (a preview) from its POC_VIEW_KEY (SecretScope.PocPreview), and must name that PoC"
+    over: "A header naming the PoC; trying every PoC's key"
+    reason: "decider: claude (cross-decisions 2 and 3). A token signed by another PoC's key, expired or altered is 401 (PocViewerTokenCheckTests)."
+  - category: Security
+    chose: "Admission is asked with PocSignInViewer(poc, sub, name, Email: null) on every call"
+    over: "Carrying the email in the viewer token"
+    reason: "decider: claude. The token carries no email (7534a); a typed-email viewer is pinned to their sub at their first admitted sign-in, so the sub is what a later data call is checked against."
+  - category: Implementation
+    chose: "Refusal kinds map to HTTP 403 (may not read), 400 (query breaks a slice rule), 502 (source failed); no token 401; a public PoC 403"
+    over: "One status for every refusal"
+    reason: "decider: claude. The app can tell a person's denial from its own wrong query and from an outage."
+  - category: Implementation
+    chose: "describe answers the slice from the catalog entry; GET /api/config/mcp-servers/{id}/schema (connections.write) reads the source's tables through the connector for the form"
+    over: "describe reading the source's information_schema"
+    reason: "decider: claude. A caller learns only the slice; the source's full table list is for the admin who decides the slice."
+  - category: Implementation
+    chose: "The run's agent is seeded on the pipeline (ContextKeys.AgentId, AgentProvider) by RunAgentSeed from ResolvedPipelineConfig.AgentName — the pipeline entry's agent, else the project's (new ResolvedProject.AgentName); approved_agents matches either the catalog id or the provider"
+    over: "Matching on the provider only"
+    reason: "decider: claude (spec assumption 'the running agent's catalog id is on the pipeline' was false: AgentConfig carries no id). 7534g/h/i reuse the same resolution."
+  - category: Implementation
+    chose: "PocBuildCheckout records the PoC's assigned connection names on PocBuildTurn.Connections when the turn opens; DataReadToolHostFactory builds data_read from them, synchronously, only for technical database connections approving the agent"
+    over: "Reading PocConnections while the tool surface is composed"
+    reason: "decider: claude. Composition is synchronous and fixed for the turn; the checkout step is async and already reads the PoC's variables the same way."
+  - category: Implementation
+    chose: "A database connection's provider is optional on save (a known word when given); one without provider or secret is stored and read by nothing, the connector naming what is missing"
+    over: "Refusing a database without provider on save"
+    reason: "decider: claude. 7534b stored database connections without a provider; refusing would break saving them (ConnectionRouteTests) before an admin can fill the new fields."
+  - category: Implementation
+    chose: "Postgres string parameters are sent untyped (NpgsqlDbType.Unknown) so the server reads them as the column's type"
+    over: "Typed text parameters"
+    reason: "decider: claude. A date or number filter value arrives as a JSON string; a text-typed parameter would fail 'operator does not exist: date = text'."
+  - category: Implementation
+    chose: "CODEABLY_DATA_URL in the preview chart is dialogue.dashboard_url, filled at Install (PocPreviewTemplate.RenderChart); 0b32's published chart already sets it"
+    over: "A new config key for the data URL"
+    reason: "decider: claude (cross-decision 10). The dashboard origin serves /api; a second key would be a second path. Install rewrites the preview chart, so upgrading.md asks for an Install per target."
+  - category: Implementation
+    chose: "PocConnectionFrames' disclosure names each slice table with its columns and the columns masked from agents"
+    over: "Type and description only (7534e's seam text)"
+    reason: "decider: claude (wave 2 note). The privacy fingerprint covers the disclosure, so a widened slice asks the makers to confirm again."
+  - category: Implementation
+    chose: "Template client api/src/data/codeably-data.ts and DataController (/api/data/:connection/tables|query) in the template app, rule 5 in its CLAUDE.md; TEMPLATE_VERSION stays 1.3.0"
+    over: "Bumping the template to 1.4.0"
+    reason: "decider: claude. 1.3.0 is unreleased in this series (no digest in dev-images.json), so it ships with the client."
+  - category: Scope
+    chose: "Skills part written as a ready patch (below), not released or pinned"
+    over: "Releasing agent-smith-skills and bumping SkillsCatalogVersion"
+    reason: |
+      decider: claude. The skills repo is not in this worktree and the builder brief forbids pushing; the pin stays
+      v5.54.1 until the patch is released. Open item, named in the report. The ready patch:
+
+      skills/_masters/poc-builder-master/SKILL.md (version 1.1.0 -> 1.2.0), insert after the "## Building" section:
+
+      ## Company data
+
+      When the PoC was given a database connection, you have `data_read`:
+      `describe` lists the tables and columns you may read (masked columns are
+      marked; you see their values as `***` and may not filter or order on
+      them), `query` reads a few rows of one table with structured filters.
+      Use it to learn the data's shape and to check what you build against
+      real values — never to copy rows into the app or the conversation.
+
+      The app itself reads the data at run time through the template's client
+      `api/src/data/codeably-data.ts`: its api calls `CODEABLY_DATA_URL` and
+      forwards the `x-codeably-viewer` header; the web asks the app's own
+      `/api/data/:connection/tables` and `/api/data/:connection/query`. Never
+      write a connection string into the app and never read the database
+      another way. codeably decides per person what they may read.
+
+      In your reply, say what you found (tables, how many rows, what a field
+      means), not the rows themselves.
+  - category: Scope
+    chose: "proven_live (a PoC chat reads a demo database with data_read; the preview shows its rows, the masked column hidden from the model only) not run"
+    reason: "decider: claude. It needs a dev cluster, a dev image of template 1.3.0 and the skills release; the builder brief forbids touching clusters. Proven by tests: DataLayerTests (rules, masking agent vs app), DataReadToolHostTests (the tool masks), PostgresDataConnectorTests (real Postgres: bound values, read-only transaction, schema), DataEndpointTests (HTTP: 401/403 paths, removed viewer, public PoC), PocViewerTokenCheckTests (guard and preview keys)."

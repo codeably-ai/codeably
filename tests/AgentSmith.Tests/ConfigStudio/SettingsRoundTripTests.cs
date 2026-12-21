@@ -39,6 +39,7 @@ public sealed class SettingsRoundTripTests
             "pocs", // 2026-11-23-933da
             "theme", // 2026-12-03-2ab4b
             "api_scan", // 2026-12-10-0e50c
+            "data_layer", // 2026-12-20-7534c
         });
         h.Store.SettingTypes.Should().NotContain("persistence").And.NotContain("secret").And.NotContain("registries");
     }

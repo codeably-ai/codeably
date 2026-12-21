@@ -9,6 +9,9 @@ namespace AgentSmith.Contracts.Models.ConfigStudio;
 /// description for agents and a free environment label. An entry stored without a type reads as an
 /// MCP server used technically. <see cref="Owner"/>, <see cref="Frame"/> and <see cref="ApprovedAgents"/>
 /// are nullable for the reason ProjectEntity.Templates is: absent leaves the stored value alone.
+/// 2026-12-20-7534c: a database connection names its <see cref="Provider"/> (<c>sqlserver</c> | <c>postgres</c>), the
+/// <see cref="Slice"/> the data layer serves of it and the <see cref="AgentRowLimit"/> one agent call may ask for (absent:
+/// data_layer.agent_row_limit); its <see cref="AuthSecret"/> names the connection-string secret.
 /// </summary>
 public sealed record McpServerEntity(
     string Id,
@@ -21,7 +24,10 @@ public sealed record McpServerEntity(
     ConnectionFrame? Frame = null,
     IReadOnlyList<string>? ApprovedAgents = null,
     string? Description = null,
-    string? Environment = null)
+    string? Environment = null,
+    string? Provider = null,
+    IReadOnlyList<ConnectionSliceTable>? Slice = null,
+    int? AgentRowLimit = null)
 {
     public McpServerEntity() : this(string.Empty, string.Empty, null, null) { }
 }

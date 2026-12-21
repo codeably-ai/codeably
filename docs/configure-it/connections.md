@@ -2,7 +2,7 @@
 
 A connection is something outside codeably that holds data an agent or a PoC may read: an MCP server or a database. Every connection is read-only. The catalog lives in the [Config studio](config-studio.md) under **Connections**; the git hosts that used to carry that label are now **Git hosts**.
 
-Reading the data is not part of this release. What ships now is the list itself, who may change it, and who may give a connection to a PoC or a project.
+Agents and PoC apps read a database connection through codeably's data layer, which holds the connection string and decides what each read may see (see [Reading a database](#reading-a-database)).
 
 ## What a connection holds
 
@@ -17,6 +17,9 @@ Reading the data is not part of this release. What ships now is the list itself,
 | approved agents | the agent ids or providers allowed to read it; empty allows none |
 | description | what it holds, written for the agents that will read it |
 | environment | a free label such as `prod` or `staging` |
+| provider | for a database: `sqlserver` or `postgres`; its auth secret holds the connection string |
+| slice | for a database: the tables and, per table, the columns that may be read, and the columns masked from every model |
+| agent row limit | for a database: the most rows one agent call may ask for; empty uses `data_layer.agent_row_limit` |
 
 An entry written before connections had a type reads as an MCP server used technically. The YAML key stays `mcp_servers:`:
 
@@ -61,3 +64,26 @@ Both need `connections.assign` in that project. `GET /api/connections` lists eve
 A PoC's makers give it connections on the PoC's **People** tab, under **Connections**. The API is `GET` and `PUT /api/pocs/{pocId}/connections`, with the same body and answer. Both need `connections.assign` and someone who acts on the PoC: one of its makers holding the PoC maker grant, or a PoC admin. A person who can only read every PoC gets 403.
 
 A connection a PoC holds can't be deleted. The refusal names the PoCs; take it from them first.
+
+## Reading a database
+
+Nothing reads a database directly: every read goes through the data layer, and it is a structured query (a table, columns, filters, ordering, a limit), never SQL. The data layer checks, in this order:
+
+1. **Assigned.** A PoC app reads only the connections given to its own PoC. An agent building a PoC reads that PoC's connections; an agent in a run reads its project's.
+2. **Technical.** A delegated connection is not read here.
+3. **Approved.** An agent reads only when the connection's approved agents name its catalog id or its provider.
+4. **The slice.** The table, the columns, and every column a filter or an ordering names must be in the slice. Operators are `=`, `<>`, `<`, `<=`, `>`, `>=`, `in`, `like` and `is_null`.
+5. **Masked columns.** An agent sees a masked column's values as `***` and may not filter or order on it. An app's answer reaches a person and no model, so it gets the values.
+6. **Rows per call.** An agent asks for at most the connection's agent row limit, else `data_layer.agent_row_limit` (200): it bounds one answer's size in the model context. An app asks for at most `data_layer.app_max_rows` (1000). A query runs for at most `data_layer.query_timeout_seconds` (30). All three are under Settings → Runs & limits → Data layer.
+
+Each refusal names the rule, the value and the key. The query is read-only by construction: one `SELECT`, identifiers taken from the slice and quoted, every value a parameter, run in a PostgreSQL `READ ONLY` transaction, or on SQL Server in a transaction that is always rolled back. Give the connection a login that can only read the sliced tables (on SQL Server, `db_datareader` or narrower grants) so the source enforces it as well.
+
+To fill the slice, save the connection with its provider and secret, then press **Load tables** in its drawer: codeably lists the source's tables and columns (`GET /api/config/mcp-servers/{id}/schema`, `connections.write`), and you tick the tables, the columns and the masked ones.
+
+### Agents
+
+An agent building a PoC gets the tool `data_read` when its PoC was given a database connection that approves it: `describe` lists the slice, `query` reads rows. Without such a connection the tool isn't offered.
+
+### PoC apps
+
+A PoC app reads at `CODEABLY_DATA_URL`, which the platform sets (it isn't a secret), from its own server code: `GET /api/data/{connection}/tables` and `POST /api/data/{connection}/query`, forwarding the `x-codeably-viewer` header its guard put on the request. codeably takes the PoC and the person from that signed token alone and asks again on every call whether the PoC lets that person in, so a viewer the makers remove loses the data at once (the app's own page stays until its session ends). A public PoC reads no connection. The app holds no credential; the template's `api/src/data/codeably-data.ts` is the client. A preview reads the same way, as the maker who opened it, once it runs the template's dev image 1.3.0.

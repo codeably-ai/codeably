@@ -51,6 +51,7 @@ public sealed class AgentSmithConfig
     public PocsConfig Pocs { get; init; } = new(); // 2026-11-23-933da
     public ThemeConfig Theme { get; init; } = new(); // 2026-12-03-2ab4b
     public ApiScanConfig ApiScan { get; init; } = new(); // 2026-12-10-0e50c
+    public DataLayerConfig DataLayer { get; init; } = new(); // 2026-12-20-7534c
 
     /// <summary>
     /// Empty placeholder. Used by DI default registration when no real config

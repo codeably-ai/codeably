@@ -441,6 +441,7 @@ export const configMessages = {
   "config.setting.tickets": { en: "Ticket limits", de: "Ticket-Limits" },
   "config.setting.holds": { en: "Holds", de: "Holds" },
   "config.setting.apiScan": { en: "API scan probes", de: "API-Scan-Anfragen" }, // 2026-12-10-0e50c
+  "config.setting.dataLayer": { en: "Data layer", de: "Datenschicht" }, // 2026-12-20-7534c
   "config.setting.pocs": { en: "PoCs", de: "PoCs" },
   "config.setting.skills": { en: "Skills", de: "Skills" },
   "config.setting.pipelineDataFlow": { en: "Pipeline data flow", de: "Datenfluss der Pipeline" },
@@ -507,6 +508,10 @@ export const configMessages = {
   "config.setting.preconditions.sub": {
     en: "how often a ticket stuck on a precondition is checked again, and how far back an interrupted run is restarted by itself",
     de: "wie oft ein Ticket, das an einer Vorbedingung hängt, erneut geprüft wird, und wie weit zurück ein unterbrochener Run von selbst neu startet",
+  },
+  "config.setting.dataLayer.sub": {
+    en: "how many rows an agent or a PoC app may read from a connection per call, and how long a query may run",
+    de: "wie viele Zeilen ein Agent oder eine PoC-App je Aufruf aus einer Verbindung lesen darf und wie lange eine Abfrage laufen darf",
   },
   "config.setting.apiScan.sub": {
     en: "the requests an API scan sends to the target itself, and how many it may send",
@@ -1126,6 +1131,19 @@ export const configMessages = {
     de: "die Personen, für die diese Verbindung gedacht ist; leer heißt ohne Grenze",
   },
   "config.connection.frame.note": { en: "who it is meant for", de: "für wen sie gedacht ist" },
+  "config.connection.provider": { en: "database", de: "Datenbank" }, // 2026-12-20-7534c
+  "config.connection.agentRowLimit": { en: "agent rows per call", de: "Zeilen je Agent-Aufruf" },
+  "config.connection.agentRowLimit.help": {
+    en: "bounds one answer's size in the model context; empty uses the data layer setting",
+    de: "begrenzt die Größe einer Antwort im Modellkontext; leer nimmt die Einstellung der Datenschicht",
+  },
+  "config.connection.slice": { en: "what may be read", de: "was gelesen werden darf" },
+  "config.connection.slice.help": {
+    en: "only the ticked tables and columns can be read; a masked column is hidden from every model",
+    de: "nur angehakte Tabellen und Spalten können gelesen werden; eine maskierte Spalte sieht kein Modell",
+  },
+  "config.connection.slice.load": { en: "Load tables (saved connection)", de: "Tabellen laden (gespeicherte Verbindung)" },
+  "config.connection.slice.masked": { en: "masked", de: "maskiert" },
   "config.connection.waitsForDelegated": { en: "waits for delegated runs", de: "wartet auf delegierte Läufe" },
   "config.project.connections": { en: "connections", de: "Verbindungen" },
   "config.form.vendor": { en: "vendor", de: "Anbieter" },
@@ -1795,6 +1813,23 @@ export const configMessages = {
   "config.apiScan.timeout.help": {
     en: "seconds one probe request may take before it is recorded as failed",
     de: "Sekunden, die eine Anfrage dauern darf, bevor sie als fehlgeschlagen gilt",
+  },
+
+  // --- settings: data layer (2026-12-20-7534c) ---
+  "config.dataLayer.agentRows.label": { en: "Agent rows per call", de: "Zeilen je Agent-Aufruf" },
+  "config.dataLayer.agentRows.help": {
+    en: "bounds one answer's size in the model context; a connection may set its own",
+    de: "begrenzt die Größe einer Antwort im Modellkontext; eine Verbindung kann einen eigenen Wert setzen",
+  },
+  "config.dataLayer.appRows.label": { en: "App rows per call", de: "Zeilen je App-Aufruf" },
+  "config.dataLayer.appRows.help": {
+    en: "bounds the memory one PoC app response takes",
+    de: "begrenzt den Speicher, den eine Antwort an eine PoC-App braucht",
+  },
+  "config.dataLayer.timeout.label": { en: "Query timeout (seconds)", de: "Zeitlimit je Abfrage (Sekunden)" },
+  "config.dataLayer.timeout.help": {
+    en: "bounds the load one query puts on the source",
+    de: "begrenzt die Last, die eine Abfrage auf der Quelle erzeugt",
   },
 
   // --- settings: branch cleanup ---

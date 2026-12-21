@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-20-7534c: Data layer (connections, PoCs): database connections get provider, slice, masked columns, agent row limit; one IDataLayer enforces assignment, mode, approval, slice and limits read-only; data_read in PoC chat, /api/data for apps via the viewer token, schema route, data_layer settings. -> .codeably/specs/done/2026-12-20-7534c-data-layer-database.yaml
 - 2026-12-20-7534e: PoC audience: named viewers (picked or by email, pinned to sub), admission and Request access, Audience panel, privacy notice confirmed by token, PocAudienceGate in poc-deploy/poc-publish; connection frames behind IPocConnectionFrames until 7534b -> .codeably/specs/done/2026-12-20-7534e-poc-audience.yaml
 - 2026-12-21-0b32: PoC guard chart (PoCs, GitOps): Adopt chart writes codeably's guarded chart; a non-public PoC renders only behind the guard (fail closed), its key sealed alone into poc-guard, NetworkPolicy to gateway.peer, Pocs.GuardState, live check fails without a guard. -> .codeably/specs/done/2026-12-21-0b32-poc-guard-chart.yaml
 - 2026-12-20-7534a: PoC sign-in broker (PoCs, auth): poc-guard image, /poc-sign-in page, code and exchange routes, POC_GUARD_KEY, Pocs.SignInMode tenant/named/public, viewer token; sign_in_proxy retired. -> .codeably/specs/done/2026-12-20-7534a-poc-sign-in-broker.yaml

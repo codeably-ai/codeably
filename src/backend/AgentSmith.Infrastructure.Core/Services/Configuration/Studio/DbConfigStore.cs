@@ -19,15 +19,9 @@ public sealed class DbConfigStore(IConfigDocumentStore docStore, ConfigDocumentA
     private ConfigCatalog _catalog = new();
     private Dictionary<(string, string), int> _versions = new();
 
-    public ConfigCatalog Catalog
-    {
-        get { lock (_gate) { EnsureLoaded(); return _catalog; } }
-    }
+    public ConfigCatalog Catalog { get { lock (_gate) { EnsureLoaded(); return _catalog; } } }
 
-    public ConfigCatalog Load()
-    {
-        lock (_gate) { Reload(); return _catalog; }
-    }
+    public ConfigCatalog Load() { lock (_gate) { Reload(); return _catalog; } }
 
     public string ExportYaml()
     {
@@ -73,8 +67,11 @@ public sealed class DbConfigStore(IConfigDocumentStore docStore, ConfigDocumentA
         Save(ConfigDocTypes.Project, entity.Id, RawProjectPatch.Apply(entity, Existing(_document!.Projects, entity.Id)), by);
     });
 
-    public void UpsertMcpServer(McpServerEntity entity, ChangeAttribution by) => Mutate(() =>
-        Save(ConfigDocTypes.McpServer, entity.Id, RawConfigPatch.Mcp(entity, Existing(_document!.McpServers, entity.Id)), by));
+    public void UpsertMcpServer(McpServerEntity entity, ChangeAttribution by) => Mutate(() => Save(ConfigDocTypes.McpServer, entity.Id,
+        McpServerEntityMapping.Apply(entity, Existing(_document!.McpServers, entity.Id), _catalog), by)); // 2026-12-20-7534b
+
+    public void AssignConnections(string project, IReadOnlyList<string> connections, ChangeAttribution by) => Mutate(() =>
+        Save(ConfigDocTypes.Project, project, ProjectConnectionPatch.Apply(project, connections, _document!.Projects, _catalog), by));
 
     public void UpsertConnection(ConnectionEntity entity, ChangeAttribution by) => Mutate(() =>
         Save(ConfigDocTypes.Connection, entity.Id, RawConfigPatch.Connection(entity, Existing(_document!.Connections, entity.Id)), by));

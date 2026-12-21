@@ -20,7 +20,8 @@ public sealed class ProjectBindingRoleTests
 
         identity.ProjectPermissions["billing"].Should().BeEquivalentTo(
             Permissions.RunsRead, Permissions.RunsWatch, Permissions.RunsControl,
-            Permissions.RunsDelete, Permissions.ProjectsInit, Permissions.DialogWrite);
+            Permissions.RunsDelete, Permissions.ProjectsInit, Permissions.DialogWrite,
+            Permissions.ConnectionsAssign); // 2026-12-20-7534b
         identity.ProjectPermissions["billing"].Should().NotContain(
             [Permissions.DiagnosticsProbe, Permissions.CatalogRead, Permissions.DiagnosticsRead]);
     }

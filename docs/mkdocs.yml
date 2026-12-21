@@ -124,6 +124,7 @@ nav:
     - Deployment templates:      configure-it/deployment-templates.md
     - Settings:                  configure-it/settings.md
     - Design sources (Figma):    configure-it/design-sources.md
+    - Connections:               configure-it/connections.md
     - codeably.yml:            configure-it/yaml.md
 
   - Connect your stuff:

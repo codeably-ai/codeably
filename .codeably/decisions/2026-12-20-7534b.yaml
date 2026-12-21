@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-20-7534b
+
+decisions:
+  - category: Architecture
+    chose: "Grow mcp_servers (McpServerEntity, RawMcpServerEntry) into the typed connection; YAML key mcp_servers and doc type mcp_server stay"
+    over: "Extending ConnectionEntity (git-host discovery); a new catalog"
+    reason: "decider: operator (spec decision extend_not_new). mcp_servers had no runtime reader; the git-host catalog keeps its key and API and is only relabelled Git hosts."
+  - category: Architecture
+    chose: "Project connections are written by IConfigStore.AssignConnections, which patches only the project's mcp_servers list"
+    over: "UpsertProject with the project entity read back from the store"
+    reason: "decider: claude. RawProjectPatch re-projects repos from ref strings and so drops default_branch and consumes (p0392a); a connections PUT must not lose them."
+  - category: Architecture
+    chose: "PocConnections child table with a delete refusal asked by every deleting writer (studio route, assistant draft, revert of a creation, import dropping it)"
+    over: "A config edge from the PoC"
+    reason: "decider: operator (spec decision poc_table). A PoC is not a config entity, so no config_ref edge can hold it; the refusal names the PoC titles."
+  - category: Security
+    chose: "Owner rule in ConnectionOwnerRule (Contracts), applied to the names a write adds; asked by the project and PoC routes, the studio project write, the assistant (before the run and in it), revert and import"
+    over: "Checking the whole list; checking only the new routes"
+    reason: "decider: operator default 2026-12-21 (cross-decision 4). Keeping or removing never needs the owner, so a member can drop a connection someone else gave."
+  - category: Security
+    chose: "The run re-checks connections.write and the owner rule from a ConnectionGrant carried on ConfigChangeRequest; the server asks the same before any run, plus the PoC-hold refusal"
+    over: "Checking only at Apply"
+    reason: "decider: claude. Mirrors SecretValuesApproval (78efa): a request no dashboard dispatch set holds nothing and is refused."
+  - category: Implementation
+    chose: "GET /api/connections stays installation-wide (global connections.assign), named in RouteProjectScopeGuardTests like the installation secret routes"
+    over: "Scoping it to a project"
+    reason: "decider: claude. It names no project; a binding holder reads the per-project list instead."
+  - category: Implementation
+    chose: "A connection created through the admin assistant without an owner stays ownerless"
+    over: "Filling the applying person as owner inside the config run"
+    reason: "decider: claude. The studio route fills the creator; the assistant drafts the full document and may name the owner. Ownerless means only connections.write holders assign it."
+  - category: Implementation
+    chose: "The studio's project picker writes project.mcpServers through the studio project entity (config.write); the per-project routes serve assign holders without config.write"
+    over: "The picker calling PUT /api/projects/{name}/connections"
+    reason: "decider: claude. The studio form already saves the whole entity; the owner rule guards both paths."
+  - category: Implementation
+    chose: "ValidateCatalog (export) does not check a connection's secret; the check is on save"
+    over: "Refusing an export over a legacy entry naming an unknown secret"
+    reason: "decider: claude. An entry stored before this release may name a secret the catalog lacks; an export must still work. New saves and imports carry the edge, which the store's foreign key holds."
+  - category: Implementation
+    chose: "The PoC connections assignment is a database write with AssignedBy/AssignedAtTicks, no PoC audit entry"
+    over: "A new PocActs act"
+    reason: "decider: claude. PocActs is mirrored on the dashboard's trail; the row records who and when. No run, like co-makers (9351b)."

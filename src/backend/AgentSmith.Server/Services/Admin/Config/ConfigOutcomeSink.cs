@@ -14,10 +14,11 @@ namespace AgentSmith.Server.Services.Admin.Config;
 /// 2026-11-18-78efa: a draft deleting a stored secret value is refused before any run for a decider without
 /// secrets.write — secret rights stay with secrets — and the run checks the grant again.
 /// 2026-12-08-8126a: and one approved from chat is refused before any run; the decision path refuses it first.
+/// 2026-12-20-7534b: and one touching the connection catalogue without connections.write, or deleting a connection a PoC holds.
 /// </summary>
 public sealed class ConfigOutcomeSink(
     IConfigApplyRun apply, DialogDeciderGrants decider, SpecDialogConfirmedSlot confirmed, SpecDialogMessenger messenger,
-    SpecDialogSessionManager sessions, ILogger<ConfigOutcomeSink> logger) : IOutcomeSink
+    SpecDialogSessionManager sessions, Connections.ConnectionDraftApproval connections, ILogger<ConfigOutcomeSink> logger) : IOutcomeSink
 {
     public async Task<OutcomeAcceptance> AcceptAsync(
         ConversationState state, OutcomeProposal proposal, bool mayStartRuns,
@@ -27,9 +28,10 @@ public sealed class ConfigOutcomeSink(
         if (proposal is not ConfigChangeOutcome changes)
             throw new InvalidOperationException($"The config sink applies configuration changes, not {proposal.GetType().Name}.");
         var report = (SpecDialogApprovalRefusal.FromChat(changes, decider.ByChatAct)
-                ?? SecretValuesApproval.Refusal(changes.Changes, decider.MayWriteSecrets)) is { } refused
+                ?? SecretValuesApproval.Refusal(changes.Changes, decider.MayWriteSecrets)
+                ?? await connections.RefusalAsync(changes.Changes, decider.Connections, cancellationToken)) is { } refused // 7534b
             ? new ConfigApplyReport(false, refused)
-            : await apply.RunAsync(changes, state.UserId, decider.MayWriteSecrets);
+            : await apply.RunAsync(changes, state.UserId, decider.MayWriteSecrets, decider.Connections);
         var ct = report.Applied ? CancellationToken.None : cancellationToken;
         if (report.Applied) await confirmed.ClearAsync(state.Platform, state.ThreadId!, proposalId, ct);
         logger.LogInformation("Admin conversation {SessionId}: {Line}", state.JobId, report.Line);

@@ -15,10 +15,10 @@ The rail is split the same way the configuration is: a **catalog** of things tha
 |---|---|
 | Agents | LLM providers, the models each one may call, and which model each activity uses |
 | Trackers | ticket sources, their workflow states, and their trigger behavior |
-| Connections | repo discovery scopes, an org or project plus its auth, so you don't list 40 repos by hand |
+| Git hosts | repo discovery scopes, an org or project plus its auth, so you don't list 40 repos by hand |
 | Repositories | individual repos the pipelines clone and push to, and what each connection discovered |
-| Projects | the wiring: one agent, one tracker, a set of repos, templates, design sources, and how tickets route here |
-| MCP servers | external MCP tool servers |
+| Projects | the wiring: one agent, one tracker, a set of repos, templates, design sources, connections, and how tickets route here |
+| Connections | read-only MCP servers and databases, each with an owner; editing them needs `connections.write` ([Connections](connections.md)) |
 | Design sources | design tools a project reads designs from, with the token picked by secret name (Figma today) |
 | Secrets | the names your config refers to; values come from the environment or are stored encrypted ([Secrets](secrets.md)) |
 
@@ -103,9 +103,9 @@ Three of those maps change what codeably writes onto your board:
 
 The tracker pages under [Connect your stuff](../connect-your-stuff/tracker-jira.md) spell out the keys. One refusal worth knowing up front: a label the framework writes may not be the same word as one of your routing words (a key of the label map, or a project's resolution value). The studio refuses that save and names the word, because a ticket would otherwise route itself on the framework's own bookkeeping.
 
-## Connections and discovered repos
+## Git hosts and discovered repos
 
-A connection is a type, a scope (owner, group, or organization plus project), an optional host, and an auth secret. Every API call, clone, fetch and push uses the token, host and account of the connection or tracker it belongs to, so a second GitLab instance or a second Azure DevOps organization is just another entry with its own secret. The connection drawer has the same **Test** button as the tracker drawer.
+A git host (the studio's **Git hosts** catalog; its YAML key and API stay `connections`) is a type, a scope (owner, group, or organization plus project), an optional host, and an auth secret. Every API call, clone, fetch and push uses the token, host and account of the connection or tracker it belongs to, so a second GitLab instance or a second Azure DevOps organization is just another entry with its own secret. The connection drawer has the same **Test** button as the tracker drawer.
 
 The **Repositories** page lists the catalog entries and, below them, what each connection discovered, read only, with a "referenced by" mark wherever a project uses a repo. Each connection's section carries the same discovery status as the project drawer: last success with time and repo count, last failed attempt with its reason, and **Refresh now**. The status lives on the server, so every replica shows the same one.
 

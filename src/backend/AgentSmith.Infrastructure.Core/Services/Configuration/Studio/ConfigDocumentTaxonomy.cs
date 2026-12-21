@@ -8,8 +8,8 @@ namespace AgentSmith.Infrastructure.Core.Services.Configuration.Studio;
 /// store's core. Collections are keyed by catalog id; singletons carry the fixed
 /// id 'default'. Adding a config type is exactly one entry here plus a C# record;
 /// adding a field inside an existing type is zero db migration (the doc is opaque
-/// JSON). Projects carry the reference edges, plus one deliberate exception: a design source
-/// names its secret (2026-10-01-7f7aa), so the secret cannot be deleted from under it.
+/// JSON). Projects carry the reference edges, plus two deliberate exceptions: a design source
+/// names its secret (2026-10-01-7f7aa), and so does a connection (2026-12-20-7534b), so the secret cannot be deleted from under it.
 /// </summary>
 internal static class ConfigDocumentTaxonomy
 {
@@ -20,7 +20,7 @@ internal static class ConfigDocumentTaxonomy
         ConfigDocDescriptor.Collection(ConfigDocTypes.Connection, r => r.Connections),
         ConfigDocDescriptor.Collection(ConfigDocTypes.Repo, r => r.Repos),
         ConfigDocDescriptor.Collection(ConfigDocTypes.Project, r => r.Projects, ProjectEdges),
-        ConfigDocDescriptor.Collection(ConfigDocTypes.McpServer, r => r.McpServers),
+        ConfigDocDescriptor.Collection(ConfigDocTypes.McpServer, r => r.McpServers, McpServerEdges),
         ConfigDocDescriptor.Collection(ConfigDocTypes.DesignSource, r => r.DesignSources, DesignSourceEdges),
         ConfigDocDescriptor.Collection(ConfigDocTypes.Secret, r => r.Secrets),
         ConfigDocDescriptor.Collection(ConfigDocTypes.PipelineTrigger, r => r.PipelineTriggers),
@@ -73,6 +73,8 @@ internal static class ConfigDocumentTaxonomy
             if (!string.IsNullOrWhiteSpace(target)) yield return new(ConfigDocTypes.Project, target);
         foreach (var source in project.DesignSources.Distinct(StringComparer.OrdinalIgnoreCase))
             if (!string.IsNullOrWhiteSpace(source)) yield return new(ConfigDocTypes.DesignSource, source);
+        foreach (var connection in project.McpServers.Distinct(StringComparer.OrdinalIgnoreCase)) // 2026-12-20-7534b
+            if (!string.IsNullOrWhiteSpace(connection)) yield return new(ConfigDocTypes.McpServer, connection);
         foreach (var repoRef in project.Repos.Select(r => r.Ref))
         {
             var slash = repoRef.IndexOf('/');
@@ -86,6 +88,13 @@ internal static class ConfigDocumentTaxonomy
     {
         var source = doc.Deserialize<RawDesignSourceEntry>(new ConfigDocJson().Options);
         if (!string.IsNullOrWhiteSpace(source?.Auth)) yield return new(ConfigDocTypes.Secret, source.Auth);
+    }
+
+    /// <summary>2026-12-20-7534b: a connection names its secret like a design source, so the secret cannot be deleted from under it.</summary>
+    private static IEnumerable<ConfigDocEdge> McpServerEdges(JsonElement doc)
+    {
+        var connection = doc.Deserialize<RawMcpServerEntry>(new ConfigDocJson().Options);
+        if (!string.IsNullOrWhiteSpace(connection?.Auth)) yield return new(ConfigDocTypes.Secret, connection.Auth);
     }
 }
 

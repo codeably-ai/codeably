@@ -151,6 +151,26 @@ export function ProjectForm({
                 onChange={(v) => onChange({ ...project, designSources: v })}
               />
             )}
+            {/* 2026-12-20-7534b: the connections a run of this project may mount. An untouched form
+                sends the loaded list back, so a save never drops what is stored. */}
+            {catalog["mcp-servers"].length > 0 && (
+              <>
+                <MultiRefSelect
+                  label={t("config.project.connections")}
+                  values={project.mcpServers ?? []}
+                  options={catalog["mcp-servers"]}
+                  testId="form-ref-mcpServers"
+                  onChange={(v) => onChange({ ...project, mcpServers: v })}
+                />
+                {(project.mcpServers ?? [])
+                  .filter((name) => catalog["mcp-servers"].find((m) => m.id === name)?.mode === "delegated")
+                  .map((name) => (
+                    <span key={name} className="help" data-testid={`form-ref-mcpServers-delegated-${name}`}>
+                      {name} — {t("config.connection.waitsForDelegated")}
+                    </span>
+                  ))}
+              </>
+            )}
           </>
         )}
 

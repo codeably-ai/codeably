@@ -123,9 +123,21 @@ public sealed class RouteProjectScopeGuardTests
             .Which.Should().Contain("/api/runs/{runId}/stowaway");
     }
 
+    // 2026-12-20-7534b: connections.assign became project-scopable for a project's own connections; the caller's
+    // assignable list names no project and stays global by design — a project hold never opens it.
+    private static readonly string[] InstallationConnectionRoutes = ["GET /api/connections"];
+
+    [Fact]
+    public void RouteProjectScopeGuard_InstallationConnectionRoutes_StayGlobal() =>
+        Table(MapAsTheHostDoes)
+            .Where(fact => fact.Permissions.Contains(Permissions.ConnectionsAssign) && fact.Scope is null)
+            .Select(fact => $"{fact.Method} {fact.Pattern}")
+            .Should().Equal(InstallationConnectionRoutes, "a route carrying connections.assign names its project or its PoC");
+
     private static IReadOnlyList<string> Unscoped(IEnumerable<RouteFact> facts) =>
         [.. facts.Where(fact => fact.Permissions.Any(Permissions.ProjectScopable.Contains) && fact.Scope is null)
-            .Select(fact => $"{fact.Method} {fact.Pattern}").Where(route => !InstallationSecretRoutes.Contains(route))
+            .Select(fact => $"{fact.Method} {fact.Pattern}")
+            .Where(route => !InstallationSecretRoutes.Contains(route) && !InstallationConnectionRoutes.Contains(route))
             .Order(StringComparer.Ordinal)];
 
     private static void MapAsTheHostDoes(WebApplication app)

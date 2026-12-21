@@ -74,8 +74,8 @@ internal static class SpecDialogEndpoints
     {
         var (dialogId, text) = (body.DialogId, body.Text.Trim());
         var scopeFactory = ctx.RequestServices.GetRequiredService<IServiceScopeFactory>();
-        var logger = ctx.RequestServices.GetRequiredService<ILoggerFactory>()
-            .CreateLogger("AgentSmith.Server.SpecDialogIngestion");
+        var connections = ctx.RequestServices.GetService<Services.Connections.IConnectionGrants>()?.Of(ctx.User); // 7534b: unset holds none
+        var logger = ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AgentSmith.Server.SpecDialogIngestion");
         // 2026-09-28-1da5b: the handle goes to whatever wants to watch work nobody awaits.
         var work = Task.Run(async () =>
         {
@@ -83,7 +83,7 @@ internal static class SpecDialogEndpoints
             {
                 await using var scope = scopeFactory.CreateAsyncScope();
                 // 2026-11-18-78efa: what the poster holds beyond the dialog, for an Apply this message decides.
-                scope.ServiceProvider.GetRequiredService<DialogDeciderGrants>().Hold(holds.MayWriteSecrets, holds.ByChatAct);
+                scope.ServiceProvider.GetRequiredService<DialogDeciderGrants>().Hold(holds.MayWriteSecrets, holds.ByChatAct, connections);
                 await scope.ServiceProvider.GetRequiredService<DashboardDialogDispatcher>()
                     .DispatchAsync(dialogId, text, owner, holds.MayStartRuns, body.Project, CancellationToken.None,
                         body.TicketId, author, body.ProposalId, surface, source: body.Source, claimsWriter: true);

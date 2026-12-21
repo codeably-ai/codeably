@@ -1674,6 +1674,13 @@ export const coreMessages = {
   "pocs.settings.naming.title": { en: "Title", de: "Titel" },
   "pocs.settings.naming.address": { en: "Address", de: "Adresse" },
   "pocs.people.project": { en: "Project:", de: "Projekt:" },
+  // 2026-12-20-7534b: the connections a PoC holds.
+  "pocs.connections.title": { en: "Connections", de: "Verbindungen" },
+  "pocs.connections.none": { en: "No connection you may use.", de: "Keine Verbindung, die du nutzen darfst." },
+  "pocs.connections.owner": { en: "owner {owner}", de: "Besitzer {owner}" },
+  "pocs.connections.save": { en: "Save connections", de: "Verbindungen speichern" },
+  "pocs.connections.saved": { en: "Saved.", de: "Gespeichert." },
+  "pocs.connections.list": { en: "All connections", de: "Alle Verbindungen" },
   "pocs.import.mayNot": { en: "You can't import PoCs.", de: "Du darfst keine PoCs importieren." },
   "pocs.import.noTarget": {
     en: "No target is set up yet, so nothing can be imported.",

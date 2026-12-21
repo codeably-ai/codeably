@@ -77,6 +77,7 @@ public sealed class FileConfigStore(IConfigStoreLocation location,
     public void UpsertProject(ProjectEntity entity, ChangeAttribution by) => throw ReadOnly();
     public void DeleteProject(string id, ChangeAttribution by) => throw ReadOnly();
     public void UpsertMcpServer(McpServerEntity entity, ChangeAttribution by) => throw ReadOnly();
+    public void AssignConnections(string project, IReadOnlyList<string> connections, ChangeAttribution by) => throw ReadOnly();
     public void DeleteMcpServer(string id, ChangeAttribution by) => throw ReadOnly();
     public void UpsertSecret(SecretEntity entity, ChangeAttribution by) => throw ReadOnly();
     public void DeleteSecret(string id, ChangeAttribution by) => throw ReadOnly();

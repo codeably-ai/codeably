@@ -123,7 +123,7 @@ describe("AppSidebar", () => {
     access.pocs.mockResolvedValue({ status: "on", list: { pocs: [], mayImport: true, targets: [] } });
     access.identity = {
       authenticated: true, subject: "ann", issuer: "i", roleClaim: "roles", groupClaim: "groups",
-      roleClaimValues: [], groupClaimValues: [], roles: ["poc"], permissions: ["pocs.read", "pocs.write", "identity.read"],
+      roleClaimValues: [], groupClaimValues: [], roles: ["poc"], permissions: ["pocs.read", "pocs.write", "identity.read", "connections.assign"],
       findings: [], projectPermissions: { "poc-ann": ["runs.read"] },
     };
     renderAt("/pocs");

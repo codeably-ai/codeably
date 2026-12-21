@@ -23,6 +23,7 @@ import {
   designSourcesApi,
   secretsApi,
 } from "@/lib/configApi";
+import { refusalIn } from "@/lib/apiResponse";
 
 // p0345: loads all seven catalogs at once. The whole catalog is needed even for
 // a single list view because the FK pickers (agent/tracker/repos/secret) resolve
@@ -77,6 +78,21 @@ function byId<T extends { id: string }>(rows: T[]): T[] {
     a.id.localeCompare(b.id, undefined, { sensitivity: "base" }));
 }
 
+/**
+ * 2026-12-20-7534b: a kind the caller may not read is an empty list, not a studio that
+ * fails whole — the mcp-servers catalog can need more than config.read. Only a 403 is
+ * forgiven; a sign-in refusal or a fault still fails the load as before.
+ */
+async function readable<T>(read: Promise<T[]>): Promise<T[]> {
+  try {
+    return await read;
+  } catch (err) {
+    const refusal = refusalIn(err);
+    if (refusal && refusal.status === 403) return [];
+    throw err;
+  }
+}
+
 /** 2026-12-01-7cfbb: enabled false reads nothing until it turns true. */
 export function useConfigCatalog(enabled = true): UseConfigCatalog {
   const [catalog, setCatalog] = useState<ConfigCatalog>(EMPTY);
@@ -94,14 +110,14 @@ export function useConfigCatalog(enabled = true): UseConfigCatalog {
     try {
       const [agents, trackers, connections, repos, projects, mcp, designSources, secrets, inherited] =
         await Promise.all([
-          agentsApi.list(signal),
-          trackersApi.list(signal),
-          connectionsApi.list(signal),
-          reposApi.list(signal),
-          projectsApi.list(signal),
-          mcpServersApi.list(signal),
-          designSourcesApi.list(signal),
-          secretsApi.list(signal),
+          readable(agentsApi.list(signal)),
+          readable(trackersApi.list(signal)),
+          readable(connectionsApi.list(signal)),
+          readable(reposApi.list(signal)),
+          readable(projectsApi.list(signal)),
+          readable(mcpServersApi.list(signal)),
+          readable(designSourcesApi.list(signal)),
+          readable(secretsApi.list(signal)),
           // Advisory, never load-bearing: the catalog is what the studio EDITS and the
           // inherited values only label its controls, so a refusal here must not take
           // the whole studio down with it.

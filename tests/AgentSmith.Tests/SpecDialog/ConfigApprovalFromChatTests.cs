@@ -113,12 +113,13 @@ public sealed class ConfigApprovalFromChatTests : IDisposable
         var harness = Harness();
         var sink = new ConfigOutcomeSink(apply.Object, Grants(byChatAct: true),
             new SpecDialogConfirmedSlot(new SpecDialogProposalClaim(_context)), harness.Messenger, harness.Sessions,
-            NullLogger<ConfigOutcomeSink>.Instance);
+            null!, NullLogger<ConfigOutcomeSink>.Instance); // refused from chat before the connection check is asked
 
         var accepted = await sink.AcceptAsync(state, Config, mayStartRuns: false, default);
 
         accepted.Should().Be(OutcomeAcceptance.Refused);
-        apply.Verify(a => a.RunAsync(It.IsAny<ConfigChangeOutcome>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+        apply.Verify(a => a.RunAsync(It.IsAny<ConfigChangeOutcome>(), It.IsAny<string>(), It.IsAny<bool>(),
+            It.IsAny<AgentSmith.Contracts.Models.ConnectionGrant?>()), Times.Never);
         (await TranscriptAsync()).Should().Contain(t => t.Text == SpecDialogApprovalRefusal.ConfigFromChat);
     }
 

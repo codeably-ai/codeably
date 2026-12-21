@@ -18,7 +18,8 @@ public sealed class ProjectBindingTests
         Permissions.ProjectScopable.Should().BeEquivalentTo(
             Permissions.RunsRead, Permissions.RunsWatch, Permissions.RunsControl,
             Permissions.RunsDelete, Permissions.ProjectsInit, Permissions.DialogWrite,
-            Permissions.SecretsRead, Permissions.SecretsWrite); // 2026-11-30-9f35a
+            Permissions.SecretsRead, Permissions.SecretsWrite, // 2026-11-30-9f35a
+            Permissions.ConnectionsAssign); // 2026-12-20-7534b
         Permissions.All.Should().Contain(Permissions.ProjectScopable);
     }
 

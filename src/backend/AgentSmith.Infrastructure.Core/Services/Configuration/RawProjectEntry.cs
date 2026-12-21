@@ -25,6 +25,9 @@ public sealed class RawProjectEntry
     /// <summary>2026-10-01-7f7aa: names from the <c>design_sources:</c> catalog.</summary>
     public List<string> DesignSources { get; set; } = [];
 
+    /// <summary>2026-12-20-7534b: names from the <c>mcp_servers:</c> (connections) catalog this project is given.</summary>
+    public List<string> McpServers { get; set; } = [];
+
     public string Pipeline { get; set; } = string.Empty;
     public List<RawPipelineEntry> Pipelines { get; set; } = [];
     public string? DefaultPipeline { get; set; }

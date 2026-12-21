@@ -50,7 +50,10 @@ public sealed record ProjectEntity(
     ProjectMachine? Machine = null,
     // 2026-11-25-9992i: end, each or none. Nullable for the same reason Templates is — absent leaves the stored value
     // alone; blank clears it back to the default (end).
-    string? Review = null)
+    string? Review = null,
+    // 2026-12-20-7534b: names from the mcp_servers (connections) catalog — the run allow-list 2026-12-20-7534g mounts
+    // from. Nullable for the same reason Templates is — absent leaves the stored list alone; an empty list clears it.
+    IReadOnlyList<string>? McpServers = null)
 {
     public ProjectEntity() : this(string.Empty, string.Empty, string.Empty, [], null, []) { }
 }

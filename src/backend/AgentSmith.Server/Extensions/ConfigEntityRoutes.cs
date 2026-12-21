@@ -5,6 +5,7 @@ using AgentSmith.Contracts.Services;
 using AgentSmith.Infrastructure.Core.Services.Configuration;
 using AgentSmith.Server.Security;
 using AgentSmith.Server.Services.Config;
+using AgentSmith.Server.Services.Connections;
 using Microsoft.AspNetCore.Mvc;
 using static AgentSmith.Server.Services.Config.ConfigStudioWriteGuard;
 
@@ -31,10 +32,11 @@ internal static class ConfigEntityRoutes
             (e, id) => e with { Id = id }, e => e.Id);
         MapEntity<ProjectEntity>(app, "projects", Permissions.ConfigRead, Permissions.ConfigWrite,
             s => s.GetProjects(), (s, e, by) => s.UpsertProject(e, by), (s, id, by) => s.DeleteProject(id, by),
-            (e, id) => e with { Id = id }, e => e.Id);
-        MapEntity<McpServerEntity>(app, "mcp-servers", Permissions.ConfigRead, Permissions.ConfigWrite,
+            (e, id) => e with { Id = id }, e => e.Id, ConnectionWriteRules.Projects); // 2026-12-20-7534b: the owner rule
+        // 2026-12-20-7534b: the connection catalogue — read with the configuration, written under connections.write.
+        MapEntity<McpServerEntity>(app, "mcp-servers", Permissions.ConfigRead, Permissions.ConnectionsWrite,
             s => s.GetMcpServers(), (s, e, by) => s.UpsertMcpServer(e, by), (s, id, by) => s.DeleteMcpServer(id, by),
-            (e, id) => e with { Id = id }, e => e.Id);
+            (e, id) => e with { Id = id }, e => e.Id, ConnectionWriteRules.Connections);
         MapEntity<SecretEntity>(app, "secrets", Permissions.SecretsRead, Permissions.SecretsWrite,
             s => s.GetSecrets(), (s, e, by) => s.UpsertSecret(e, by), (s, id, by) => s.DeleteSecret(id, by),
             (e, id) => e with { Id = id }, e => e.Id);
@@ -60,36 +62,39 @@ internal static class ConfigEntityRoutes
         Action<IConfigStore, TEntity, ChangeAttribution> upsert,
         Action<IConfigStore, string, ChangeAttribution> delete,
         Func<TEntity, string, TEntity> withId,
-        Func<TEntity, string> idOf)
+        Func<TEntity, string> idOf,
+        EntityWriteRules<TEntity>? rules = null)
     {
         var basePath = $"/api/config/{route}";
+        var decide = rules ?? EntityWriteRules<TEntity>.None;
 
         app.MapGet(basePath, (IConfigStore store) => Results.Ok(getAll(store))).Needs(read);
 
         app.MapPost(basePath, ([FromBody] TEntity entity, IConfigStore store,
                 [FromServices] ConfigChangedSignal signal, HttpContext ctx) =>
-            GuardSignalingAsync(ctx, signal,
-                () => { upsert(store, entity, Attribution(ctx)); return Results.Ok(entity); })).Needs(write);
+            Upsert(ctx, store, signal, decide, decide.Prepare(ctx, store, entity), upsert)).Needs(write);
 
         app.MapPut(basePath + "/{id}", (string id, [FromBody] TEntity entity, IConfigStore store,
                 [FromServices] ConfigChangedSignal signal, HttpContext ctx) =>
-            GuardSignalingAsync(ctx, signal, () =>
-            {
-                var withRouteId = withId(entity, ConfigRouteId.Decode(id));
-                upsert(store, withRouteId, Attribution(ctx));
-                return Results.Ok(withRouteId);
-            })).Needs(write);
+            Upsert(ctx, store, signal, decide, decide.Prepare(ctx, store, withId(entity, ConfigRouteId.Decode(id))), upsert)).Needs(write);
 
-        app.MapDelete(basePath + "/{id}", (string id, IConfigStore store,
+        app.MapDelete(basePath + "/{id}", async (string id, IConfigStore store,
                 [FromServices] ConfigChangedSignal signal, HttpContext ctx) =>
         {
             // 2026-12-07-cadc: a delete that names no entity answers 404 before the guard runs, so no change
             // signal is raised for a delete that removed nothing; compared ordinal like the store's own lookup.
             var entityId = ConfigRouteId.Decode(id);
             if (!getAll(store).Any(e => string.Equals(idOf(e), entityId, StringComparison.Ordinal)))
-                return Task.FromResult(Results.NotFound(new { error = $"No {route} entry has the id '{entityId}'." }));
-            return GuardSignalingAsync(ctx, signal,
+                return (IResult)Results.NotFound(new { error = $"No {route} entry has the id '{entityId}'." });
+            if (await decide.DeleteRefusal(ctx, entityId) is { } held) return Results.Conflict(new { error = held }); // 7534b
+            return await GuardSignalingAsync(ctx, signal,
                 () => { delete(store, entityId, Attribution(ctx)); return Results.NoContent(); });
         }).Needs(write);
     }
+
+    private static Task<IResult> Upsert<TEntity>(HttpContext ctx, IConfigStore store, ConfigChangedSignal signal,
+        EntityWriteRules<TEntity> decide, TEntity entity, Action<IConfigStore, TEntity, ChangeAttribution> upsert) =>
+        decide.Refuse(ctx, store, entity) is { } refused
+            ? Task.FromResult<IResult>(Results.Json(new { error = refused }, statusCode: StatusCodes.Status403Forbidden))
+            : GuardSignalingAsync(ctx, signal, () => { upsert(store, entity, Attribution(ctx)); return Results.Ok(entity); });
 }

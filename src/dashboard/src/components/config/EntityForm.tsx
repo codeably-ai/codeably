@@ -22,6 +22,7 @@ import { useT } from "@/hooks/useT";
 import { TextField, SelectField, RefSelect } from "./formFields";
 import { CapabilityFieldInputs, pruneToType } from "./capabilityFields";
 import { AgentForm } from "./AgentForm";
+import { ConnectionForm } from "./ConnectionForm";
 import { DraftCheckPanel } from "./DraftCheckPanel";
 import { ProjectForm } from "./ProjectForm";
 import { TrackerForm } from "./TrackerForm";
@@ -156,23 +157,9 @@ export function EntityForm({
           isNew={isNew}
         />
       );
-    case "mcp-servers": {
-      const m = draft as StudioMcpServer;
-      return (
-        <div className="flex flex-col gap-4">
-          {idField}
-          <TextField label={t("config.form.transport")} value={m.transport} testId="form-field-transport" onChange={(v) => onChange({ ...m, transport: v })} />
-          <TextField label={t("config.form.url")} value={m.url} testId="form-field-url" onChange={(v) => onChange({ ...m, url: v })} />
-          <RefSelect
-            label={t("config.form.authSecret")}
-            value={m.authSecret}
-            options={catalog.secrets}
-            testId="form-ref-authSecret"
-            onChange={(v) => onChange({ ...m, authSecret: v })}
-          />
-        </div>
-      );
-    }
+    case "mcp-servers":
+      // 2026-12-20-7534b: a connection — its own form, like the project and the tracker.
+      return <ConnectionForm draft={draft as StudioMcpServer} onChange={onChange} catalog={catalog} idField={idField} />;
     case "design-sources": {
       // 2026-10-01-7f7aa: the vendor list is closed (figma), and the token is a secret
       // picked by NAME — no field here can hold a value.

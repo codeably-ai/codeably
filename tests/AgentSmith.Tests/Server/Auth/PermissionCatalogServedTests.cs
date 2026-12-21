@@ -39,7 +39,7 @@ public sealed class PermissionCatalogServedTests(EnforcingAuthorityFixture fixtu
     [Fact]
     public void BuiltInRoles_Poc_ReadsAndWritesPocsAndNothingElse() =>
         BuiltInRoles.All[BuiltInRoles.Poc].Should().BeEquivalentTo(
-            [Permissions.PocsRead, Permissions.PocsWrite, Permissions.IdentityRead]);
+            [Permissions.PocsRead, Permissions.PocsWrite, Permissions.IdentityRead, Permissions.ConnectionsAssign]); // 7534b
 
     private async Task<ConfigCapabilities> Capabilities()
     {

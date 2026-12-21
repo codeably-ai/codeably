@@ -130,6 +130,22 @@ beforeEach(() => {
 const openTab = (key: string) => fireEvent.click(screen.getByTestId(`form-tab-${key}`));
 
 describe("ProjectForm", () => {
+  // 2026-12-20-7534b: the project's connections are picked from the catalog; a delegated one says it waits.
+  it("ProjectForm_Connections_PickedFromTheCatalog_DelegatedSaysItWaits", () => {
+    const withConnections: ConfigCatalog = {
+      ...catalog,
+      "mcp-servers": [
+        { id: "crm", transport: "http", url: "", authSecret: "T", mode: "delegated" },
+        { id: "wiki", transport: "http", url: "", authSecret: "T", mode: "technical" },
+      ],
+    };
+    render(<Harness catalog={withConnections} initial={{ mcpServers: ["wiki"] }} />);
+    expect(screen.getByTestId("form-ref-mcpServers-option-wiki")).toHaveAttribute("data-selected", "true");
+    expect(screen.queryByTestId("form-ref-mcpServers-delegated-crm")).toBeNull();
+    fireEvent.click(screen.getByTestId("form-ref-mcpServers-option-crm"));
+    expect(screen.getByTestId("form-ref-mcpServers-delegated-crm")).toHaveTextContent("waits for delegated runs");
+  });
+
   // 2026-11-30-9f35c: the ninth tab, after machine; a project not saved yet has no secrets to show.
   it("ProjectForm_HasASecretsTab_AfterMachine", () => {
     render(<Harness />);

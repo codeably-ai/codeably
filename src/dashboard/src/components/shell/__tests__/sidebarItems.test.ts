@@ -39,7 +39,7 @@ describe("sidebarItems", () => {
   });
 
   it("sidebarItems_PocOnlyIdentity_ShowsOnlyPocs_NoNewWorkNoRecent", () => {
-    const pocOnly = identity(["pocs.read", "pocs.write", "identity.read"], { "poc-ann": ["runs.read", "runs.watch"] });
+    const pocOnly = identity(["pocs.read", "pocs.write", "identity.read", "connections.assign"], { "poc-ann": ["runs.read", "runs.watch"] });
     expect(sidebarItems(pocOnly, "on")).toEqual(["pocs", "sketches"]); // 2026-12-14-666cb: Sketches after PoCs
     expect(sidebarItems(pocOnly, "off")).toEqual([]);
   });

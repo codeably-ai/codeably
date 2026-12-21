@@ -37,6 +37,9 @@ public interface IConfigStore
     void UpsertProject(ProjectEntity entity, ChangeAttribution by);
     void DeleteProject(string id, ChangeAttribution by);
 
+    /// <summary>2026-12-20-7534b: replaces one project's connections (mcp_servers) and leaves the rest of its entry alone.</summary>
+    void AssignConnections(string project, IReadOnlyList<string> connections, ChangeAttribution by);
+
     IReadOnlyList<McpServerEntity> GetMcpServers();
     void UpsertMcpServer(McpServerEntity entity, ChangeAttribution by);
     void DeleteMcpServer(string id, ChangeAttribution by);

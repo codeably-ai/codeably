@@ -22,9 +22,9 @@ out of a directory console.
 | Role | Holds |
 | --- | --- |
 | `reader` | what the agent DID — runs, the live run drawer, the catalog, the connection snapshot, its own identity |
-| `operator` | everything `reader` holds, plus run control, run deletion, project init, connection probes, design conversations and reading PoCs |
+| `operator` | everything `reader` holds, plus run control, run deletion, project init, connection probes, design conversations, reading PoCs and giving their own connections to projects and PoCs |
 | `admin` | every permission in the catalog, configuration, secrets, access, archives, the admin assistant and repairs included |
-| `poc` | `pocs.read`, `pocs.write` and its own identity: a person who hosts [PoCs](../../how-it-works/pocs.md) and nothing else |
+| `poc` | `pocs.read`, `pocs.write`, `connections.assign` and its own identity: a person who hosts [PoCs](../../how-it-works/pocs.md) and gives them their own connections |
 
 Signing in grants no role. A signed-in person who holds none sees a "no access yet" screen in the dashboard; how to grant PoC makers ahead of their first sign-in is in [Letting PoC makers in](../../how-it-works/pocs.md#letting-poc-makers-in).
 
@@ -57,8 +57,10 @@ The permission catalog is closed. These are all of them:
 | `pocs.write` | importing PoCs and acting on your own | | |
 | `pocs.overrule` | lifting a PoC scan block | | |
 | `pocs.admin` | acting on every PoC, installing a PoC target | | |
+| `connections.write` | editing the [connection catalog](../../configure-it/connections.md), from any writer | | |
+| `connections.assign` | giving a connection you own to a PoC or a project; in a project, that project's connections | | yes |
 
-`admin` holds every row; `poc` holds `pocs.read`, `pocs.write` and `identity.read`. The `admin.*` and `pocs.*` permissions are global only: a [project binding](#project-bindings) can't grant them. The same table decides the live stream: a call on the
+`admin` holds every row; `poc` holds `pocs.read`, `pocs.write`, `identity.read` and `connections.assign`. The `admin.*`, `pocs.*` and `connections.write` permissions are global only: a [project binding](#project-bindings) can't grant them. The same table decides the live stream: a call on the
 dashboard's hub is checked against it like an HTTP route, and the token for the hub is
 taken from the connection handshake.
 

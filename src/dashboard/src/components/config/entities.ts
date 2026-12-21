@@ -35,10 +35,10 @@ export const ENTITY_KINDS: ConfigEntityKind[] = [
 export const ENTITY_LABEL: Record<ConfigEntityKind, string> = {
   agents: "Agents",
   trackers: "Trackers",
-  connections: "Connections",
+  connections: "Git hosts",
   repos: "Repositories",
   projects: "Projects",
-  "mcp-servers": "MCP servers",
+  "mcp-servers": "Connections",
   "design-sources": "Design sources",
   secrets: "Secrets",
 };
@@ -154,7 +154,8 @@ export function blankEntity(kind: ConfigEntityKind): StudioEntity {
     case "projects":
       return { id: "", agent: "", tracker: "", repos: [], pipeline: "", pipelines: [], resolution: null };
     case "mcp-servers":
-      return { id: "", transport: "http", url: "", authSecret: "" };
+      // 2026-12-20-7534b: owner null lets the server fill the creator.
+      return { id: "", transport: "http", url: "", authSecret: "", type: "mcp", mode: "technical", owner: null };
     case "design-sources":
       return { id: "", vendor: "figma", authSecret: "" };
     case "secrets":

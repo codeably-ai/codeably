@@ -80,8 +80,9 @@ describe("ConfigSectionNav", () => {
     expect(screen.getByTestId("section-nav-count-Agents")).toHaveTextContent("2");
     expect(screen.getByTestId("section-nav-count-Trackers")).toHaveTextContent("1");
     expect(screen.getByTestId("section-nav-count-Repositories")).toHaveTextContent("0");
-    expect(screen.getByTestId("section-nav-count-Connections")).toHaveTextContent("1");
-    expect(screen.getByTestId("section-nav-count-MCP servers")).toHaveTextContent("0");
+    // 2026-12-20-7534b: the git-host kind reads "Git hosts", the mcp-servers kind "Connections".
+    expect(screen.getByTestId("section-nav-count-Git hosts")).toHaveTextContent("1");
+    expect(screen.getByTestId("section-nav-count-Connections")).toHaveTextContent("0");
     expect(screen.getByTestId("section-nav-count-Secrets")).toHaveTextContent("1");
   });
 
@@ -146,10 +147,10 @@ describe("ConfigSectionNav", () => {
     usePathname.mockReturnValue("/config/connection-check");
     renderNav();
     const item = screen.getByTestId("section-nav-item-Connection check");
-    // NOT /config/connections — that path lists the connection catalog.
+    // NOT /config/connections — that path lists the git-host catalog.
     expect(item).toHaveAttribute("href", "/config/connection-check");
     expect(item).toHaveAttribute("data-active", "true");
-    expect(screen.getByTestId("section-nav-item-Connections")).toHaveAttribute(
+    expect(screen.getByTestId("section-nav-item-Git hosts")).toHaveAttribute(
       "data-active",
       "false",
     );

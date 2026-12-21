@@ -8,7 +8,7 @@ requires: [2026-12-20-7534b, 2026-12-20-7534c, 2026-12-20-7534f]
 
 supersedes: [p0342]
 
-upgrade_impact: "Package ModelContextProtocol.Core [1.1.0] in Infrastructure. Optional mcp_servers[].tools (callable tool names) with a studio field. Prompt token ConnectionsSection; skills release pinned. No migration."
+upgrade_impact: "Package ModelContextProtocol.Core [1.1.0] in Infrastructure. Optional mcp_servers[].tools (callable tool names) with a studio field. Prompt token ConnectionsSection; skills release pinned."
 
 facts:
   - claim: "No MCP client exists; the MCP SDK is referenced only as the server host, pinned to 1.1.0 for the M.E.AI 10.3.0 pin."

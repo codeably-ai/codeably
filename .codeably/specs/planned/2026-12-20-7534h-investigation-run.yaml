@@ -6,7 +6,7 @@ applies_to: "default (Contracts PipelinePresets.Investigate + master table, Appl
 
 requires: [2026-12-20-7534g]
 
-upgrade_impact: "Preset investigate (not routable); skills release with investigation-master, pinned. No config key, no migration."
+upgrade_impact: "Preset investigate (not routable); fixes it drafts wait for human review even under review none (changed default); skills release with investigation-master, pinned."
 
 facts:
   - claim: "A design turn's surface carries content reads, web_fetch and recall only, so it reaches no connection."
@@ -23,12 +23,13 @@ facts:
     evidence: "docs/how-it-works/work-it-out.md:186-195"
   - claim: "A chat-linked thread follows the tickets its conversation filed and hears each run's end."
     evidence: "src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunFollowedTickets.cs:9-37; src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunFollower.cs:7-13"
-  - claim: "Under review none a standalone ticket's pull request merges on green; under end or each it waits for a person."
-    evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/ReviewMode.cs:7-19; src/backend/AgentSmith.Contracts/Models/Configuration/ResolvedProject.cs:48-49"
+  - claim: "Every ticket runs as a series whose review is copied from the project when it opens; under none the master merges on green, under each a person approves."
+    evidence: "src/backend/AgentSmith.Application/Services/Series/SeriesMembership.cs:68; src/backend/AgentSmith.Contracts/Series/SeriesRunRecord.cs:83-90; src/backend/AgentSmith.Application/Services/Series/SeriesBeatDue.cs:66-72; src/backend/AgentSmith.Contracts/Models/Configuration/ReviewMode.cs:7-19"
 
-assumptions:
-  - claim: "A chat-linked poster whose token holds runs.control turns with MayStartRuns true."
-    check: "Chat messages reach the messages route as MCP calls under the linked token; read how that route builds TurnPoster (its doc says a chat message carries none)."
+  - claim: "A chat message reaches the messages route as the linked person, whose runs.control in the project sets MayStartRuns; TurnPoster's 'a chat message carries none' is stale."
+    evidence: "docs/reference/host-it/chat-gateway.md:23; src/backend/AgentSmith.Server/Extensions/SpecDialogEndpoints.cs:38-60; src/backend/AgentSmith.Server/Security/DialogMessageScope.cs:30-40"
+
+assumptions: []
 
 scope:
   in: >
@@ -44,13 +45,16 @@ scope:
     RETURN: at run end InvestigationReturn posts the finding (no records, a run link) into the conversation and runs one
     turn as the asking poster: the design partner drafts a bug ticket carrying cause and evidence and offers it (card in
     a linked thread); the steward appends a fix spec with edit_series. A failed run returns its reason only.
-    Filing, the code run and its pull request take their existing paths.
+    REVIEW: a fix from an investigation always waits for a person. The draft carries HumanReview; its filing opens the
+    series with review each whatever the project says; a steward edit from a return turn sets its series to each.
+    Filing, the code run and its pull request otherwise take their existing paths.
   out: "Investigation from a ticket label; delegated connections; the deploy watch (7534i)."
 
 decisions:
   - own_run: "An investigation is a run, not design-turn tools: own run id, cost, records and technical connections; the conversation gets the finding."
-  - return_turn: "The finding starts one turn as the poster, so a draft follows without a second message; a poster who lost runs.control gets the finding as text and no turn."
+  - return_turn: "Operator 2026-12-21: the finding starts one turn as the poster; one who lost runs.control gets text only."
   - no_new_filing: "The ticket is filed by the existing proposal or series edit; no second filing path."
+  - human_review: "Operator 2026-12-21: the series' own review field carries it; no new merge gate."
 
 steps:
   - id: preset
@@ -61,10 +65,12 @@ steps:
     action: "CollectInvestigationFinding step; finding record and artifacts."
   - id: return
     action: "InvestigationReturn on run end: message, one turn as poster, failure text."
+  - id: review
+    action: "HumanReview: draft -> FilingRequest -> SeriesMembership (each); steward edit sets it."
   - id: skills
     action: "investigation-master; investigate paragraph for design partner and steward; release; pin."
   - id: tests
-    action: "Unit tests below; harness: stubbed LLM turn calls investigate, run returns a finding, next turn offers a bug."
+    action: "Unit tests below; harness: a stubbed turn calls investigate, the finding returns, the next turn offers a bug."
 
 proven_live: "In Work it out on a project with a Grafana connection, 'look at the log for the 500s' returns a cause with a Loki query and a bug card."
 
@@ -76,6 +82,7 @@ tests:
   - "InvestigationReturn_Finding_StartsOneTurnAsPoster"
   - "InvestigationReturn_FailedRun_PostsReasonWithoutTurn"
   - "PipelinePresets_Investigate_IsNotRoutable"
+  - "SeriesMembership_HumanReviewUnderReviewNone_OpensWithEach"
 
 done:
   - "A conversation's 'look at the log' yields a finding and a bug card; affected tests green; spec gate green; skills release pinned; upgrading.md line."

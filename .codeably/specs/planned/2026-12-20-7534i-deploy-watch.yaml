@@ -4,9 +4,9 @@ goal: "After a deploy settles green, a deploy-watch run compares error signature
 
 applies_to: "default (Server DeployFollowPass + DeployWatchStart, Persistence DeployRecord + migrations, Contracts PipelinePresets.DeployWatch + project deploy_watch, Application DeployWatchChanges + CollectDeployWatchFinding, Server DeployWatchProposal) + dashboard (project field) + agent-smith-skills (deploy-watch-master)"
 
-requires: [2026-12-20-7534g]
+requires: [2026-12-20-7534g, 2026-12-20-7534h]
 
-upgrade_impact: "Project key deploy_watch.window_minutes (default 30, 0 = off), with a studio field. Nullable column DeployRecords.WatchRunId (three providers). Preset deploy-watch (not routable); skills release with deploy-watch-master, pinned."
+upgrade_impact: "Project key deploy_watch.window_minutes (default 30, 0 = off), with a studio field. Nullable column DeployRecords.WatchRunId (three providers). Preset deploy-watch (not routable); its fixes wait for human review even under review none; skills release with deploy-watch-master, pinned."
 
 facts:
   - claim: "One leader pass follows unsettled deploy records and promotes each that settled green, started once by a compare-and-set."
@@ -41,14 +41,15 @@ scope:
     changed, medium = shared, low = none.
     PROPOSAL: per spec with a high or medium signature, a fix spec draft (SpecOutcome) goes to the conversation whose
     latest filing holds the spec's ticket when it is unbound and has nothing awaiting, so its thread gets the card;
-    otherwise to a new unbound conversation on the project owned by the deploy's starter. Card text: signature,
-    counts, confidence, run link; log records stay in the run. Low or none: finding on the run page only.
+    otherwise to a new unbound conversation on the project owned by whoever started the deploy. The draft carries 7534h's
+    HumanReview, so its fix waits for a person under any review mode. Card text: signature, counts, confidence, run
+    link; log records stay in the run. Low or none: finding on the run page only, no proposal.
   out: "Argo-synced start for projects; deploys made outside codeably; delegated connections; any pull request from the watch."
 
 decisions:
   - start_at_settle: "Project deploys are followed by DeployRecord, not Argo; settle green is the one signal both deliveries share."
   - run_after_window: "The run starts after the window instead of waiting in it, so no run holds a slot for 30 minutes."
-  - approval_only: "The fix goes through the existing proposal and filing path; the watch writes nothing to a repo or tracker."
+  - approval_only: "Operator 2026-12-21: approval, then human review; the watch writes nothing to a repo or tracker."
   - no_overwrite: "A conversation with an awaiting proposal gets none, so a person's draft is never replaced."
 
 steps:
@@ -74,6 +75,7 @@ tests:
   - "DeployWatchChanges_DoneFileInCommit_MapsSpecToFiles"
   - "DeployWatchProposal_AwaitingProposal_OpensNewConversation"
   - "DeployWatchProposal_LowConfidence_ProposesNothing"
+  - "DeployWatchProposal_Draft_CarriesHumanReview"
   - "ProjectEntity_DeployWatchWindowNegative_IsRefused"
 
 done:

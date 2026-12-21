@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-21-20d2
+goal: "A PoC preview's state moves from the Poc row's Preview* columns into one Previews table (kind poc|branch), with every preview behaviour unchanged and pinned by tests first."
+
+applies_to: "default (Persistence Previews entity + migrations on three providers, preview store/gate/slots repositories, Server preview sleeper/launcher/urls and PoC list/detail/chat readers)"
+
+requires: [2026-12-07-77d3e, 2026-12-10-0bcea]
+
+upgrade_impact: "New table Previews; the migration copies every Pocs.Preview* value into it and drops the six columns (three providers). No config, route or wire change."
+
+facts:
+  - claim: "Six preview columns live on the Poc row: state, active ticks, template version, run gate, origin, last render."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Entities/Poc.cs:91-110; src/backend/AgentSmith.Infrastructure.Persistence/Configurations/PocConfiguration.cs:43-47"
+  - claim: "The preview store, gate and sleeper read and write them by PocId."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocPreviewRepository.cs:12-58; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocPreviewGateRepository.cs:15-35; src/backend/AgentSmith.Server/Services/Pocs/Preview/PocPreviewSleeper.cs:32-39"
+  - claim: "The store contract and the subject are keyed on a PoC id."
+    evidence: "src/backend/AgentSmith.Contracts/Pocs/IPocPreviewStore.cs:8-32; src/backend/AgentSmith.Contracts/Pocs/PocPreviewSubject.cs:7-10"
+  - claim: "The PoC list, detail and chat readers read PreviewState and PreviewActiveAtTicks off the Poc row."
+    evidence: "src/backend/AgentSmith.Server/Services/Pocs/PocListReader.cs:46; src/backend/AgentSmith.Server/Services/Pocs/Detail/PocDetailReader.cs:52; src/backend/AgentSmith.Infrastructure.Persistence/Repositories/PocChatSessionRepository.cs:55-61"
+  - claim: "The columns came in with migration AddPocPreview."
+    evidence: "src/backend/AgentSmith.Infrastructure.Persistence.SqlServer/Migrations/20261208014041_AddPocPreview.cs:8-34"
+  - claim: "Preview behaviour is covered by eleven test classes under tests/AgentSmith.Tests/Pocs/Preview, the gate and store among them."
+    evidence: "tests/AgentSmith.Tests/Pocs/Preview/PocPreviewGateTests.cs; tests/AgentSmith.Tests/Pocs/Preview/PocPreviewServicesTests.cs; tests/AgentSmith.Tests/Pocs/Preview/PocPreviewEndpointTests.cs"
+
+assumptions:
+  - claim: "No consumer outside the repositories and readers above writes a Preview* column."
+    check: "grep over src for the six property names after the move compiles to zero hits on Poc."
+
+scope:
+  in: >
+    CHARACTERISE FIRST: before any move, tests pin what the store, gate, slots and sleeper do today over the Poc row — a
+    wake takes a slot and the gate in one transaction; a lost claim rolls the slot back; the sleeper recounts and sleeps idle,
+    failed and stale-waking previews; touch, origin and render records; forget gives the slot back. They stay green unchanged.
+    TABLE Previews (Id, Kind poc|branch, PocId nullable unique, State, ActiveAtTicks, TemplateVersion, RunId, Origin,
+    Rendered); Kind branch is declared and unused here. Poc gets a one-to-zero-or-one navigation. The migration inserts one
+    row per Poc with any Preview* value, then drops the columns.
+    MOVE: PocPreviewRepository, PocPreviewGateRepository (compare-and-swap on Previews.RunId, row created inside the claim
+    transaction when missing), PocPreviewSlotRepository recount, sleeper, launcher, urls, list/detail/chat readers read
+    Previews. IPocPreviewStore and PocPreviewSubject keep their PocId signatures.
+  out: "Branch previews and any new key on the subject (2026-12-20-7534j); renaming the Poc* preview types."
+
+decisions:
+  - one_table: "Branch previews (7534j) need the same gate, slot counter and sleeper; one table keeps one path instead of a second column set."
+  - kind_now: "Kind is part of the shape so 7534j adds rows, not a migration of this table."
+  - signatures_kept: "No behaviour change: the contract stays PocId-keyed; 7534j widens it."
+
+steps:
+  - {id: characterise, action: "tests over today's columns for store, gate, slots, sleeper", modify: [PocPreviewGateTests, PocPreviewServicesTests]}
+  - {id: entity, action: "Preview entity, configuration, Poc navigation, migrations with copy and drop", new: [Preview, PreviewConfiguration]}
+  - {id: move, action: "repositories, sleeper, launcher, urls and readers over Previews", modify: [PocPreviewRepository, PocPreviewGateRepository, PocPreviewSlotRepository, PocPreviewSleeper, PocPreviewWakeLauncher, PocPreviewUrls, PocListReader, PocDetailReader, PocChatSessionRepository]}
+
+proven_live: "After the upgrade a PoC chat preview wakes, syncs and sleeps as before, and its state survived the migration."
+
+tests:
+  - "PreviewMigrationTests_PocWithPreviewValues_CopiedToOneRow"
+  - "PreviewMigrationTests_PocWithoutPreview_NoRow"
+  - "PocPreviewGateTests_NoPreviewRow_ClaimCreatesIt"
+  - "PocPreviewGateTests_LostClaim_SlotRolledBack"
+  - "PocPreviewSleeperTests_IdleFailedStale_Slept"
+  - "every existing class under Pocs/Preview green unchanged"
+
+done:
+  - "Characterisation tests green before and after the move; affected classes green; spec gate green; upgrading.md line"

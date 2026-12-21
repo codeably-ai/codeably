@@ -27,7 +27,7 @@ facts:
 assumptions:
   - claim: "A 7534b connection has id, type, mode, owner, frame, slice, settings, auth."
     check: "7534b merged."
-  - claim: "7534c has a connector seam (form, query) behind both surfaces; the HTTP one yields the viewer from viewer_token."
+  - claim: "7534c has a connector seam (form, query) behind both surfaces; the HTTP one yields the viewer from the guard's x-codeably-viewer (7534a)."
     check: "7534c merged."
   - claim: "Entra's on-behalf-of answer carries a refresh token with offline_access."
     check: "OBO on the dev tenant."
@@ -37,23 +37,23 @@ assumptions:
 scope:
   in: >
     GRANT: DelegatedGrants (Id, Principal, Connection, Scopes, GrantedAtTicks, LastUsedAtTicks, State live|expired); its
-    refresh token in StoredSecrets under SecretScope.Delegated(id), sealed like every secret. Obtained by on-behalf-of
+    refresh token in StoredSecrets under SecretScope.Delegated(id). Obtained by on-behalf-of
     from the caller's OIDC token (a PAT is refused) with the connection's client_id and auth secret: on Connect in Your
-    connections, and at PoC sign-in (7534a code route) for each delegated connection the PoC is assigned, without a
-    dialog; a failed grant never blocks sign-in, the page names it.
-    USE: IDelegatedTokens.AccessFor(principal, connection): refresh grant, rotated refresh token stored, access token kept
-    for half its life; invalid_grant marks it expired: sign in again.
+    connections, and at PoC sign-in (7534a code route) for each delegated connection the PoC is assigned; on
+    consent_required /poc-sign-in asks the authority once interactively with the connection's scopes, then retries.
+    A failed grant never blocks sign-in; the page names it.
+    USE: IDelegatedTokens.AccessFor(principal, connection): refresh, rotated token stored, access token kept half its
+    life; invalid_grant marks it expired.
     MAIL (type mail, delegated only): settings mailbox (empty = the person's own) and folders (the slice, default Inbox);
     form messages {id, from, to, subject, received, preview, has_attachments}; list_messages (folder, from, since,
-    search, top ≤ the connection's row limit) and read_message (text body) over Graph /users/{mailbox}/… with
-    Mail.Read.Shared, so only mailboxes the person may open. Through 7534c's surfaces only.
+    search, top ≤ row limit) and read_message (text body) over Graph /users/{mailbox}/… with Mail.Read.Shared: only
+    mailboxes the person may open.
     AGENTS: a delegated connection shows agents its form and description, never data.
-    YOUR CONNECTIONS: identity page section — connection, type, granted, last used, state; Connect; Revoke deletes grant
-    and secret.
-  out: "IMAP and other technical mail; attachments; delegated in runs; SharePoint and files; admin list of everyone's grants."
+    YOUR CONNECTIONS (identity page): grants with state and last use; Connect; Revoke deletes grant and secret.
+  out: "IMAP mail (own spec later); attachments; delegated in runs; SharePoint, files; an admin list of grants."
 
 decisions:
-  - obo: "On-behalf-of keeps the one redirect URI; the SPA's own refresh tokens are origin-bound."
+  - obo: "On-behalf-of on the dashboard's own app registration (operator, 2026-12-21): one redirect URI; SPA refresh tokens are origin-bound."
   - store_extends_secrets: "Refresh tokens are StoredSecrets rows under a new scope, not a second store; a re-wrap covers them."
   - per_connection_client: "client_id and auth live on the connection, as auth does for MCP: no installation-wide block."
   - shared_not_app_wide: "Mail.Read.Shared delegated only; an application mail permission is never requested."
@@ -67,7 +67,7 @@ steps:
   - {id: routes, action: "identity connection routes", new: [DelegatedConnectionEndpoints]}
   - {id: ui, action: "Your connections section, i18n", modify: [identity page]}
 
-proven_live: "On the dev tenant a person signs in to a PoC using a functional mailbox connection and the PoC lists that mailbox's messages; after Revoke it says sign in again."
+proven_live: "On the dev tenant a viewer of a PoC with a functional-mailbox connection sees its messages; after Revoke, none."
 
 tests:
   - "DelegatedTokens_Refresh_RotatedTokenStored"

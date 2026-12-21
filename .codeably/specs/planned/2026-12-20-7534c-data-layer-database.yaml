@@ -25,8 +25,8 @@ facts:
     evidence: "src/backend/AgentSmith.Server/Extensions/McpHostExtensions.cs:46-49"
 
 assumptions:
-  - claim: "7534a gives each PoC POC_SIGN_IN_CLIENT/_SECRET (Basic), POC_SIGN_IN_URL, and from its exchange a viewer_token (HMAC over poc, principal, exp)."
-    check: "Read 7534a as built before the http step; /api/data authenticates with exactly those."
+  - claim: "7534a gives each PoC a sealed credential; its guard forwards a short-lived codeably-signed viewer-token header (PoC, principal, expiry)."
+    check: "Read 7534a as built before the http step; /api/data verifies exactly those."
   - claim: "The running agent's catalog id is on the pipeline for runs and poc-build turns."
     check: "Find where AgenticMasterHandler resolves its agent; else seed it beside ContextKeys.ProjectConfig."
 
@@ -45,16 +45,16 @@ scope:
     data_layer.query_timeout_seconds (30).
     AGENTS: DataReadToolHost, one tool data_read {connection, describe | query}, over the turn's PoC's connections; none,
     no tool; lists each description and environment. Mounted in PocBuildSurface; runs reach IDataLayer via 7534g.
-    APPS: GET /api/data/{connection}/tables, POST /api/data/{connection}/query; PoC credential + viewer_token (7534a),
+    APPS: GET /api/data/{connection}/tables, POST /api/data/{connection}/query; PoC credential + the guard's viewer token (7534a),
     Anonymous to the person pipeline; the PoC comes from the credential; template data client.
     SKILL: poc-builder-master uses data_read to build, the data client at runtime; chat answers carry findings, not rows.
   out: "Access log (7534f, in IDataLayer); delegated (7534d); audience (7534e); connections in runs (7534g); writing."
 
 decisions:
   - structured_queries: "Callers send a structured query, never SQL: the slice is enforced on names, with no SQL parser."
-  - in_process_tool: "data_read is in-process like design_read: it reaches every agent incl. the external worker, is one of the 20 tools; runs hold no person credential for McpRouteInvoker."
+  - in_process_tool: "data_read is in-process like design_read: reaches every agent incl. the external worker, one of the 20 tools; no person credential for McpRouteInvoker."
   - data_through_codeably: "PoC apps read through codeably's server: the app holds no credential and every read passes the one enforcement point."
-  - masking_for_models: "Masking and the agent row limit apply to agent callers; an app's viewers see what the slice allows."
+  - model_bound: "Operator 2026-12-21: masking and row limit only on model-bound reads; empty approved_agents = no agent reads."
 
 steps:
   - id: contracts

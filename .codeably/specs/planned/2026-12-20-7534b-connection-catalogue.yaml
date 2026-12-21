@@ -51,7 +51,8 @@ decisions:
   - keep_yaml_key: "mcp_servers and mcp_server stay; renaming stored docs is a migration that buys nothing."
   - project_edge: "Project mcp_servers is p0342's allow-list edge; p0342 builds on it instead of adding mcp:."
   - poc_table: "A PoC is not a config entity, so its assignment is a child table like PocMaker; a direct DB write, like maker changes."
-  - write_global: "connections.write is global (admin); connections.assign joins operator, poc and ProjectScopable."
+  - write_global: "Operator 2026-12-21: connections.write is admins only at first; connections.assign joins operator, poc, ProjectScopable."
+  - labels: "Operator 2026-12-21: git-host catalog labelled Git hosts, the new list Connections."
 
 steps:
   - id: entity

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../spec.schema.json
 spec: 2026-12-20-7534f
-goal: "Every data-layer read is recorded (person or run, PoC or project, connection, query, outcome) and shown in a filterable access log."
+goal: "Every data-layer read and every connection call in a run is recorded (person or run, PoC or project, connection, query, outcome) and shown in a filterable access log."
 
 applies_to: "default (Persistence DataAccessEntry + migrations, Application IDataAccessLog in DataLayer, Server access-log route) + dashboard (access log page)"
 
@@ -29,20 +29,23 @@ assumptions:
 scope:
   in: >
     RECORD: table DataAccessEntries (Id, AtTicks, Connection, Environment, CallerKind agent | app, Principal, PersonName,
-    RunId, PocId, Project, AgentId, Action describe | query, QueryJson = the structured DataQuery as sent, RowCount,
+    RunId, PocId, Project, AgentId, Action describe | query | call, QueryJson = the DataQuery or tool call as sent, RowCount,
     Outcome answered | refused, Refusal, DurationMs). Indexed on (Connection, AtTicks), (PocId, AtTicks), (RunId).
-    WRITE: IDataAccessLog.RecordAsync inside IDataLayer, around every call, refusals included. Fail closed: a read whose
-    entry cannot be written is refused, naming why. Kept when runs or PoCs are deleted.
-    VIEW: GET /api/data/access-log?connection&person&poc&project&run&outcome&from&to&cursor (connections.write), newest
+    WRITE: IDataAccessLog.RecordAsync inside IDataLayer and in 7534g's connection_call, refusals included. Fail closed:
+    an access whose entry cannot be written is refused, naming why. Kept when runs or PoCs are deleted.
+    RETENTION: data_layer.access_log_retention_days (365; reason: bounded growth) — a periodic pruning job beside run
+    retention, never at startup.
+    VIEW: GET /api/data/access-log?connection&person&poc&project&run&outcome&from&to&cursor (connections.write: all; a PoC's makers: their PoCs' entries), newest
     first, paged. Page "Access log" beside the connection list, filter bar, rows in the Changes view style; a run page and
     a PoC page link to it pre-filtered.
-  out: "Retention and export (p0302 may sink it later); a maker's own view of their PoC's reads (open question); delegated reads' token detail (7534d adds its fields)."
+  out: "Export (p0302 may sink it later); delegated reads' token detail (7534d adds its fields)."
 
 decisions:
   - new_record: "New because no existing record fits: run events are pruned and need a run, PocAuditEntry is maker acts per PoC, ConfigEntityVersion is config. It replaces nothing."
   - not_a_run_event: "Reads are not put on the run trail as well; the run page links to the log by run id, so one record."
   - fail_closed: "The concept says every access is logged; a fire-and-forget write like DesignReadRecorder could lose one."
-  - query_as_sent: "Structured queries (7534c) are logged as sent, filter values included; masked-column filters are already refused for agents."
+  - query_as_sent: "Operator 2026-12-21: filter values logged raw; masked-column filters are already refused for agents."
+  - makers_see_own: "Operator 2026-12-21: makers see their own PoCs' entries; retention 365 days in config."
 
 steps:
   - id: entity
@@ -54,7 +57,7 @@ steps:
   - id: docs
     action: "Connections page section; upgrading.md."
 
-upgrade_impact: "Table DataAccessEntries (three providers); route GET /api/data/access-log (connections.write)."
+upgrade_impact: "Table DataAccessEntries (three providers); route GET /api/data/access-log (connections.write, makers for own PoCs); key data_layer.access_log_retention_days (365)."
 
 proven_live: "After the 7534c demo the log shows the chat's data_read calls with run id and the app's reads with the viewer's name; a refused query shows its reason."
 
@@ -63,7 +66,8 @@ tests:
   - "DataLayer_RefusedQuery_RecordsRefusalReason"
   - "DataLayer_LogWriteFails_RefusesTheRead"
   - "AccessLogRoute_FilterByPocAndPeriod_ReturnsOnlyThose"
-  - "AccessLogRoute_WithoutConnectionsWrite_Returns403"
+  - "AccessLogRoute_Maker_SeesOnlyOwnPocs"
+  - "AccessLogPruning_OlderThanRetention_Deleted"
   - "AccessLogPage_FilterBar_QueriesRoute (vitest)"
 
 done:

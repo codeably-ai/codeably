@@ -2,11 +2,14 @@
 spec: 2026-12-21-4b12
 goal: "When dialogue.dashboard_url is empty, codeably uses the one dashboard origin CODEABLY_DASHBOARD_ORIGIN names, read through one resolver, so an installation states its address once."
 
-applies_to: "default (dialogue, PoCs, chat links) + dashboard (settings help)"
+applies_to: "default (dialogue, PoCs, chat links, MCP, A2A) + dashboard (settings help, A2A card)"
 
 requires: [2026-12-20-7534a]
 
-upgrade_impact: "Nothing to change. A set dialogue.dashboard_url still wins; an empty one now takes CODEABLY_DASHBOARD_ORIGIN when it names exactly one non-loopback origin."
+upgrade_impact: >
+  CHANGED BEHAVIOUR: with dialogue.dashboard_url empty and CODEABLY_DASHBOARD_ORIGIN naming one non-loopback origin,
+  these switch on: run links in tracker comments, the MCP protected-resource document and its 401 challenge, the A2A
+  card, chat linking and PoC sign-in. A set dialogue.dashboard_url still wins. Line in upgrading.md.
 
 facts:
   - claim: "CODEABLY_DASHBOARD_ORIGIN is read for CORS only, as a comma-separated list, default http://localhost:3000."
@@ -17,38 +20,60 @@ facts:
     evidence: "src/backend/AgentSmith.Contracts/Models/Configuration/DialogueGlobalConfig.cs:29"
   - claim: "Each reader takes DashboardUrl itself: sign-in precondition, live check, guard render, preview template and frame, run answer links, chat links, MCP resource metadata."
     evidence: "src/backend/AgentSmith.Application/Services/Handlers/EnsurePocSignInHandler.cs:23; src/backend/AgentSmith.Application/Services/Handlers/EnsurePocSignInHandler.cs:45-49; src/backend/AgentSmith.Application/Services/Handlers/PocLiveCheckHandler.cs:47; src/backend/AgentSmith.Application/Services/Pocs/GitOps/PocGuardRender.cs:42-44; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewTemplate.cs:74; src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewFrame.cs:12; src/backend/AgentSmith.Application/Services/Dialogue/RunAnswerLink.cs:28; src/backend/AgentSmith.Server/Services/ChatRuns/ChatRunLink.cs:18; src/backend/AgentSmith.Server/Services/ChatIdentity/ChatLinkAvailability.cs:20; src/backend/AgentSmith.Server/Mcp/McpResourceMetadata.cs:26"
+  - claim: "The MCP challenge and the A2A card take the address through McpResourceMetadata.PublicAddress."
+    evidence: "src/backend/AgentSmith.Server/Mcp/McpResourceMetadata.cs:16-26; src/backend/AgentSmith.Server/Mcp/McpResourceChallenge.cs:15; src/backend/AgentSmith.Server/A2a/A2aAgentCard.cs:30"
+  - claim: "The preview frame prefers the setting, then the remembered origin."
+    evidence: "src/backend/AgentSmith.Application/Services/Pocs/Preview/PocPreviewFrame.cs:10-13"
+  - claim: "The settings build the A2A card address client-side from the field."
+    evidence: "src/dashboard/src/components/config/DialogueA2aFields.tsx:10-21"
+  - claim: "p0461 chose dashboard_url over reusing the dashboard origin env (a CORS allow-list with a localhost default)."
+    evidence: ".codeably/decisions/p0461.yaml:58-64"
+  - claim: "Runs, PoC steps included, execute in the server process: acts in-process, queued runs by the server's queue consumer."
+    evidence: "src/backend/AgentSmith.Server/Services/Acts/ActRun.cs:16-31; src/backend/AgentSmith.Server/Services/Hosting/PollingExtensions.cs:18-19"
+  - claim: "The dashboard proxies /api to the server, so its origin serves /api."
+    evidence: "src/dashboard/next.config.ts:31"
+  - claim: "A computed config answer has a precedent route."
+    evidence: "src/backend/AgentSmith.Server/Extensions/ConfigQueryEndpoints.cs:39-41"
   - claim: "The settings field's label and help text."
     evidence: "src/dashboard/src/lib/i18n/areas/config.ts:1656-1657"
 
-assumptions: []
+assumptions:
+  - claim: "Every server replica of an installation has the same CODEABLY_DASHBOARD_ORIGIN; a CLI run without it resolves none."
+    check: "Read where the deployment docs set the variable; finding recorded in decisions."
+  - claim: "The one dashboard origin serves /api through the dashboard's proxy or an ingress, as dashboard_url already assumes."
+    check: "next.config.ts rewrites /api; stated in the docs line."
 
 scope:
   in: >
-    DashboardAddress (Application) resolves the address: dialogue.dashboard_url when set; else the
-    CODEABLY_DASHBOARD_ORIGIN entries that are absolute http(s) and not loopback or localhost: exactly one is the
-    address; none or several give none, and the reason says which (several: name the one to set as
-    dialogue.dashboard_url). Every reader above goes through it, trimmed of a trailing slash. A missing address
-    is named as "dialogue.dashboard_url (or CODEABLY_DASHBOARD_ORIGIN)" in the sign-in precondition and the guard
-    refusal. The settings help says the field may stay empty when the env names the one origin.
+    DashboardAddress (Application, DI) resolves: dialogue.dashboard_url when set; else the CODEABLY_DASHBOARD_ORIGIN
+    entries reduced to their origin (an entry with a path gives its origin, blanks skipped), loopback, localhost and
+    0.0.0.0 dropped: exactly one is the address, none or several give none with a reason (several: name the one to set).
+    Unset env (CORS's localhost default) gives none. Trailing slash trimmed. Every reader above, McpResourceChallenge and
+    the A2A card through PublicAddress, uses it; the preview frame keeps setting → remembered origin → env. Missing-key
+    texts name "dialogue.dashboard_url (or CODEABLY_DASHBOARD_ORIGIN)". GET /api/config/dialogue/dashboard-address
+    (config.read) answers the address in effect and its source; the settings show the A2A card from it and say when the
+    env supplies it.
   out: "Deriving the address from a request's Host header: a request can claim any host."
 
 decisions:
-  - fallback: "decider: operator, 2026-12-21 ('okay'): the address is stated once; the env already names it for CORS."
+  - fallback: "decider: operator, 2026-12-21 ('okay'): the address is stated once. Supersedes p0461's dashboard_url-only choice; loopback and the localhost default never become a link."
   - one_origin_only: "Several origins leave no address rather than picking the first: a sign-in redirect to the wrong origin breaks every PoC sign-in."
   - no_second_path: "Replaces each reader's own read of DashboardUrl with the one resolver."
 
 steps:
-  - {id: resolver, action: "DashboardAddress with its reason", new: [DashboardAddress]}
-  - {id: readers, action: "every DashboardUrl reader uses it; missing-key texts name both", modify: [EnsurePocSignInHandler, PocLiveCheckHandler, PocGuardRender, PocPreviewTemplate, PocPreviewFrame, RunAnswerLink, ChatRunLink, ChatLinkAvailability, McpResourceMetadata]}
-  - {id: ui, action: "settings help en/de, docs", modify: [config.ts, pocs-platform.md, upgrading.md]}
+  - {id: resolver, action: "DashboardAddress with its reason, registered in every composition", new: [DashboardAddress]}
+  - {id: readers, action: "every reader uses it; missing-key texts name both", modify: [EnsurePocSignInHandler, PocLiveCheckHandler, PocGuardRender, PocPreviewTemplate, PocPreviewFrame, RunAnswerLink, ChatRunLink, ChatLinkAvailability, McpResourceMetadata]}
+  - {id: api, action: "dashboard-address route; settings card and help use it", modify: [ConfigQueryEndpoints, configApi.ts, DialogueA2aFields.tsx, config.ts]}
+  - {id: docs, action: "docs and upgrading line", modify: [pocs-platform.md, upgrading.md]}
 
 proven_live: "Tests prove the resolution and that each reader uses it. Only a live install shows a PoC sign-in redirecting with the env alone."
 
 tests:
-  - "DashboardAddress_SettingSet_Wins; _EmptyOneOrigin_UsesIt; _EmptySeveralOrigins_NoneWithReason; _OnlyLocalhost_None"
-  - "EnsurePocSignInHandler_NoSettingOneOrigin_Passes; _NeitherSet_NamesBothKeys"
-  - "PocGuardRender_FromEnvOrigin_RendersDashboard"
+  - "DashboardAddress_SettingSet_Wins; _EmptyOneOrigin_UsesIt; _EmptySeveralOrigins_NoneWithReason; _OnlyLocalhost_None; _LocalhostPlusOne_UsesOne; _TrailingSlash_Trimmed; _EntryWithPath_TakesOrigin; _WhitespaceOrEmptyEntries; _UnsetEnv_DefaultLocalhost_None; 0.0.0.0 and [::1] are loopback"
+  - "EnsurePocSignInHandler_NoSettingOneOrigin_Passes; _NeitherSet_NamesBothKeys; PocGuardRender_FromEnvOrigin_RendersDashboard"
+  - "PocPreviewFrame keeps the remembered origin before the env"
+  - "Ratchet: no class but the resolver reads dialogue's .DashboardUrl"
 
 done:
-  - "With dialogue.dashboard_url empty and one origin in the env, PoC sign-in, live check, guard and links use it"
+  - "With dialogue.dashboard_url empty and one origin in the env, PoC sign-in, live check, guard, links, MCP and A2A use it"
   - "Affected classes green; spec gate green; upgrading.md line under Unreleased"

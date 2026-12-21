@@ -22,7 +22,7 @@ public static partial class PipelinePresets
         ["mad-discussion"] = PipelineOrigin.Work, ["legal-analysis"] = PipelineOrigin.Work,
         ["security-scan"] = PipelineOrigin.Work, ["api-security-scan"] = PipelineOrigin.Work, ["pr-review"] = PipelineOrigin.Work,
         [SpecDialogName] = PipelineOrigin.Work, [SpecDeriveName] = PipelineOrigin.Work, [FileName] = PipelineOrigin.Work,
-        [DeployName] = PipelineOrigin.Work,
+        [DeployName] = PipelineOrigin.Work, [InvestigateName] = PipelineOrigin.Work, // 7534h: a person asked in a conversation
         [PocDeployName] = PipelineOrigin.Work, [PocPublishName] = PipelineOrigin.Work, [PocVariablesName] = PipelineOrigin.Work, [PocStopName] = PipelineOrigin.Work,
         [PocStartName] = PipelineOrigin.Work, [PocRollbackName] = PipelineOrigin.Work, [PocApplyName] = PipelineOrigin.Work,
         [PocDeleteName] = PipelineOrigin.Work, [PocRemoveName] = PipelineOrigin.Work, [PocExtendName] = PipelineOrigin.Work, [PocTransferName] = PipelineOrigin.Work, // 2026-12-01-bfd2a

@@ -14,7 +14,8 @@ namespace AgentSmith.Server.Services.SpecDialog;
 /// run's report, or — when the run ended before it filed anything — a report carrying the run's failure.
 /// 2026-11-17-e061a: launched through <see cref="IActRun"/>, the entry every act's run shares.
 /// </summary>
-public sealed class FilingRun(IActRun runs) : IFilingRun
+/// 2026-12-20-7534h: a marked conversation's filing carries the mark to its tickets and clears it once something was filed.
+public sealed class FilingRun(IActRun runs, Investigations.ConversationReviewMark? marks = null) : IFilingRun
 {
     public async Task<FilingReport> RunAsync(
         ConversationState state, OutcomeProposal proposal, bool mayStartRuns, string? proposalId = null)
@@ -23,7 +24,9 @@ public sealed class FilingRun(IActRun runs) : IFilingRun
         var project = state.Scope?.Project ?? state.Project;
         if (string.IsNullOrWhiteSpace(project))
             return new FilingReport([], "The conversation has no active-scope project to file tickets into.");
-        return await RunRequestAsync(project, ConversationApproval.Request(state, proposal, mayStartRuns, proposalId));
+        var report = await RunRequestAsync(project, ConversationApproval.Request(state, proposal, mayStartRuns, proposalId));
+        if (state.HumanReview && marks is not null && report.Filed.Count > 0) await marks.ClearAsync(state.JobId, CancellationToken.None);
+        return report;
     }
 
     public async Task<FilingReport> RunRequestAsync(string project, FilingRequest request, string? seriesRunId = null)

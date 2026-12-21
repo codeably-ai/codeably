@@ -4132,6 +4132,16 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
                         .HasMaxLength(191)
                         .HasColumnType("character varying(191)");
 
+                    b.Property<bool>("HumanReview")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("InvestigationPosterJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("InvestigationRunId")
+                        .HasMaxLength(191)
+                        .HasColumnType("character varying(191)");
+
                     b.Property<bool>("IsOpen")
                         .HasColumnType("boolean");
 
@@ -4614,6 +4624,9 @@ namespace AgentSmith.Infrastructure.Persistence.Postgresql.Migrations
 
                     b.Property<string>("HandbackHeads")
                         .HasColumnType("text");
+
+                    b.Property<bool>("HumanReview")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("LastHandbackCase")
                         .HasColumnType("integer");

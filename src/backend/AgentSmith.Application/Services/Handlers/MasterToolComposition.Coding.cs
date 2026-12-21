@@ -7,8 +7,10 @@ namespace AgentSmith.Application.Services.Handlers;
 /// <summary>2026-11-18-9c1cd: the coding and scan masters' surfaces, merged tools in place of the ones they replace.</summary>
 public sealed partial class MasterToolComposition
 {
-    private IList<AITool> ScanMaster(IList<AITool> surface, MasterRecordTools records) =>
-        Replace(surface, RememberOf(records, withRepository: true));
+    // 2026-12-20-7534h: the Review surface also serves a finding master, which reads the run's connections; an observation
+    // master never opens any (the handler's mount flag), so it gets none.
+    private IList<AITool> ScanMaster(IList<AITool> surface, MasterRecordTools records, Contracts.Commands.PipelineContext pipeline) =>
+        [.. Replace(surface, RememberOf(records, withRepository: true)), .. RunConnections(pipeline)];
 
     private IList<AITool> CodingMaster(
         IList<AITool> surface, FilesystemToolHost fs, MasterRecordTools records, WebToolHost? web,

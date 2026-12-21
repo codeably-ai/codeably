@@ -28,6 +28,7 @@ public sealed class SkillOutputValidatorFactory
             [SkillOutputSchema.Bootstrap] = bootstrap,
             [SkillOutputSchema.Observation] = observation,
             [SkillOutputSchema.Discovery] = discovery,
+            [SkillOutputSchema.Finding] = noOp, // 2026-12-20-7534h: CollectInvestigationFinding reads and refuses
         };
         _noOp = noOp;
     }
@@ -44,6 +45,7 @@ public sealed class SkillOutputValidatorFactory
             [SkillOutputSchema.Bootstrap] = @default,
             [SkillOutputSchema.Observation] = @default,
             [SkillOutputSchema.Discovery] = @default,
+            [SkillOutputSchema.Finding] = noOp,
         };
         _noOp = noOp;
     }
@@ -61,8 +63,9 @@ public sealed class SkillOutputValidatorFactory
         "bootstrap" => SkillOutputSchema.Bootstrap,
         "observation" => SkillOutputSchema.Observation,
         "discovery" => SkillOutputSchema.Discovery,
+        "finding" => SkillOutputSchema.Finding, // 2026-12-20-7534h
         _ => throw new ArgumentException(
-            $"unknown output_schema '{raw}' (expected plan/diff/bootstrap/observation/discovery)",
+            $"unknown output_schema '{raw}' (expected plan/diff/bootstrap/observation/discovery/finding)",
             nameof(raw))
     };
 }

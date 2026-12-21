@@ -1,4 +1,5 @@
 using AgentSmith.Application.Services.Data;
+using AgentSmith.Application.Services.Investigation;
 using AgentSmith.Application.Services.Pocs.Preview;
 using AgentSmith.Application.Services.Pocs.Transfer;
 using AgentSmith.Application.Services.Pocs.Rollout;
@@ -35,6 +36,7 @@ public static class PocHandlersExtensions
         services.TryAddSingleton<IPocConnectionFrames, Pocs.Audience.NoPocConnectionFrames>(); // 7534e: until 2026-12-20-7534b assigns connections
         services.TryAddSingleton<Contracts.Data.IAssignedConnections, Data.NoAssignedConnections>(); // 2026-12-20-7534c
         services.AddDataLayer(); // 2026-12-20-7534c
+        services.AddInvestigation(); // 2026-12-20-7534h
         services.AddTransient<ICommandHandler<PocAudienceGateContext>, PocAudienceGateHandler>();
         services.AddSingleton<Secrets.RunMasking>().AddSingleton<Secrets.SecretNameRule>().AddSingleton<Pocs.Variables.PocVariableRules>()
             .AddTransient<Pocs.Variables.PocVariableAnswer>() // 2026-12-14-666cd

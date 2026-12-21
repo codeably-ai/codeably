@@ -85,4 +85,8 @@ public sealed class PipelinePresetsSystemTests
 
         json.RootElement.GetProperty("system").GetBoolean().Should().Be(system);
     }
+
+    // 2026-12-20-7534h: a person asked for the investigation in a conversation.
+    [Fact]
+    public void Investigate_IsWork() => PipelinePresets.IsSystem(PipelinePresets.InvestigateName).Should().BeFalse();
 }

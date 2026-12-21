@@ -74,6 +74,11 @@ internal sealed class PipelineE2EHarness : IAsyncDisposable
         {
             Agents = new() { ["claude"] = new AgentConfig { Type = "claude", Model = "sonnet" } },
         });
+        // 2026-12-20-7534g: a master asks the store for its project's connections; this composition has no codeably.yml,
+        // so its store is an empty catalog, as the in-memory config above is.
+        services.RemoveAll<IConfigStore>();
+        services.AddSingleton(Moq.Mock.Of<IConfigStore>(s => s.GetProjects() == Array.Empty<AgentSmith.Contracts.Models.ConfigStudio.ProjectEntity>()
+            && s.GetMcpServers() == Array.Empty<AgentSmith.Contracts.Models.ConfigStudio.McpServerEntity>()));
 
         Services = services.BuildServiceProvider();
     }

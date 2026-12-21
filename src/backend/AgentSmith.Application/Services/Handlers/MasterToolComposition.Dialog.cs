@@ -7,6 +7,7 @@ namespace AgentSmith.Application.Services.Handlers;
 /// <summary>2026-11-18-9c1cd: the design partner's and the steward's surface: the same tools on every turn of a conversation.</summary>
 public sealed partial class MasterToolComposition
 {
+    private readonly Investigation.InvestigateToolFactory? _investigate = investigate; // 2026-12-20-7534h
     private IList<AITool> DialogMaster(
         FilesystemToolHost fs, MasterRecordTools records, WebToolHost? web, WithdrawFiledTicketToolHost? withdraw,
         AgenticMasterContext context, Func<bool, IReadOnlyList<AITool>, AIFunction?> ticket)
@@ -37,6 +38,7 @@ public sealed partial class MasterToolComposition
                 mayStartRuns && records.ProjectRemember is { } project ? (type, name, description, body, _, ct) => project.Remember(type, name, description, body, ct) : null,
                 mayStartRuns ? "Not recorded: this installation keeps no project memory." : MergedDialogTools.PosterMayNot,
                 records.Dispute, RememberDescription, withRepository: false),
+            .. _investigate is null ? Array.Empty<AITool>() : [_investigate.Tool(pipeline)], // 2026-12-20-7534h
         ];
         if (!steward)
             master = [.. master,

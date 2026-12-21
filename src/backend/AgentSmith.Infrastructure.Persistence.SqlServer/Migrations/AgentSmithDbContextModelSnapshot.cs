@@ -4148,6 +4148,16 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
                         .HasMaxLength(191)
                         .HasColumnType("nvarchar(191)");
 
+                    b.Property<bool>("HumanReview")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("InvestigationPosterJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("InvestigationRunId")
+                        .HasMaxLength(191)
+                        .HasColumnType("nvarchar(191)");
+
                     b.Property<bool>("IsOpen")
                         .HasColumnType("bit");
 
@@ -4631,6 +4641,9 @@ namespace AgentSmith.Infrastructure.Persistence.SqlServer.Migrations
 
                     b.Property<string>("HandbackHeads")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("HumanReview")
+                        .HasColumnType("bit");
 
                     b.Property<int>("LastHandbackCase")
                         .HasColumnType("int");

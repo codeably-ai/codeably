@@ -18,7 +18,8 @@ public sealed class ChatRunFollower(
     ChatRunOutcomeNotifier notifier,
     ChatRunQuestionRelay questions,
     TimeProvider timeProvider,
-    ILogger<ChatRunFollower> logger)
+    ILogger<ChatRunFollower> logger,
+    Investigations.InvestigationReturn? investigations = null) // 2026-12-20-7534h
 {
     // A claimed run has no record until its first event lands; this is how long that may take
     // before the binding is given up as a run that never started.
@@ -31,6 +32,7 @@ public sealed class ChatRunFollower(
         {
             logger.LogWarning(ex, "Binding runs to chat threads failed this pass");
         }
+        if (investigations is not null) await investigations.ReturnOnceAsync(ct); // 7534h: never throws but on cancel
         foreach (var binding in await bindings.ListOpenAsync(ct))
         {
             try { await FollowAsync(binding, ct); }

@@ -49,7 +49,9 @@ public sealed partial class SpecDialogWorkPictureTests
         // theme replaced the merge and branch-state tests.
         // 2026-11-20-4cfa: 40828 with design-partner-master 3.8.2 — the replied draft is reviewed as it stands, a recut
         // deletes what it replaces and checks every ticket has a spec, delete_file discards the draft.
-        (system + user + tools).Should().BeLessThan(42000, "a first design turn carries only what it can use");
+        // 2026-12-20-7534h: investigate is on every design turn (offered always, it says why it cannot act) — the agent
+        // surface's first turn measured 42272 with it.
+        (system + user + tools).Should().BeLessThan(43000, "a first design turn carries only what it can use");
         // 2026-11-15-bf77: offer_filing (24 tools, 37268) — File appears because the master offered the draft.
         // 2026-11-18-9c1ca: review_proposal gone (23 at most).
         count.Should().BeLessThanOrEqualTo(23);

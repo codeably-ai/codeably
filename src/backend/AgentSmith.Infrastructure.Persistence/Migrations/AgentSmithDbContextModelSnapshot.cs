@@ -4018,6 +4018,16 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
                         .HasMaxLength(191)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("HumanReview")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("InvestigationPosterJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("InvestigationRunId")
+                        .HasMaxLength(191)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsOpen")
                         .HasColumnType("INTEGER");
 
@@ -4486,6 +4496,9 @@ namespace AgentSmith.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("HandbackHeads")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("HumanReview")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("LastHandbackCase")
                         .HasColumnType("INTEGER");

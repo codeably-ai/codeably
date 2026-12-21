@@ -15,7 +15,10 @@ public sealed class ConversationSeriesEdit(
     public async Task<string> EditAsync(IReadOnlyList<SeriesEdit> edits, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<SeriesEditAct>()
+        var answer = await scope.ServiceProvider.GetRequiredService<SeriesEditAct>()
             .EditAsync(project, ticketId, conversation, poster, edits, cancellationToken);
+        if (scope.ServiceProvider.GetService<Investigations.ConversationReviewMark>() is { } marks) // 2026-12-20-7534h
+            await marks.MarkTicketIfMarkedAsync(project, ticketId, conversation, cancellationToken);
+        return answer;
     }
 }

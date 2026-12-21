@@ -18,7 +18,8 @@ export interface AccessLogEntry {
   pocId: number | null;
   project: string | null;
   agentId: string | null;
-  action: "describe" | "query" | "call";
+  /** 2026-12-21-09b1a: test is a technical mail connection's scope Test read. */
+  action: "describe" | "query" | "call" | "test";
   query: string | null;
   rowCount: number | null;
   outcome: "answered" | "refused";

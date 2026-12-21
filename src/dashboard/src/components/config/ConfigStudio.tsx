@@ -17,6 +17,7 @@ import { fetchSecretValues, type SecretValueState } from "@/lib/secretValuesApi"
 import { useT } from "@/hooks/useT";
 import Link from "next/link";
 import { ACCESS_LOG_PATH } from "@/lib/accessLogApi";
+import { ConnectionRequestsLink } from "@/components/connectionRequests/ConnectionRequestsLink";
 
 // p0345: the Configuration studio — the catalog of the editable entity kinds
 // plus the Changes audit view. It loads the whole catalog once (the FK pickers
@@ -73,6 +74,7 @@ export function ConfigStudio({ section }: { section: StudioSection }) {
               {t("accessLog.link")}
             </Link>
           )}
+          {section === "mcp-servers" && <ConnectionRequestsLink />}
           {section !== "changes" && (
             <button
               type="button"

@@ -8,6 +8,7 @@ import { ConfigStudio, type StudioSection } from "@/components/config/ConfigStud
 import { SettingsStudio } from "@/components/config/SettingsStudio";
 import { AppearancePage } from "@/components/config/AppearancePage";
 import { AccessLogPage } from "@/components/accessLog/AccessLogPage";
+import { ConnectionRequestsPanel } from "@/components/connectionRequests/ConnectionRequestsPanel";
 import { ConfigOverview } from "@/components/config/overview/ConfigOverview";
 import { isConfigEntityKind } from "@/components/config/entities";
 import { SettingsGroupStudio } from "@/components/config/SettingsGroupStudio";
@@ -76,6 +77,8 @@ export default function ConfigPage({ params, searchParams }: PageProps) {
   // 2026-12-20-7534f: /config/access-log → every read of a connection, beside the connection list (pocs.read; a maker sees
   // their own PoCs' entries). It reads its filters from the address under this Suspense boundary.
   if (slug?.[0] === "access-log") return <Suspense fallback={null}><AccessLogPage /></Suspense>;
+  // 2026-12-21-09b1b: /config/connection-requests → mailbox rights asked of the admins (connections.write).
+  if (slug?.[0] === "connection-requests") return <ConnectionRequestsPanel />;
   if (slug?.[0] === "settings") return <SettingsPage segment={slug[1]} open={query.open} />;
   const section = sectionFromSlug(slug);
   // 2026-12-06-322b: the overview reads ?view= and ?focus= under this Suspense boundary.

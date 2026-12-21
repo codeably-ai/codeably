@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { fetchConnectionScopeTest, runConnectionScopeTest, type ConnectionScopeTest, type StudioMcpServer } from "@/lib/configApi";
 import { useT } from "@/hooks/useT";
+import { CopyableSteps } from "./CopyableSteps";
 
 /** 2026-12-21-09b1a: the scope Test of a SAVED technical mail connection — the app token's roles, one message id of the
  *  mailbox, one of the probe. Shows the last outcome, whether it still holds the connection as saved, and why it is not
- *  scoped; only a scoped connection reads. */
+ *  scoped; only a scoped connection reads. 2026-12-21-09b1b: a no_access or unrestricted Test shows the admin's steps. */
 export function MailScopeTestField({ draft }: { draft: StudioMcpServer }) {
   const t = useT();
   const [test, setTest] = useState<ConnectionScopeTest | null>(null);
@@ -43,6 +44,8 @@ export function MailScopeTestField({ draft }: { draft: StudioMcpServer }) {
             })}
           </span>
           {test.reason && <p className="help" data-testid="scope-test-reason">{test.reason}</p>}
+          {test.steps && <CopyableSteps steps={test.steps} testId="scope-test-steps" />}
+          {test.stepsRefusal && <p className="help" data-testid="scope-test-steps-refusal">{test.stepsRefusal}</p>}
         </div>
       )}
     </div>

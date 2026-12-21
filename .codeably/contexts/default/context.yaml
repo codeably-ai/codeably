@@ -92,7 +92,6 @@ integrations:
 state:
   active: {}
   planned:
-    2026-12-21-09b1b: "CONNECTION ACCESS REQUESTS (connections, admin inbox). Exact admin steps on a scope Test result; a refused person's mailbox request in an admin inbox. requires 09b1a. -> .codeably/specs/planned/2026-12-21-09b1b-connection-access-requests.yaml"
     2026-12-21-7ca1: "POC CHART INSTALL ADOPTS (PoC targets). Install always writes codeably's guarded chart; the Adopt chart button and flag go. requires 0b32. -> .codeably/specs/planned/2026-12-21-7ca1-poc-chart-install-adopts.yaml"
     2026-12-21-4b12: "DASHBOARD URL FALLBACK (dialogue, PoCs). An empty dialogue.dashboard_url takes the one origin CODEABLY_DASHBOARD_ORIGIN names, through one resolver. requires 7534a. -> .codeably/specs/planned/2026-12-21-4b12-dialogue-dashboard-url-fallback.yaml"
     2026-12-14-666cl: "POC DEPLOY TIMINGS (PoC deploy). The CI build stage split into queue, build, scan and push times from the CI host before optimising. -> .codeably/specs/planned/2026-12-14-666cl-poc-deploy-timings.yaml"

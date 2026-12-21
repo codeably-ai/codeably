@@ -21,6 +21,9 @@ vi.mock("@/lib/pocSignIn/pocSignIn", async (original) => ({
   requestPocAccess: (...args: unknown[]) => access(...args),
 }));
 
+const ask = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/connectionRequestsApi", () => ({ requestMailboxAccess: (...args: unknown[]) => ask(...args) }));
+
 vi.mock("@/lib/delegatedConnectionsApi", () => ({
   fetchConsentPrompts: (...args: unknown[]) => prompts(...args),
   allowPoc: (...args: unknown[]) => allow(...args),
@@ -99,7 +102,7 @@ describe("PocSignInPage", () => {
   it("PocSignIn_ConsentNeeded_ShowsThePocItsMakersAndTheText_AllowThenSignsIn", async () => {
     token.value = "t";
     prompts.mockResolvedValue([prompt]);
-    allow.mockResolvedValue(undefined);
+    allow.mockResolvedValue({ mailboxRefused: false });
     code.mockResolvedValue("https://app.poc.example/cb");
 
     render(<PocSignInPage />);
@@ -138,5 +141,25 @@ describe("PocSignInPage", () => {
 
     expect(await screen.findByTestId("poc-consent-error")).toHaveTextContent("Entra refused the exchange.");
     expect(code).not.toHaveBeenCalled();
+  });
+
+  // 2026-12-21-09b1b: Exchange refused the first read after Allow — the dialog says so and Request access reaches the admins.
+  it("PocSignIn_AllowedButMailboxRefused_OffersRequestAccess", async () => {
+    token.value = "t";
+    prompts.mockResolvedValue([prompt]);
+    allow.mockResolvedValue({ mailboxRefused: true });
+    ask.mockResolvedValue(undefined);
+    code.mockResolvedValue("https://app.poc.example/cb");
+
+    render(<PocSignInPage />);
+    (await screen.findByTestId("poc-consent-allow")).click();
+    expect(await screen.findByTestId("poc-consent-refused")).toHaveTextContent("shared@example.test");
+    expect(code).not.toHaveBeenCalled();
+    (await screen.findByTestId("poc-consent-request")).click();
+
+    await waitFor(() => expect(ask).toHaveBeenCalledWith("mailbox", 7));
+    expect(await screen.findByTestId("poc-consent-requested")).toBeInTheDocument();
+    (await screen.findByTestId("poc-consent-continue")).click();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://app.poc.example/cb"));
   });
 });

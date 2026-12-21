@@ -1950,6 +1950,27 @@ export const configMessages = {
   "accessLog.filter.from": { en: "From", de: "Von" },
   "accessLog.filter.to": { en: "Until", de: "Bis" },
   "accessLog.link": { en: "Access log", de: "Zugriffsprotokoll" },
+  // --- 2026-12-21-09b1b: mailbox access requests ---
+  "connectionRequests.link": { en: "Requests", de: "Anfragen" },
+  "connectionRequests.title": { en: "Mailbox access requests", de: "Anfragen für Postfachzugriff" },
+  "connectionRequests.sub": {
+    en: "Rights codeably cannot grant. Run the steps in Exchange Online PowerShell, then mark the request done, or decline it with a note.",
+    de: "Rechte, die codeably nicht vergeben kann. Führen Sie die Schritte in der Exchange Online PowerShell aus und markieren Sie die Anfrage dann als erledigt, oder lehnen Sie sie mit einer Notiz ab.",
+  },
+  "connectionRequests.loading": { en: "Loading requests…", de: "Anfragen werden geladen…" },
+  "connectionRequests.empty": { en: "No requests yet.", de: "Noch keine Anfragen." },
+  "connectionRequests.asked": {
+    en: "{requester} asks to read {mailbox} through {connection} for PoC {poc}",
+    de: "{requester} möchte {mailbox} über {connection} für PoC {poc} lesen",
+  },
+  "connectionRequests.note": { en: "Note for the requester (optional)", de: "Notiz für die anfragende Person (optional)" },
+  "connectionRequests.done": { en: "Done", de: "Erledigt" },
+  "connectionRequests.decline": { en: "Decline", de: "Ablehnen" },
+  "connectionRequests.state.open": { en: "open", de: "offen" },
+  "connectionRequests.state.done": { en: "done", de: "erledigt" },
+  "connectionRequests.state.declined": { en: "declined", de: "abgelehnt" },
+  "config.connection.steps.copy": { en: "Copy steps", de: "Schritte kopieren" },
+  "config.connection.steps.copied": { en: "Copied", de: "Kopiert" },
 
   // --- settings: branch cleanup ---
   "config.branchCleanup.enabled": { en: "Run branch cleanup", de: "Branch-Bereinigung ausführen" },

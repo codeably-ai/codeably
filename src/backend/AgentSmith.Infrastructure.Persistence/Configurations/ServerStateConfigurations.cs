@@ -28,6 +28,7 @@ public sealed class ServerStateConfigurations
         modelBuilder.ApplyConfiguration(new DataMigrationRecordConfiguration()); // 2026-11-22-747da
         modelBuilder.ApplyConfiguration(new DataAccessEntryConfiguration()); // 2026-12-20-7534f
         modelBuilder.ApplyConfiguration(new ConnectionScopeTestConfiguration()); // 2026-12-21-09b1a
+        modelBuilder.ApplyConfiguration(new ConnectionAccessRequestConfiguration()); // 2026-12-21-09b1b
         modelBuilder.ApplyConfiguration(new DelegatedGrantConfiguration()).ApplyConfiguration(new DelegatedConsentConfiguration()); // 2026-12-20-7534d
         modelBuilder.ApplyConfiguration(new PocPreviewSlotConfiguration()); // 2026-12-07-77d3e
         modelBuilder.ApplyConfiguration(new PocConfiguration()).ApplyConfiguration(new PocAuditEntryConfiguration()) // 2026-11-23-933da

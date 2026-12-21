@@ -20,6 +20,8 @@ export interface DelegatedGrant {
   grantedAt: string;
   lastUsed: string | null;
   pocs: DelegatedConsent[];
+  /** 2026-12-21-09b1b: the person's latest read of the mailbox was refused by Exchange — Request access is offered. */
+  mailboxRefused?: boolean;
 }
 
 /** One consent a PoC needs before its code reads a delegated connection with the person's access. */
@@ -41,8 +43,14 @@ export function connectDelegated(connection: string): Promise<void> {
   return send("POST", `${BASE}/${encodeURIComponent(connection)}/connect`);
 }
 
-export function allowPoc(connection: string, poc: number): Promise<void> {
-  return send("POST", `${BASE}/${encodeURIComponent(connection)}/consents/${poc}`);
+/** Records the consent, then the first read: 2026-12-21-09b1b answers 200 {mailboxRefused} when Exchange refused it. */
+export async function allowPoc(connection: string, poc: number): Promise<{ mailboxRefused: boolean }> {
+  const path = `${BASE}/${encodeURIComponent(connection)}/consents/${poc}`;
+  const res = await apiFetch(path, { method: "POST" });
+  if (!res.ok) throw await refused(res, path);
+  if (res.status !== 200) return { mailboxRefused: false };
+  const body = (await res.json()) as { mailboxRefused?: boolean };
+  return { mailboxRefused: body.mailboxRefused === true };
 }
 
 export function withdrawPoc(connection: string, poc: number): Promise<void> {

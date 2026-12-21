@@ -949,6 +949,9 @@ export interface ConnectionScopeTest {
   /** false once the tenant, client, mailbox, probe or secret changed since the Test. */
   current: boolean;
   reason: string | null;
+  /** 2026-12-21-09b1b: the admin's PowerShell for a no_access or unrestricted Test, or why none could be written. */
+  steps?: string | null;
+  stepsRefusal?: string | null;
 }
 
 /** 2026-12-21-09b1a: runs a SAVED technical mail connection's scope Test (connections.write). */

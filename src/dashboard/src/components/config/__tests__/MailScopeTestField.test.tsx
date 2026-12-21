@@ -59,6 +59,17 @@ describe("MailConnectionFields technical", () => {
     expect(screen.getByTestId("scope-test-result").textContent).toContain("changed since");
   });
 
+  // 2026-12-21-09b1b: a no_access Test carries the admin's PowerShell, copyable.
+  it("shows a no_access Test's steps", async () => {
+    runConnectionScopeTest.mockResolvedValue({ ...SCOPED, state: "no_access", mailboxStatus: 403, steps: "New-ManagementScope -Name 'x'" });
+    render(<MailConnectionFields draft={SUPPORT} onChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByTestId("scope-test-run"));
+
+    await waitFor(() => expect(screen.getByTestId("scope-test-steps-text").textContent).toContain("New-ManagementScope"));
+    expect(screen.getByTestId("scope-test-steps-copy")).toBeInTheDocument();
+  });
+
   it("asks a delegated connection for neither", () => {
     render(<MailConnectionFields draft={{ ...SUPPORT, mode: "delegated" }} onChange={vi.fn()} />);
 

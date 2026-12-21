@@ -3,6 +3,7 @@ using AgentSmith.Contracts.Data;
 using AgentSmith.Infrastructure.Services.Delegated;
 using AgentSmith.Infrastructure.Services.Providers.Source;
 using AgentSmith.Server.Services.Connections.Mail;
+using AgentSmith.Server.Services.Connections.Requests;
 
 namespace AgentSmith.Server.Services.Connections.Delegated;
 
@@ -31,8 +32,14 @@ internal static class DelegatedConnectionExtensions
         services.AddHttpClient(nameof(EntraPrincipalTokens));
         return services.AddSingleton(sp => new EntraPrincipalTokens(Client(sp, nameof(EntraPrincipalTokens)), sp.GetService<TimeProvider>() ?? TimeProvider.System))
             .AddSingleton<MailAppTokens>().AddSingleton<IMailAppTokens>(sp => sp.GetRequiredService<MailAppTokens>())
-            .AddSingleton<MailScopeRead>().AddSingleton<MailScopeTest>().AddSingleton<MailScopeTestRoute>();
+            .AddSingleton<MailScopeRead>().AddSingleton<MailScopeTest>().AddSingleton<MailScopeTestRoute>()
+            .AddConnectionRequests();
     }
+
+    // 2026-12-21-09b1b: mailbox access requests — the admin's steps, filing, the inbox and the logged refusal they rest on.
+    private static IServiceCollection AddConnectionRequests(this IServiceCollection services) =>
+        services.AddSingleton<ConnectionRequestSteps>().AddScoped<MailboxRefusals>().AddScoped<ConnectionRequestFiling>()
+            .AddScoped<ConnectionRequestInbox>();
 
     private static HttpClient Client(IServiceProvider services, string name) =>
         services.GetRequiredService<IHttpClientFactory>().CreateClient(name);

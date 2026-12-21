@@ -75,7 +75,7 @@ public sealed class GraphMailClient(HttpClient http, ILogger<GraphMailClient> lo
 
     private DataSourceException Refused(string connection, HttpStatusCode status, string text) =>
         CodeOf(text) is { } code
-            ? new DataSourceException($"Connection '{connection}': Graph answered {(int)status} ({code}).")
+            ? new DataSourceException($"Connection '{connection}': {GraphMailRefusals.Answered((int)status, code)}.")
             : new DataSourceException($"Connection '{connection}': Graph answered {(int)status} with a body that is not JSON.");
 
     // Graph names the cause in error.code; a body that is not JSON names none.

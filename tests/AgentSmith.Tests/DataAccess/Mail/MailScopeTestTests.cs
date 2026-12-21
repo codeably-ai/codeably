@@ -2,7 +2,14 @@ using System.Net;
 using AgentSmith.Contracts.Data;
 using AgentSmith.Contracts.Models.ConfigStudio;
 using AgentSmith.Infrastructure.Persistence.Entities;
+using System.Security.Claims;
+using System.Text.Json;
+using AgentSmith.Contracts.Services;
+using AgentSmith.Server.Services.Connections.Mail;
+using AgentSmith.Server.Services.Connections.Requests;
 using FluentAssertions;
+using Microsoft.AspNetCore.Http;
+using Moq;
 using Microsoft.EntityFrameworkCore;
 
 namespace AgentSmith.Tests.DataAccess.Mail;
@@ -94,5 +101,21 @@ public sealed class MailScopeTestTests : IDisposable
 
         outcome.Test.State.Should().Be(ConnectionScopeStates.Failed);
         outcome.Reason.Should().Contain("access log");
+    }
+
+    // 2026-12-21-09b1b: the Test's reader is the admin who would run the steps, so a no_access result carries them.
+    [Fact]
+    public async Task MailScopeTestRoute_NoAccess_CarriesTheScopeSteps()
+    {
+        _rig.Mailbox = HttpStatusCode.Forbidden;
+        var store = new Mock<IConfigStore>();
+        store.Setup(s => s.GetMcpServers()).Returns([_rig.Connection]);
+        var route = new MailScopeTestRoute(store.Object, _rig.Test(), _rig.Stored(), _rig.Fingerprints, new ConnectionRequestSteps());
+
+        var result = await route.RunAsync(_rig.Connection.Id, new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "admin-sub")])), default);
+
+        var view = JsonSerializer.SerializeToElement(((IValueHttpResult)result).Value);
+        view.GetProperty("state").GetString().Should().Be(ConnectionScopeStates.NoAccess);
+        view.GetProperty("steps").GetString().Should().Contain("New-ManagementScope").And.Contain("support@example.test");
     }
 }

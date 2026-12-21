@@ -79,6 +79,7 @@ GET	/api/config/settings/{type}	config.read	-
 GET	/api/config/settings/{type}/default	config.read	-
 GET	/api/config/trackers	config.read	-
 GET	/api/connections	connections.assign	-
+GET	/api/connections/requests	connections.write	-
 GET	/api/data/access-log	pocs.read	-
 GET	/api/data/{connection}/tables	anonymous	-
 GET	/api/delivery	runs.read	across
@@ -88,6 +89,7 @@ GET	/api/diagnostics/model-quota	diagnostics.read	-
 GET	/api/holds/admin	config.write	-
 GET	/api/identity	identity.read	-
 GET	/api/identity/connections	identity.read	-
+GET	/api/identity/connections/requests	identity.read	-
 GET	/api/identity/tokens	identity.read	-
 GET	/api/mcp/admin/manifest	admin.assistant	-
 GET	/api/mcp/manifest	identity.read	-
@@ -221,10 +223,13 @@ POST	/api/config/theme/read	config.write	-
 POST	/api/config/trackers	config.write	-
 POST	/api/config/trackers/check	config.write,diagnostics.probe	-
 POST	/api/config/trackers/validate	config.write	-
+POST	/api/connections/requests/{id:long}/decline	connections.write	-
+POST	/api/connections/requests/{id:long}/done	connections.write	-
 POST	/api/data/{connection}/query	anonymous	-
 POST	/api/diagnostics/connections/{name}/probe	diagnostics.probe	-
 POST	/api/identity/connections/{connection}/connect	identity.read	-
 POST	/api/identity/connections/{connection}/consents/{pocId:long}	identity.read	-
+POST	/api/identity/connections/{connection}/requests	identity.read	-
 POST	/api/identity/tokens	identity.read	-
 POST	/api/mcp/	identity.read	-
 POST	/api/mcp/admin/	admin.assistant	-

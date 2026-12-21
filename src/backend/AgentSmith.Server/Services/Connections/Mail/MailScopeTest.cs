@@ -17,7 +17,7 @@ internal sealed class MailScopeTest(
     MailAppTokens tokens, MailScopeRead reads, IConnectionScopeTests scopes, MailScopeFingerprint fingerprints, TimeProvider clock,
     ILogger<MailScopeTest> logger)
 {
-    public const string AccessDenied = "ErrorAccessDenied";
+    public const string AccessDenied = GraphMailRefusals.AccessDenied;
 
     public async Task<MailScopeOutcome> RunAsync(McpServerEntity connection, ConnectionOwner by, CancellationToken ct)
     {

@@ -79,7 +79,7 @@ internal sealed class PocHarnessRepo : IAsyncDisposable
         Directory.CreateDirectory(Path.Combine(seed, "poc-template", "app"));
         foreach (var file in defaults.Render(target, new Application.Services.Pocs.GitOps.PocStarterSource("https://git.example.internal/poc-gitops.git", "main")))
             File.WriteAllText(Path.Combine(seed, "poc-template", "app", file.Name), file.Text);
-        // 2026-12-21-0b32: the target has adopted codeably's guarded chart, so a PoC that signs in renders behind the guard.
+        // 2026-12-21-0b32: the target holds codeably's guarded chart, as Install writes it (7ca1), so a PoC that signs in renders behind the guard.
         Directory.CreateDirectory(Path.Combine(seed, "poc-template", "chart", "templates"));
         foreach (var file in defaults.RenderChart(target))
             File.WriteAllText(Path.Combine(seed, "poc-template", "chart", file.Name), file.Text);

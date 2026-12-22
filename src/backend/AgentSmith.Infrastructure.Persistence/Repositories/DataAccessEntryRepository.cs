@@ -29,7 +29,7 @@ public sealed class DataAccessEntryRepository(IUnitOfWork unitOfWork)
         PersonName = record.Caller.PersonName, RunId = record.Caller.RunId, PocId = record.Caller.PocId,
         Project = record.Caller.Project, AgentId = record.Caller.AgentId, Action = record.Action,
         QueryJson = record.QueryJson, RowCount = record.RowCount, Outcome = record.Outcome,
-        Refusal = Cut(record.Refusal), DurationMs = record.DurationMs,
+        Refusal = Cut(record.Refusal), RefusalCode = record.RefusalCode, DurationMs = record.DurationMs,
     };
 
     private static string? Cut(string? refusal) =>

@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-21-428a
+
+decisions:
+  - category: Implementation
+    chose: "ConnectionAuthHeader is a static rule class in Contracts (Models/ConfigStudio), beside ConnectionTransports, asked by McpServerEntityMapping.Apply (ConfigurationException) and McpConnectionClient.OpenAsync (DataSourceException)"
+    over: "An injected validator service"
+    reason: "decider: claude. Both callers sit in different assemblies that share only Contracts, and the mapping is static; ConnectionTransports and ConnectionOwnerRule set the precedent for closed connection rules there (spec decision refuse_twice: one rule class)."
+  - category: Security
+    chose: "Refused names: Host, Cookie, Content-*, Proxy-*, Transfer-Encoding, Connection, Upgrade, plus the remaining hop-by-hop headers Keep-Alive, TE, Trailer, and every header the MCP transport sets itself: Accept, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID"
+    over: "Only the names the spec lists by example"
+    reason: "decider: claude. The spec's scope refuses 'any header the transport sets itself (Accept, Mcp-Session-Id)' and hop-by-hop headers by reason; Mcp-Protocol-Version and Last-Event-ID are set by the ModelContextProtocol transport, Keep-Alive, TE and Trailer are hop-by-hop under RFC 7230 6.1. Authorization stays allowed, for a server that wants a raw token there."
+  - category: Implementation
+    chose: "The refusal is asked in OpenAsync before the transport is built, outside the try that turns failures into 'did not answer'"
+    over: "Asking it in Options, inside the try"
+    reason: "decider: claude. Inside the try the refusal would be rewrapped as 'did not answer (DataSourceException)', losing the key it names."
+  - category: Scope
+    chose: "proven_live (Load tools answering from real Grafana and Argo CD MCP servers) not run"
+    reason: "decider: claude. Builder brief: no clusters or running installations touched. The header on the wire is proven against an in-process MCP server on loopback (McpConnectionClientTests). Both READMEs were read before building: Argo CD's server takes x-argocd-api-token (base URL from ARGOCD_BASE_URL or x-argocd-base-url); Grafana's takes X-Grafana-Service-Account-Token over streamable-http only, and X-Grafana-URL is an opt-in override, so the docs say to deploy it with GRAFANA_URL and use streamable_http."

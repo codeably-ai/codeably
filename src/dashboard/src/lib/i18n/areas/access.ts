@@ -336,6 +336,13 @@ export const accessMessages = {
   "identity.connections.withdraw": { en: "Withdraw consent for {poc}", de: "Zustimmung für {poc} entziehen" },
   "identity.connections.connect": { en: "Connect again", de: "Neu verbinden" },
   "identity.connections.revoke": { en: "Revoke", de: "Widerrufen" },
+  "identity.connections.refused": {
+    en: "Exchange refused your latest read of this mailbox.",
+    de: "Exchange hat Ihren letzten Lesezugriff auf dieses Postfach abgelehnt.",
+  },
+  "identity.connections.request": { en: "Request access", de: "Zugriff anfragen" },
+  "identity.connections.requests": { en: "Your access requests", de: "Ihre Zugriffsanfragen" },
+  "identity.connections.requestLine": { en: "{mailbox} through {connection}: {state}", de: "{mailbox} über {connection}: {state}" },
   "identity.tokens.title": { en: "Personal access tokens", de: "Persönliche Zugriffstokens" },
   "identity.tokens.sub": {
     en: "A token lets an agent or a script act as you, narrowed to its scope. It expires, and you can revoke it at any time.",

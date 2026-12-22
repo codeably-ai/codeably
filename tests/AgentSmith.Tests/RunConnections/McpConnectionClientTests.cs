@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -32,7 +33,7 @@ public sealed class McpConnectionClientTests
     public async Task OpenAsync_InProcessServer_ListsAndCallsTools_WithBearer(string transport)
     {
         string? seen = null;
-        await using var app = await StartAsync(header => seen = header);
+        await using var app = await StartAsync(headers => seen = headers.Authorization.FirstOrDefault());
         var client = Client("s3cr3t");
 
         await using var session = await client.OpenAsync(Connection(Address(app), transport), default);
@@ -42,6 +43,53 @@ public sealed class McpConnectionClientTests
         tools.Should().ContainSingle(t => t.Name == "echo" && t.ReadOnlyHint == true);
         answer.Should().Be("echo: hello");
         seen.Should().Be("Bearer s3cr3t");
+    }
+
+    [Fact]
+    public async Task McpConnectionClient_AuthHeaderSet_SendsRawSecretUnderThatName()
+    {
+        var seen = new List<(string? Named, string? Authorization)>();
+        await using var app = await StartAsync(h => seen.Add((h["x-argocd-api-token"].FirstOrDefault(), h.Authorization.FirstOrDefault())));
+
+        await using var session = await Client("s3cr3t").OpenAsync(
+            Connection(Address(app), ConnectionTransports.StreamableHttp) with { AuthHeader = "x-argocd-api-token" }, default);
+        await session.ListToolsAsync(default);
+
+        seen.Should().NotBeEmpty().And.OnlyContain(h => h.Named == "s3cr3t" && h.Authorization == null);
+    }
+
+    [Fact]
+    public async Task McpConnectionClient_NoAuthHeader_SendsBearer()
+    {
+        var seen = new List<string?>();
+        await using var app = await StartAsync(h => seen.Add(h.Authorization.FirstOrDefault()));
+
+        await using var session = await Client("s3cr3t").OpenAsync(
+            Connection(Address(app), ConnectionTransports.StreamableHttp) with { AuthHeader = " " }, default);
+        await session.ListToolsAsync(default);
+
+        seen.Should().NotBeEmpty().And.OnlyContain(h => h == "Bearer s3cr3t");
+    }
+
+    [Fact]
+    public async Task McpConnectionClient_AuthHeaderSetSecretMissing_SendsNeitherHeader()
+    {
+        var seen = new List<(string? Named, string? Authorization)>();
+        await using var app = await StartAsync(h => seen.Add((h["X-Grafana-Service-Account-Token"].FirstOrDefault(), h.Authorization.FirstOrDefault())));
+
+        await using var session = await Client(null).OpenAsync(
+            Connection(Address(app), ConnectionTransports.StreamableHttp) with { AuthHeader = "X-Grafana-Service-Account-Token" }, default);
+        await session.ListToolsAsync(default);
+
+        seen.Should().NotBeEmpty().And.OnlyContain(h => h.Named == null && h.Authorization == null);
+    }
+
+    [Fact]
+    public async Task McpConnectionClient_AuthHeaderHost_Refused()
+    {
+        var open = () => Client("s3cr3t").OpenAsync(Connection("http://127.0.0.1:9/mcp", ConnectionTransports.Auto) with { AuthHeader = "Host" }, default);
+
+        (await open.Should().ThrowAsync<DataSourceException>()).Which.Message.Should().Contain("mcp_servers.crm.auth_header").And.NotContain("s3cr3t");
     }
 
     [Fact]
@@ -84,7 +132,7 @@ public sealed class McpConnectionClientTests
     private static McpServerEntity Connection(string url, string transport) =>
         new("crm", transport, url, "CRM_TOKEN", Tools: ["echo"]);
 
-    private static async Task<WebApplication> StartAsync(Action<string?> authorization)
+    private static async Task<WebApplication> StartAsync(Action<IHeaderDictionary> headers)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -92,7 +140,7 @@ public sealed class McpConnectionClientTests
         builder.Services.AddMcpServer().WithHttpTransport(o => o.Stateless = true)
             .WithTools([McpServerTool.Create(Echo, new McpServerToolCreateOptions { Name = "echo", ReadOnly = true })]);
         var app = builder.Build();
-        app.Use((http, next) => { authorization(http.Request.Headers.Authorization.FirstOrDefault()); return next(http); });
+        app.Use((http, next) => { headers(http.Request.Headers); return next(http); });
         app.MapMcp("/mcp");
         await app.StartAsync();
         return app;

@@ -2967,6 +2967,16 @@ export const coreMessages = {
   },
   "pocs.signIn.consent.allow": { en: "Allow", de: "Zustimmen" },
   "pocs.signIn.consent.decline": { en: "Decline", de: "Ablehnen" },
+  "pocs.signIn.consent.refused": {
+    en: "Your consent is recorded, but Exchange refused your read of {mailbox}. An admin has to grant you access to it.",
+    de: "Ihre Zustimmung ist gespeichert, aber Exchange hat Ihren Lesezugriff auf {mailbox} abgelehnt. Eine Administratorin oder ein Administrator muss Ihnen den Zugriff geben.",
+  },
+  "pocs.signIn.consent.request": { en: "Request access", de: "Zugriff anfragen" },
+  "pocs.signIn.consent.requested": {
+    en: "Your request went to the admins. Its state shows on your identity page.",
+    de: "Ihre Anfrage ist bei den Admins. Ihren Stand sehen Sie auf Ihrer Identitätsseite.",
+  },
+  "pocs.signIn.consent.continue": { en: "Continue", de: "Weiter" },
   "pocs.signInMode.title": { en: "Who may open it", de: "Wer ihn öffnen darf" },
   "pocs.signInMode.tenant": { en: "Everyone in the company", de: "Alle im Unternehmen" },
   "pocs.signInMode.tenant.help": {

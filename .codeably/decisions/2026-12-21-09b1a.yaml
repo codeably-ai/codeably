@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-21-09b1a
+
+decisions:
+  - category: Architecture
+    chose: "ConnectionScopeTests holds ONE row per connection (lower-cased name, unique); a new Test overwrites the last. Behind IConnectionScopeTests (Contracts/Data); a composition without a database registers NoTechnicalMail, which finds no Test, so a technical mail connection serves no one there"
+    over: "A history of Tests"
+    reason: "decider: claude. The rule asks only for the last Test; the access log already keeps every read the Tests made. A row is not deleted with its connection: a connection re-created with the same five fingerprinted fields would inherit it, and a Test is a snapshot of Exchange either way."
+  - category: Implementation
+    chose: "The token a read runs with is built by DataSourceCalls (delegated: IDelegatedTokens; technical mail: IMailAppTokens; else none), which replaces IDelegatedTokens in DataLayer's constructor"
+    over: "A ninth constructor parameter on DataLayer"
+    reason: "decider: claude. One responsibility (which token for which kind), and DataLayer keeps its size; the delegated path is unchanged."
+  - category: Security
+    chose: "Roles are read on every token handed out (cached ones included), not only on a fresh mint; a token whose payload is not a readable JWT refuses the read"
+    over: "Reading roles only when Entra mints a new token; treating an unreadable token as carrying no roles"
+    reason: "decider: claude. A superset of the spec's 'every minted token', at the cost of one base64 decode; failing closed on an unreadable token keeps a grant we could not see from reading."
+  - category: Implementation
+    chose: "MailScopeFingerprint and the default DelegatedConnectionCheck are registered by AddDataLayer (TryAdd, TokenAuthorityConfig when present); the server's registration of the check wins"
+    reason: "decider: claude. DataAccessRule now needs the fingerprint in every composition that builds the data layer; a CLI composition without auth gets a check with no tenant, and no stored Test, so it refuses technical mail."
+  - category: Implementation
+    chose: "A scope Test's reads are logged with action 'test' (DataAccessWords.Test) and caller kind app, naming the admin as principal and person"
+    over: "A new caller kind for administrators"
+    reason: "decider: claude. A new kind would ripple into the access log's filters and its dashboard; the action word already tells a Test's read from a PoC's."
+  - category: Scope
+    chose: "The studio also refuses a probe_mailbox equal to the mailbox"
+    reason: "decider: claude. Such a probe could never be refused while the mailbox answers, so the Test could never find the connection scoped; refusing on save names the key instead of a Test that always fails."
+  - category: Scope
+    chose: "A PoC agent's data_read covers technical mail connections approving it; a coding run's connection_call does not yet (ConnectionToolHostFactory mounts mcp and database types only)"
+    reason: "decider: claude. The spec names the PoC paths (frame, audience, privacy notice, approved_agents) and not the run surface; technical mail in coding runs is a later spec, named by what it does: 'technical mail through connection_call'. The PoC privacy disclosure of a mail connection now names its mailbox."
+  - category: Implementation
+    chose: "GET /api/config/mcp-servers/{id}/test answers the last Test with 'current' (fingerprint still matches); POST runs one"
+    reason: "decider: claude. The drawer shows the stored outcome on open, so an admin sees an outdated Test without running one; both on connections.write."
+  - category: Scope
+    chose: "proven_live (a dev tenant's scope answering 403) not run"
+    reason: "decider: claude. Builder brief: nothing reaches a real Entra or Graph tenant. Token, roles check, reads, states, storage and refusals are proven against Entra and Graph stubbed at the HTTP boundary (MailScopeTestTests, TechnicalMailReadTests, EntraPrincipalTokensTests). The spec's assumption about Exchange RBAC for Applications stays to be confirmed on a dev tenant before the Test is trusted."
+  - category: Implementation
+    chose: "Review fix 2026-12-21: Graph roles MailboxItem.* and MailboxFolder.* count as tenant-wide beside Mail.* and full_access_as_app; the Test also asks EntraPrincipalTokens (its scope parameter, no second token path) for https://outlook.office365.com/.default, and any role on that token is tenant-wide (unrestricted); Entra refusing it, or a token without roles, is the clean case"
+    over: "Reading roles off the Graph token alone; also checking the Exchange resource on every read's token mint"
+    reason: "decider: claude, on review. full_access_as_app and EWS.AccessAsApp are Office 365 Exchange Online permissions and never appear in a Graph token. The Exchange check runs on the Test only: a refused token is not cached, so per read it would cost one more Entra round trip on every clean read; docs say an Exchange grant added later is found by the next Test."

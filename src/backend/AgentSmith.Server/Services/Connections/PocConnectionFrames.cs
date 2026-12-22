@@ -30,7 +30,8 @@ internal sealed class PocConnectionFrames(IServiceScopeFactory scopes, IConfigSt
 
     private static string Disclosure(McpServerEntity connection)
     {
-        var head = string.IsNullOrWhiteSpace(connection.Description) ? connection.Type : $"{connection.Type}: {connection.Description}";
+        var kind = connection.Type == ConnectionTypes.Mail ? $"mail {connection.Mailbox}" : connection.Type; // 2026-12-21-09b1a: names the mailbox
+        var head = string.IsNullOrWhiteSpace(connection.Description) ? kind : $"{kind}: {connection.Description}";
         return connection.Slice is { Count: > 0 } slice ? $"{head}; {string.Join("; ", slice.Select(Table))}" : head;
     }
 

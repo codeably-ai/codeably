@@ -56,6 +56,7 @@ GET	/api/config/capabilities	config.read	-
 GET	/api/config/changes	config.read,secrets.read	-
 GET	/api/config/connections	config.read	-
 GET	/api/config/connections/{id}/repos	config.read	-
+GET	/api/config/dialogue/dashboard-address	config.read	-
 GET	/api/config/design-sources	config.read	-
 GET	/api/config/export.yml	config.export,secrets.read	-
 GET	/api/config/findings	anonymous	-
@@ -63,6 +64,7 @@ GET	/api/config/inherited-sandbox	config.read	-
 GET	/api/config/installation	anonymous	-
 GET	/api/config/mcp-servers	config.read	-
 GET	/api/config/mcp-servers/{id}/schema	connections.write	-
+GET	/api/config/mcp-servers/{id}/test	connections.write	-
 GET	/api/config/mcp-servers/{id}/tools	connections.write	-
 GET	/api/config/model-prices	config.read	-
 GET	/api/config/overview	config.read	-
@@ -78,6 +80,7 @@ GET	/api/config/settings/{type}	config.read	-
 GET	/api/config/settings/{type}/default	config.read	-
 GET	/api/config/trackers	config.read	-
 GET	/api/connections	connections.assign	-
+GET	/api/connections/requests	connections.write	-
 GET	/api/data/access-log	pocs.read	-
 GET	/api/data/{connection}/tables	anonymous	-
 GET	/api/delivery	runs.read	across
@@ -87,6 +90,7 @@ GET	/api/diagnostics/model-quota	diagnostics.read	-
 GET	/api/holds/admin	config.write	-
 GET	/api/identity	identity.read	-
 GET	/api/identity/connections	identity.read	-
+GET	/api/identity/connections/requests	identity.read	-
 GET	/api/identity/tokens	identity.read	-
 GET	/api/mcp/admin/manifest	admin.assistant	-
 GET	/api/mcp/manifest	identity.read	-
@@ -203,6 +207,7 @@ POST	/api/config/connections/{id}/discovery/refresh	diagnostics.probe	-
 POST	/api/config/design-sources	config.write	-
 POST	/api/config/import	config.import,secrets.write	-
 POST	/api/config/mcp-servers	connections.write	-
+POST	/api/config/mcp-servers/{id}/test	connections.write	-
 POST	/api/config/pocs/argo/check	config.write,diagnostics.probe	-
 POST	/api/config/pocs/build/check	config.write,diagnostics.probe	-
 POST	/api/config/pocs/database/check	config.write,diagnostics.probe	-
@@ -219,10 +224,13 @@ POST	/api/config/theme/read	config.write	-
 POST	/api/config/trackers	config.write	-
 POST	/api/config/trackers/check	config.write,diagnostics.probe	-
 POST	/api/config/trackers/validate	config.write	-
+POST	/api/connections/requests/{id:long}/decline	connections.write	-
+POST	/api/connections/requests/{id:long}/done	connections.write	-
 POST	/api/data/{connection}/query	anonymous	-
 POST	/api/diagnostics/connections/{name}/probe	diagnostics.probe	-
 POST	/api/identity/connections/{connection}/connect	identity.read	-
 POST	/api/identity/connections/{connection}/consents/{pocId:long}	identity.read	-
+POST	/api/identity/connections/{connection}/requests	identity.read	-
 POST	/api/identity/tokens	identity.read	-
 POST	/api/mcp/	identity.read	-
 POST	/api/mcp/admin/	admin.assistant	-

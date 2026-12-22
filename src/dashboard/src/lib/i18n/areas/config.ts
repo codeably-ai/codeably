@@ -1142,7 +1142,38 @@ export const configMessages = {
     en: "the Entra app registration codeably signs in with; it must be the audience of this installation's tokens (auth.audience), and the auth secret holds its client secret",
     de: "die Entra-App-Registrierung, mit der codeably sich anmeldet; sie muss die Audience der Tokens dieser Installation sein (auth.audience), und das Auth-Secret enthält ihr Client-Secret",
   },
+  "config.connection.mail.clientId.technicalHelp": {
+    en: "an Entra app registration of its own, never the sign-in app (auth.audience); the auth secret holds its client secret, and its Mail.Read comes only from an Exchange management scope",
+    de: "eine eigene Entra-App-Registrierung, nie die Anmelde-App (auth.audience); das Auth-Secret enthält ihr Client-Secret, und ihr Mail.Read kommt nur aus einem Exchange-Verwaltungsbereich",
+  },
   "config.connection.mail.mailbox": { en: "mailbox", de: "Postfach" },
+  "config.connection.mail.mailbox.technicalHelp": {
+    en: "the address of the one mailbox the app reads; it must lie inside the app's Exchange scope",
+    de: "die Adresse des einen Postfachs, das die App liest; es muss im Exchange-Bereich der App liegen",
+  },
+  "config.connection.mail.probe": { en: "probe mailbox", de: "Prüfpostfach" },
+  "config.connection.mail.probe.help": {
+    en: "an existing mailbox outside the app's scope; the Test expects Graph to refuse it",
+    de: "ein vorhandenes Postfach außerhalb des Bereichs der App; der Test erwartet, dass Graph es verweigert",
+  },
+  "config.connection.mail.test": { en: "scope Test", de: "Bereichstest" },
+  "config.connection.mail.test.help": {
+    en: "reads the app token's permissions, then one message id of the mailbox and of the probe; the connection reads only once it is scoped. Save first.",
+    de: "liest die Berechtigungen des App-Tokens, dann eine Nachrichten-ID des Postfachs und des Prüfpostfachs; die Verbindung liest erst, wenn sie eingeschränkt ist. Erst speichern.",
+  },
+  "config.connection.mail.test.run": { en: "Test", de: "Testen" },
+  "config.connection.mail.test.state.scoped": { en: "Scoped: the app reads this mailbox only", de: "Eingeschränkt: die App liest nur dieses Postfach" },
+  "config.connection.mail.test.state.unrestricted": { en: "Unrestricted: the app reaches other mailboxes", de: "Uneingeschränkt: die App erreicht andere Postfächer" },
+  "config.connection.mail.test.state.no_access": { en: "No access: the app cannot read the mailbox", de: "Kein Zugriff: die App kann das Postfach nicht lesen" },
+  "config.connection.mail.test.state.failed": { en: "Failed", de: "Fehlgeschlagen" },
+  "config.connection.mail.test.outdated": {
+    en: "(the connection changed since; test again)",
+    de: "(die Verbindung hat sich seitdem geändert; erneut testen)",
+  },
+  "config.connection.mail.test.reads": {
+    en: "mailbox {mailbox}, probe {probe}, by {by}",
+    de: "Postfach {mailbox}, Prüfpostfach {probe}, von {by}",
+  },
   "config.connection.mail.mailbox.help": {
     en: "the address of a shared mailbox; empty reads each person's own",
     de: "die Adresse eines geteilten Postfachs; leer liest das eigene Postfach der jeweiligen Person",
@@ -1160,6 +1191,11 @@ export const configMessages = {
     de: "was ein Agent liest, um zu wissen, wofür diese Verbindung da ist",
   },
   "config.connection.environment": { en: "environment", de: "Umgebung" },
+  "config.connection.authHeader": { en: "Secret header", de: "Secret-Header" },
+  "config.connection.authHeader.help": {
+    en: "the header the secret is sent in, as is, e.g. x-argocd-api-token; empty sends Authorization: Bearer",
+    de: "der Header, in dem das Secret unverändert gesendet wird, z. B. x-argocd-api-token; leer sendet Authorization: Bearer",
+  },
   "config.connection.environment.help": { en: "a free label, e.g. test or prod", de: "eine freie Bezeichnung, z. B. test oder prod" },
   "config.connection.approvedAgents": { en: "approved agents", de: "freigegebene Agents" },
   "config.connection.approvedAgents.help": {
@@ -1655,8 +1691,13 @@ export const configMessages = {
   },
   "config.dialogue.dashboardUrl.label": { en: "Dashboard address", de: "Dashboard-Adresse" },
   "config.dialogue.dashboardUrl.help": {
-    en: "a ticket comment that asks a question links to the run here; linking a Slack or Teams account to a dashboard sign-in needs it too",
-    de: "ein Ticket-Kommentar, der eine Frage stellt, verlinkt hierher auf den Run; ein Slack- oder Teams-Konto mit einer Dashboard-Anmeldung zu verknüpfen braucht sie auch",
+    en: "a ticket comment that asks a question links to the run here; linking a Slack or Teams account to a dashboard sign-in needs it too. It may stay empty when CODEABLY_DASHBOARD_ORIGIN names exactly one public origin",
+    de: "ein Ticket-Kommentar, der eine Frage stellt, verlinkt hierher auf den Run; ein Slack- oder Teams-Konto mit einer Dashboard-Anmeldung zu verknüpfen braucht sie auch. Sie darf leer bleiben, wenn CODEABLY_DASHBOARD_ORIGIN genau einen öffentlichen Origin nennt",
+  },
+  // 2026-12-21-4b12: the field is empty and the server takes the address from the environment.
+  "config.dialogue.dashboardUrl.fromEnv": {
+    en: "empty, so codeably uses {address} from CODEABLY_DASHBOARD_ORIGIN; set a value here to override it",
+    de: "leer, deshalb nutzt codeably {address} aus CODEABLY_DASHBOARD_ORIGIN; ein Wert hier hat Vorrang",
   },
   "config.dialogue.adminAgent.label": { en: "Admin assistant and chat front desk agent", de: "Agent des Admin-Assistenten und des Chat-Empfangs" },
   "config.dialogue.adminAgent.none": { en: "— none —", de: "— keiner —" },
@@ -1716,8 +1757,8 @@ export const configMessages = {
     de: "Gib diese Adresse dem anderen Agenten; dort liest er, was codeably anbietet und wie man sich anmeldet.",
   },
   "config.dialogue.a2aCard.none": {
-    en: "No card: set the dashboard address above.",
-    de: "Keine Karte: trage oben die Dashboard-Adresse ein.",
+    en: "No card: set the dashboard address above, or one origin in CODEABLY_DASHBOARD_ORIGIN.",
+    de: "Keine Karte: trage oben die Dashboard-Adresse ein oder einen Origin in CODEABLY_DASHBOARD_ORIGIN.",
   },
   "config.dialogue.mockSize.label": { en: "Mock size (characters)", de: "Mock-Größe (Zeichen)" },
   "config.dialogue.mockSize.help": {
@@ -1914,6 +1955,27 @@ export const configMessages = {
   "accessLog.filter.from": { en: "From", de: "Von" },
   "accessLog.filter.to": { en: "Until", de: "Bis" },
   "accessLog.link": { en: "Access log", de: "Zugriffsprotokoll" },
+  // --- 2026-12-21-09b1b: mailbox access requests ---
+  "connectionRequests.link": { en: "Requests", de: "Anfragen" },
+  "connectionRequests.title": { en: "Mailbox access requests", de: "Anfragen für Postfachzugriff" },
+  "connectionRequests.sub": {
+    en: "Rights codeably cannot grant. Run the steps in Exchange Online PowerShell, then mark the request done, or decline it with a note.",
+    de: "Rechte, die codeably nicht vergeben kann. Führen Sie die Schritte in der Exchange Online PowerShell aus und markieren Sie die Anfrage dann als erledigt, oder lehnen Sie sie mit einer Notiz ab.",
+  },
+  "connectionRequests.loading": { en: "Loading requests…", de: "Anfragen werden geladen…" },
+  "connectionRequests.empty": { en: "No requests yet.", de: "Noch keine Anfragen." },
+  "connectionRequests.asked": {
+    en: "{requester} asks to read {mailbox} through {connection} for PoC {poc}",
+    de: "{requester} möchte {mailbox} über {connection} für PoC {poc} lesen",
+  },
+  "connectionRequests.note": { en: "Note for the requester (optional)", de: "Notiz für die anfragende Person (optional)" },
+  "connectionRequests.done": { en: "Done", de: "Erledigt" },
+  "connectionRequests.decline": { en: "Decline", de: "Ablehnen" },
+  "connectionRequests.state.open": { en: "open", de: "offen" },
+  "connectionRequests.state.done": { en: "done", de: "erledigt" },
+  "connectionRequests.state.declined": { en: "declined", de: "abgelehnt" },
+  "config.connection.steps.copy": { en: "Copy steps", de: "Schritte kopieren" },
+  "config.connection.steps.copied": { en: "Copied", de: "Kopiert" },
 
   // --- settings: branch cleanup ---
   "config.branchCleanup.enabled": { en: "Run branch cleanup", de: "Branch-Bereinigung ausführen" },
@@ -2205,13 +2267,6 @@ export const configMessages = {
   "config.pocs.bar.allReady": { en: "Every area is set up.", de: "Alle Bereiche sind eingerichtet." },
   "config.pocs.bar.install": { en: "Install pipeline and charts", de: "Pipeline und Charts installieren" },
   "config.pocs.bar.checkAll": { en: "Check everything", de: "Alles prüfen" },
-  // 2026-12-21-0b32: Adopt chart — codeably's guarded chart replaces the operator's.
-  "config.pocs.bar.adopt": { en: "Adopt chart", de: "Chart übernehmen" },
-  "config.pocs.bar.adoptQuestion": {
-    en: "Replace {chart}/ and {app} with codeably's guarded chart?\n\nEvery file in {chart}/ is overwritten, and files codeably does not ship are deleted. {app} is overwritten too. Your edits there are gone; other files in the app folder stay.\n\nRunning PoCs sync to the new chart with the guard off. Each stays open until it is rendered again (Apply). Until you adopt, a PoC that signs people in only renders as a stop.",
-    de: "{chart}/ und {app} durch das abgesicherte Chart von codeably ersetzen?\n\nJede Datei in {chart}/ wird überschrieben, und Dateien, die codeably nicht mitliefert, werden gelöscht. {app} wird ebenfalls überschrieben. Deine Änderungen dort gehen verloren; andere Dateien im App-Ordner bleiben.\n\nLaufende PoCs synchronisieren auf das neue Chart mit ausgeschaltetem Guard. Jeder bleibt offen, bis er neu gerendert wird (Apply). Bis du übernimmst, rendert ein PoC mit Anmeldung nur als Stopp.",
-  },
-  "config.pocs.bar.adoptConfirm": { en: "Replace and adopt", de: "Ersetzen und übernehmen" },
   "config.pocs.bar.checking": { en: "Checking…", de: "Wird geprüft…" },
   "config.pocs.bar.saveFirst": {
     en: "Save first: Install and the build check use the saved target.",

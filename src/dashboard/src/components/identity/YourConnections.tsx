@@ -3,17 +3,21 @@
 import { useCallback, useEffect, useState } from "react";
 import type { DelegatedGrant } from "@/lib/delegatedConnectionsApi";
 import { connectDelegated, fetchDelegatedGrants, revokeGrant, withdrawPoc } from "@/lib/delegatedConnectionsApi";
+import { requestMailboxAccess } from "@/lib/connectionRequestsApi";
 import { useDateLocale, useT } from "@/hooks/useT";
+import { OwnConnectionRequests } from "./OwnConnectionRequests";
 
 // 2026-12-20-7534d: Your connections — the delegated grants the signed-in person holds: what each reads, whether it still
 // works, when it was last used and which PoCs they allowed to read it with their access. They connect again, withdraw a
-// PoC, or revoke the grant, which removes its consents and its token with it.
+// PoC, or revoke the grant, which removes its consents and its token with it. 2026-12-21-09b1b: a grant whose latest read
+// Exchange refused offers Request access per PoC, and the person's own requests show their state and the admin's note.
 
 export function YourConnections() {
   const t = useT();
   const [grants, setGrants] = useState<DelegatedGrant[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [asked, setAsked] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -30,6 +34,7 @@ export function YourConnections() {
     try {
       await run();
       await load();
+      setAsked((n) => n + 1);
     } catch (err) {
       setError(reason(err));
     } finally {
@@ -49,6 +54,7 @@ export function YourConnections() {
       ) : (
         <GrantRows grants={grants} busy={busy} onAct={(key, run) => void act(key, run)} />
       )}
+      <OwnConnectionRequests reload={asked} />
     </section>
   );
 }
@@ -78,6 +84,7 @@ function GrantRows({ grants, busy, onAct }: {
             <td>
               {g.connection}
               <div className="idn-note">{g.mailbox ?? t("identity.connections.ownMailbox")}</div>
+              {g.mailboxRefused && <div className="idn-note" data-testid={`connection-refused-${g.id}`}>{t("identity.connections.refused")}</div>}
             </td>
             <td><span className="idn-state" data-state={g.state}>{t(g.state === "live" ? "identity.connections.live" : "identity.connections.expired")}</span></td>
             <td>{when(g.lastUsed)}</td>
@@ -90,6 +97,12 @@ function GrantRows({ grants, busy, onAct }: {
                       <button type="button" className="btn" disabled={busy !== null} data-testid={`connection-withdraw-${g.id}-${p.pocId}`}
                         aria-label={t("identity.connections.withdraw", { poc: p.title })}
                         onClick={() => onAct(`w-${g.id}-${p.pocId}`, () => withdrawPoc(g.connection, p.pocId))}>×</button>
+                      {g.mailboxRefused && (
+                        <button type="button" className="btn" disabled={busy !== null} data-testid={`connection-request-${g.id}-${p.pocId}`}
+                          onClick={() => onAct(`q-${g.id}-${p.pocId}`, () => requestMailboxAccess(g.connection, p.pocId))}>
+                          {t("identity.connections.request")}
+                        </button>
+                      )}
                     </span>
                   ))}
                 </span>

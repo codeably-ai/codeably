@@ -18,6 +18,15 @@ public sealed class DataAccessLogReader(IUnitOfWork unitOfWork)
             .OrderByDescending(e => e.Id).Take(take).ToListAsync(ct);
     }
 
+    /// <summary>2026-12-21-09b1b: the person's latest query of a connection (name compared case-insensitively), or null.</summary>
+    public Task<DataAccessEntry?> LatestQueryAsync(string principal, string connection, CancellationToken ct)
+    {
+        var lowered = (connection ?? string.Empty).Trim().ToLowerInvariant();
+        return unitOfWork.Set<DataAccessEntry>().AsNoTracking()
+            .Where(e => e.Principal == principal && e.Connection.ToLower() == lowered && e.Action == global::AgentSmith.Contracts.Data.DataAccessWords.Query)
+            .OrderByDescending(e => e.Id).FirstOrDefaultAsync(ct);
+    }
+
     private static IQueryable<DataAccessEntry> Filtered(IQueryable<DataAccessEntry> rows, DataAccessLogFilter f)
     {
         if (f.Pocs is { } pocs) rows = rows.Where(e => e.PocId != null && pocs.Contains(e.PocId.Value));

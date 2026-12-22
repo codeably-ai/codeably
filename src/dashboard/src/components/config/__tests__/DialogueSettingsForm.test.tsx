@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import * as configApi from "@/lib/configApi";
 // 2026-12-03-2ab4d: the catalog the admin-agent picker reads; empty unless a test sets agents.
 let catalogAgents: string[] = [];
 vi.mock("../ConfigCatalogProvider", async (importOriginal) => ({
@@ -207,5 +208,15 @@ describe("Dialogue settings — A2A", () => {
 
     render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={vi.fn()} capabilities={null} />);
     expect(screen.getByTestId("setting-dialogue-a2a-card").textContent).toMatch(/set the dashboard address/);
+  });
+
+  // 2026-12-21-4b12: an empty field shows the address the server takes from CODEABLY_DASHBOARD_ORIGIN, and says so.
+  it("DialogueForm_EmptyFieldEnvOrigin_ShowsTheAddressInEffect", async () => {
+    vi.spyOn(configApi, "fetchDashboardAddress").mockResolvedValue({ address: "https://codeably.example.test", source: "environment", missing: null });
+    render(<SettingsForm settingKey="dialogue" value={dialogue} onChange={vi.fn()} capabilities={null} />);
+
+    await waitFor(() => expect(screen.getByTestId("setting-dialogue-a2a-card").textContent)
+      .toBe("https://codeably.example.test/.well-known/agent-card.json"));
+    expect(screen.getByText(/uses https:\/\/codeably\.example\.test from CODEABLY_DASHBOARD_ORIGIN/)).toBeTruthy();
   });
 });

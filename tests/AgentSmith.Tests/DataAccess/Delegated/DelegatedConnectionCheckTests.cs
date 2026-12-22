@@ -41,7 +41,18 @@ public sealed class DelegatedConnectionCheckTests
         check.Refusal(DelegatedRig.MailConnection() with { Type = ConnectionTypes.Database }).Should().Contain("mcp_servers.mailbox.mode");
         check.Refusal(DelegatedRig.MailConnection() with { AuthSecret = null }).Should().Contain("mcp_servers.mailbox.auth");
         check.Refusal(DelegatedRig.MailConnection() with { ClientId = " " }).Should().Contain("mcp_servers.mailbox.client_id");
-        check.Refusal(DelegatedRig.MailConnection() with { Mode = ConnectionModes.Technical }).Should().BeNull("only a delegated connection is checked");
+        check.Refusal(DelegatedRig.MailConnection() with { Type = ConnectionTypes.Database, Mode = ConnectionModes.Technical }).Should().BeNull("a technical database is not checked here");
+    }
+
+    [Fact]
+    public void MailConnectionFields_ClientIdIsAudience_Refused()
+    {
+        var technical = DelegatedRig.MailConnection() with { Mode = ConnectionModes.Technical, ProbeMailbox = "ceo@example.test" };
+
+        Check(Entra, "client-1").Refusal(technical).Should().Contain("mcp_servers.mailbox.client_id").And.Contain("sign-in");
+        Check(Entra, "api://client-1").Refusal(technical).Should().Contain("mcp_servers.mailbox.client_id");
+        Check(Entra, "client-1").Refusal(technical with { ClientId = "mail-reader" }).Should().BeNull();
+        Check("https://keycloak.example/realms/x", "client-1").Refusal(technical with { ClientId = "mail-reader" }).Should().Contain("Entra");
     }
 
     private static DelegatedConnectionCheck Check(string authority, string? audience) =>

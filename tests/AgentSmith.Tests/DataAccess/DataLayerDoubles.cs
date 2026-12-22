@@ -44,6 +44,15 @@ internal sealed class DataLayerDoubles
 
     public Mock<IDelegatedTokens> Tokens { get; } = new();
 
+    /// <summary>2026-12-21-09b1a: the stored scope Tests (none by default), the app-only mail tokens, and the fingerprint
+    /// under an Entra authority of tenant-1 whose audience is the sign-in app 'client-1'.</summary>
+    public Mock<IConnectionScopeTests> ScopeTests { get; } = new();
+
+    public Mock<IMailAppTokens> AppTokens { get; } = new();
+
+    public MailScopeFingerprint Fingerprints { get; } = new(new DelegatedConnectionCheck(
+        new AgentSmith.Contracts.Models.Configuration.TokenAuthorityConfig { Authority = "https://login.microsoftonline.com/tenant-1/v2.0", Audience = "client-1" }));
+
     /// <summary>2026-12-20-7534f: the access log; it keeps what it is given unless <see cref="LogFails"/>.</summary>
     public List<DataAccessRecord> Logged { get; } = [];
 
@@ -51,8 +60,11 @@ internal sealed class DataLayerDoubles
 
     /// <summary>The layer; 2026-12-20-7534d: over another connector (the mail one) or another consent check when given.</summary>
     public DataLayer Layer(IDataConnector? connector = null, IDelegatedAccess? delegated = null) =>
-        new(Store.Object, new DataAccessRule(Assigned.Object, Store.Object, delegated ?? Delegated.Object), new DataQueryCheck(),
-            new DataRowMask(), new DataLayerConfigSource(), [connector ?? Connector.Object], Recorder(), Tokens.Object);
+        new(Store.Object, Rule(delegated), new DataQueryCheck(),
+            new DataRowMask(), new DataLayerConfigSource(), [connector ?? Connector.Object], Recorder(), new DataSourceCalls(Tokens.Object, AppTokens.Object));
+
+    public DataAccessRule Rule(IDelegatedAccess? delegated = null) =>
+        new(Assigned.Object, Store.Object, delegated ?? Delegated.Object, ScopeTests.Object, Fingerprints);
 
     public DataAccessRecorder Recorder()
     {

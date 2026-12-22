@@ -42,7 +42,7 @@ spec:
         secret:
           name: poc-secrets
           optional: true
-        # 2026-12-21-0b32: codeably's guard — on only when the chart is codeably's adopted one and the PoC's key is sealed
+        # 2026-12-21-0b32: codeably's guard — on only when the chart is codeably's own and current and the PoC's key is sealed
         # into the Secret poc-guard; behind it the app reads its own secrets by name.
         appSecrets: {app_secrets}
         dataUrl: "{data_url}"

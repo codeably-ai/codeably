@@ -43,5 +43,9 @@ public sealed class DataAccessEntry : EntityBase
 
     public string? Refusal { get; set; }
 
+    /// <summary>Review fix 2026-12-21 (09b1b): the connector's structured refusal code (GraphMailRefusals.MailboxAccessDenied),
+    /// what a caller matches instead of the refusal's words.</summary>
+    public string? RefusalCode { get; set; }
+
     public long DurationMs { get; set; }
 }

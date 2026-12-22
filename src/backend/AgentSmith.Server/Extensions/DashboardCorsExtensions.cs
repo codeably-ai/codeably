@@ -12,7 +12,6 @@ namespace AgentSmith.Server.Extensions;
 /// </summary>
 internal static class DashboardCorsExtensions
 {
-    private const string OriginEnvVar = "CODEABLY_DASHBOARD_ORIGIN";
     private const string DefaultOrigin = "http://localhost:3000";
 
     internal static IServiceCollection AddDashboardCors(this IServiceCollection services)
@@ -24,7 +23,7 @@ internal static class DashboardCorsExtensions
     }
 
     private static string[] ConfiguredOrigins() =>
-        (ProductVariables.Get(OriginEnvVar) ?? DefaultOrigin)
+        (ProductVariables.Get(AgentSmith.Contracts.Models.Configuration.DashboardOriginSetting.Variable) ?? DefaultOrigin)
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     private static bool IsAllowed(string origin, string[] configured) =>

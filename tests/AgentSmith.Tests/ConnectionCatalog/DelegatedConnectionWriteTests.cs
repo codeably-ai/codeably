@@ -6,7 +6,8 @@ using static AgentSmith.Tests.ConnectionCatalog.ConnectionRoutesFixture;
 namespace AgentSmith.Tests.ConnectionCatalog;
 
 /// <summary>2026-12-20-7534d, over HTTP on an enforcing server whose authority is not Microsoft Entra: a delegated mail
-/// connection is refused on write, naming the key; a mail connection that is not delegated is refused naming its mode.</summary>
+/// connection is refused on write, naming the key. 2026-12-21-09b1a: a technical mail connection is refused there too, naming
+/// the authority: its app-only token is issued by the installation's Entra tenant.</summary>
 [Trait("TestProcess", "env-2")]
 [Collection(EnvVarCollection.Name)]
 public sealed class DelegatedConnectionWriteTests(ConnectionRoutesFixture fixture) : IClassFixture<ConnectionRoutesFixture>
@@ -25,14 +26,16 @@ public sealed class DelegatedConnectionWriteTests(ConnectionRoutesFixture fixtur
     }
 
     [Fact]
-    public async Task DelegatedConnectionWrite_TechnicalMail_RefusedNamingTheMode()
+    public async Task DelegatedConnectionWrite_TechnicalMail_NonEntraAuthority_RefusedNamingTheAuthority()
     {
         var answer = await fixture.CallAsync(Admins, HttpMethod.Post, "/api/config/mcp-servers", new
         {
-            id = "tech-mail", transport = string.Empty, type = "mail", mode = "technical",
+            id = "tech-mail", transport = string.Empty, type = "mail", mode = "technical", clientId = "mail-reader", authSecret = "MAIL_SECRET",
+            mailbox = "support@example.test", probeMailbox = "ceo@example.test",
         });
 
-        answer.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await answer.Content.ReadAsStringAsync()).Should().Contain("mcp_servers.tech-mail.mode");
+        answer.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await answer.Content.ReadAsStringAsync()).Should().Contain("auth.authority");
+        fixture.Store.GetMcpServers().Should().NotContain(c => c.Id == "tech-mail");
     }
 }

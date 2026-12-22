@@ -35,7 +35,8 @@ public static class ServerStateExtensions
         services.AddScoped<PocRepository>().AddScoped<PocAuditRepository>().AddScoped<PocImageRepository>().AddScoped<PocNamingRepository>() // 2026-11-23-933da, b518c, b518d
             .AddScoped<PocMakerRepository>().AddScoped<PocSignInCodeRepository>() // 2026-12-01-9351b, 2026-12-20-7534a
             .AddScoped<PocViewerRepository>().AddScoped<PocAccessRequestRepository>() // 2026-12-20-7534e
-            .AddScoped<PocConnectionRepository>(); // 2026-12-20-7534b
+            .AddScoped<PocConnectionRepository>() // 2026-12-20-7534b
+            .AddScoped<ConnectionAccessRequestRepository>(); // 2026-12-21-09b1b
         services.AddScoped<PocImportRepository>().AddScoped<PocReviveRepository>().AddScoped<PocGitOpsRepository>().AddScoped<PocRolloutRepository>().AddScoped<PocActRepository>().AddScoped<PocRunGateRepository>().AddScoped<PocIntakeRepository>().AddScoped<PocScanRepository>().AddScoped<PocBuildRepository>().AddScoped<PocVariableRepository>().AddScoped<PocLifetimeRepository>().AddScoped<PocUploadPurgeRepository>().AddScoped<PocRemovalRepository>().AddScoped<PocLifetimeRunRepository>().AddScoped<PocScanStepRepository>().AddScoped<PocPreviewRepository>().AddScoped<PocPreviewSlotRepository>().AddScoped<PocPreviewGateRepository>().AddScoped<PocPreviewRowRepository>().AddScoped<PreviewPlaceRepository>().AddScoped<PocChatSessionRepository>().AddScoped<PocChatClaimRepository>().AddScoped<PocDraftRepository>(); // + 2026-12-07-77d3e, 77d3f, 2026-12-15-1de8b, 2026-12-21-20d2, 2026-12-20-7534j // 933db, 933dc, 933dd, 933dg, c81ee
         services.RemoveAll<IReworkNudges>().RemoveAll<IReworkWatermark>();
         services.AddSingleton<DbReworkNudges>();

@@ -1,3 +1,4 @@
+using AgentSmith.Tests.TestSupport;
 using System.Text;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Pocs;
@@ -207,7 +208,7 @@ public sealed class PocPreviewRenderTests
     }
 
     private PocPreviewPlanner Planner() =>
-        new(new PocPreviewPlace(_store), _branches, new PocPreviewImage(PreviewRig.DevImages()), new PocPreviewFrame(PreviewRig.Config()));
+        new(new PocPreviewPlace(_store), _branches, new PocPreviewImage(PreviewRig.DevImages()), new PocPreviewFrame(PreviewRig.Config(), DashboardAddressRig.None));
 
     private static PocPreviewFollow Follow(FakeAddressProbe probe, IArgoCdClientFactory argos)
     {

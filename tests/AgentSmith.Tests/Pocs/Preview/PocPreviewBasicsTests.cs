@@ -1,3 +1,4 @@
+using AgentSmith.Tests.TestSupport;
 using System.Formats.Tar;
 using System.Security.Cryptography;
 using System.Text;
@@ -119,12 +120,22 @@ public sealed class PocPreviewBasicsTests
         file.Header("shop").Should().Contain("preview app of PoC shop");
     }
 
+    // 2026-12-21-4b12: the env origin comes after the remembered one, so a second dashboard origin keeps its frame.
+    [Fact]
+    public void Frame_EnvOrigin_AfterTheRememberedOrigin()
+    {
+        var frame = new PocPreviewFrame(PreviewRig.Config(), DashboardAddressRig.With("https://env.example.internal"));
+
+        frame.AncestorsFor("http://localhost:3000").Should().Be("http://localhost:3000");
+        frame.AncestorsFor(null).Should().Be("https://env.example.internal");
+    }
+
     [Fact]
     public void Frame_TheDashboardUrl_ThenTheRequestOrigin_ThenNobody()
     {
-        new PocPreviewFrame(PreviewRig.Config(c => c.Dialogue.DashboardUrl = "https://codeably.example.internal/runs"))
+        new PocPreviewFrame(PreviewRig.Config(c => c.Dialogue.DashboardUrl = "https://codeably.example.internal/runs"), DashboardAddressRig.None)
             .AncestorsFor("https://other.example.internal").Should().Be("https://codeably.example.internal");
-        var unset = new PocPreviewFrame(PreviewRig.Config());
+        var unset = new PocPreviewFrame(PreviewRig.Config(), DashboardAddressRig.None);
         unset.AncestorsFor("https://dash.example.internal:8443").Should().Be("https://dash.example.internal:8443");
         unset.AncestorsFor(null).Should().Be(PocPreviewFrame.Nobody);
     }

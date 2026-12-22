@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-21-428a
+goal: "An MCP connection may name the header its secret is sent in (auth_header), so servers that want X-Grafana-Service-Account-Token or x-argocd-api-token work; default stays Bearer."
+
+applies_to: "default (connections, MCP client) + dashboard (connection form)"
+
+requires: [2026-12-20-7534g]
+
+upgrade_impact: "Nothing to change. New optional connection key auth_header; absent keeps Authorization: Bearer <secret>."
+
+facts:
+  - claim: "The MCP client sends a connection's secret only as Authorization: Bearer, in Options, and refuses with DataSourceException naming the key."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Connections/McpConnectionClient.cs:19-38"
+  - claim: "Load tools opens the same client, so the header reaches the tools listing too."
+    evidence: "src/backend/AgentSmith.Server/Services/Data/ConnectionToolsReader.cs:11-20; src/backend/AgentSmith.Server/Extensions/DataEndpoints.cs:31"
+  - claim: "A connection is the positional record McpServerEntity; the stored entry is RawMcpServerEntry with Auth naming the secret."
+    evidence: "src/backend/AgentSmith.Contracts/Models/ConfigStudio/McpServerEntity.cs:24-42; src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/RawMcpServerEntry.cs:14"
+  - claim: "The studio write applies the type-specific fields and clears tools on a connection that is not mcp."
+    evidence: "src/backend/AgentSmith.Infrastructure.Core/Services/Configuration/Studio/McpServerEntityMapping.cs:27-43"
+  - claim: "The schema's mcpServer definition lists the connection keys; tools is its last."
+    evidence: "config/agentsmith.schema.json:1490; config/agentsmith.schema.json:1534"
+  - claim: "The studio form edits MCP fields (transport, tools) in ConnectionForm."
+    evidence: "src/dashboard/src/components/config/ConnectionForm.tsx:10-13; src/dashboard/src/components/config/ConnectionForm.tsx:82"
+
+assumptions:
+  - claim: "ModelContextProtocol's HttpClientTransportOptions.AdditionalHeaders sends any header name verbatim."
+    check: "A test against a stub HTTP server reads the header back."
+  - claim: "The public READMEs of grafana/mcp-grafana (header X-Grafana-Service-Account-Token; X-Grafana-URL only when the server has no GRAFANA_URL) and argoproj-labs/mcp-for-argocd (x-argocd-api-token) need one header per call."
+    check: "Read both READMEs before building; if Grafana needs X-Grafana-URL per call, deploy it with GRAFANA_URL set and say so in the docs."
+
+scope:
+  in: >
+    Key auth_header on a connection of type mcp: a header name. Absent or empty: Authorization: Bearer <secret>
+    (today). Set: the secret's value, raw, under that name. A name is an RFC 7230 token; refused, naming
+    mcp_servers.<id>.auth_header: Host, Cookie, Content-*, Transfer-Encoding, Connection, Upgrade, Proxy-*, and any
+    header the transport sets itself (Accept, Mcp-Session-Id). ONE rule, two callers: the studio write refuses it
+    when saved, and McpConnectionClient.Options refuses it on use (a YAML load or import never met the studio),
+    throwing DataSourceException naming the key. Cleared on every type but mcp, like tools. Studio field "Secret
+    header" under the auth secret, empty = Bearer. Schema and docs.
+  out: "Several headers per connection, header templates (prefixes other than Bearer): a later spec if a server needs it."
+
+decisions:
+  - raw_value: "A named header carries the secret as is; a prefix is what Bearer is for, and the two servers seen want none."
+  - refuse_twice: "Hop-by-hop and request-shaping headers would break or redirect the call. The studio refuses them when saved; the client refuses them again on use, because an entry from YAML or an import never passed the studio. One rule class serves both."
+  - no_length_limit: "No length cap of its own: the token rule bounds the characters and a limit would need a config key and a reason."
+
+steps:
+  - {id: model, action: "AuthHeader on McpServerEntity and RawMcpServerEntry, mapping both ways, cleared when not mcp", modify: [McpServerEntity, RawMcpServerEntry, McpServerEntityMapping]}
+  - {id: check, action: "header-name rule, refusal names mcp_servers.<id>.auth_header", new: [ConnectionAuthHeader]}
+  - {id: client, action: "McpConnectionClient applies the rule and sends the secret under AuthHeader when set", modify: [McpConnectionClient]}
+  - {id: ui, action: "Secret header field (mcp only), i18n en/de, schema, docs Connections in runs", modify: [ConnectionForm.tsx, configApi.ts, agentsmith.schema.json, connections.md]}
+
+proven_live: "Tests prove the header on the wire against a stub server and the refusals. Only a live check shows Load tools answering from real Grafana and Argo CD MCP servers."
+
+tests:
+  - "McpConnectionClient_AuthHeaderSet_SendsRawSecretUnderThatName; _NoAuthHeader_SendsBearer"
+  - "McpConnectionClient_AuthHeaderSetSecretMissing_SendsNeitherHeader; _AuthHeaderHost_Refused"
+  - "ConnectionAuthHeader_Host_Refused, _ContentType_Refused, _NotAToken_Refused, _XGrafanaToken_Accepted"
+  - "McpServerEntityMapping_AuthHeader_RoundTrips; _NonMcpType_Cleared; ConnectionForm.test: secret header saved"
+
+done:
+  - "A connection with auth_header x-argocd-api-token sends that header and no Authorization"
+  - "Affected classes green; spec gate green; upgrading.md line under Unreleased"

@@ -1,3 +1,4 @@
+using AgentSmith.Tests.TestSupport;
 using AgentSmith.Application.Services.Dialogue;
 using AgentSmith.Application.Services.Specs;
 using AgentSmith.Application.Services.Triage;
@@ -70,7 +71,7 @@ public sealed class WaitingCommentMentionTests
     }
 
     // p0461: these cases are about the MENTION; an unconfigured dashboard renders no link.
-    private static RunAnswerLink NoLink() => new(AgentSmithConfig.Empty());
+    private static RunAnswerLink NoLink() => new(AgentSmithConfig.Empty(), DashboardAddressRig.None);
 
     private static ServiceProvider Services()
     {

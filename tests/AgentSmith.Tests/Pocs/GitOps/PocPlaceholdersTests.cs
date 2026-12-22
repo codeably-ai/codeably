@@ -21,7 +21,7 @@ public sealed class PocPlaceholdersTests
     }
 
     [Fact]
-    public void PocPlaceholders_UnadoptedChart_GuardOff()
+    public void PocPlaceholders_OperatorChart_GuardOff()
     {
         var filled = PocPlaceholders.Fill(Values, PocRenderRig.Input());
 

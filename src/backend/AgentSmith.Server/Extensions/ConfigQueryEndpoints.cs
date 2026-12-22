@@ -1,4 +1,5 @@
 using AgentSmith.Application.Services.Configuration;
+using AgentSmith.Application.Services.Dialogue;
 using AgentSmith.Application.Services.Sandbox;
 using AgentSmith.Contracts.Models.Configuration;
 using AgentSmith.Contracts.Services;
@@ -39,6 +40,10 @@ internal static class ConfigQueryEndpoints
         app.MapGet("/api/config/sandbox/image-trust", (IImageRegistryTrust trust) =>
             Results.Ok(ImageTrustResponse.Map(trust.InForce())))
            .Needs(Permissions.ConfigRead);
+
+        // 2026-12-21-4b12: the dashboard address in effect — dialogue.dashboard_url or its CODEABLY_DASHBOARD_ORIGIN
+        // fallback — so the settings show the address codeably uses, not only what the field holds.
+        app.MapGet("/api/config/dialogue/dashboard-address", DashboardAddressInEffect).Needs(Permissions.ConfigRead);
         return app;
     }
 
@@ -55,4 +60,7 @@ internal static class ConfigQueryEndpoints
         var resolver = new ConfigResolutionPass(sandboxGlobal, resources, agentImages, config);
         return Results.Ok(ConfigSnapshotMapper.ToSnapshot(config, resolver, lastRead));
     }
+
+    internal static IResult DashboardAddressInEffect(IConfigurationLoader loader, ServerContext serverContext, DashboardAddress address) =>
+        Results.Ok(address.Of(loader.LoadConfig(serverContext.ConfigPath).Dialogue));
 }

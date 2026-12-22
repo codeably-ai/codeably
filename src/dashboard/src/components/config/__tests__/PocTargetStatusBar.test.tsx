@@ -80,31 +80,16 @@ describe("PocsSettingsForm tabs and areas", () => {
     expect(install).not.toHaveBeenCalled();
   });
 
-  // 2026-12-21-0b32: Adopt chart asks first, naming both places it overwrites; only a yes starts the adopting run.
-  it("StatusBar_Adopt_AsksNamingBothFolders_ThenInstallsAdopting", async () => {
-    const install = vi.spyOn(pocsApi, "installPocTarget").mockResolvedValue({ target: "main", succeeded: true, runId: "r1", message: "adopted" });
+  // 2026-12-21-7ca1: no Adopt chart button; Install alone writes the chart and sends no adopt.
+  it("StatusBar_NoAdoptButton_InstallSendsNoAdopt", async () => {
+    const install = vi.spyOn(pocsApi, "installPocTarget").mockResolvedValue({ target: "main", succeeded: true, runId: "r1", message: "written" });
     render(<Harness persisted={VALUE} />);
 
-    fireEvent.click(screen.getByTestId("setting-pocs-target-0-bar-adopt"));
+    expect(screen.queryByTestId("setting-pocs-target-0-bar-adopt")).toBeNull();
+    fireEvent.click(screen.getByTestId("setting-pocs-target-0-bar-install"));
 
-    const dialog = await screen.findByTestId("confirm-dialog");
-    expect(dialog).toHaveTextContent("poc-template/chart/");
-    expect(dialog).toHaveTextContent("poc-template/app/poc.yaml");
-    expect(install).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
-    await waitFor(() => expect(install).toHaveBeenCalledWith("main", undefined, true));
-    expect(await screen.findByTestId("setting-pocs-target-0-bar-said")).toHaveTextContent("adopted");
-  });
-
-  it("StatusBar_AdoptCancelled_StartsNothing", async () => {
-    const install = vi.spyOn(pocsApi, "installPocTarget");
-    render(<Harness persisted={VALUE} />);
-
-    fireEvent.click(screen.getByTestId("setting-pocs-target-0-bar-adopt"));
-    fireEvent.click(await screen.findByTestId("confirm-dialog-cancel"));
-
-    await waitFor(() => expect(screen.queryByTestId("confirm-dialog")).toBeNull());
-    expect(install).not.toHaveBeenCalled();
+    await waitFor(() => expect(install).toHaveBeenCalledWith("main"));
+    expect(await screen.findByTestId("setting-pocs-target-0-bar-said")).toHaveTextContent("written");
   });
 
   it("StatusBar_ARefusedCheck_IsSaidOnce_AndMarksNoArea", async () => {

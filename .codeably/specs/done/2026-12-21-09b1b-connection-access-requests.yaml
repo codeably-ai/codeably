@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-21-09b1b
+goal: "Mailbox rights codeably cannot grant come with the admin's exact steps: on a scope Test's result, and as a person's request shown in an admin inbox."
+
+applies_to: "default (connections, requests) + dashboard (admin inbox, Test result, Your connections, consent dialog)"
+
+requires: [2026-12-21-09b1a]
+
+upgrade_impact: "Nothing to change. One additive migration (ConnectionAccessRequests); routes under /api/connections/requests (connections.write) and /api/identity/connections (identity.read). No new permission."
+
+facts:
+  - claim: "PoC access requests (7534e) go to a PoC's makers: asked with identity.read, answered with pocs.write in the PoC's project, one open per person, the same answer whatever became of it."
+    evidence: "src/backend/AgentSmith.Server/Extensions/PocAccessRequestEndpoints.cs:7-40; src/backend/AgentSmith.Server/Services/Pocs/Audience/PocAccessRequests.cs:11-25"
+  - claim: "A request's states are open, accepted, declined."
+    evidence: "src/backend/AgentSmith.Contracts/Pocs/PocAccessRequestStates.cs:3-9"
+  - claim: "connections.write edits connections, held by admin; connections.assign is wider."
+    evidence: "src/backend/AgentSmith.Server/Security/Permissions.cs:89-90; src/backend/AgentSmith.Server/Security/Permissions.cs:99-109"
+  - claim: "The pipeline rule binds work that writes to a tracker or a repository; a database row is not that."
+    evidence: "tests/AgentSmith.Tests/Architecture/ServerWritesRatchetTests.cs:5-22"
+  - claim: "A delegated read Graph refuses is a refusal carrying Graph's error code."
+    evidence: "src/backend/AgentSmith.Infrastructure/Services/Delegated/GraphMailClient.cs:28-31; src/backend/AgentSmith.Infrastructure/Services/Delegated/GraphMailClient.cs:54-60"
+  - claim: "Allow in the consent dialog records the consent, connecting first when needed; the consent is written by DelegatedConsentWriter."
+    evidence: "src/dashboard/src/components/pocs/PocConsentDialog.tsx:8-9; src/backend/AgentSmith.Server/Extensions/DelegatedConnectionEndpoints.cs:23-24; src/backend/AgentSmith.Server/Services/Connections/Delegated/DelegatedConsentWriter.cs:17"
+  - claim: "Your connections routes live under /api/identity/connections, on identity.read, which every signed-in person holds."
+    evidence: "src/backend/AgentSmith.Server/Extensions/DelegatedConnectionEndpoints.cs:6-15"
+
+assumptions:
+  - claim: "A person without rights on a shared mailbox gets 403 ErrorAccessDenied from Graph with a delegated token holding Mail.Read.Shared; Reviewer on a folder plus FolderVisible on the root lets them read that folder."
+    check: "Dev tenant, before the prompt relies on it."
+
+scope:
+  in: >
+    STEPS (ConnectionRequestSteps): PowerShell text, single-quoted values; a mailbox, folder or UPN that is not a
+    plain address or name (any of ' " ` $ ; or a newline) is refused, never quoted around. Scope steps:
+    New-ServicePrincipal -AppId <client_id> -ObjectId <ENTERPRISE_APP_OBJECT_ID> (placeholder: the enterprise
+    application's object id, Entra → Enterprise applications), New-ManagementScope -RecipientRestrictionFilter
+    "PrimarySmtpAddress -eq '<mailbox>'", New-ManagementRoleAssignment -Role 'Application Mail.Read'
+    -CustomResourceScope, Test-ServicePrincipalAuthorization. Unrestricted steps: remove the Entra admin consent for
+    Mail.Read. Both shown copyable on the 09b1a Test result; no request is filed (its reader holds connections.write).
+    MAILBOX REQUEST: when Allow (after Connect) or a first read is refused 403 ErrorAccessDenied with the person's
+    token (the 7534d refusal, logged as a read), the dialog and Your connections offer Request access (identity.read,
+    browser sign-in). The server files only when the connection is delegated mail, assigned to a PoC that admits the
+    person, and its own refusal for that person stands; otherwise it answers the same and files nothing. Steps:
+    Add-MailboxFolderPermission -Identity '<mailbox>:\<folder>' -User '<upn>' -AccessRights Reviewer per slice
+    folder, plus FolderVisible on '<mailbox>', naming the PoC.
+    TABLE ConnectionAccessRequests (Connection, Mailbox, Requester principal+name, PocId, Steps, State
+    open|done|declined, Note, AnsweredBy, timestamps); one open per (connection, requester).
+    INBOX: Settings → Connections → Requests, connections.write: open first, Steps copyable, Done (sets the state
+    only) or Decline with a note; a badge counts open ones. The requester sees state and note.
+  out: "Mail or Teams notification of admins; granting anything from codeably (it never changes the directory)."
+
+decisions:
+  - admins_not_tracker: "Operator decision, see decisions/2026-12-21-09b1b.yaml."
+  - not_poc_requests: "No second path: makers admit a person inside codeably; admins change the directory outside it."
+  - scope_on_test: "The Test's reader is the admin who would answer, so the steps sit on its result."
+  - row_not_run: "No tracker or repository is written; a server-written row, like PocAccessRequests."
+
+steps:
+  - {id: store, action: "migration ConnectionAccessRequests, three providers", new: [ConnectionAccessRequest]}
+  - {id: steps, action: "PowerShell text for scope, unrestricted and mailbox, refusing unsafe values", new: [ConnectionRequestSteps]}
+  - {id: requests, action: "file with the three server checks, answer, read own; one open per key", new: [ConnectionAccessRequests, ConnectionRequestEndpoints]}
+  - {id: refusal, action: "403 on Allow or first read marks the request offer", modify: [DelegatedConsentWriter]}
+  - {id: ui, action: "inbox with badge, steps on Test result, Request buttons, i18n en/de, docs", new: [ConnectionRequestsPanel.tsx], modify: [PocConsentDialog.tsx, YourConnections.tsx, connections.md]}
+
+proven_live: "Tests prove the steps, unsafe-value refusals, filing checks, single-open rule and inbox access. Only a dev tenant shows a real refusal and the steps working."
+
+tests:
+  - "ConnectionRequestSteps_Scope_NamesAppMailboxAndPlaceholder; _Mailbox_ReviewerPerFolderAndFolderVisible; _QuoteInMailbox_Refused"
+  - "ConnectionAccessRequests_SecondOpen_Refused; _NotAdmitted_NothingFiled; _Done_RequesterSeesNote"
+  - "ConnectionRequestEndpoints_WithoutConnectionsWrite_403; _Pat_CannotAsk"
+  - "DelegatedConsentWriter_MailboxRefused_OffersRequest; ConnectionRequestsPanel.test: done with note"
+
+done:
+  - "A refused person's request reaches the admin inbox with copyable steps; a no-access Test shows its steps"
+  - "Affected classes green; spec gate green; upgrading.md line under Unreleased"

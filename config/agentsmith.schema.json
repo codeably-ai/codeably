@@ -1495,7 +1495,7 @@
         "transport": { "type": "string", "description": "How an MCP connection is reached over HTTP: auto (streamable HTTP, else SSE), sse or streamable_http. 'http' and empty read as auto." },
         "url": { "type": "string" },
         "auth": { "type": "string", "description": "A secret NAME, never a value." },
-        "type": { "type": "string", "enum": ["mcp", "database", "mail"], "description": "What the connection reaches (absent: mcp); mail is delegated only." },
+        "type": { "type": "string", "enum": ["mcp", "database", "mail"], "description": "What the connection reaches (absent: mcp); mail is delegated, or technical when scoped in Exchange and tested." },
         "mode": { "type": "string", "enum": ["technical", "delegated"], "description": "technical: its own credential; delegated: the person's own grant (absent: technical)." },
         "owner": {
           "type": "object",
@@ -1528,10 +1528,12 @@
           }
         },
         "agent_row_limit": { "type": "integer", "minimum": 1, "description": "The most rows one agent call may ask for; bounds one answer's size in the model context. Absent: data_layer.agent_row_limit." },
-        "client_id": { "type": "string", "description": "A mail connection's Entra client id the on-behalf-of exchange runs as; it must be the audience of the installation's tokens (auth.audience, or api://<client_id>). Its auth secret holds that client's secret." },
+        "client_id": { "type": "string", "description": "A mail connection's Entra client id. Delegated: the client the on-behalf-of exchange runs as, which must be the audience of the installation's tokens (auth.audience, or api://<client_id>). Technical: an app registration of its own, never auth.audience. Its auth secret holds that client's secret." },
         "mailbox": { "type": "string", "description": "The mailbox a mail connection reads, as Graph names it (an address); absent: the person's own." },
         "folders": { "type": "array", "description": "A mail connection's slice: the folders a PoC may read. Absent: Inbox.", "items": { "type": "string" } },
-        "tools": { "type": "array", "items": { "type": "string" }, "description": "An MCP connection's tools a run may call through connection_call; empty offers none." }
+        "tools": { "type": "array", "items": { "type": "string" }, "description": "An MCP connection's tools a run may call through connection_call; empty offers none." },
+        "probe_mailbox": { "type": "string", "description": "A technical mail connection's mailbox outside its Exchange scope; its Test reads one message id there and expects 403 ErrorAccessDenied." },
+        "auth_header": { "type": "string", "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$", "description": "An MCP connection's header its auth secret is sent in, as is (e.g. x-argocd-api-token). Absent: Authorization: Bearer <secret>. Host, Cookie, Content-*, Proxy-*, hop-by-hop headers and those the MCP transport sets are refused." }
       }
     },
     "resourceLimits": {

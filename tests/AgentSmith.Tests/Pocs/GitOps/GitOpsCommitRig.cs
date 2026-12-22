@@ -1,3 +1,4 @@
+using AgentSmith.Tests.TestSupport;
 using AgentSmith.Application.Services.Pocs.Preview;
 using AgentSmith.Application.Models;
 using AgentSmith.Application.Services.Deployment;
@@ -51,9 +52,12 @@ internal sealed class GitOpsCommitRig
 
     public string? DashboardUrl { get; set; } = "https://codeably.example.internal/";
 
-    /// <summary>2026-12-21-0b32: the branch holds codeably's adopted chart and its starter app/poc.yaml in place of the legacy
-    /// template.</summary>
-    public void Adopt()
+    /// <summary>2026-12-21-4b12: CODEABLY_DASHBOARD_ORIGIN as the run's process holds it; none by default.</summary>
+    public string? DashboardOrigins { get; set; }
+
+    /// <summary>2026-12-21-0b32: the branch holds codeably's guarded chart and its starter app/poc.yaml in place of the legacy
+    /// template, as Install leaves them (2026-12-21-7ca1).</summary>
+    public void HoldCodeablysChart()
     {
         foreach (var key in Branch.Files.Keys.Where(k => k.StartsWith("poc-template/app/", StringComparison.Ordinal)).ToList()) Branch.Files.Remove(key);
         var defaults = new PocAppTemplateDefaults(new PocYamlFill());
@@ -81,7 +85,7 @@ internal sealed class GitOpsCommitRig
             new PocDeployFilePlan(file, PocRenderRig.SealedDocuments(file), new PocLegacyDeployFolder(file)), new PocSealedScope());
         var acted = new PocActedPublisher(events.Object, TimeProvider.System);
         var defaults = new PocAppTemplateDefaults(new PocYamlFill());
-        var guard = new PocGuardRender(new PocGuardChartCheck(defaults), new PocTemplateRead(), Images, source); // 2026-12-21-0b32
+        var guard = new PocGuardRender(new PocGuardChartCheck(defaults), new PocTemplateRead(), Images, source, DashboardAddressRig.With(DashboardOrigins)); // 2026-12-21-0b32
         var commit = new PocGitOpsCommit(Branch, planner, Store, new PocDeployedPublisher(events.Object, TimeProvider.System), acted, guard);
         var delete = new PocGitOpsDelete(Branch, new PocDeployRemovalPlan(file, new PocLegacyDeployFolder(file), new PocPreviewFile()), Store, new NoPocPreviewStore(), acted); // 2026-11-23-c81ed
         return new GitOpsCommitHandler(Store, source, new PocDesiredStates(Store, source, new PocLifetime(), Clock), new PocRenderInputs(Store), commit, delete,

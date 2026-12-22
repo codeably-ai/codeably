@@ -8,7 +8,8 @@ namespace AgentSmith.Server.Mcp;
 /// <c>dialogue.dashboard_url</c> (the public address the ingress routes /api through). Without either there is no
 /// document, and a challenge names none. The configuration is read on every call, so a live change reaches the next one.
 /// </summary>
-internal sealed class McpResourceMetadata(TokenAuthorityConfig auth, IConfigurationLoader loader, ServerContext server)
+internal sealed class McpResourceMetadata(
+    TokenAuthorityConfig auth, IConfigurationLoader loader, ServerContext server, AgentSmith.Application.Services.Dialogue.DashboardAddress address)
 {
     internal const string DocumentPath = "/api/mcp/oauth-protected-resource";
     internal const string EndpointPath = "/api/mcp";
@@ -20,8 +21,7 @@ internal sealed class McpResourceMetadata(TokenAuthorityConfig auth, IConfigurat
 
     public string? DocumentUrl() => Document() is null ? null : $"{PublicAddress()}{DocumentPath}";
 
-    /// <summary>dialogue.dashboard_url without its trailing slash; null when unset. 2026-12-15-4d80a: the A2A card's
-    /// interface address is built on it too.</summary>
-    public string? PublicAddress() =>
-        loader.LoadConfig(server.ConfigPath).Dialogue.DashboardUrl is { Length: > 0 } url ? url.TrimEnd('/') : null;
+    /// <summary>The dashboard address without its trailing slash; null when none. 2026-12-15-4d80a: the A2A card's
+    /// interface address is built on it too. 2026-12-21-4b12: through <see cref="AgentSmith.Application.Services.Dialogue.DashboardAddress"/>.</summary>
+    public string? PublicAddress() => address.AddressOf(loader.LoadConfig(server.ConfigPath).Dialogue);
 }

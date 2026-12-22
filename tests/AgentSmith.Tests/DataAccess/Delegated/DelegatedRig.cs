@@ -83,7 +83,17 @@ internal sealed class DelegatedRig : IDisposable
     public DelegatedGrantWriter Writer() =>
         new(Store(), Clients(), EntraClient(), Tokens(), Catalog.Object, Clock, NullLogger<DelegatedGrantWriter>.Instance);
 
-    public DelegatedConsentWriter Consents(IAssignedConnections assigned) => new(Store(), Writer(), assigned, Catalog.Object, Clock);
+    public DelegatedConsentWriter Consents(IAssignedConnections assigned, IDataLayer? layer = null) =>
+        new(Store(), Writer(), assigned, Catalog.Object, layer ?? AnsweringLayer(), Clock, NullLogger<DelegatedConsentWriter>.Instance);
+
+    /// <summary>2026-12-21-09b1b: a data layer whose every read answers, so Allow's first read finds the mailbox readable.</summary>
+    private static IDataLayer AnsweringLayer()
+    {
+        var layer = new Mock<IDataLayer>();
+        layer.Setup(l => l.QueryAsync(It.IsAny<string>(), It.IsAny<DataQuery>(), It.IsAny<DataCaller>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DataAnswer<DataRows>(new DataRows([], [], false)));
+        return layer.Object;
+    }
 
     /// <summary>A live grant of <paramref name="principal"/> over the mail connection holding <paramref name="refreshToken"/>.</summary>
     public async Task<long> GrantAsync(string principal, string refreshToken = "refresh-token-1") =>

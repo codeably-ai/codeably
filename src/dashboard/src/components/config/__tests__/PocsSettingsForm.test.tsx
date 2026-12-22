@@ -359,7 +359,7 @@ describe("PocsSettingsForm", () => {
     render(<Harness seen={[]} start={on} persisted={on} />);
     fireEvent.click(screen.getByTestId("setting-pocs-target-0-bar-install"));
 
-    expect(install).toHaveBeenCalledWith("main", undefined, false);
+    expect(install).toHaveBeenCalledWith("main");
     expect(await screen.findByText("The build pipeline of target 'main' is commit abc123.")).toBeInTheDocument();
   });
 

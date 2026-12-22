@@ -11,6 +11,7 @@ namespace AgentSmith.Application.Services.Tools;
 /// 2026-12-20-7534c: builds data_read over the connections a piece of work was given — like design_read, only where it can
 /// answer: the database connections among them that are technical and approve this run's agent. None, no tool.
 /// 2026-12-20-7534d: and the delegated mail connections approving it, whose form (describe) is all an agent reads.
+/// 2026-12-21-09b1a: and the technical mail connections approving it, which the data layer reads once a Test found them scoped.
 /// </summary>
 public sealed class DataReadToolHostFactory(IDataLayer layer, IConfigStore store)
 {
@@ -28,5 +29,5 @@ public sealed class DataReadToolHostFactory(IDataLayer layer, IConfigStore store
 
     private static bool IsReadable(McpServerEntity connection) =>
         (connection.Type == ConnectionTypes.Database && connection.Mode == ConnectionModes.Technical)
-        || (connection.Type == ConnectionTypes.Mail && connection.Mode == ConnectionModes.Delegated);
+        || connection.Type == ConnectionTypes.Mail;
 }

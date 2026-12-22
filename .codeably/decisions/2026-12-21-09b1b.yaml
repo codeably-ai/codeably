@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-21-09b1b
+
+decisions:
+  - category: Architecture
+    chose: "Mailbox and scope requests are shown to admins in codeably's dashboard (Settings → Connections → Requests, connections.write), beside PocAccessRequests rather than widening it"
+    over: "Filing a ticket to a project's tracker (a setting naming the project)"
+    reason: "decider: operator, 2026-12-21: changes to app registrations and mailbox rights are not a project's decision, so the admins see the request. No second path: approved by the operator as a parallel store, since a PoC request goes to makers and asks for admission inside codeably, while this goes to admins and asks for a directory change outside it."
+  - category: Implementation
+    chose: "'Its own refusal for that person stands' is read from the access log: the person's latest logged query of the connection was refused with Graph's ErrorAccessDenied"
+    over: "A refused flag on the grant, or a column on DelegatedConsents"
+    reason: |
+      Every delegated read is already logged with its refusal text (7534f), so the log is the existing record of the refusal;
+      a flag would be a second copy that a later answering read must remember to clear. The predicate
+      (GraphMailRefusals.IsAccessDenied) matches the refusal sentence GraphMailClient writes, and lives beside it in the same
+      file so the producer and the reader cannot drift apart.
+  - category: Implementation
+    chose: "Allow makes one logged first read (limit 1, first slice folder) after recording the consent, and answers 200 {mailboxRefused:true} when Exchange refused it; 204 otherwise"
+    over: "Waiting for the PoC's first read to surface the refusal"
+    reason: "The spec offers Request access when Allow is refused; nothing is refused at Allow unless something reads. The read goes through the data layer, so it is logged and fails closed like every other."
+  - category: Implementation
+    chose: "An unrestricted Test's steps are the Entra consent removal followed by the scope steps; either refusal (unsafe value) is shown as stepsRefusal instead"
+    over: "Only the removal"
+    reason: "Removing the tenant-wide grant alone leaves the app with no access; the scope is what makes the connection readable again."
+  - category: Implementation
+    chose: "One open request per (connection, requester) is enforced in the repository; no unique index"
+    over: "A filtered unique index on State = open"
+    reason: "Filtered unique indexes differ across SQLite, PostgreSQL and SQL Server; filing runs in one request and repeats answer the same, so a race files at worst one duplicate an admin can decline."
+  - category: Scope
+    chose: "The requester's own requests come from a route of their own (GET /api/identity/connections/requests), and the grant list carries mailboxRefused"
+    over: "Folding requests into the grants list"
+    reason: "A request outlives the grant it was filed for (a revoked grant keeps its request's answer readable)."
+  - category: Implementation
+    chose: "The note is optional on both Done and Decline"
+    reason: "The spec says Done or Decline with a note; a note the admin must write on every Done adds nothing the state does not say."
+  - category: Scope
+    chose: "proven_live not run"
+    reason: "No dev tenant was used: Exchange's 403 ErrorAccessDenied for a person without rights on a shared mailbox (the spec's assumption) and the steps working are proven only against stubbed HTTP."
+  - category: Implementation
+    chose: "Review fix 2026-12-21: the PowerShell steps quote only values matching an allow pattern (address local@domain over [A-Za-z0-9._%+-] and [A-Za-z0-9-] labels; client id [A-Za-z0-9._-]; folder letters, digits, space and . _ - \\ ( )); anything else gets no steps, and a mailbox request is still filed with one comment line naming why"
+    over: "The deny list of ' \" ` $ ; and line breaks"
+    reason: "decider: claude, on review. PowerShell also reads ‘ ’ ‚ ‛ as single and “ ” „ as double quotes, so a deny list cannot be complete; the upn comes from the email claim or, without one, the name claim, which can be a display name such as O’Brien. Filing with the reason keeps the request visible to the admin instead of dropping it silently."
+  - category: Implementation
+    chose: "Review fix 2026-12-21: GraphMailClient sets a structured refusal code (GraphMailRefusals.MailboxAccessDenied) on its DataSourceException; the data layer carries it on DataAnswer.Code and the access log keeps it in the new column DataAccessEntries.RefusalCode (migration AddRefusalCodeAndOneOpenRequest, three providers); MailboxRefusals and the Allow first read match the code, never the refusal text"
+    over: "Matching 'Graph answered 403 (ErrorAccessDenied)' as a substring of the logged refusal"
+    reason: "decider: claude, on review. A refusal's text can quote caller-controlled input (a folder name), so a substring match lets a caller forge 'the refusal stands'. Entries logged before the column exist carry no code, so an older refusal offers Request access only once it is refused again (upgrading.md)."
+  - category: Implementation
+    chose: "Review fix 2026-12-21: a unique index IX_ConnectionAccessRequests_OneOpen on (Connection, Principal) filtered to State = 'open' (none on MySQL, as IX_SpecDialogProposal_OneAwaiting); AddOpenAsync answers a unique violation as already open. DbConnectionScopeTests.SaveAsync answers a unique violation as not stored (IConnectionScopeTests.SaveAsync returns bool) and the Test route answers 409 'already running'. Allow's first read is wrapped: an unexpected exception is logged and answered as not refused, since the consent is already stored"
+    over: "Leaving check-then-insert races to surface as 500s"
+    reason: "decider: claude, on review. The index is the only guard two replicas cannot both pass; the existing IUniqueViolationTranslator recognises the violation per provider."

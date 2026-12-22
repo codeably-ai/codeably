@@ -14,17 +14,23 @@ namespace AgentSmith.Infrastructure.Services.Providers.Source;
 /// kept per tenant and client for half of its <c>expires_in</c>, because the clients and a CI wait hold the token they were
 /// given for a while, and one principal mints one at a time.
 /// Synchronous, as <see cref="GitHubAppTokens"/> is; a refusal is a <see cref="MachineCredentialException"/> with Entra's answer.
+/// 2026-12-21-09b1a: the scope is a parameter (Azure DevOps by default, <see cref="GraphScope"/> for a technical mail
+/// connection) and part of the key, and <see cref="Roles"/> reads the application permissions a token carries.
 /// </summary>
 public sealed class EntraPrincipalTokens(HttpClient http, TimeProvider clock)
 {
     internal const string Authority = "https://login.microsoftonline.com";
     internal const string AzureDevOpsScope = "499b84ac-1321-427f-aa17-267ca6975798/.default";
+    public const string GraphScope = "https://graph.microsoft.com/.default";
+    /// <summary>Review fix 2026-12-21 (09b1a): Office 365 Exchange Online's own resource, where full_access_as_app and
+    /// EWS.AccessAsApp are granted; a technical mail connection's Test asks for it to see such a grant.</summary>
+    public const string ExchangeScope = "https://outlook.office365.com/.default";
     private readonly ConcurrentDictionary<string, (string Token, DateTimeOffset Until)> _tokens = new();
     private readonly ConcurrentDictionary<string, object> _gates = new();
 
-    public string Token(MachineTarget target, MachineIdentity identity, string clientSecret)
+    public string Token(MachineTarget target, MachineIdentity identity, string clientSecret, string scope = AzureDevOpsScope)
     {
-        try { return Mint(target, identity, clientSecret); }
+        try { return Mint(target, identity, clientSecret, scope); }
         catch (MachineCredentialException) { throw; }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException
             or InvalidOperationException or ArgumentException or FormatException)
@@ -33,13 +39,16 @@ public sealed class EntraPrincipalTokens(HttpClient http, TimeProvider clock)
         }
     }
 
-    private string Mint(MachineTarget target, MachineIdentity identity, string clientSecret)
+    /// <summary>The application permissions (the <c>roles</c> claim) an access token carries; none when it is not a JWT.</summary>
+    public IReadOnlyList<string> Roles(string token) => EntraTokenRoles.Of(token);
+
+    private string Mint(MachineTarget target, MachineIdentity identity, string clientSecret, string scope)
     {
-        var key = $"{identity.TenantId}|{identity.ClientId}";
+        var key = $"{identity.TenantId}|{identity.ClientId}|{scope}";
         lock (_gates.GetOrAdd(key, _ => new object()))
         {
             if (_tokens.TryGetValue(key, out var kept) && kept.Until > clock.GetUtcNow()) return kept.Token;
-            using var answer = http.Send(Request(identity, clientSecret));
+            using var answer = http.Send(Request(identity, clientSecret, scope));
             var body = Body(answer, target, identity);
             var token = body.GetProperty("access_token").GetString() ?? throw Refused(target, identity, "Entra answered no access_token");
             // not a limit: renewed at half its life, so a token handed out stays good for at least that half; Entra's expiry decides
@@ -48,13 +57,13 @@ public sealed class EntraPrincipalTokens(HttpClient http, TimeProvider clock)
         }
     }
 
-    private static HttpRequestMessage Request(MachineIdentity identity, string clientSecret) =>
+    private static HttpRequestMessage Request(MachineIdentity identity, string clientSecret, string scope) =>
         new(HttpMethod.Post, $"{Authority}/{Uri.EscapeDataString(identity.TenantId!)}/oauth2/v2.0/token")
         {
             Content = new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["grant_type"] = "client_credentials", ["client_id"] = identity.ClientId!,
-                ["client_secret"] = clientSecret, ["scope"] = AzureDevOpsScope,
+                ["client_secret"] = clientSecret, ["scope"] = scope,
             }),
         };
 

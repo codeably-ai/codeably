@@ -22,7 +22,7 @@ internal static class DelegatedConnectionEndpoints
             Done(await writer.ConnectAsync(http.User, PresentedCredential.Read(http), connection, ct))).Needs(Permissions.IdentityRead);
         app.MapPost(Base + "/{connection}/consents/{pocId:long}", async (string connection, long pocId, HttpContext http,
                 DelegatedConsentWriter consents, CancellationToken ct) =>
-            Done(await consents.AllowAsync(http.User, PresentedCredential.Read(http), connection, pocId, ct))).Needs(Permissions.IdentityRead);
+            Allowed(await consents.AllowAsync(http.User, PresentedCredential.Read(http), connection, pocId, ct))).Needs(Permissions.IdentityRead);
         app.MapDelete(Base + "/{connection}/consents/{pocId:long}", async (string connection, long pocId, ClaimsPrincipal user,
                 DelegatedConsentWriter consents, CancellationToken ct) =>
             await consents.WithdrawAsync(user, connection, pocId, ct) ? Results.NoContent() : Results.NotFound()).Needs(Permissions.IdentityRead);
@@ -38,6 +38,10 @@ internal static class DelegatedConnectionEndpoints
             .Needs(Permissions.IdentityRead).WithMetadata(new UnnotedCaller());
         return pocs;
     }
+
+    // 2026-12-21-09b1b: a consent whose first read Graph refused answers 200 with mailboxRefused, which offers Request access.
+    private static IResult Allowed(DelegatedConsentOutcome outcome) =>
+        outcome.Refusal is { } refusal ? refusal.Answer() : outcome.MailboxRefused ? Results.Ok(new { mailboxRefused = true }) : Results.NoContent();
 
     private static IResult Done(Services.Pocs.Import.PocRefusal? refusal) => refusal is null ? Results.NoContent() : refusal.Answer();
 }

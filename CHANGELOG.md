@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.278.0](https://github.com/codeably-ai/codeably/compare/v0.277.0...v0.278.0) (2026-12-22)
+
+
+### Features
+
+* connection header, scoped technical mail, admin mailbox requests, Install writes the guarded chart ([aed89e3](https://github.com/codeably-ai/codeably/commit/aed89e3f2232c525ce41d37021b4029c9445a3c8))
+* dashboard address falls back to CODEABLY_DASHBOARD_ORIGIN (2026-12-21-4b12) ([8229e5a](https://github.com/codeably-ai/codeably/commit/8229e5a7ec563e58fc9e0509d34ba234ebc4e7f2))
+* Install always writes the guarded PoC chart (2026-12-21-7ca1) ([dd95574](https://github.com/codeably-ai/codeably/commit/dd9557465e18f754056ed19f2cb24252cca896b5))
+* mailbox rights codeably cannot grant reach the admins with exact steps (2026-12-21-09b1b) ([adc2f71](https://github.com/codeably-ai/codeably/commit/adc2f71ec7ac0d281e019472d7dae39437791a7e))
+* MCP connection names the header its secret is sent in (2026-12-21-428a) ([2d8635a](https://github.com/codeably-ai/codeably/commit/2d8635a9b0e5bb1a05bfef68df6da896c5e7b62a))
+* technical mail connection reads one mailbox once a scope Test finds it scoped (2026-12-21-09b1a) ([fcfc4a6](https://github.com/codeably-ai/codeably/commit/fcfc4a697bc987f76048de75de8aaf83c35ac7ff))
+
+
+### Bug Fixes
+
+* allow-listed PowerShell values, Exchange-resource grants count as tenant-wide, structured refusal code, request and test races (2026-12-21-09b1b) ([cbecfe3](https://github.com/codeably-ai/codeably/commit/cbecfe301b480eaf32db54e9be9d85a813ad4d3d))
+* dashboard origin drops credentials and unspecified hosts, Install names a removed gateway (2026-12-21-4b12, 2026-12-21-7ca1) ([64e7900](https://github.com/codeably-ai/codeably/commit/64e79007e6424efb1eefc2b979a2d14c5db1eb26))
+
 ## [0.277.0](https://github.com/codeably-ai/codeably/compare/v0.276.0...v0.277.0) (2026-12-21)
 
 

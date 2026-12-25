@@ -31,13 +31,13 @@ facts:
     evidence: ".codeably/decisions/2026-10-28-a6e1.yaml:12-17"
   - claim: "The run is sample-inventory SCRUM-13, 13 Oct, 5 min 55 s, one review finding left open."
     evidence: ".codeably/specs/done/2026-11-16-658ca-website-codeably-rebrand.yaml:22-23"
-  - claim: "SCRUM-13's own wording and the run's cost are recorded nowhere in this repository, its docs or the sample-inventory clone."
-    evidence: "observed: 2026-12-25, grep -r SCRUM-13 over the repo and ../sample-inventory finds only index.njk and the 658ca spec"
-  - claim: "Counted this way today: 2,054 done spec YAMLs, 12,368 decision entries in 1,921 files (25 unparsable counted by their top-level items), 1,913,399 lines of C# (1,244,338 of them under Migrations/), 15,362 tests; the gate ledger names 1,356 specs that passed, 360 of them blocked at least once."
+  - claim: "The run's branch agent-smith/SCRUM-13 in the bare sample-inventory.git (origin a local path, so no pull request host) holds the ticket byte for byte, the run record with cost.worker_cli.reported_usd 4.9848 beside total_usd 0, three changed code files, and the decision that Transfer writes state itself because the ticket asks for two Transfer movements."
+    evidence: "observed: 2026-12-25, git show agent-smith/SCRUM-13:.agentsmith/specs/done/2026-10-13-e337a-stock-transfer-between-skus.md, :.agentsmith/runs/2026-10-13T06-05-27-bffb/result.md and git diff --stat main...agent-smith/SCRUM-13"
+  - claim: "Counted this way today: 2,054 done spec YAMLs, 12,368 decision entries in 1,921 files (25 unparsable counted by their top-level items), 1,913,399 lines of C# (about 1.24 million, 65 %, in generated EF migrations), 15,362 tests; the gate ledger names 1,356 specs that passed, 360 of them blocked at least once."
     evidence: "observed: 2026-12-25, worktree at origin/main 692089291 and .claude/spec-gate.log of the shared checkout"
 
 assumptions:
-  - claim: "The mock in Codeably.dc.html (artifact EpGwX6WBRAyX3PzZYKsk5W) is the approved version."
+  - claim: "The mock in Codeably.dc.html (artifact EpGwX6WBRAyX3PzZYKsk5W) is the approved version, and its README block in Main.dc.html is the approved README opening."
     check: "operator brief of 2026-12-25"
 
 scope:
@@ -45,29 +45,29 @@ scope:
   out: "The rest of the landing page and the other pages; the docs page built-by-the-method.md, which stays the account dated 15 October; spec-first.dev."
 
 decisions:
-  - key: "Keep the site's h1 type (Plex Mono uppercase, line-by-line slam) and set the mock's words into it; the mock's inline styles are not the design system."
-  - key: "The IN card summarises the ticket in plain words, labelled as a summary, because its wording was not found; the cost cell is left out, no placeholder."
-  - key: "The replay animation goes with the log it animated; the full log stays as a <details> under the cards."
-  - key: "The hours sentence leaves the website as it left the README in a6e1: it cannot be recounted."
-  - key: "Figures are counted once, just before this spec's commit, and carry 'counted on 25 December 2026' on both surfaces."
+  - key: "The mock's words go into the site's own h1 type (Plex Mono uppercase, slam); its inline styles are not the design system."
+  - key: "The cards say only what the run's branch or log shows: IN quotes the ticket, shortened; OUT is the branch, not a pull request (none existed), the reason in its decision log; the branch keeps the site's codeably/ prefix from 658ca (it ran as agent-smith/SCRUM-13)."
+  - key: "The cost cell shows $4.98 labelled as reported by the worker CLI, the one cost the run recorded; the run itself billed $0 on a subscription."
+  - key: "Lines of C# follow the docs method, migrations included, and say that about two thirds are generated migrations."
+  - key: "The hours sentence leaves the website as it left the README in a6e1: ~750 h ran to 15 October, its 37 min per spec no longer holds."
 
 steps:
   - id: hero
     action: "index.njk: title, description and h1 'Agents do the work.' / 'People decide.' (accent on the second); the mock's subline; second CTA 'One ticket, start to finish ↓' to #one-ticket."
   - id: cards
-    action: "index.njk: replace the run section and its note with #one-ticket: IN (SCRUM-13 summary), WHAT HAPPENED (three numbered moments from the mock), OUT (codeably/SCRUM-13: 5 files changed, 5 min 55 s, 1 finding open); then a <details> with the 13 log lines; then the three audience lines from the mock. No date."
+    action: "index.njk: replace the run section and its note with #one-ticket: IN (Jira SCRUM-13, the ticket quoted shortened), WHAT HAPPENED (the mock's three moments, 'on the PR' read as 'in the decision log'), OUT (branch codeably/SCRUM-13: 3 code files, 5 min 55 s, $4.98 reported, 1 finding open); a <details> with the 13 log lines; the mock's three audience lines. No date."
   - id: code
-    action: "styles.css: replace the run block with card, moment, log and audience styles; ≤700 px one column. main.js: delete the replay block."
+    action: "styles.css: replace the run block and .run-live in the reduced-motion rule with card, moment, log and audience styles; ≤700 px one column. main.js: delete the replay block."
   - id: meta
-    action: "site.json tagline 'Agents do the work. People decide.' and a description that leads with it; og:image:alt to the new line; re-render og.png at 1200×630 in the same layout with the new headline."
+    action: "site.json tagline 'Agents do the work. People decide.' and a description that leads with it; og:image:alt to the new line; re-render og.png from an HTML card in WebKit at 1200×630, same wordmark, dot line and footer, new headline."
   - id: readme
-    action: "README.md: tagline and opening paragraph lead with the line and name the vibe-coding/PoC half in one sentence."
+    action: "README.md: the tagline and opening paragraph from Main.dc.html's README block, keeping 'a project led by its creator, Holger Leichsenring'; one sentence names the vibe-coding/PoC half."
   - id: figures
-    action: "Recount by the docs method, write the same four numbers and the date on the website and in README (table, prose test count, badges rounded down to the thousand or hundred), recount the gate row from the ledger, drop the website's hours sentence."
+    action: "Recount just before the commit by the docs method; the same four numbers on both surfaces, dated 'counted on 25 December 2026' in the website's chapter text and in the README's line above the table; specs are done YAMLs; lines of C# carry 'about two thirds generated migrations'; prose test counts and badges (rounded down) follow; the gate row recounted from the ledger with its 1-in-N label; the website's hours sentence dropped."
 
 upgrade_impact: "nothing: website and README only"
 
-proven_live: "npm run build (link and consent checks) proves the pages build; WebKit at 1280×800 and 390×844 shows the hero, the cards and the open log. The README's GitHub rendering is checked on the PR."
+proven_live: "npm run build (link and consent checks) proves the pages build; WebKit at 1280×800 and 390×844 shows the hero, the cards and the open log; og.png is checked by eye. The README's GitHub rendering is checked on the PR."
 
 tests:
   - "npm run build in website/: tokens, eleventy, check-links, check-consent green"
@@ -76,6 +76,7 @@ tests:
 
 done:
   - "The hero reads 'Agents do the work. People decide.' with the accent on 'People decide.', and the second CTA scrolls to the cards."
-  - "The cards carry no date, no cost cell and no placeholder; the full log opens from a <details>."
-  - "The website and README show the same four figures and the same counting date."
+  - "The cards carry no date and no placeholder; IN is titled 'Stock transfer between SKUs' and quotes the ticket; the cost cell shows $4.98 labelled as reported by the worker CLI; the full log opens from a <details>."
+  - "README.md opens with the line as its tagline and a paragraph that keeps 'led by its creator' and names the vibe-coding/PoC half in one sentence."
+  - "The website and README show the same four figures, the migrations note and the same counting date."
   - "og.png's headline is the new line."

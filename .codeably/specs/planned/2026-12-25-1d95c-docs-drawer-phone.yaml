@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../spec.schema.json
 spec: 2026-12-25-1d95c
-goal: "The docs drawer on a phone gives its height to the entries: a compact title, no repo box, and room under the last row of every panel so Safari's toolbar never covers it."
+goal: "The docs drawer on phones and tablets gives its height to the entries: a compact title, no repo box, and room under the last row of every panel so Safari's toolbar never covers it."
 
 applies_to: "default (docs/stylesheets, docs/overrides)"
 
@@ -21,24 +21,28 @@ facts:
     evidence: "observed: 2026-12-25, WebKit via playwright-core against mkdocs build of origin/main 692089291"
   - claim: "Material 9.8.3's base.html sets the viewport without viewport-fit and its CSS uses no safe-area insets."
     evidence: "observed: 2026-12-25, material/templates/base.html:10 and main.57a0d79d.min.css in the scratchpad venv"
+  - claim: "Material 9.8.3 sizes every drawer panel title at height 5.6rem, padding 3rem .8rem .2rem, line-height 2.4rem; its scroll container is .md-nav--primary .md-nav__title ~ .md-nav__list; the drawer's table-of-contents sub-lists are position static, inline."
+    evidence: "observed: 2026-12-25, material/templates/assets/stylesheets/main.57a0d79d.min.css in the scratchpad venv"
 
 scope:
-  in: "The phone and tablet block of docs/stylesheets/overrides.css."
+  in: "The phone and tablet block of docs/stylesheets/overrides.css, top-level and nested drawer panels."
   out: "The desktop sidebar; Material's own templates; the docs content and nav order."
 
 decisions:
-  - key: "Hide the drawer's repo box below 76.25em rather than shrink it: the footer keeps the GitHub link, and tablets from 60em show the repo in the header."
+  - key: "Hide the drawer's repo box rather than shrink it; Material shows it only below 60em, the footer keeps the GitHub link and from 60em the header shows the repo."
   - key: "No viewport-fit=cover and no main.html: Material has no safe-area handling, so cover would put the header and text under the notch in landscape. The 5rem bottom padding gives the toolbar clearance; the env() term in the calc stays 0 until a page opts into cover."
 
 steps:
+  - id: before
+    action: "Measure the pre-change build: drawer title, entries and row tops at 390×844 and 844×390, the sidebar at 1280×800 and at 1100×800 (tablet)."
   - id: title
-    action: "overrides.css phone block: .md-nav--primary > .md-nav__title to a 2.8rem (56 px) bar, wordmark vertically centred; nested panel titles unchanged."
+    action: "overrides.css phone block: every drawer panel title (.md-nav--primary .md-nav__title, the table of contents' too) a 2.8rem (56 px) bar, line-height 2.8rem, padding 0 .8rem; the top level centres the wordmark; a nested title gets padding-left 2.4rem so its name starts right of the back arrow."
   - id: source
-    action: "overrides.css phone block: .md-nav--primary > .md-nav__source { display: none }."
+    action: "overrides.css phone block: .md-nav--primary > .md-nav__source { display: none }, replacing its now dead colour rule."
   - id: room
-    action: "overrides.css phone block: .md-nav--primary .md-nav__list { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)) }."
+    action: "overrides.css phone block: .md-nav--primary .md-nav__title ~ .md-nav__list, Material's scroll container in every panel, gets padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)), with a comment that env() is 0 without viewport-fit=cover."
   - id: verify
-    action: "mkdocs build --strict; drive WebKit at 390×844 and 844×390: every top-level entry reachable, the last row of each top-level panel ends at least 80 px above the viewport bottom; screenshots to the scratchpad."
+    action: "mkdocs build --strict; WebKit at 390×844 and 844×390: every top-level entry reachable, the last row of each top-level panel and of a nested table of contents ends ≥80 px above the bottom; the desktop sidebar and the 1100×800 table-of-contents sidebar equal the baseline; screenshots to the scratchpad."
 
 upgrade_impact: "nothing: docs stylesheet only"
 
@@ -46,10 +50,11 @@ proven_live: "mkdocs build --strict proves the site builds; WebKit at 390×844 a
 
 tests:
   - "mkdocs build --strict -f docs/mkdocs.yml green"
-  - "WebKit script: drawer title ≤ 60 px, repo box not displayed, list starts ≤ 60 px, each top-level panel's last row ≥ 80 px above the bottom at both sizes"
-  - "WebKit script at 1280×800: the desktop sidebar unchanged (title, entries)"
+  - "WebKit at both sizes: every panel title ≤ 60 px, repo box not displayed, top list starts ≤ 60 px, each top-level panel's last row ≥ 80 px above the bottom"
+  - "WebKit at 390×844 on DESIGN/: .md-nav--secondary > .md-nav__list carries the padding, .md-nav--secondary .md-nav .md-nav__list none; the table-of-contents panel's last row clears 80 px; a nested title's text starts right of its icon"
+  - "WebKit at 1280×800 (primary sidebar) and 1100×800 (table-of-contents sidebar): title box, entry count and first and last row tops equal the pre-change build; at 1100×800 the drawer gets the compact title"
 
 done:
-  - "At 844×390 the top-level drawer shows at least six full rows at once, against four before."
+  - "At 844×390 the top-level drawer and every top-level section panel show at least six full rows at once, against four before."
   - "Every top-level entry and the last row of every top-level panel can be scrolled clear of the bottom 80 px at 390×844 and 844×390."
   - "Screenshots of the drawer and of a long panel at both sizes exist."

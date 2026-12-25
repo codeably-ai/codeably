@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-25-1d95a
+
+decisions:
+  - category: Architecture
+    chose: "A disclosure button (aria-expanded, aria-controls=nav-menu) that shows the existing nav list as a panel under the sticky bar"
+    over: "A modal dialog with a focus trap, or a second copy of the links in a drawer"
+    reason: |
+      The list is eight plain links. A disclosure keeps them in page order right after the button,
+      so Tab (Option+Tab in Safari) goes from the open button into the links and on to Get started.
+      Visually the button sits after Get started (flex order); the DOM order was weighed against
+      WCAG 2.4.3 and kept, because the controlled list must follow its button.
+  - category: Implementation
+    chose: "A one-line inline script in <head> sets the js class on <html>; CSS hides the list only under .js .nav"
+    over: "main.js adding a js-nav class at the end of the body"
+    reason: |
+      main.js runs after the page has painted, so the phone nav would first render as two rows of
+      links and then shrink. The head script sets the class before first paint (measured: 65 px at
+      first paint and after load). Without JavaScript the links wrap onto their own row and stay
+      reachable. vercel.json sends no Content-Security-Policy, so an inline script is allowed.
+  - category: Implementation
+    chose: "The open panel is absolute at top 100% of the nav, solid ground, max-height calc(100dvh - var(--nav-h)), flex-wrap nowrap, scrolling inside"
+    over: "An in-flow list that pushes the page down"
+    reason: |
+      In flow, opening shifted the whole page by about 370 px under a translucent bar. At 844x390
+      the panel is taller than the room left, so it scrolls; without nowrap the column wrapped into
+      two columns (seen in the first landscape screenshot).
+  - category: Implementation
+    chose: "The open nav takes z-index 30, above the consent banner's 20"
+    over: "Leaving the banner on top of the menu's last rows"
+    reason: |
+      The banner shows on every first visit. While the menu is open it covers the bottom rows; the
+      menu is what the visitor just asked for. Closing the menu shows the banner again.
+  - category: Implementation
+    chose: "The menu code sits before main.js's reduced-motion return; Escape acts only while the menu is open; width changes are a matchMedia listener"
+    over: "Appending it after the motion code, a global Escape handler, a resize listener"
+    reason: |
+      The early return under prefers-reduced-motion would have skipped it. Escape while closed must
+      not compete with the consent banner's own key handling.
+  - category: Tooling
+    chose: "Verification by a WebKit script kept outside the repository"
+    over: "Adding Playwright to website/ and a committed browser test"
+    reason: |
+      The site has no browser test setup and its CI is Vercel's build. The script
+      (/private/tmp/claude-501/s/567037712738/scratchpad/pw/nav-check.js, run on 2026-12-25)
+      checks at 390x844 and 844x390, with the consent banner showing and dismissed: toggle 44x44,
+      aria-expanded flips, all 8 links on top and at least 44 px tall, Enter opens and Option+Tab
+      reaches the first link, Escape closes and focuses the toggle, an outside click closes, the
+      six internal links are followed and close the menu, the nav stays at top 0 after scrolling,
+      first-paint height equals after-load height, and with JavaScript off the list shows and the
+      toggle does not. At 1280x800 with reduced motion the nav box and all link boxes equal the
+      origin/main build's. WebKit's Tab skips links as Safari does by default, hence Option+Tab.

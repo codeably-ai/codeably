@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-25-1d95b
+
+decisions:
+  - category: Implementation
+    chose: "The mock's words set in the site's own h1 type (Plex Mono uppercase, the line-by-line slam)"
+    over: "The mock's mixed-case inline styles"
+    reason: |
+      The mock is a canvas drawing with inline styles; the site's type and tokens are the design
+      system. 'AGENTS DO THE WORK.' fits the 1180 px wrap on one line and wraps below 560 px.
+  - category: Scope
+    chose: "The IN card quotes the real ticket, shortened with [...] and footed 'from the ticket, shortened'"
+    over: "The mock's paraphrase, or a neutral summary"
+    reason: |
+      The ticket's text is on the run's branch agent-smith/SCRUM-13 in the bare sample-inventory.git,
+      in .agentsmith/specs/done/2026-10-13-e337a-stock-transfer-between-skus.md ("copied byte for byte
+      out of the ticket"). The quote keeps its first sentence and requirements 1 and 2. The title is
+      the run record's: "Stock transfer between SKUs".
+  - category: Scope
+    chose: "OUT is 'the branch' codeably/SCRUM-13, and moment 2 says the reason is in the decision log"
+    over: "The mock's 'pull request, ready for review' and 'the reason is on the PR'"
+    reason: |
+      The run's origin was a local bare repository, so no pull request existed; the log says
+      "Delivered to branch". The reason for keeping the duplicate check is committed on the branch
+      (run decisions: Transfer writes state itself because the ticket requires two Transfer
+      movements). The branch keeps the codeably/ prefix the site has shown since 658ca; the run
+      itself pushed agent-smith/SCRUM-13. The operator may prefer the real prefix.
+  - category: Scope
+    chose: "A cost cell with $4.98, labelled 'cost, as the worker CLI reported it'"
+    over: "Leaving the cost cell out"
+    reason: |
+      The brief allows the real figure when it is recorded. The run record carries
+      cost.worker_cli.reported_usd 4.9848 beside total_usd 0.0000: the run went through the Claude
+      CLI on a subscription, so $4.98 is the price the CLI reported, not a bill. The label says so.
+      This is the one copy choice the operator may most want to revisit.
+  - category: Scope
+    chose: "'3 code files' in OUT (MovementKind.cs, StockLedger.cs, StockLedgerTests.cs)"
+    over: "The mock's '5 changed'"
+    reason: |
+      git diff --stat main...agent-smith/SCRUM-13 shows those three code files plus ten record files
+      under .agentsmith/. The log line '5 files committed' stays as the log wrote it.
+  - category: Scope
+    chose: "The 'written by a person, nothing else attached' footer is dropped; 'spec and decision log committed next to the code' stays"
+    over: "Every mock footer"
+    reason: |
+      Nothing records who wrote the ticket. The branch does carry the spec record and the decisions.
+  - category: Implementation
+    chose: "The replay animation in main.js and the run-line CSS are deleted; the log is a static list inside <details>"
+    over: "Keeping the animated log beside the cards"
+    reason: |
+      The cards replace the replay; the full log stays one click away. The cards go to one column
+      below 900 px instead of the spec's 700 px: at 700 to 900 px three columns are about 230 px wide.
+  - category: Implementation
+    chose: "og.png re-rendered from an HTML card in WebKit at 1200x630, same wordmark, dot line and footer"
+    over: "Committing a generator for the card"
+    reason: |
+      No generator existed for the old card (658ca). The card HTML lives at
+      /private/tmp/claude-501/s/567037712738/scratchpad/og/card.html for this one render.
+  - category: Implementation
+    chose: "Figures recounted on 25 December 2026 by the docs method: done spec YAMLs, decision entries, .cs lines under src/ and tests/ without bin/ and obj/, migrations included, [Fact] plus [Theory] attributes"
+    over: "Counting every file in specs/done/, or leaving migrations out of the C# lines"
+    reason: |
+      specs/done/ also holds 12 Markdown and HTML notes that are not specs. Decision files that do
+      not parse (25) are counted by their top-level list items. Lines of C# follow the method and
+      say that about two thirds are generated EF migrations, because that share grew from about a
+      third in October and the bare total would read as hand-written code. The operator may prefer
+      to change the method instead. The gate row is recounted from .claude/spec-gate.log: specs
+      with a passed line, and how many of them also have a blocked line.
+  - category: Scope
+    chose: "The website's '~750 hours, roughly 37 minutes per completed spec' sentence is dropped"
+    over: "Keeping it beside the recount"
+    reason: |
+      a6e1 dropped it from the README. The 750 h ran to 15 October; with the recounted spec total the
+      37 minutes no longer hold. The docs page built-by-the-method.md keeps its own account, dated
+      18 February to 15 October.

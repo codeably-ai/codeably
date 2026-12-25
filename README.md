@@ -2,13 +2,13 @@
 
 <a href="https://codeably.ai"><img src="docs/assets/readme-banner.svg" alt="codeably.ai: a ticket becomes a spec, the spec is reviewed, built in sandboxes, passes the gate and arrives as a pull request" width="100%"></a>
 
-### Make work programmable. Open source, on your infrastructure.
+### Agents do the work. People decide.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-dfb317.svg)](LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512bd4.svg)](https://dotnet.microsoft.com)
 [![Release](https://img.shields.io/github/v/release/codeably-ai/codeably?color=2ea44f)](https://github.com/codeably-ai/codeably/releases)
-[![Tests](https://img.shields.io/badge/tests-10%2C000%2B-2ea44f.svg)](tests/)
-[![Specs](https://img.shields.io/badge/specs-1%2C300%2B%20done-0969da.svg)](.codeably/specs/done/)
+[![Tests](https://img.shields.io/badge/tests-15%2C000%2B-2ea44f.svg)](tests/)
+[![Specs](https://img.shields.io/badge/specs-2%2C000%2B%20done-0969da.svg)](.codeably/specs/done/)
 
 **[Website](https://codeably.ai)** · **[Docs](https://docs.codeably.ai)** · **[Install](#install)** · **[Releases](https://github.com/codeably-ai/codeably/releases)** · **[How it was built](#built-by-the-method-it-teaches)**
 
@@ -20,7 +20,9 @@
 
 ---
 
-codeably is an open source agentic software factory, a project led by its creator, Holger Leichsenring. You drop a ticket into your tracker; it becomes a spec, the spec gets built in sandboxes and verified criterion by criterion, and a pull request shows up on your repo, with the ticket already updated to point at it. That's the whole loop.
+codeably is an open source software factory that runs on your infrastructure, a project led by its creator, Holger Leichsenring. A ticket, a chat or a vibe-coded app goes in. A reviewed spec, a build in sandboxes and a pull request with every criterion proven come out, and the ticket already points at it. People outside engineering can also build a small app in a chat with a live preview; codeably runs it on your cluster until it expires or a team takes it over.
+
+Developers keep reviewing pull requests. Nobody has to trust an agent's word that it is done.
 
 We built it because most AI coding tools stop at a suggestion in your editor and call it a day. We wanted to close the loop — actual PR, in the actual repo, the ticket actually moved to resolved. Plus a paper trail so that long after the fact we can answer "why did we pick path A over B in this fix" without guessing.
 
@@ -71,17 +73,17 @@ The skills — the masters that drive each pipeline and the rules they follow �
 
 ## Built by the method it teaches
 
-codeably bootstraps a `.codeably/` directory into your repo: context, specs, a decision log, a memory of what it learned. That is the product. It is also how this repository got written, by Holger Leichsenring and one language model. The numbers below are the receipts.
+codeably bootstraps a `.codeably/` directory into your repo: context, specs, a decision log, a memory of what it learned. That is the product. It is also how this repository got written, by Holger Leichsenring and one language model. The numbers below are the receipts, counted on 25 December 2026.
 
 |  |  |
 |---|---|
-| **1,332** | completed specs, each specified before a line of code existed |
-| **6,806** | recorded decisions, each naming the alternative it beat |
-| **743,663** | lines of C# |
-| **10,944** | automated tests, run on every spec commit |
-| **1 in 6** | specs stopped by the commit gate at least once (111 of 660 since the gate's ledger started on 2026-08-24) |
+| **2,057** | completed specs, each specified before a line of code existed |
+| **12,390** | recorded decisions, each naming the alternative it beat |
+| **1,913,399** | lines of C#, about two thirds of them generated EF migrations |
+| **15,362** | automated tests, run on every spec commit |
+| **1 in 4** | specs stopped by the commit gate at least once (360 of 1,358 since the gate's ledger started on 2026-08-24) |
 
-Two things did the actual steering. Ten coding principles turned into [architecture tests](tests/AgentSmith.Tests/Architecture/) that fail a build, and every one of them has a concrete thing that went wrong behind it. Then a [blocking commit hook](.claude/hooks/spec-gate.sh) that lets a spec commit through once the dashboard's build and tests, the backend build, all 10,944 tests, four CLI dry runs and every harness preset come back green. CI would have told us about a break afterwards. The hook stops the commit from existing, and the model has no way to wave itself through.
+Two things did the actual steering. Ten coding principles turned into [architecture tests](tests/AgentSmith.Tests/Architecture/) that fail a build, and every one of them has a concrete thing that went wrong behind it. Then a [blocking commit hook](.claude/hooks/spec-gate.sh) that lets a spec commit through once the dashboard's build and tests, the backend build, all 15,362 tests, four CLI dry runs and every harness preset come back green. CI would have told us about a break afterwards. The hook stops the commit from existing, and the model has no way to wave itself through.
 
 The `principles.md` we built this project under is the same file codeably injects into its own agents at runtime. The methodology and the product turned out to be the same thing.
 

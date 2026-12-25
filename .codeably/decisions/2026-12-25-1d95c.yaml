@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../decision.schema.json
+spec: 2026-12-25-1d95c
+
+decisions:
+  - category: Implementation
+    chose: "Every drawer panel title, nested panels and the table of contents included, is a 56 px bar"
+    over: "Compacting only the top-level title"
+    reason: |
+      The long panels the operator named (How it works, Reference) are nested panels whose title
+      was also Material's 112 px. At 844x390 each section panel now shows six full rows, against
+      five before (four at the top level). Nested titles get padding-left 2.4rem so the name starts
+      right of the back arrow (text at 48 px, arrow ends at 36 px).
+  - category: Implementation
+    chose: "The wordmark's link gets line-height 1 in the compact bar"
+    over: "Keeping the inherited 2.8rem line height"
+    reason: |
+      The logo link inherited the bar's 56 px line height and grew to 72 px, so the wordmark sat on
+      the bar's bottom border. With line-height 1 it is centred (12 to 44 px in a 56 px bar).
+  - category: Scope
+    chose: "Hide the drawer's repo box instead of shrinking it, replacing its colour rule"
+    over: "A smaller repo box"
+    reason: |
+      Material shows the box only below 60em; from 60em the header shows the repo, and the footer's
+      social links keep GitHub on every width. Its old colour rule had no box left to colour.
+  - category: TradeOff
+    chose: "No viewport-fit=cover and no docs/overrides/main.html"
+    over: "An extrahead override adding viewport-fit=cover"
+    reason: |
+      Material 9.8.3 has no safe-area handling, so cover would let the header and the text run under
+      the notch in landscape. The 5rem bottom padding gives the toolbar its clearance; the env() term
+      stays 0 until a page opts into cover, and a CSS comment says so.
+  - category: Implementation
+    chose: "The padding sits on Material's scroll container, .md-nav--primary .md-nav__title ~ .md-nav__list"
+    over: ".md-nav--primary .md-nav__list"
+    reason: |
+      The broad selector would pad each inline table-of-contents sub-list in the drawer by 100 px.
+      Measured on DESIGN/: the panel's own list carries 100 px, its 7 sub-lists none.
+  - category: Tooling
+    chose: "Verification by a WebKit script kept outside the repository"
+    over: "A committed browser test"
+    reason: |
+      The docs have no browser tests and CI only runs mkdocs build --strict. The script
+      (/private/tmp/claude-501/s/567037712738/scratchpad/pw/docs-check.js, run on 2026-12-25
+      against mkdocs-material 9.8.3) measured before and after at 390x844 and 844x390: every
+      panel title 56 px (was 112), the top list starts at 56 px (was 160), the last row of every
+      top-level panel and of the DESIGN/ table of contents ends at least 100 px above the bottom
+      (was 0 for five panels at 844x390), six full rows at the top level at 844x390 (was four).
+      At 1280x800 the primary sidebar and at 1100x800 the table-of-contents sidebar equal the
+      pre-change build; at 1100x800 the drawer title is 56 px.

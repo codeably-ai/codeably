@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-25-1d95a
+goal: "On a phone the website nav opens from a real menu button, so every nav link is reachable below 980 px, by touch and keyboard, with the nav still sticky."
+
+applies_to: "default (website/src)"
+
+requires: []
+
+facts:
+  - claim: "Below 980 px the nav list is hidden and nothing replaces it; only the logo and Get started stay."
+    evidence: "website/src/static/styles.css:42-45"
+  - claim: "The nav holds the logo, an eight-link list (How it works, Azure DevOps, Vibe coding, Why, How it was built, Services, Docs, GitHub) and Get started; there is no button."
+    evidence: "website/src/_includes/layouts/base.njk:106-121"
+  - claim: "The nav is sticky at the top with z-index 10; the consent dialog sits at z-index 20."
+    evidence: "website/src/static/styles.css:36-37, website/src/static/styles.css:329"
+  - claim: "Every page uses the one layout, which loads main.js at the end of the body."
+    evidence: "website/src/_includes/layouts/base.njk:144, website/src/index.njk:2, website/src/services.njk:2"
+  - claim: "main.js is one plain IIFE and returns early under prefers-reduced-motion, before the replay and reveal code."
+    evidence: "website/src/static/main.js:1-22"
+  - claim: "The viewport meta already carries viewport-fit=cover."
+    evidence: "website/src/_includes/layouts/base.njk:5"
+
+assumptions:
+  - claim: "Vercel builds the site with npm run build in website/, so postbuild link and consent checks still run."
+    check: "website/package.json scripts"
+
+scope:
+  in: "A menu button in the shared nav, its styles in styles.css, its behaviour in main.js."
+  out: "The nav's links and their order; the desktop nav above 980 px; safe-area padding of the page body."
+
+decisions:
+  - key: "Disclosure pattern, not a dialog: the button sits in the DOM right before the <ul> it controls, so Tab goes from the open button into the links; flex order places it visually after Get started. No focus trap."
+  - key: "Without JavaScript the list stays visible on phones as a wrapped row; a one-line inline script in <head> puts js on <html> before first paint, and only .js .nav hides the list and displays the toggle, so the nav never jumps on load. No second copy of the links."
+  - key: "The open menu lifts the nav above the consent banner (z-index 30 over 20); closing it shows the banner again."
+  - key: "The menu code runs before main.js's reduced-motion return: it is navigation, not motion."
+  - key: "The site has no browser tests; the WebKit script stays in the scratchpad and its path goes in the decisions file."
+
+steps:
+  - id: before
+    action: "Build origin/main: screenshot 1280×800 and 390×844, record the .nav and link boxes at 1280×800 with reduced motion."
+  - id: markup
+    action: "base.njk: the <ul> gets id nav-menu; insert <button class=\"nav-toggle\" type=\"button\" aria-expanded=\"false\" aria-controls=\"nav-menu\" aria-label=\"Menu\" hidden> before it, with an aria-hidden three-bar icon."
+  - id: styles
+    action: "styles.css: .nav-toggle display none by default. ≤980 px: --nav-h 64px (10 px block padding, 44 px row); the list wraps on its own row (flex-basis 100%) for no-JS (.nav .wrap flex-wrap, list ordered last); .js .nav hides it and displays a 44×44 toggle; .nav.open gets z-index 30 and its list becomes a solid panel at position absolute, top 100%, full width, ≥44 px rows, max-height calc(100dvh - var(--nav-h)), overflow-y auto, safe-area bottom padding; the bars become a close mark."
+  - id: behaviour
+    action: "base.njk <head>: inline script adding js to <html>. main.js, before the reduced-motion return: unhide the toggle; click toggles .open and aria-expanded; Escape while open closes and focuses the toggle; a link click, a click outside the nav, or a matchMedia change above 980 px closes."
+  - id: verify
+    action: "Build, serve _site, drive WebKit at 390×844 and 844×390 with the consent banner showing and dismissed: open by tap and keyboard, every link clickable, the six internal ones followed, Escape, sticky after scroll; JS off at 390 px; 1280×800 against the baseline."
+
+upgrade_impact: "nothing: static website change"
+
+proven_live: "npm run build (link and consent checks) proves the pages build and link; WebKit at 390×844 and 844×390 proves the menu opens, every link is reachable and Escape closes. A real iPhone's toolbar and notch insets are not simulated."
+
+tests:
+  - "npm run build in website/: tokens, eleventy, check-links, check-consent green"
+  - "WebKit at 390×844 and 844×390, banner shown and dismissed: toggle ≥44×44 px, aria-expanded flips, Tab reaches the first link after the toggle, all 8 links clickable, Escape closes and focuses the toggle, nav top 0 after scrolling"
+  - "WebKit at 390×844 with JavaScript off: the list is visible, the toggle is not displayed"
+  - "WebKit at 390×844: the .nav height at first paint equals its height after load"
+  - "WebKit at 1280×800, reduced motion: toggle not displayed, list inline, the .nav box and link boxes equal the baseline's"
+
+done:
+  - "At 390 px every one of the 8 nav links can be reached from the menu button by tap and by keyboard."
+  - "The button carries aria-expanded and aria-controls=nav-menu, its target is at least 44×44 px, and Escape closes the menu."
+  - "Above 980 px the nav box and its link boxes equal origin/main's."
+  - "Screenshots of the closed and open menu at 390×844 and 844×390 exist."

@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-25-1d95b
+goal: "codeably.ai and the README lead with 'Agents do the work. People decide.', the hero run becomes the approved IN / WHAT HAPPENED / OUT cards, and both show one dated count."
+
+applies_to: "default (website/src, README.md)"
+
+requires: []
+
+facts:
+  - claim: "The page title says make work programmable; the h1 is 'Make work' / 'programmable.' with the accent on the second line; the second CTA reads Watch a real run and links #replay."
+    evidence: "website/src/index.njk:3, website/src/index.njk:9-14"
+  - claim: "The hero run is a seven-node line over a 13-line log, followed by a note naming 13 October as the run's date."
+    evidence: "website/src/index.njk:20-47"
+  - claim: "main.js replays that log by reading #replay, #run-line, #run-log and #run-clock; nothing else uses them."
+    evidence: "website/src/static/main.js:24-85"
+  - claim: "The run styles are their own block in styles.css."
+    evidence: "website/src/static/styles.css:90-124"
+  - claim: "Chapter 02 already has id run, and .story is already a class of the vibe-coding page."
+    evidence: "website/src/index.njk:99, website/src/static/styles.css:270"
+  - claim: "site.json's tagline feeds the default page title and the llms.txt heading; og:image:alt repeats the old line."
+    evidence: "website/src/_data/site.json:3, website/src/_includes/layouts/base.njk:7, website/src/_includes/layouts/base.njk:25, website/src/llms.txt.njk:5"
+  - claim: "og.png is a 1200×630 card whose headline reads MAKE WORK PROGRAMMABLE.; no generator for it is committed."
+    evidence: "website/src/static/og.png, .codeably/decisions/2026-11-16-658ca.yaml:26"
+  - claim: "The website shows 1,229 specs, 699,551 lines, 6,908 decisions, 10,301 tests, plus 'all 10,301 tests' in prose and an hours sentence of ~750 h at 37 minutes per spec."
+    evidence: "website/src/index.njk:303-318"
+  - claim: "The README's tagline is 'Make work programmable.'; badges round to 10,000+ tests and 1,300+ specs; its table shows 1,332 / 6,806 / 743,663 / 10,944 and a gate row of 111 of 660, and the prose repeats 10,944."
+    evidence: "README.md:5, README.md:10-11, README.md:23, README.md:72-84"
+  - claim: "The counting method: done spec files, decision entries, .cs lines under src/ and tests/ without bin/obj and with EF migrations, [Fact] plus [Theory] attributes."
+    evidence: "docs/how-it-works/built-by-the-method.md:276-290"
+  - claim: "a6e1 dropped the hours row from the README because hours cannot be recounted from the repository."
+    evidence: ".codeably/decisions/2026-10-28-a6e1.yaml:12-17"
+  - claim: "The run is sample-inventory SCRUM-13, 13 Oct, 5 min 55 s, one review finding left open."
+    evidence: ".codeably/specs/done/2026-11-16-658ca-website-codeably-rebrand.yaml:22-23"
+  - claim: "SCRUM-13's own wording and the run's cost are recorded nowhere in this repository, its docs or the sample-inventory clone."
+    evidence: "observed: 2026-12-25, grep -r SCRUM-13 over the repo and ../sample-inventory finds only index.njk and the 658ca spec"
+  - claim: "Counted this way today: 2,054 done spec YAMLs, 12,368 decision entries in 1,921 files (25 unparsable counted by their top-level items), 1,913,399 lines of C# (1,244,338 of them under Migrations/), 15,362 tests; the gate ledger names 1,356 specs that passed, 360 of them blocked at least once."
+    evidence: "observed: 2026-12-25, worktree at origin/main 692089291 and .claude/spec-gate.log of the shared checkout"
+
+assumptions:
+  - claim: "The mock in Codeably.dc.html (artifact EpGwX6WBRAyX3PzZYKsk5W) is the approved version."
+    check: "operator brief of 2026-12-25"
+
+scope:
+  in: "index.njk hero, run and figures; styles.css run block; main.js replay; site.json tagline and description; base.njk og alt; og.png; README tagline, opening paragraph, badges and figures."
+  out: "The rest of the landing page and the other pages; the docs page built-by-the-method.md, which stays the account dated 15 October; spec-first.dev."
+
+decisions:
+  - key: "Keep the site's h1 type (Plex Mono uppercase, line-by-line slam) and set the mock's words into it; the mock's inline styles are not the design system."
+  - key: "The IN card summarises the ticket in plain words, labelled as a summary, because its wording was not found; the cost cell is left out, no placeholder."
+  - key: "The replay animation goes with the log it animated; the full log stays as a <details> under the cards."
+  - key: "The hours sentence leaves the website as it left the README in a6e1: it cannot be recounted."
+  - key: "Figures are counted once, just before this spec's commit, and carry 'counted on 25 December 2026' on both surfaces."
+
+steps:
+  - id: hero
+    action: "index.njk: title, description and h1 'Agents do the work.' / 'People decide.' (accent on the second); the mock's subline; second CTA 'One ticket, start to finish ↓' to #one-ticket."
+  - id: cards
+    action: "index.njk: replace the run section and its note with #one-ticket: IN (SCRUM-13 summary), WHAT HAPPENED (three numbered moments from the mock), OUT (codeably/SCRUM-13: 5 files changed, 5 min 55 s, 1 finding open); then a <details> with the 13 log lines; then the three audience lines from the mock. No date."
+  - id: code
+    action: "styles.css: replace the run block with card, moment, log and audience styles; ≤700 px one column. main.js: delete the replay block."
+  - id: meta
+    action: "site.json tagline 'Agents do the work. People decide.' and a description that leads with it; og:image:alt to the new line; re-render og.png at 1200×630 in the same layout with the new headline."
+  - id: readme
+    action: "README.md: tagline and opening paragraph lead with the line and name the vibe-coding/PoC half in one sentence."
+  - id: figures
+    action: "Recount by the docs method, write the same four numbers and the date on the website and in README (table, prose test count, badges rounded down to the thousand or hundred), recount the gate row from the ledger, drop the website's hours sentence."
+
+upgrade_impact: "nothing: website and README only"
+
+proven_live: "npm run build (link and consent checks) proves the pages build; WebKit at 1280×800 and 390×844 shows the hero, the cards and the open log. The README's GitHub rendering is checked on the PR."
+
+tests:
+  - "npm run build in website/: tokens, eleventy, check-links, check-consent green"
+  - "grep -ri 'programmable' website/src README.md finds nothing"
+  - "WebKit at 1280×800 and 390×844: no horizontal overflow, three cards, details opens to 13 lines"
+
+done:
+  - "The hero reads 'Agents do the work. People decide.' with the accent on 'People decide.', and the second CTA scrolls to the cards."
+  - "The cards carry no date, no cost cell and no placeholder; the full log opens from a <details>."
+  - "The website and README show the same four figures and the same counting date."
+  - "og.png's headline is the new line."

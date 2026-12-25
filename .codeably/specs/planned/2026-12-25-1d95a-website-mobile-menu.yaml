@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../../spec.schema.json
+spec: 2026-12-25-1d95a
+goal: "On a phone the website nav opens from a real menu button, so every nav link is reachable below 980 px, by touch and keyboard, with the nav still sticky."
+
+applies_to: "default (website/src)"
+
+requires: []
+
+facts:
+  - claim: "Below 980 px the nav list is hidden and nothing replaces it; only the logo and Get started stay."
+    evidence: "website/src/static/styles.css:42-45"
+  - claim: "The nav holds the logo, an eight-link list (How it works, Azure DevOps, Vibe coding, Why, How it was built, Services, Docs, GitHub) and Get started; there is no button."
+    evidence: "website/src/_includes/layouts/base.njk:106-121"
+  - claim: "The nav is sticky at the top with z-index 10; the consent dialog sits at z-index 20."
+    evidence: "website/src/static/styles.css:36-37, website/src/static/styles.css:329"
+  - claim: "Every page uses the one layout, which loads main.js at the end of the body."
+    evidence: "website/src/_includes/layouts/base.njk:144, website/src/index.njk:2, website/src/services.njk:2"
+  - claim: "main.js is one plain IIFE and returns early under prefers-reduced-motion, before the replay and reveal code."
+    evidence: "website/src/static/main.js:1-22"
+  - claim: "The viewport meta already carries viewport-fit=cover."
+    evidence: "website/src/_includes/layouts/base.njk:5"
+
+assumptions:
+  - claim: "Vercel builds the site with npm run build in website/, so postbuild link and consent checks still run."
+    check: "website/package.json scripts"
+
+scope:
+  in: "A menu button in the shared nav, its styles in styles.css, its behaviour in main.js."
+  out: "The nav's links and their order; the desktop nav above 980 px; safe-area padding of the page body."
+
+decisions:
+  - key: "Disclosure pattern, not a dialog: a <button aria-expanded aria-controls> shows the existing <ul>; no focus trap, because the list stays in page order right after the button."
+  - key: "Without JavaScript the list stays visible on phones as a wrapped row under the logo; main.js adds js-nav to the nav, and only then does CSS hide the list behind the button. No second copy of the links."
+  - key: "The menu code runs before main.js's reduced-motion return, because it is navigation, not motion."
+
+steps:
+  - id: markup
+    action: "base.njk: give the <ul> id nav-menu; add <button class=\"nav-toggle\" type=\"button\" aria-expanded=\"false\" aria-controls=\"nav-menu\" aria-label=\"Menu\" hidden> after Get started, with an aria-hidden three-bar icon."
+  - id: styles
+    action: "styles.css, ≤980 px: no-JS list wraps on its own row; .nav.js-nav hides it and shows a 44×44 px toggle; .nav.open shows it as a column of ≥44 px rows, max-height calc(100dvh - nav height) with overflow-y auto and safe-area bottom padding; the bars turn into a close mark; above 980 px the toggle never shows."
+  - id: behaviour
+    action: "main.js, before the reduced-motion return: unhide the toggle, add js-nav; click toggles open and aria-expanded; Escape closes and returns focus to the toggle; a link click, a click outside the nav, or a resize above 980 px closes."
+  - id: verify
+    action: "Build the site, serve _site, drive WebKit at 390×844 and 844×390: open by tap and by keyboard, reach and follow every link, Escape, sticky after scroll; screenshots to the scratchpad."
+
+upgrade_impact: "nothing: static website change"
+
+proven_live: "npm run build (link and consent checks) proves the pages build and link; WebKit at 390×844 and 844×390 proves the menu opens, every link is reachable and Escape closes. A real iPhone's Safari toolbar is not simulated."
+
+tests:
+  - "npm run build in website/: tokens, eleventy, check-links, check-consent green"
+  - "WebKit script: at 390×844 the toggle is ≥44×44 px, aria-expanded flips, all 8 links are visible and clickable, Escape closes and focuses the toggle, the nav stays at top 0 after scrolling"
+  - "WebKit script: at 1280×800 the toggle is hidden and the list shows inline"
+
+done:
+  - "At 390 px every one of the 8 nav links can be reached from the menu button by tap and by keyboard."
+  - "The button carries aria-expanded and aria-controls=nav-menu, its target is at least 44×44 px, and Escape closes the menu."
+  - "Above 980 px the nav looks as before."
+  - "Screenshots of the closed and open menu at 390×844 and 844×390 exist."

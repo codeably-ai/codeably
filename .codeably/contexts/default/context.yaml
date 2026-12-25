@@ -92,6 +92,9 @@ integrations:
 state:
   active: {}
   planned:
+    2026-12-25-1d95a: "WEBSITE MOBILE MENU (website nav). A menu button opens every nav link below 980 px, by touch and keyboard. -> .codeably/specs/planned/2026-12-25-1d95a-website-mobile-menu.yaml"
+    2026-12-25-1d95b: "WEBSITE STORY HERO (website, README). Agents do the work. People decide.; the run as IN / WHAT HAPPENED / OUT cards; one dated count. -> .codeably/specs/planned/2026-12-25-1d95b-website-story-hero.yaml"
+    2026-12-25-1d95c: "DOCS DRAWER PHONE (docs overrides.css). Compact drawer title, no repo box, bottom room under every panel. -> .codeably/specs/planned/2026-12-25-1d95c-docs-drawer-phone.yaml"
     2026-12-14-666cl: "POC DEPLOY TIMINGS (PoC deploy). The CI build stage split into queue, build, scan and push times from the CI host before optimising. -> .codeably/specs/planned/2026-12-14-666cl-poc-deploy-timings.yaml"
     2026-12-14-ae5a: "DELIVERY AGENT SECONDS FROM SEGMENTS (delivery). A run's agent seconds sum its launches instead of the last launch only. requires 666cf. -> .codeably/specs/planned/2026-12-14-ae5a-delivery-agent-seconds-segments.yaml"
     2026-11-29-8070: "MCP CLIENT TOOL PINS (7534g client, mcp-servers entity). An external server's tool is used only while its hash matches the admin-approved pin; drift withheld and shown. p0306's client half; pins extend 7534g's tools list. requires 7534g. -> .codeably/specs/planned/2026-11-29-8070-mcp-client-tool-pins.yaml"

@@ -2,6 +2,7 @@
 
 One line per finished spec, newest first: `- {id}: {what shipped, in what area} -> {pointer to the spec}`.
 
+- 2026-12-25-1d95c: docs drawer on phones and tablets: every panel title a 56 px bar instead of 112, no repo box, 5rem under the last row of each panel list so Safari's toolbar clears it; no viewport-fit=cover (docs/stylesheets/overrides.css) -> .codeably/specs/done/2026-12-25-1d95c-docs-drawer-phone.yaml
 - 2026-12-25-1d95a: website nav on phones: below 980 px a 44 px menu button (aria-expanded, aria-controls) opens the eight links as a panel under the sticky bar; Escape, outside click and link click close it; without script the links wrap on their own row (base.njk, styles.css, main.js) -> .codeably/specs/done/2026-12-25-1d95a-website-mobile-menu.yaml
 - 2026-12-21-09b1b: mailbox rights codeably cannot grant come with exact Exchange PowerShell steps: on a no-access or unrestricted scope Test, and as a refused person's Request access (consent dialog, Your connections) in the admin inbox Settings → Connections → Requests (table ConnectionAccessRequests) -> .codeably/specs/done/2026-12-21-09b1b-connection-access-requests.yaml
 - 2026-12-21-09b1a: Mail technical scoped (connections, Graph mail): technical mail connections read one mailbox app-only (probe_mailbox; client_id never auth.audience); a scope Test (roles, mailbox, probe) stored in ConnectionScopeTests gates reads by fingerprint; tenant-wide roles refuse and mark it; studio Test -> .codeably/specs/done/2026-12-21-09b1a-mail-technical-scoped.yaml

@@ -1,50 +1,76 @@
 ---
 layout: layouts/base.njk
-title: "codeably.ai · make work programmable"
-description: "codeably turns a ticket into a spec, builds it in sandboxes on your infrastructure, checks every acceptance criterion and opens the pull request. Open source, MIT licensed."
+title: "codeably.ai · Agents do the work. People decide."
+description: "Agents do the work. People decide. codeably turns a ticket into a spec, builds it in sandboxes on your infrastructure, proves every acceptance criterion and opens the pull request. Open source, MIT licensed."
 ---
 <header class="hero" id="top">
   <div class="wrap">
     <div class="eyebrow">Open source · on your infrastructure</div>
-    <h1><span class="ln"><span class="w1">Make work</span></span><span class="ln"><span class="out">programmable.</span></span></h1>
-    <p class="lede">A ticket goes in. codeably writes the spec, builds it in a sandbox on your machines, checks every acceptance criterion on the branch and opens the pull request. It works inside <strong>Azure Boards and Azure Repos</strong>, and with <strong>GitHub, Jira and GitLab</strong>. You answer when it asks.</p>
+    <h1><span class="ln"><span class="w1">Agents do the work.</span></span><span class="ln"><span class="out">People decide.</span></span></h1>
+    <p class="lede">A ticket goes in. codeably writes down what done means, has it checked, builds it in a sandbox on your machines, proves every criterion and opens the pull request. When something is open, it asks you on the ticket.</p>
     <div class="cta-row">
       <a class="btn btn-go" href="{{ site.docsUrl }}/get-it-running/install/">Get started</a>
-      <a class="btn btn-ghost" href="#replay">Watch a real run</a>
+      <a class="btn btn-ghost" href="#one-ticket">One ticket, start to finish ↓</a>
     </div>
     <div class="facts">
       <a href="https://github.com/{{ site.githubRepo }}"><span id="gh-stars">—</span> stars</a>
       <span>MIT licensed</span><span>Runs on your infrastructure</span><span>Calls your AI provider directly</span><span>Every run shows its cost</span>
     </div>
 
-    <section class="run done" id="replay" aria-label="A real run, replayed">
-      <div class="run-head">
-        <span class="run-live" aria-hidden="true"></span>
-        <span>A real run, replayed</span><span class="run-sep" aria-hidden="true">/</span><span>SCRUM-13 · stock transfer between SKUs</span>
-        <span class="run-clock" id="run-clock">done · 5 min 55 s</span>
+    <section class="tr" id="one-ticket" aria-labelledby="one-ticket-h">
+      <h2 class="tr-label" id="one-ticket-h">One ticket, start to finish · a real run</h2>
+      <div class="tr-cards">
+        <div class="tr-card">
+          <div class="tr-tag">IN · Jira SCRUM-13</div>
+          <h3 class="tr-title">Stock transfer between SKUs</h3>
+          <blockquote class="tr-quote"><p>Add a transfer of stock from one SKU to another to the inventory core. […] It issues from the source and receives into the target in one call, and records both movements with a new MovementKind.Transfer. A transfer of more than is on hand throws InvalidOperationException and changes nothing.</p></blockquote>
+          <div class="tr-foot">from the ticket, shortened</div>
+        </div>
+        <div class="tr-card">
+          <div class="tr-tag">WHAT HAPPENED · 6 minutes</div>
+          <ol class="tr-moments">
+            <li><span class="tr-n" aria-hidden="true">1</span><div><b>It wrote down what done means.</b> <span>Five criteria, before any code existed.</span></div></li>
+            <li><span class="tr-n" aria-hidden="true">2</span><div><b>A second agent found a duplicate check.</b> <span>It stayed, because the ticket asks for two Transfer movements. The reason is in the decision log, and the call is yours.</span></div></li>
+            <li class="good"><span class="tr-n" aria-hidden="true">3</span><div><b>5 of 5 criteria proven on the branch.</b> <span>Build green, 5 tests passed, each criterion with its evidence.</span></div></li>
+          </ol>
+        </div>
+        <div class="tr-card tr-out">
+          <div class="tr-tag">OUT · the branch</div>
+          <h3 class="tr-title">codeably/SCRUM-13</h3>
+          <dl class="tr-cells">
+            <div><dt>files</dt><dd>3 code files</dd></div>
+            <div><dt>time</dt><dd>5 min 55 s</dd></div>
+            <div><dt>cost, as the worker CLI reported it</dt><dd>$4.98</dd></div>
+            <div><dt>open for you</dt><dd>1 finding</dd></div>
+          </dl>
+          <div class="tr-foot">spec and decision log committed next to the code</div>
+        </div>
       </div>
-      <ol class="run-line" id="run-line">
-        {%- for step in ["Ticket", "Spec", "Build", "Verify", "Review", "Check", "Deliver"] %}
-        <li class="lit{% if step == "Review" %} warn{% endif %}"><span class="node" aria-hidden="true"></span><span class="label">{{ step }}</span></li>
-        {%- endfor %}
-      </ol>
-      <div class="run-log" id="run-log">
-        <div data-step="0"><time>06:05:48</time><span>Fetched SCRUM-13 from Jira</span></div>
-        <div data-step="0"><time>06:05:55</time><span>Own container: dotnet/sdk:10.0</span></div>
-        <div data-step="1"><time>06:06:44</time><span>Spec e337a: transfer stock atomically, two Transfer movements</span></div>
-        <div data-step="1" class="good"><time>06:06:54</time><span>Every premise still holds</span></div>
-        <div data-step="2"><time>06:07:26</time><span>Decided: Transfer writes the ledger itself</span></div>
-        <div data-step="2"><time>06:08:01</time><span>5 files committed, within every limit</span></div>
-        <div data-step="3"><time>06:08:07</time><span>dotnet build: succeeded</span></div>
-        <div data-step="3" class="good"><time>06:08:07</time><span>dotnet test: 5 passed, 0 failed</span></div>
-        <div data-step="4" class="warn"><time>06:08:50</time><span>Review: StockLedger.cs:35 repeats a check (DRY)</span></div>
-        <div data-step="4"><time>06:10:06</time><span>Fix pass: no edit, the ticket asks for two Transfer movements</span></div>
-        <div data-step="5" class="good"><time>06:11:18</time><span>Criteria on the branch: 5 of 5 met</span></div>
-        <div data-step="6" class="good"><time>06:11:21</time><span>Delivered to branch codeably/SCRUM-13</span></div>
-        <div data-step="6" class="warn"><time>06:11:22</time><span>5 min 55 s, one finding left open for you</span></div>
-      </div>
+      <details class="tr-log">
+        <summary>Show the full log, line by line</summary>
+        <ol>
+          <li><time>06:05:48</time><span>Fetched SCRUM-13 from Jira</span></li>
+          <li><time>06:05:55</time><span>Own container: dotnet/sdk:10.0</span></li>
+          <li><time>06:06:44</time><span>Spec e337a: transfer stock atomically, two Transfer movements</span></li>
+          <li class="good"><time>06:06:54</time><span>Every premise still holds</span></li>
+          <li><time>06:07:26</time><span>Decided: Transfer writes the ledger itself</span></li>
+          <li><time>06:08:01</time><span>5 files committed, within every limit</span></li>
+          <li><time>06:08:07</time><span>dotnet build: succeeded</span></li>
+          <li class="good"><time>06:08:07</time><span>dotnet test: 5 passed, 0 failed</span></li>
+          <li class="warn"><time>06:08:50</time><span>Review: StockLedger.cs:35 repeats a check (DRY)</span></li>
+          <li><time>06:10:06</time><span>Fix pass: no edit, the ticket asks for two Transfer movements</span></li>
+          <li class="good"><time>06:11:18</time><span>Criteria on the branch: 5 of 5 met</span></li>
+          <li class="good"><time>06:11:21</time><span>Delivered to branch codeably/SCRUM-13</span></li>
+          <li class="warn"><time>06:11:22</time><span>5 min 55 s, one finding left open for you</span></li>
+        </ol>
+      </details>
     </section>
-    <p class="run-note">Taken from the run database of a real run on 13 October. Nothing is staged, and the one review finding it left open is part of the story.</p>
+
+    <div class="tr-who">
+      <div class="dev"><h3>For developers</h3><p>Tickets in, PRs out, review like a colleague's. Azure DevOps, GitHub, Jira, GitLab.</p></div>
+      <div class="all"><h3>For everyone else</h3><p>Try an idea as a small app. It runs safely, expires, or a team takes it over.</p></div>
+      <div class="it"><h3>For IT</h3><p>Your cluster, your model, your rules. Every run shows its cost.</p></div>
+    </div>
   </div>
 
   <div class="band" aria-hidden="true">
@@ -300,13 +326,13 @@ description: "codeably turns a ticket into a spec, builds it in sandboxes on you
       <div class="ch-head">
         <div class="num" aria-hidden="true">✶</div>
         <h2>Built by the method <em>it teaches</em></h2>
-        <p>codeably bootstraps a <code class="c">.codeably/</code> directory into your repo: context, specs, a decision log, a memory of what it learned. That is the product, and it is also how this repository got written, by Holger Leichsenring and one language model. About 750 hours of human time went in, roughly 37 minutes per completed spec.</p>
+        <p>codeably bootstraps a <code class="c">.codeably/</code> directory into your repo: context, specs, a decision log, a memory of what it learned. That is the product, and it is also how this repository got written, by Holger Leichsenring and one language model. The figures below were counted on 25 December 2026.</p>
       </div>
       <div class="figures">
-        <div><b>1,229</b>completed specs</div>
-        <div><b>699,551</b>lines of C#</div>
-        <div><b>6,908</b>recorded decisions</div>
-        <div><b>10,301</b>tests</div>
+        <div><b>2,057</b>completed specs</div>
+        <div><b>1,913,399</b>lines of C#, about two thirds generated migrations</div>
+        <div><b>12,390</b>recorded decisions</div>
+        <div><b>15,362</b>tests</div>
       </div>
       <div class="prose-grid">
         <div>
@@ -315,7 +341,7 @@ description: "codeably turns a ticket into a spec, builds it in sandboxes on you
         </div>
         <div>
           <h3>The model has no way to wave itself through</h3>
-          <p>A blocking commit hook lets a spec commit through once the dashboard's build and tests, the backend build, all 10,301 tests, four CLI dry runs and every pipeline harness preset come back green. CI would have told us about a break afterwards. The hook stops the commit from existing. And the <code class="c">principles.md</code> we built this project under is the same file codeably injects into its own agents at runtime.</p>
+          <p>A blocking commit hook lets a spec commit through once the dashboard's build and tests, the backend build, all 15,362 tests, four CLI dry runs and every pipeline harness preset come back green. CI would have told us about a break afterwards. The hook stops the commit from existing. And the <code class="c">principles.md</code> we built this project under is the same file codeably injects into its own agents at runtime.</p>
         </div>
         <div>
           <h3>Including what didn't work</h3>

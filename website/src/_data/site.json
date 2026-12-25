@@ -1,7 +1,7 @@
 {
   "title": "codeably",
-  "tagline": "make work programmable",
-  "description": "codeably is open source software that turns a ticket into a spec, builds it in sandboxes on your infrastructure, checks every acceptance criterion and opens the pull request. Every run shows its cost.",
+  "tagline": "Agents do the work. People decide.",
+  "description": "Agents do the work, people decide. codeably is open source software that turns a ticket into a spec, builds it in sandboxes on your infrastructure, checks every acceptance criterion and opens the pull request. Every run shows its cost.",
   "url": "https://codeably.ai",
   "author": "Holger Leichsenring",
   "authorUrl": "https://github.com/holgerleichsenring",

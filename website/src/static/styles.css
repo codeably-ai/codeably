@@ -42,7 +42,29 @@ code.c { font: 400 .82em/1 var(--mono); background: var(--panel-2); border: 1px 
 .nav ul { display: flex; gap: 22px; list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 14px; color: var(--mute); }
 .nav ul a { text-decoration: none; }
 .nav ul a:hover { color: var(--fg); }
-@media (max-width: 980px) { .nav ul { display: none; } .nav .btn { margin-left: auto; } }
+.nav-toggle { display: none; position: relative; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--fg); cursor: pointer; }
+.nav-toggle:hover { border-color: var(--mute); }
+.nav-toggle span, .nav-toggle span::before, .nav-toggle span::after { content: ""; position: absolute; width: 18px; height: 2px; border-radius: 1px; background: currentColor; transition: transform .2s, background-color .2s; }
+.nav-toggle span { top: 50%; left: 50%; margin: -1px 0 0 -9px; }
+.nav-toggle span::before { top: -6px; left: 0; }
+.nav-toggle span::after { top: 6px; left: 0; }
+.nav.open .nav-toggle span { background: transparent; }
+.nav.open .nav-toggle span::before { transform: translateY(6px) rotate(45deg); }
+.nav.open .nav-toggle span::after { transform: translateY(-6px) rotate(-45deg); }
+/* Narrow screens: without script the links wrap onto their own row; with script (the "js" class the head sets
+   before first paint) they sit behind the menu button and open as a panel under the sticky bar. */
+@media (max-width: 980px) {
+  .nav { --nav-h: 64px; }
+  .nav .wrap { flex-wrap: wrap; gap: 12px; padding-block: 10px; }
+  .nav .btn { margin-left: auto; }
+  .nav ul { order: 3; flex: 1 0 100%; flex-wrap: wrap; gap: 6px 18px; margin: 0; }
+  .js .nav ul { display: none; }
+  .js .nav .nav-toggle { order: 2; display: block; }
+  .js .nav.open { z-index: 30; }
+  .js .nav.open ul { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0; position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - var(--nav-h)); overflow-y: auto; overscroll-behavior: contain; padding: 4px clamp(16px, 4vw, 40px) calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); border-bottom: 1px solid var(--line); font-size: 16px; color: var(--fg); }
+  .js .nav.open ul li + li { border-top: 1px solid var(--line); }
+  .js .nav.open ul a { display: flex; align-items: center; min-height: 48px; }
+}
 
 /* ---------- buttons, tags ---------- */
 .btn { display: inline-flex; align-items: center; gap: 8px; font: 600 15px/1 var(--body); padding: 13px 20px; border-radius: var(--radius); text-decoration: none; border: 1px solid transparent; transition: transform .2s, border-color .2s; }

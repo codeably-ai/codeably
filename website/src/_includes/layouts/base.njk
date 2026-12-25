@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<script>document.documentElement.classList.add("js")</script>
 {%- set pageTitle = title or (site.title + ".ai · " + site.tagline) -%}
 {%- set pageDescription = description or site.description -%}
 {%- set pageUrl = site.url + (page.url | canonicalPath) -%}
@@ -106,7 +107,8 @@
 <nav class="nav" aria-label="Main">
   <div class="wrap">
     <a class="logo" href="/" aria-label="codeably.ai home"><span class="wm-code">code</span><span class="wm-ably">ably</span><span class="wm-ai">.ai</span></a>
-    <ul>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Menu" hidden><span aria-hidden="true"></span></button>
+    <ul id="nav-menu">
       <li><a href="/#define">How it works</a></li>
       <li><a href="/azure-devops/">Azure DevOps</a></li>
       <li><a href="/vibe-coding/">Vibe coding</a></li>

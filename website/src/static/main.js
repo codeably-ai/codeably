@@ -2,6 +2,29 @@
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* older browsers */ }
 
+  // ---------- the menu on narrow screens: a disclosure button that shows the nav list ----------
+  // It runs before the reduced-motion return below: it is navigation, not motion.
+  var nav = document.querySelector('.nav');
+  var toggle = nav && nav.querySelector('.nav-toggle');
+  if (toggle) {
+    var setOpen = function (open) {
+      nav.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    toggle.hidden = false;
+    toggle.addEventListener('click', function () { setOpen(!nav.classList.contains('open')); });
+    nav.addEventListener('click', function (e) { if (e.target.closest('#nav-menu a')) setOpen(false); });
+    document.addEventListener('click', function (e) { if (nav.classList.contains('open') && !nav.contains(e.target)) setOpen(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !nav.classList.contains('open')) return;
+      setOpen(false);
+      toggle.focus();
+    });
+    var narrow = window.matchMedia('(max-width: 980px)');
+    var onWidth = function () { if (!narrow.matches) setOpen(false); };
+    if (narrow.addEventListener) narrow.addEventListener('change', onWidth); else if (narrow.addListener) narrow.addListener(onWidth);
+  }
+
   // GitHub stars
   var stars = document.getElementById('gh-stars');
   if (stars) {

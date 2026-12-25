@@ -92,7 +92,6 @@ integrations:
 state:
   active: {}
   planned:
-    2026-12-25-1d95a: "WEBSITE MOBILE MENU (website nav). A menu button opens every nav link below 980 px, by touch and keyboard. -> .codeably/specs/planned/2026-12-25-1d95a-website-mobile-menu.yaml"
     2026-12-25-1d95b: "WEBSITE STORY HERO (website, README). Agents do the work. People decide.; the run as IN / WHAT HAPPENED / OUT cards; one dated count. -> .codeably/specs/planned/2026-12-25-1d95b-website-story-hero.yaml"
     2026-12-25-1d95c: "DOCS DRAWER PHONE (docs overrides.css). Compact drawer title, no repo box, bottom room under every panel. -> .codeably/specs/planned/2026-12-25-1d95c-docs-drawer-phone.yaml"
     2026-12-14-666cl: "POC DEPLOY TIMINGS (PoC deploy). The CI build stage split into queue, build, scan and push times from the CI host before optimising. -> .codeably/specs/planned/2026-12-14-666cl-poc-deploy-timings.yaml"

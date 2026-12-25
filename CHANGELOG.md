@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.279.0](https://github.com/codeably-ai/codeably/compare/v0.278.0...v0.279.0) (2026-12-25)
+
+
+### Features
+
+* docs drawer gives its height to the entries on phones (2026-12-25-1d95c) ([1004682](https://github.com/codeably-ai/codeably/commit/1004682dfc842eabc8737831132de08cb31fc7f9))
+* phone nav, story hero with the SCRUM-13 cards, docs drawer on phones (2026-12-25-1d95) ([136838d](https://github.com/codeably-ai/codeably/commit/136838d7308eee74cf9fe72fe276f309f23bbdf2))
+* website and README lead with Agents do the work. People decide., the run as three cards, one dated count (2026-12-25-1d95b) ([a98c40d](https://github.com/codeably-ai/codeably/commit/a98c40d9ef00f78f977a7cd7d15a28d76b2dac4c))
+* website menu button opens every nav link on phones (2026-12-25-1d95a) ([d06c48d](https://github.com/codeably-ai/codeably/commit/d06c48dbc4b101ef62cac14177209933ef0c995b))
+
 ## [0.278.0](https://github.com/codeably-ai/codeably/compare/v0.277.0...v0.278.0) (2026-12-22)
 
 
